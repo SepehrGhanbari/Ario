@@ -53,20 +53,32 @@ def test_wrong_signal_path_denied():
         auto.event_target(run_event("other.yml"), "workflow_run")
 
 
-def fixture_ci(monkeypatch, *, wrong_base=False, shared=False, success=True):
+def fixture_ci(monkeypatch, *, wrong_base=False, shared=False, success=True,
+               multiple=False, changed_attempt=False, changed_job=False):
     l = link()
     if wrong_base:
         l["base"]["sha"] = "f" * 40
     run = {"id": 12, "path": auto.REGRESSION, "event": "pull_request",
            "head_sha": HEAD, "status": "completed", "conclusion": "success",
+           "run_attempt": 1, "run_number": 20,
            "pull_requests": [l, link()] if shared else [l]}
+    calls = []
     def observe(number, head, *, reader):
-        reader.runs = {"workflow_runs": [run]}
+        calls.append(1)
+        current = deepcopy(run)
+        if changed_attempt and len(calls) > 1:
+            current["run_attempt"] += 1
+        job_id = 14 if changed_job and len(calls) > 1 else 13
+        reader.runs = {"workflow_runs": [current]}
+        if multiple:
+            reader.runs["workflow_runs"].append({**current, "id": 99,
+                                                  "status": "in_progress",
+                                                  "conclusion": None})
         return {"required_check_observation": "REPORTED_SUCCESS_BY_LINKED_PR_RUN" if success else "NOT_CONFIRMED",
                 "pr_sample_consistency": "SAME_AT_TWO_SAMPLED_READS",
                 "linked_runs": [{"id": 12}],
-                "checks": [{"name": "m0-regression", "app_id": 15368, "id": 13,
-                            "details_url": "https://github.com/SepehrGhanbari/Ario/actions/runs/12/job/13"}]}
+                "checks": [{"name": "m0-regression", "app_id": 15368, "id": job_id,
+                            "details_url": f"https://github.com/SepehrGhanbari/Ario/actions/runs/12/job/{job_id}"}]}
     monkeypatch.setattr(auto.audit, "observe", observe)
 
 
@@ -96,6 +108,9 @@ def test_positive_is_only_sampled_reviewable(monkeypatch):
     ({"wrong_base": True}, "CI_PR_OR_BASE_MISMATCH"),
     ({"shared": True}, "SHARED_OR_AMBIGUOUS_CI_RUN"),
     ({"success": False}, "LINKED_PR_CI_NOT_CONFIRMED"),
+    ({"multiple": True}, "MISSING_OR_AMBIGUOUS_CANONICAL_CI_RUN"),
+    ({"changed_attempt": True}, "SAMPLED_CI_CHANGED"),
+    ({"changed_job": True}, "SAMPLED_CI_CHANGED"),
 ])
 def test_ci_fail_closed(monkeypatch, ci, reason):
     result = assess(monkeypatch, **ci)
@@ -134,3 +149,33 @@ def test_workflow_boundaries():
     assert "download-artifact" not in w and "pip install" not in w
     assert "permissions: {}" in s and "uses:" not in s and "github.token" not in s
     assert "pull_request_review:" in s and "pull_request_review_comment:" in s
+
+
+def test_projected_real_provider_metadata_distinguishes_push_and_pr():
+    """Replay projected real API data from #454 at 60ef2c4; no live calls."""
+    import json
+    data = json.loads("{\"checks\":{\"total_count\":2,\"check_runs\":[{\"id\":141080633910,\"name\":\"m0-regression\",\"head_sha\":\"60ef2c44c3d9c01545cb40dd8fb47cbd6905089a\",\"status\":\"completed\",\"conclusion\":\"success\",\"app\":{\"id\":15368},\"details_url\":\"https://github.com/SepehrGhanbari/Ario/actions/runs/46177891872/job/141080633910\"},{\"id\":141080596716,\"name\":\"m0-regression\",\"head_sha\":\"60ef2c44c3d9c01545cb40dd8fb47cbd6905089a\",\"status\":\"completed\",\"conclusion\":\"success\",\"app\":{\"id\":15368},\"details_url\":\"https://github.com/SepehrGhanbari/Ario/actions/runs/46177879421/job/141080596716\"}]},\"runs\":{\"total_count\":3,\"workflow_runs\":[{\"id\":46177891786,\"run_attempt\":1,\"run_number\":317,\"path\":\".github/workflows/ario-self-audit-lab.yml\",\"event\":\"pull_request\",\"head_sha\":\"60ef2c44c3d9c01545cb40dd8fb47cbd6905089a\",\"status\":\"completed\",\"conclusion\":\"success\",\"pull_requests\":[{\"id\":5543481604,\"number\":454,\"head\":{\"sha\":\"60ef2c44c3d9c01545cb40dd8fb47cbd6905089a\"},\"base\":{\"sha\":\"9df9841cce17e5fc6ac477cee40b494ed0d08320\",\"ref\":\"main\",\"repo\":{\"id\":1401709791}}}]},{\"id\":46177891823,\"run_attempt\":1,\"run_number\":769,\"path\":\".github/workflows/restore-txt-security.yml\",\"event\":\"pull_request\",\"head_sha\":\"60ef2c44c3d9c01545cb40dd8fb47cbd6905089a\",\"status\":\"completed\",\"conclusion\":\"success\",\"pull_requests\":[{\"id\":5543481604,\"number\":454,\"head\":{\"sha\":\"60ef2c44c3d9c01545cb40dd8fb47cbd6905089a\"},\"base\":{\"sha\":\"9df9841cce17e5fc6ac477cee40b494ed0d08320\",\"ref\":\"main\",\"repo\":{\"id\":1401709791}}}]},{\"id\":46177891872,\"run_attempt\":1,\"run_number\":5229,\"path\":\".github/workflows/implementation-regression.yml\",\"event\":\"pull_request\",\"head_sha\":\"60ef2c44c3d9c01545cb40dd8fb47cbd6905089a\",\"status\":\"completed\",\"conclusion\":\"success\",\"pull_requests\":[{\"id\":5543481604,\"number\":454,\"head\":{\"sha\":\"60ef2c44c3d9c01545cb40dd8fb47cbd6905089a\"},\"base\":{\"sha\":\"9df9841cce17e5fc6ac477cee40b494ed0d08320\",\"ref\":\"main\",\"repo\":{\"id\":1401709791}}}]}]},\"pr\":{\"id\":5543481604,\"number\":454,\"head\":{\"sha\":\"60ef2c44c3d9c01545cb40dd8fb47cbd6905089a\"},\"base\":{\"sha\":\"9df9841cce17e5fc6ac477cee40b494ed0d08320\",\"ref\":\"main\",\"repo\":{\"id\":1401709791}},\"state\":\"open\",\"draft\":true,\"body\":\"Synthetic body; provider metadata only\"}}")
+    pr = data["pr"]
+    head = pr["head"]["sha"]
+    class Replay:
+        def get_json(self, url):
+            if url == auto.audit.API + "/pulls/454":
+                return deepcopy(pr)
+            if url == auto.audit.API + "/commits/" + head + "/check-runs?per_page=100":
+                return deepcopy(data["checks"])
+            if url == auto.audit.API + "/actions/runs?head_sha=" + head + "&event=pull_request&per_page=100":
+                return deepcopy(data["runs"])
+            raise AssertionError("unexpected route")
+    reader = auto.CapturedRuns(Replay())
+    observed = auto.audit.observe(454, head, reader=reader)
+    pin = {"pr_number": 454, "pr_id": pr["id"], "head_sha": head,
+           "base_sha": pr["base"]["sha"]}
+    assert auto.exact_ci(observed, reader.runs, pin) == (
+        46177891872, 1, 5229, 141080633910)
+    # Removing the PR job cannot make the successful push job sufficient.
+    data["checks"]["check_runs"] = [c for c in data["checks"]["check_runs"]
+                                     if c["id"] != 141080633910]
+    data["checks"]["total_count"] = len(data["checks"]["check_runs"])
+    observed = auto.audit.observe(454, head, reader=reader)
+    with pytest.raises(ValueError, match="LINKED_PR_CI_NOT_CONFIRMED"):
+        auto.exact_ci(observed, reader.runs, pin)

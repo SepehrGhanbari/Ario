@@ -82,10 +82,15 @@ def exact_ci(observed, captured, pin):
             continue
         match = audit.CHECK_JOB.fullmatch(c.get("details_url") or "")
         if match and int(match[2]) == c["id"] and int(match[1]) in linked:
-            matches.append(int(match[1]))
+            matches.append((int(match[1]), c["id"]))
     require(len(matches) == 1 and isinstance(captured, dict), "AMBIGUOUS_CI_JOB")
-    runs = [r for r in captured["workflow_runs"] if r["id"] == matches[0]]
-    require(len(runs) == 1, "MISSING_CI_RUN")
+    run_id, job_id = matches[0]
+    # Conservative ambiguity rule, not a canonical latest-run selector.
+    # Do not allow an older successful job to mask another canonical PR run.
+    runs = [r for r in captured["workflow_runs"]
+            if r["path"] == REGRESSION and r["event"] == "pull_request"]
+    require(len(runs) == 1 and runs[0]["id"] == run_id,
+            "MISSING_OR_AMBIGUOUS_CANONICAL_CI_RUN")
     run = runs[0]
     require(run["path"] == REGRESSION and run["event"] == "pull_request"
             and run["head_sha"] == pin["head_sha"]
@@ -101,7 +106,9 @@ def exact_ci(observed, captured, pin):
             and link["base"]["ref"] == "main"
             and link["base"]["repo"]["id"] == REPOSITORY_ID,
             "CI_PR_OR_BASE_MISMATCH")
-    return run["id"]
+    require(guard.positive(run["run_attempt"]) and guard.positive(run["run_number"]),
+            "INVALID_CI_ATTEMPT")
+    return run["id"], run["run_attempt"], run["run_number"], job_id
 
 
 def assess(event, kind, source_sha, *, rest, graphql):
@@ -126,8 +133,12 @@ def assess(event, kind, source_sha, *, rest, graphql):
         first = graph.capture(pin, graphql)
         reader = CapturedRuns(rest)
         observed = audit.observe(number, head, reader=reader)
-        run_id = exact_ci(observed, reader.runs, pin)
+        first_ci = exact_ci(observed, reader.runs, pin)
         second = graph.capture(pin, graphql)
+        second_reader = CapturedRuns(rest)
+        second_observed = audit.observe(number, head, reader=second_reader)
+        second_ci = exact_ci(second_observed, second_reader.runs, pin)
+        require(first_ci == second_ci, "SAMPLED_CI_CHANGED")
         after = manual._pr_identity(repository, rest.get_json(url), number, head)
         require(before == after and guard.canonical(first) == guard.canonical(second),
                 "SAMPLED_EVIDENCE_CHANGED")
@@ -141,7 +152,8 @@ def assess(event, kind, source_sha, *, rest, graphql):
         require(not any(r["state"] == "CHANGES_REQUESTED" for r in evidence["reviews"]),
                 "CHANGES_REQUESTED_OBSERVED")
         out.update(disposition="REVIEWABLE_ONLY", reason="SAMPLED_PR_EVIDENCE_CONSISTENT",
-                   ci_run_id=run_id,
+                   ci_run_id=first_ci[0], ci_run_attempt=first_ci[1],
+                   ci_job_id=first_ci[3],
                    review_digest=hashlib.sha256(guard.canonical(first)).hexdigest(),
                    base_sha=pin["base_sha"])
     except (ValueError, KeyError, TypeError, IndexError, OSError,
@@ -162,7 +174,8 @@ REASONS = frozenset({
     "WRONG_REPOSITORY", "INVALID_PR_EVENT", "RUN_NOT_COMPLETED",
     "UNEXPECTED_SIGNAL_WORKFLOW", "MISSING_OR_AMBIGUOUS_PR_ASSOCIATION",
     "UNSUPPORTED_EVENT", "INVALID_PR_TARGET", "LINKED_PR_CI_NOT_CONFIRMED",
-    "AMBIGUOUS_CI_JOB", "MISSING_CI_RUN", "CI_RUN_IDENTITY_MISMATCH",
+    "AMBIGUOUS_CI_JOB", "MISSING_OR_AMBIGUOUS_CANONICAL_CI_RUN",
+    "CI_RUN_IDENTITY_MISMATCH", "INVALID_CI_ATTEMPT", "SAMPLED_CI_CHANGED",
     "SHARED_OR_AMBIGUOUS_CI_RUN", "CI_PR_OR_BASE_MISMATCH",
     "INVALID_SOURCE_SHA", "PR_NOT_READY_OR_BASE_CHANGED",
     "SAMPLED_EVIDENCE_CHANGED", "GRAPH_PR_NOT_READY",
