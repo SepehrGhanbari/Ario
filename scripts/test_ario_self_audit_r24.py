@@ -229,6 +229,54 @@ class R24Tests(unittest.TestCase):
         with self.assertRaisesRegex(r24.Rejected, "not a regular file"):
             self.run_verify()
 
+
+    def test_malformed_job_name_is_typed_rejection(self):
+        for value in ([], {}, None, True, 1):
+            with self.subTest(value=value):
+                report = self.report_obj()
+                report["jobs"][0]["job"] = value
+                (self.root / "LOG_TRANSPORT_REPORT.json").write_text(json.dumps(report), encoding="utf-8")
+                with self.assertRaises(r24.Rejected):
+                    self.run_verify()
+
+    def test_non_object_transport_event_is_typed_rejection(self):
+        for index in (0, 1):
+            for value in ([], None, 1, "event"):
+                with self.subTest(index=index, value=value):
+                    report = self.report_obj()
+                    report["jobs"][0]["samples"][0]["events"][index] = value
+                    (self.root / "LOG_TRANSPORT_REPORT.json").write_text(json.dumps(report), encoding="utf-8")
+                    with self.assertRaises(r24.Rejected):
+                        self.run_verify()
+
+    def test_numeric_fields_require_exact_integer_types(self):
+        for field in ("run_id", "job_id", "sample", "bytes", "timestamp_lines", "line_count", "http_status"):
+            with self.subTest(field=field):
+                report = self.report_obj()
+                job = report["jobs"][0]
+                sample = job["samples"][0]
+                target = (report if field == "run_id" else job if field == "job_id" else
+                          sample["body_diagnostic"] if field in ("timestamp_lines", "line_count") else
+                          sample["events"][0] if field == "http_status" else sample)
+                target[field] = float(target[field])
+                (self.root / "LOG_TRANSPORT_REPORT.json").write_text(json.dumps(report), encoding="utf-8")
+                with self.assertRaises(r24.Rejected):
+                    self.run_verify()
+
+    def test_boolean_fields_cannot_be_substituted_by_integers(self):
+        for index, value in ((0, 1), (1, 0)):
+            with self.subTest(index=index):
+                report = self.report_obj()
+                report["jobs"][0]["samples"][0]["events"][index]["location_present"] = value
+                (self.root / "LOG_TRANSPORT_REPORT.json").write_text(json.dumps(report), encoding="utf-8")
+                with self.assertRaises(r24.Rejected):
+                    self.run_verify()
+        report = self.report_obj()
+        report["jobs"][0]["samples"][0]["sample"] = True
+        (self.root / "LOG_TRANSPORT_REPORT.json").write_text(json.dumps(report), encoding="utf-8")
+        with self.assertRaises(r24.Rejected):
+            self.run_verify()
+
     def test_missing_log_returns_unknown(self):
         (self.root / self.expected["m0-regression"]["files"][0]).unlink()
         with self.assertRaisesRegex(r24.Unknown, "evidence file unavailable"):
