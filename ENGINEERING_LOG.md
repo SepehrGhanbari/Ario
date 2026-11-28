@@ -763,3 +763,11 @@ Limits: this corrects exception consistency, not an established evidence-admissi
 - No force-push, merge, secret exposure, ruleset change, signer, trust, Genesis,
   Check publication, history deletion, production or #306 modification.
 
+
+
+## 2026-11-28 — #295 bounded fingerprint dependency correction (research only)
+
+- Founder directed consolidation rather than duplicate #306 work. Exact parent `14f9da37673b04f7fce90b720a94c27144c15667` retains the prior Guard V2 files and evidence. The existing focused review identified an unchanged dependency: file_fingerprint read the whole file before rejecting over 20,000 bytes. Confirmed the same code in #295, its #348 successor and current main at inspection. Do not repeat already completed Guard V2 tests as a separate project.
+- Scope: replace only that read with a single bounded binary read (limit + one byte); add a regression to existing test_agent_runtime.py covering empty, exact-limit, oversized files, read argument, hash and unchanged input. Append this log. No memory, signing, workflow, ruleset, authority or production change. Existing lexical file checks are retained; descriptor/path race protection is not claimed by this patch.
+- Local reduced mechanism probe using the exact fingerprint block with a simplified path resolver and real temporary files: old read requests -1 for all three sizes; proposed read requests 20,001 bytes for all three sizes, with identical accepted hashes and oversized refusal. This was NOT the full repository test. Full local checkout unavailable (GitHub DNS failure in isolated container). Hosted exact-head regression remains to be observed; no PASS claim for new commit.
+- Preserve parent Git objects, no force push. Existing #295 DRAFT / RESEARCH_ONLY / HOLD / NO_MERGE and nonauthoritative semantics unchanged. #348 remains a separate existing stacked research continuation; do not silently transfer its CI results to a new head.

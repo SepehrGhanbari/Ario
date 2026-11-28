@@ -442,7 +442,8 @@ def execute_action(action: dict, root: Path, backup_root: Path | None = None) ->
         target = _inside(root, action["path"])
         if not target.is_file() or target.is_symlink():
             raise AgentRequestError("file_fingerprint requires an existing regular file")
-        raw = target.read_bytes()
+        with target.open("rb") as stream:
+            raw = stream.read(MAX_READ_BYTES + 1)
         if len(raw) > MAX_READ_BYTES:
             raise AgentRequestError(f"file_fingerprint is limited to {MAX_READ_BYTES} bytes")
         return {"ok": True, "path": action["path"], "bytes": len(raw),
