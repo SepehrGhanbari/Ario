@@ -8,6 +8,13 @@ from research import guard_v2_auto_advisory as auto
 from test_guard_v2_trusted_manual import FakeRest, FakeGraphQL, original, HEAD, BASE, REPO_ID, PR_ID
 
 
+class ReadyGraph(FakeGraphQL):
+    def get_page(self, kind, number, cursor):
+        page = super().get_page(kind, number, cursor)
+        page["data"]["repository"]["pullRequest"]["isDraft"] = False
+        return page
+
+
 def link():
     return {"id": PR_ID, "number": 295, "head": {"sha": HEAD},
             "base": {"ref": "main", "sha": BASE, "repo": {"id": REPO_ID}}}
@@ -71,7 +78,7 @@ def assess(monkeypatch, *, graph=None, **ci):
         g = original()
         g["threads"] = []
         g["reviews"] = []
-        graph = FakeGraphQL(g, g)
+        graph = ReadyGraph(g, g)
     result = auto.assess(event(), "pull_request_target", BASE, rest=r, graphql=graph)
     assert result["status"] == "UNKNOWN"
     assert result["merge_authorized"] is False
@@ -98,10 +105,16 @@ def test_ci_fail_closed(monkeypatch, ci, reason):
 def test_graph_change_or_open_thread_is_not_positive(monkeypatch):
     g = original()
     g["threads"][0]["isResolved"] = False
-    assert assess(monkeypatch, graph=FakeGraphQL(g, g))["disposition"] == "HOLD"
+    assert assess(monkeypatch, graph=ReadyGraph(g, g))["reason"] == "UNRESOLVED_REVIEW_THREAD"
     b = deepcopy(g)
     b["comments"].clear()
-    assert assess(monkeypatch, graph=FakeGraphQL(g, b))["disposition"] == "HOLD"
+    assert assess(monkeypatch, graph=ReadyGraph(g, b))["reason"] == "SAMPLED_EVIDENCE_CHANGED"
+
+
+def test_changes_requested_is_not_approval(monkeypatch):
+    g = original()
+    g["reviews"][0]["state"] = "CHANGES_REQUESTED"
+    assert assess(monkeypatch, graph=ReadyGraph(g, g))["reason"] == "CHANGES_REQUESTED_OBSERVED"
 
 
 def test_wrong_base_and_draft_denied_before_graph():
