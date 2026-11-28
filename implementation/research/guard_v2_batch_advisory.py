@@ -5,13 +5,14 @@ import http.client
 import json
 import os
 import time
+import urllib.error
 import urllib.request
 from collections import Counter
 
 from research import guard_v2_auto_advisory as auto
 
 audit, graph, guard, manual = auto.audit, auto.graph, auto.guard, auto.manual
-SCHEMA = "ARIO-GUARD-V2-BATCH-0.1"
+SCHEMA = "ARIO-GUARD-V2-BATCH-0.2"
 MAX_PRS = 200
 PAGE_SIZE = 100
 MAX_PAGES = 3
@@ -71,6 +72,7 @@ class InventoryReader:
         with self.transport._opener.open(req, timeout=12) as response:
             require(response.status == 200, "INVENTORY_HTTP_NOT_200")
             raw = response.read(graph.MAX_RESPONSE_BYTES + 1)
+        self.budget.check()
         require(len(raw) <= graph.MAX_RESPONSE_BYTES, "INVENTORY_RESPONSE_TOO_LARGE")
         return guard.strict_json(raw)
 
@@ -94,6 +96,7 @@ def inventory(reader, source_sha):
         nodes = conn["nodes"]
         require(isinstance(nodes, list) and len(nodes) <= PAGE_SIZE, "INVALID_INVENTORY_PAGE")
         for node in nodes:
+            require(isinstance(node, dict), "INVALID_OR_DUPLICATE_PR")
             pr_id, number = graph._int_id(node["fullDatabaseId"]), node["number"]
             head, base = node["headRefOid"], node["baseRefOid"]
             require(type(number) is int and 0 < number <= 2147483647
@@ -107,7 +110,8 @@ def inventory(reader, source_sha):
             ids.add(pr_id)
             numbers.add(number)
             rows.append({"pr_id": pr_id, "pr_number": number, "head_sha": head,
-                         "base_sha": base, "base_scope": "MAIN" if node["baseRefName"] == "main"
+                         "base_sha": base, "base_ref_name": node["baseRefName"],
+                         "base_scope": "MAIN" if node["baseRefName"] == "main"
                          else "OTHER_BRANCH", "draft": node["isDraft"]})
         require(len(rows) <= total, "INVENTORY_COUNT_MISMATCH")
         info = conn["pageInfo"]
@@ -130,6 +134,7 @@ class PinnedRest:
     def get_json(self, url):
         self.budget.check()
         data = self.source.get_json(url)
+        self.budget.check()
         if url == audit.API + "/pulls/" + str(self.pin["pr_number"]):
             require(isinstance(data, dict) and type(data.get("id")) is int
                     and data["id"] == self.pin["pr_id"], "INVENTORY_PR_ID_CHANGED")
@@ -142,7 +147,9 @@ class BudgetGraph:
 
     def get_page(self, kind, number, cursor):
         self.budget.check()
-        return self.source.get_page(kind, number, cursor)
+        data = self.source.get_page(kind, number, cursor)
+        self.budget.check()
+        return data
 
 
 def hold(row, reason, category, method="INVENTORY_ONLY"):
@@ -156,7 +163,7 @@ def classify(row, source_sha, rest, graphql, budget):
     if row["base_scope"] != "MAIN":
         return hold(row, "NON_MAIN_TARGET", "STACKED_OR_OTHER_BASE")
     if row["base_sha"] != source_sha:
-        return hold(row, "STALE_BASE", "STALE_BASE")
+        return hold(row, "BASE_REF_SHA_MISMATCH", "BASE_REF_SHA_MISMATCH")
     try:
         budget.check()
     except InventoryUnknown:
@@ -180,13 +187,14 @@ def classify(row, source_sha, rest, graphql, budget):
         return {**row, **result, "category": "REVIEWABLE_ONLY", "method": "GUARD_SAMPLED"}
     if result.get("disposition") != "HOLD":
         return hold(row, "UNEXPECTED_ENGINE_RESULT", "EVIDENCE_UNKNOWN", "GUARD_ATTEMPTED")
-    if reason in {"UNRESOLVED_REVIEW_THREAD", "CHANGES_REQUESTED_OBSERVED", "UNKNOWN_REVIEW_STATE"}:
+    if reason in {"UNRESOLVED_REVIEW_THREAD", "CHANGES_REQUESTED_OBSERVED"}:
         category = "REVIEW_BLOCKER"
-    elif reason in {"LINKED_PR_CI_NOT_CONFIRMED", "AMBIGUOUS_CI_JOB",
-                    "MISSING_OR_AMBIGUOUS_CANONICAL_CI_RUN", "CI_RUN_IDENTITY_MISMATCH",
-                    "SHARED_OR_AMBIGUOUS_CI_RUN", "CI_PR_OR_BASE_MISMATCH",
-                    "INVALID_CI_ATTEMPT", "SAMPLED_CI_CHANGED"}:
-        category = "CI_BLOCKER"
+    elif reason == "LINKED_PR_CI_NOT_CONFIRMED":
+        diagnostic = result.get("ci_observation")
+        if diagnostic in ("OBSERVED_CI_FAILURE", "OBSERVED_CI_PENDING", "OBSERVED_CI_NON_SUCCESS"):
+            return hold(row, diagnostic, "CI_BLOCKER", "GUARD_ATTEMPTED")
+        return hold(row, "CI_EVIDENCE_UNAVAILABLE_OR_UNCONFIRMED",
+                    "EVIDENCE_UNKNOWN", "GUARD_ATTEMPTED")
     elif reason in {"PR_NOT_READY_OR_BASE_CHANGED", "GRAPH_PR_NOT_READY"}:
         category = "READINESS_OR_BASE"
     else:
@@ -200,14 +208,41 @@ READ_ERRORS = (ValueError, KeyError, TypeError, IndexError, AttributeError, OSEr
                OverflowError, RecursionError)
 
 
+INVENTORY_REASONS = frozenset({
+    "INVALID_SOURCE_SHA", "INVALID_INVENTORY_CURSOR", "INVENTORY_HTTP_NOT_200",
+    "INVENTORY_RESPONSE_TOO_LARGE", "INVENTORY_GRAPHQL_ERROR",
+    "WRONG_REPOSITORY", "MAIN_CHANGED", "INVENTORY_LIMIT_OR_INVALID_COUNT",
+    "INVENTORY_COUNT_CHANGED", "INVALID_INVENTORY_PAGE", "INVALID_OR_DUPLICATE_PR",
+    "INVENTORY_COUNT_MISMATCH", "INVALID_INVENTORY_PAGE_INFO", "INCOMPLETE_INVENTORY",
+    "INVALID_OR_REPEATED_INVENTORY_CURSOR", "INVENTORY_PAGE_LIMIT",
+    "BATCH_BUDGET_EXHAUSTED",
+})
+
+
+def inventory_reason(exc):
+    if isinstance(exc, InventoryUnknown) and str(exc) in INVENTORY_REASONS:
+        return str(exc)
+    if isinstance(exc, urllib.error.HTTPError):
+        if exc.code == 429:
+            return "RATE_LIMITED"
+        if exc.code == 403:
+            return "ACCESS_DENIED_OR_RATE_LIMITED"
+        return "INVENTORY_HTTP_ERROR"
+    if isinstance(exc, (http.client.HTTPException, OSError)):
+        return "READ_INTERRUPTED"
+    return "INVALID_OR_UNAVAILABLE_INVENTORY"
+
+
 def scan(source_sha, *, reader, rest, graphql, budget):
     report = {"schema": SCHEMA, "source_sha": source_sha,
               "coverage": "UNKNOWN", "coverage_reason": "INITIAL_INVENTORY_UNAVAILABLE",
               "freshness": "POINT_IN_TIME_ONLY", "atomic_attestation": "NOT_ESTABLISHED",
+              "head_ancestry": "NOT_ASSESSED",
               "status": "UNKNOWN", **dict.fromkeys(FLAGS, False), "rows": []}
     try:
         initial = inventory(reader, source_sha)
-    except READ_ERRORS:
+    except READ_ERRORS as exc:
+        report["coverage_reason"] = inventory_reason(exc)
         return report
     for row in initial:
         try:
@@ -215,16 +250,20 @@ def scan(source_sha, *, reader, rest, graphql, budget):
         except READ_ERRORS:
             report["rows"].append(hold(row, "ROW_OBSERVATION_UNAVAILABLE",
                                        "EVIDENCE_UNKNOWN", "GUARD_ATTEMPTED"))
+    final_reason = "INVENTORY_CHANGED"
     try:
         final = inventory(reader, source_sha)
         stable = initial == final
         budget.check()
-    except READ_ERRORS:
+    except READ_ERRORS as exc:
         stable = False
+        final_reason = inventory_reason(exc)
     if stable and not budget.exhausted and all(r["method"] != "NOT_ASSESSED" for r in report["rows"]):
         report.update(coverage="ALL_LISTED_CLASSIFIED", coverage_reason="TWO_INVENTORIES_MATCH")
     else:
-        report["coverage_reason"] = "INVENTORY_CHANGED_OR_INCOMPLETE_OR_BUDGET"
+        report["coverage_reason"] = (
+            "BATCH_BUDGET_EXHAUSTED" if budget.exhausted else final_reason
+        )
         for r in report["rows"]:
             if r["disposition"] == "REVIEWABLE_ONLY":
                 r.update(observed_disposition="REVIEWABLE_ONLY", disposition="HOLD",
@@ -239,6 +278,8 @@ def render(report):
              "", "Coverage: " + report["coverage"], "Reason: " + report["coverage_reason"],
              "", "Workflow success means the inventory report completed, not approval.",
              "Inventory-only HOLD rows were not deeply assessed. Results are point-in-time.",
+             "Base-ref SHA equality does not prove head ancestry. Head ancestry is not assessed.",
+             "The eight-minute budget is cooperative, not a hard I/O deadline.",
              "No merge, check publication, formal approval or trust authority.",
              "", "| PR | Disposition | Category | Reason | Method | Exact head |",
              "|---|---|---|---|---|---|"]

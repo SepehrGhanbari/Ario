@@ -33,6 +33,7 @@ jobs:
           ARIO_TRUSTED_READ_TOKEN: ${{ github.token }}
           ARIO_SOURCE_SHA: ${{ github.sha }}
         run: |
+          set -o pipefail
           test "$(git rev-parse HEAD)" = "$ARIO_SOURCE_SHA"
           cd implementation
           python -B -m research.guard_v2_batch_advisory | tee -a "$GITHUB_STEP_SUMMARY"

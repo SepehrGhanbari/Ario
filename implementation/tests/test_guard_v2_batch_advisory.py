@@ -72,7 +72,7 @@ def test_mixed_batch_uses_existing_engine_only_for_eligible(monkeypatch):
     report = run(Reader(p, deepcopy(p)))
     assert report["coverage"] == "ALL_LISTED_CLASSIFIED"
     assert [r["category"] for r in report["rows"]] == [
-        "REVIEWABLE_ONLY", "DRAFT", "STACKED_OR_OTHER_BASE", "STALE_BASE"]
+        "REVIEWABLE_ONLY", "DRAFT", "STACKED_OR_OTHER_BASE", "BASE_REF_SHA_MISMATCH"]
     assert all(r["status"] == "UNKNOWN" and all(r[f] is False for f in batch.FLAGS)
                for r in report["rows"])
     assert report["listed_count"] == 4
@@ -120,6 +120,7 @@ def test_batch_workflow_is_main_only_read_only():
     assert ": write" not in w and "pull_request_target:" not in w
     assert "pull_request.head" not in w and "pip install" not in w
     assert "download-artifact" not in w
+    assert "shell: bash" in w and "set -o pipefail" in w
 
 def test_budget_exhausted_inside_engine_cannot_be_masked(monkeypatch):
     now = [0]
@@ -154,3 +155,120 @@ def test_http_protocol_error_is_unknown_not_unhandled():
     report = run(Broken())
     assert report["coverage"] == "UNKNOWN"
     assert report["rows"] == []
+
+
+def test_same_sha_retarget_downgrades_other_positive(monkeypatch):
+    positive(monkeypatch)
+    report = run(Reader(page([node(), node(2, branch="research/alpha")]),
+                        page([node(), node(2, branch="research/beta")])))
+    assert report["coverage"] == "UNKNOWN"
+    assert report["coverage_reason"] == "INVENTORY_CHANGED"
+    assert report["rows"][0]["disposition"] == "HOLD"
+    assert report["rows"][1]["base_ref_name"] == "research/alpha"
+
+
+def test_base_ref_equality_is_not_ancestry(monkeypatch):
+    positive(monkeypatch)
+    p = page([node(1), node(2, base="c" * 40)])
+    report = run(Reader(p, p))
+    assert report["head_ancestry"] == "NOT_ASSESSED"
+    assert report["rows"][0]["category"] == "REVIEWABLE_ONLY"
+    assert report["rows"][1]["category"] == "BASE_REF_SHA_MISMATCH"
+    assert "does not prove head ancestry" in batch.render(report)
+
+
+@pytest.mark.parametrize("p,reason", [
+    (page([node()], main="c" * 40), "MAIN_CHANGED"),
+    (page([], 201), "INVENTORY_LIMIT_OR_INVALID_COUNT"),
+    (page([node(), node()]), "INVALID_OR_DUPLICATE_PR"),
+    (page([None]), "INVALID_OR_DUPLICATE_PR"),
+])
+def test_specific_inventory_failure_reason(p, reason):
+    report = run(Reader(p))
+    assert (report["coverage"], report["coverage_reason"], report["rows"]) == ("UNKNOWN", reason, [])
+
+
+@pytest.mark.parametrize("code,reason", [(403, "ACCESS_DENIED_OR_RATE_LIMITED"), (429, "RATE_LIMITED"), (500, "INVENTORY_HTTP_ERROR")])
+def test_sanitized_http_reason(code, reason):
+    from urllib.error import HTTPError
+
+    class Broken:
+        def get_page(self, cursor):
+            raise HTTPError("https://example.invalid", code, "SECRET_PROVIDER_TEXT", {}, None)
+
+    report = run(Broken())
+    assert report["coverage_reason"] == reason
+    assert report["coverage"] == "UNKNOWN"
+    assert "SECRET_PROVIDER_TEXT" not in batch.render(report)
+
+
+def test_cooperative_deadline_crossed_during_final_read(monkeypatch):
+    positive(monkeypatch)
+    now = [0]
+    p = page([node()])
+    budget = batch.Budget(seconds=1, clock=lambda: now[0])
+
+    class SlowFinal:
+        calls = 0
+
+        def get_page(self, cursor):
+            self.calls += 1
+            if self.calls == 2:
+                now[0] = 2
+            return p
+
+    report = run(SlowFinal(), budget)
+    assert report["coverage"] == "UNKNOWN"
+    assert report["coverage_reason"] == "BATCH_BUDGET_EXHAUSTED"
+    assert report["rows"][0]["disposition"] == "HOLD"
+    assert "UNKNOWN" in batch.render(report)
+
+
+@pytest.mark.parametrize("mode,category,reason", [
+    ("denied", "EVIDENCE_UNKNOWN", "CI_EVIDENCE_UNAVAILABLE_OR_UNCONFIRMED"),
+    ("failed", "CI_BLOCKER", "OBSERVED_CI_FAILURE"),
+    ("pending", "CI_BLOCKER", "OBSERVED_CI_PENDING"),
+    ("absent", "EVIDENCE_UNKNOWN", "CI_EVIDENCE_UNAVAILABLE_OR_UNCONFIRMED"),
+    ("wrong_base", "EVIDENCE_UNKNOWN", "CI_EVIDENCE_UNAVAILABLE_OR_UNCONFIRMED"),
+])
+def test_real_engine_ci_distinction(mode, category, reason):
+    from test_guard_v2_auto_advisory import ReadyGraph, link
+    from test_guard_v2_trusted_manual import FakeRest, original, HEAD as REAL_HEAD, BASE as REAL_BASE, PR_ID
+
+    class Rest(FakeRest):
+        def get_json(self, url):
+            if "/check-runs?" in url:
+                if mode == "denied":
+                    raise batch.audit.ReadUnknown("GITHUB_HTTP_403")
+                if mode == "absent":
+                    return {"total_count": 0, "check_runs": []}
+                pending = mode == "pending"
+                check = {"id": 13, "name": "m0-regression", "head_sha": REAL_HEAD,
+                         "app": {"id": 15368}, "status": "in_progress" if pending else "completed",
+                         "conclusion": None if pending else "failure",
+                         "details_url": "https://github.com/SepehrGhanbari/Ario/actions/runs/12/job/13"}
+                return {"total_count": 1, "check_runs": [check]}
+            if "/actions/runs?" in url:
+                if mode == "absent":
+                    return {"total_count": 0, "workflow_runs": []}
+                target = link()
+                if mode == "wrong_base":
+                    target["base"]["sha"] = "f" * 40
+                pending = mode == "pending"
+                return {"total_count": 1, "workflow_runs": [{
+                    "id": 12, "path": batch.auto.REGRESSION, "event": "pull_request",
+                    "head_sha": REAL_HEAD, "status": "in_progress" if pending else "completed",
+                    "conclusion": None if pending else "failure", "run_attempt": 1, "run_number": 20,
+                    "pull_requests": [target]}]}
+            return super().get_json(url)
+
+    rest = Rest()
+    rest.pr["draft"] = False
+    g = original()
+    g["threads"] = []
+    g["reviews"] = []
+    row = {"pr_id": PR_ID, "pr_number": 295, "head_sha": REAL_HEAD,
+           "base_sha": REAL_BASE, "base_ref_name": "main", "base_scope": "MAIN", "draft": False}
+    result = batch.classify(row, REAL_BASE, rest, ReadyGraph(g, g), batch.Budget())
+    assert (result["disposition"], result["category"], result["reason"]) == ("HOLD", category, reason)
+    assert all(result[f] is False for f in batch.FLAGS)
