@@ -125,6 +125,50 @@ def exact_ci(observed, captured, pin):
     return run["id"], run["run_attempt"], run["run_number"], job_id
 
 
+def ci_nonpositive_observation(observed, captured, pin):
+    """Sanitized diagnostic only; never weakens the existing exact-CI gate."""
+    if (observed.get("pr_sample_consistency") != "SAME_AT_TWO_SAMPLED_READS"
+            or not isinstance(captured, dict)):
+        return "CI_EVIDENCE_UNAVAILABLE_OR_UNCONFIRMED"
+    try:
+        runs = [r for r in captured["workflow_runs"]
+                if r["path"] == REGRESSION and r["event"] == "pull_request"]
+        if len(runs) != 1:
+            return "CI_EVIDENCE_UNAVAILABLE_OR_UNCONFIRMED"
+        run = runs[0]
+        links = run["pull_requests"]
+        if len(links) != 1:
+            return "CI_EVIDENCE_UNAVAILABLE_OR_UNCONFIRMED"
+        link = links[0]
+        if (run["head_sha"] != pin["head_sha"] or link["id"] != pin["pr_id"]
+                or link["number"] != pin["pr_number"]
+                or link["head"]["sha"] != pin["head_sha"]
+                or link["base"]["sha"] != pin["base_sha"]
+                or link["base"]["ref"] != "main"
+                or link["base"]["repo"]["id"] != REPOSITORY_ID
+                or not any(r["id"] == run["id"] for r in observed["linked_runs"])):
+            return "CI_EVIDENCE_UNAVAILABLE_OR_UNCONFIRMED"
+        checks = []
+        for c in observed["checks"]:
+            if c["name"] != "m0-regression" or c["app_id"] != 15368:
+                continue
+            match = audit.CHECK_JOB.fullmatch(c.get("details_url") or "")
+            if match and int(match[2]) == c["id"] and int(match[1]) == run["id"]:
+                checks.append(c)
+        if len(checks) != 1:
+            return "CI_EVIDENCE_UNAVAILABLE_OR_UNCONFIRMED"
+        pair = (run, checks[0])
+        if any(r["status"] == "completed" and r["conclusion"] == "failure" for r in pair):
+            return "OBSERVED_CI_FAILURE"
+        if any(r["status"] in ("queued", "in_progress") for r in pair):
+            return "OBSERVED_CI_PENDING"
+        if any(r["status"] == "completed" and r["conclusion"] != "success" for r in pair):
+            return "OBSERVED_CI_NON_SUCCESS"
+    except (KeyError, TypeError, ValueError, AttributeError, IndexError):
+        pass
+    return "CI_EVIDENCE_UNAVAILABLE_OR_UNCONFIRMED"
+
+
 def assess(event, kind, source_sha, *, rest, graphql):
     out = {"schema": SCHEMA, "disposition": "HOLD", "reason": "UNASSESSED",
            "status": "UNKNOWN", "merge_authorized": False,
@@ -149,10 +193,16 @@ def assess(event, kind, source_sha, *, rest, graphql):
         first = graph.capture(pin, graphql)
         reader = CapturedRuns(rest)
         observed = audit.observe(number, head, reader=reader)
+        if (observed.get("required_check_observation") != "REPORTED_SUCCESS_BY_LINKED_PR_RUN"
+                or observed.get("pr_sample_consistency") != "SAME_AT_TWO_SAMPLED_READS"):
+            out["ci_observation"] = ci_nonpositive_observation(observed, reader.runs, pin)
         first_ci = exact_ci(observed, reader.runs, pin)
         second = graph.capture(pin, graphql)
         second_reader = CapturedRuns(rest)
         second_observed = audit.observe(number, head, reader=second_reader)
+        if (second_observed.get("required_check_observation") != "REPORTED_SUCCESS_BY_LINKED_PR_RUN"
+                or second_observed.get("pr_sample_consistency") != "SAME_AT_TWO_SAMPLED_READS"):
+            out["ci_observation"] = ci_nonpositive_observation(second_observed, second_reader.runs, pin)
         second_ci = exact_ci(second_observed, second_reader.runs, pin)
         require(first_ci == second_ci, "SAMPLED_CI_CHANGED")
         after = manual._pr_identity(repository, rest.get_json(url), number, head)
