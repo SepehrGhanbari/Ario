@@ -484,6 +484,48 @@ class BoundedAgentTests(unittest.TestCase):
             self.assertEqual(result["status"], "STOPPED")
             self.assertEqual(target.read_text(encoding="utf-8"), "keep")
 
+    def test_file_fingerprint_bounds_read_at_and_above_limit(self):
+        for size in (0, MAX_READ_BYTES, MAX_READ_BYTES + 100):
+            with self.subTest(size=size), tempfile.TemporaryDirectory() as directory:
+                root = Path(directory)
+                target = root / "evidence.txt"
+                data = b"x" * size
+                target.write_bytes(data)
+                original_open = Path.open
+                read_sizes = []
+
+                class ReadRecorder:
+                    def __init__(self, stream):
+                        self.stream = stream
+
+                    def __enter__(self):
+                        self.stream.__enter__()
+                        return self
+
+                    def __exit__(self, *args):
+                        return self.stream.__exit__(*args)
+
+                    def read(self, size=-1):
+                        read_sizes.append(size)
+                        return self.stream.read(size)
+
+                def recorded_open(path, *args, **kwargs):
+                    stream = original_open(path, *args, **kwargs)
+                    return ReadRecorder(stream) if path == target else stream
+
+                action = {"step_id": "fingerprint", "tool": "file_fingerprint",
+                          "path": "evidence.txt"}
+                with patch.object(Path, "open", recorded_open):
+                    if size > MAX_READ_BYTES:
+                        with self.assertRaisesRegex(AgentRequestError, "file_fingerprint is limited"):
+                            execute_action(action, root)
+                    else:
+                        result = execute_action(action, root)
+                        self.assertEqual(result["bytes"], size)
+                        self.assertEqual(result["sha256"], hashlib.sha256(data).hexdigest())
+                self.assertEqual(read_sizes, [MAX_READ_BYTES + 1])
+                self.assertEqual(target.read_bytes(), data)
+
     def test_file_fingerprint_and_backup_inspection_are_read_only(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory) / "workspace"

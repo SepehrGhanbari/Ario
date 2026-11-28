@@ -159,4 +159,106 @@ class GateTests(unittest.TestCase):
             self.assertIn('core.autocrlf=false',args);self.assertTrue(any(a.startswith('core.hooksPath=') for a in args));self.assertEqual(kw['env']['GIT_CONFIG_NOSYSTEM'],'1');self.assertEqual(kw['env']['GIT_ALLOW_PROTOCOL'],'https')
         self.assertIn('--no-recurse-submodules',calls[1][0]);self.assertIn('--no-recurse-submodules',calls[3][0]);self.assertIn(g.REPO,calls[1][0])
 
+    def runtime_request(self):
+        return json.dumps({'audit_id':'USER-AUDIT','rule_versions':['M0-1.0'],
+            'configuration_id':'EXPLICIT','execution_timestamp':'TEST-TIME','artifacts':{}}).encode()
+
+    def runtime_report(self):
+        return {'status':'TRACKED_FILE_BYTES_MATCH_GITHUB_TREE','commit':g.RUNTIME_COMMIT,
+                'tree':g.RUNTIME_TREE,'expected_files':g.RUNTIME_COUNT,
+                'expected_bytes':g.RUNTIME_TOTAL,'matched_files':g.RUNTIME_COUNT,
+                'problems':[],'extra_paths':[]}
+
+    def test_runtime_audit_runs_actual_merged_m0_cli(self):
+        raw=self.runtime_request()
+        result=g.run_runtime_audit(g.HERE.parent,raw)
+        self.assertEqual(result['audit_id'],'USER-AUDIT')
+        self.assertEqual(result['verdict'],'UNKNOWN')
+        self.assertIsInstance(result['violations'],list)
+
+    def test_runtime_audit_order_and_exact_data_copy(self):
+        raw=self.runtime_request(); request=self.root/'request.json'; request.write_bytes(raw)
+        order=[]
+        with patch.object(g,'safe_git',side_effect=lambda *_:order.append('clone')),patch.object(self.cov,'check_checkout',side_effect=lambda *_:(order.append('verify') or self.runtime_report())),self.deps(),patch.object(g,'run_runtime_audit',side_effect=lambda root,data:(order.append('audit') or self.assertEqual(data,raw) or {'verdict':'UNKNOWN'})):
+            code,report=g.gate('runtime-audit',request,self.output,g.RUNTIME_COMMIT)
+        self.assertEqual(code,0);self.assertEqual(order,['clone','verify','audit'])
+        self.assertEqual(report['status'],'MATCH_RUNTIME_AUDIT_COMPLETED')
+        self.assertEqual(report['request_sha256'],g.sha(raw))
+        self.assertEqual(report['claim_truth'],'UNKNOWN')
+        self.assertEqual(request.read_bytes(),raw)
+
+    def test_runtime_audit_wrong_tree_never_executes(self):
+        request=self.root/'request.json';request.write_bytes(self.runtime_request())
+        with self.deps(),patch.object(g,'safe_git'),patch.object(self.cov,'check_checkout',return_value=dict(self.runtime_report(),tree='0'*40)),patch.object(g,'run_runtime_audit') as audit:
+            code,report=g.gate('runtime-audit',request,self.output,g.RUNTIME_COMMIT)
+        self.assertEqual(code,3);audit.assert_not_called();self.assertEqual(list(self.output.iterdir()),[])
+
+    def test_runtime_audit_refuses_unselected_commit_and_invalid_input(self):
+        request=self.root/'request.json';request.write_bytes(self.runtime_request())
+        with patch.object(g,'safe_git') as clone:
+            self.assertEqual(g.gate('runtime-audit',request,self.output,'0'*40)[0],3)
+            request.write_bytes(b'{"audit_id":"x","audit_id":"y"}')
+            self.assertEqual(g.gate('runtime-audit',request,self.output,g.RUNTIME_COMMIT)[0],2)
+            request.write_bytes(b' '* (g.RUNTIME_INPUT_MAX+1))
+            self.assertEqual(g.gate('runtime-audit',request,self.output,g.RUNTIME_COMMIT)[0],2)
+            clone.assert_not_called()
+
+    def test_runtime_audit_cleans_stage_on_execution_error(self):
+        request=self.root/'request.json';request.write_bytes(self.runtime_request())
+        with self.deps(),patch.object(g,'safe_git'),patch.object(self.cov,'check_checkout',return_value=self.runtime_report()),patch.object(g,'run_runtime_audit',side_effect=g.Unknown('child failed')):
+            code,report=g.gate('runtime-audit',request,self.output,g.RUNTIME_COMMIT)
+        self.assertEqual(code,3);self.assertEqual(list(self.output.iterdir()),[])
+
+    def test_runtime_audit_cli_selects_fixed_pin(self):
+        with patch.object(g,'gate',return_value=(0,{})) as gate:
+            self.assertEqual(g.main(['runtime-audit','--input',str(self.root/'input.json'),'--output-parent',str(self.output)]),0)
+        self.assertEqual(gate.call_args.args[3],g.RUNTIME_COMMIT)
+
+    def local_bundle(self):
+        bundle=self.root/'downloaded'; bundle.mkdir()
+        for name,data in (('ario-full.zip',self.z),('ario-full.txt',self.t),('ario-manifest.json',self.m)):
+            (bundle/name).write_bytes(data)
+        return bundle
+
+    def test_bundle_restore_both_formats_without_redownloading_manifest(self):
+        bundle=self.local_bundle()
+        before={p.name:p.read_bytes() for p in bundle.iterdir()}
+        for fmt in ('zip','txt'):
+            with self.subTest(fmt=fmt),self.fixture_pins(),self.deps(),patch.object(g,'verify_release_bytes',side_effect=lambda rel,name,data,scratch:{'asset':name,'sha256':g.sha(data)}) as v,patch.object(self.rel,'download_asset') as download,patch.object(self.cov,'check_checkout',return_value=self.report(g.SOURCE)):
+                code,result=g.gate('restore-bundle',bundle,self.output,archive_format=fmt)
+            self.assertEqual(code,0,result)
+            self.assertEqual(result['status'],'MATCH_VERIFIED_BUNDLE_RESTORE')
+            self.assertEqual(result['archive_format'],fmt)
+            self.assertEqual(v.call_count,3);download.assert_not_called()
+            self.assertEqual({str(p.relative_to(result['directory'])).replace(os.sep,'/'):p.read_bytes() for p in Path(result['directory']).rglob('*') if p.is_file()},self.raw)
+            self.assertEqual({p.name:p.read_bytes() for p in bundle.iterdir()},before)
+
+    def test_bundle_invalid_unused_asset_rejected_before_network(self):
+        bundle=self.local_bundle()
+        (bundle/'ario-full.txt').write_bytes(b'X'+self.t[1:])
+        with self.fixture_pins(),self.deps(),patch.object(g,'verify_release_bytes') as verify:
+            code,result=g.gate('restore-bundle',bundle,self.output)
+        self.assertEqual(code,2);verify.assert_not_called();self.assertEqual(list(self.output.iterdir()),[])
+
+    def test_bundle_missing_manifest_does_not_restore_or_download(self):
+        bundle=self.local_bundle();(bundle/'ario-manifest.json').unlink()
+        with self.fixture_pins(),self.deps(),patch.object(g,'verify_release_bytes') as verify,patch.object(self.rel,'download_asset') as download:
+            code,result=g.gate('restore-bundle',bundle,self.output,archive_format='txt')
+        self.assertEqual(code,3);verify.assert_not_called();download.assert_not_called()
+        self.assertEqual(list(self.output.iterdir()),[])
+
+    def test_bundle_failed_reference_or_postcheck_cannot_handoff(self):
+        bundle=self.local_bundle()
+        with self.fixture_pins(),self.deps(),patch.object(g,'verify_release_bytes',side_effect=[{},g.Unknown('offline')]),patch.object(g,'restore_zip') as restore:
+            code,result=g.gate('restore-bundle',bundle,self.output)
+        self.assertEqual(code,3);restore.assert_not_called();self.assertEqual(list(self.output.iterdir()),[])
+        with self.fixture_pins(),self.deps(),patch.object(g,'verify_release_bytes',return_value={}),patch.object(g,'require_checkout',side_effect=g.Rejected('mismatch')):
+            code,result=g.gate('restore-bundle',bundle,self.output)
+        self.assertEqual(code,2);self.assertEqual(list(self.output.iterdir()),[])
+
+    def test_bundle_cli_uses_selected_format(self):
+        with patch.object(g,'gate',return_value=(0,{})) as gate:
+            self.assertEqual(g.main(['restore-bundle','--directory',str(self.root),'--output-parent',str(self.output),'--format','txt']),0)
+        gate.assert_called_once_with('restore-bundle',self.root,self.output,archive_format='txt')
+
 if __name__=='__main__':unittest.main()

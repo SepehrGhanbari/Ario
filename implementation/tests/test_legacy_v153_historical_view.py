@@ -200,11 +200,56 @@ class TestLegacyHistoricalView(unittest.TestCase):
         self.assertFalse(got["source_history_rewritten"])
 
     def test_nonfinite_json_fails_closed(self):
-        raw = self.path.read_bytes().replace(b'"concepts": []', b'"concepts": NaN', 1)
+        for token in (b"NaN", b"Infinity", b"-Infinity", b"1e999", b"-1e999"):
+            with self.subTest(token=token.decode("ascii")):
+                self.make_fixture()
+                raw = self.path.read_bytes().replace(
+                    b'"concepts": []', b'"concepts": [' + token + b']', 1
+                )
+                self.path.write_bytes(raw)
+                self.digest = hashlib.sha256(raw).hexdigest()
+                with self.assertRaisesRegex(HistoricalViewHold, "HOLD_NONFINITE_JSON"):
+                    self.view()
+
+    def test_nonzero_json_float_underflow_fails_closed(self):
+        # Both signs and grammar variants are synthetic JSON number tokens.
+        for token in (b"1e-10000", b"-1e-10000", b"1E-999", b"-3.50e-9999", b"1e-324"):
+            with self.subTest(token=token.decode("ascii")):
+                self.make_fixture()
+                original = self.path.read_bytes()
+                raw = original.replace(b'"concepts": []', b'"concepts": [' + token + b']', 1)
+                self.assertNotEqual(raw, original)
+                self.path.write_bytes(raw)
+                self.digest = hashlib.sha256(raw).hexdigest()
+                with self.assertRaisesRegex(HistoricalViewHold, "HOLD_JSON_FLOAT_UNDERFLOW"):
+                    self.view()
+
+    def test_zero_json_float_lexemes_remain_allowed(self):
+        for token in (b"0.0", b"-0.0", b"0e-10000", b"-0.000E+10000"):
+            with self.subTest(token=token.decode("ascii")):
+                self.make_fixture()
+                original = self.path.read_bytes()
+                raw = original.replace(b'"concepts": []', b'"concepts": [' + token + b']', 1)
+                self.assertNotEqual(raw, original)
+                self.path.write_bytes(raw)
+                self.digest = hashlib.sha256(raw).hexdigest()
+                self.assertEqual(self.view().inspect()["record_count"], 2)
+
+    def test_finite_subnormal_json_float_is_allowed(self):
+        original = self.path.read_bytes()
+        raw = original.replace(b'"concepts": []', b'"concepts": [5e-324]', 1)
+        self.assertNotEqual(raw, original)
         self.path.write_bytes(raw)
         self.digest = hashlib.sha256(raw).hexdigest()
-        with self.assertRaisesRegex(HistoricalViewHold, "HOLD_NONFINITE_JSON"):
-            self.view()
+        self.assertEqual(self.view().inspect()["record_count"], 2)
+
+    def test_finite_large_exponent_json_is_allowed(self):
+        raw = self.path.read_bytes().replace(
+            b'"concepts": []', b'"concepts": [1e308]', 1
+        )
+        self.path.write_bytes(raw)
+        self.digest = hashlib.sha256(raw).hexdigest()
+        self.assertEqual(self.view().inspect()["record_count"], 2)
 
     def test_stale_pin_different_same_length(self):
         old = self.digest
@@ -261,6 +306,38 @@ class TestLegacyHistoricalView(unittest.TestCase):
         self.assertFalse(got["context_injection_allowed"])
         self.assertTrue(got["private_reply_hidden"])
         self.assertNotIn("historical_ario_reply", got)
+
+
+    def _content_with_user(self):
+        body = "Synthetic content, not an archived answer."
+        return {
+            "record_id": "content-with-user", "session_id": "s1",
+            "record_version": "15.3", "relations": [],
+            "user": "What is Ario?",
+            "content": body,
+            "content_sha256": hashlib.sha256(body.encode()).hexdigest(),
+        }
+
+    def test_content_only_user_is_not_a_historical_answer(self):
+        self.rows = [self._content_with_user()]
+        self.make_fixture()
+        view = self.view()
+        self.assertEqual(view.recall("What is Ario?")["disposition"],
+                         "UNKNOWN_NO_EXACT_QUESTION_MATCH")
+        self.assertEqual(view.recall("What is Ario?", mode="CURRENT")["disposition"],
+                         "UNKNOWN_NO_EXACT_QUESTION_MATCH")
+        shown = view.recall("What is Ario?", reveal=True)
+        self.assertNotIn("historical_ario_reply", shown)
+        self.assertEqual(view.selfcheck()["disposition"], "UNKNOWN_NO_UNIQUE_QUESTION")
+
+    def test_content_only_user_does_not_hide_valid_paired_answer(self):
+        self.rows.insert(0, self._content_with_user())
+        self.make_fixture()
+        view = self.view()
+        self.assertEqual(view.recall("What is Ario?")["source_line"], 2)
+        self.assertIn("An archived model reply.",
+                      view.recall("What is Ario?", reveal=True)["historical_ario_reply"])
+        self.assertEqual(view.selfcheck()["source_line"], 2)
 
 
 if __name__ == "__main__":
