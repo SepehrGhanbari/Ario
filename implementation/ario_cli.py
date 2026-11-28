@@ -16,6 +16,18 @@ from core.schema import Timestamp
 
 def decode_value(annotation: Any, value: Any, path: str = "$") -> Any:
     """Decode JSON into the typed M0 input schema; reject unknown/malformed data."""
+    if isinstance(annotation, str):
+        # CPython 3.10 get_type_hints() leaves a nested quoted forward reference
+        # as a bare name (tuple['LineageCompatibilityAuthorization', ...]).
+        # Falling through used to return the raw dict, and AuditEngine then
+        # crashed with AttributeError instead of a typed verdict.
+        from core import schema as m0_schema
+
+        resolved = getattr(m0_schema, annotation, None)
+        if not isinstance(resolved, type):
+            raise ValueError(f"{path}: unresolved schema type")
+        annotation = resolved
+
     origin = get_origin(annotation)
     args = get_args(annotation)
 
@@ -159,16 +171,117 @@ def execute_request(payload):
     return result_to_dict(result)
 
 
+def execute_review_diagnostic(paths) -> dict:
+    """Inspect supplied review captures; never create M0 evidence or approval."""
+    import hashlib
+    from bounded_json import MAX_JSON_FILE_BYTES
+    from research.review_evidence import assess, decode
+    from research.w38_receipt_fd_guard import read_bounded_regular
+
+    roles = ("pin", "first", "last")
+    hashes = {}
+    values = []
+    try:
+        if len(paths) != len(roles):
+            raise ValueError("three review inputs required")
+        for role, path in zip(roles, paths):
+            raw = read_bounded_regular(Path(path), MAX_JSON_FILE_BYTES)
+            hashes[role] = hashlib.sha256(raw).hexdigest()
+            values.append(decode(raw.decode("utf-8")))
+        result = assess(*values)
+    except (OSError, ValueError, UnicodeError, RecursionError, OverflowError):
+        result = {"gate": "HOLD", "metadata": "UNKNOWN", "merge_authorized": False,
+                  "execution_attestation": "UNKNOWN", "review_states": [],
+                  "reason": "unreadable or invalid review input"}
+    return {
+        "operation": "OFFLINE_REVIEW_EVIDENCE_DIAGNOSTIC",
+        "input_sha256": hashes,
+        "diagnostic": result,
+        "claim_truth": "UNKNOWN",
+        "source_authentication": "UNKNOWN",
+        "freshness": "UNKNOWN",
+        "independent_admission_authority": "NONE",
+    }
+
+
+def execute_pr_claim_diagnostic(body_path, evidence_path) -> dict:
+    """Compare only declared CI fields against supplied snapshot bytes."""
+    import hashlib
+    from pr_claim_audit import MAX_PR_BYTES, MAX_EVIDENCE_BYTES
+    from pr_claim_audit_log_parser_v0_8 import assess
+    from research.review_evidence import decode
+    from research.w38_receipt_fd_guard import read_bounded_regular
+
+    hashes = {}
+    try:
+        body = read_bounded_regular(Path(body_path), MAX_PR_BYTES)
+        hashes["pr_body"] = hashlib.sha256(body).hexdigest()
+        raw = read_bounded_regular(Path(evidence_path), MAX_EVIDENCE_BYTES)
+        hashes["snapshot"] = hashlib.sha256(raw).hexdigest()
+        result = assess(body.decode("utf-8"), decode(raw.decode("utf-8")),
+                        extended_counts=True)
+    except (OSError, ValueError, UnicodeError, OverflowError, RecursionError):
+        result = assess("", {}, extended_counts=True)
+        result["reason"] = "unreadable or invalid bounded claim input"
+    return {
+        "operation": "OFFLINE_PR_CLAIM_DIAGNOSTIC",
+        "input_sha256": hashes,
+        "diagnostic": result,
+        "claim_truth": "UNKNOWN",
+        "freshness": "UNKNOWN",
+        "merge_authorized": False,
+        "independent_admission_authority": "NONE",
+    }
+
+
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(
         description="Run Ario's deterministic M0 audit from a JSON request."
     )
-    parser.add_argument("--input", required=True, help="Path to the JSON audit request")
+    mode = parser.add_mutually_exclusive_group(required=True)
+    mode.add_argument("--input", help="Path to the JSON M0 audit request")
+    mode.add_argument("--review-evidence", nargs=3, metavar=("PIN", "FIRST", "LAST"),
+                      help="Offline review metadata diagnostic; no M0 evidence or merge authority")
+    mode.add_argument("--evidence-dossier", nargs=3, metavar=("MANIFEST", "EXECUTION_LOG", "REQUEST"),
+                      help="Build and screen one candidate dossier; never admit evidence")
+    mode.add_argument("--pr-claim", nargs=2, metavar=("PR_BODY", "SNAPSHOT"),
+                      help="Compare declared CI counts with supplied snapshot; no attestation")
+    mode.add_argument("--source-dependence", metavar="REQUEST",
+                      help="Report reference-conditioned shared discordance; no independence verdict")
+    parser.add_argument("--reviewer-grant", help="Optional RAC-0.1 preflight record for --evidence-dossier")
     parser.add_argument(
         "--ledger",
         help="Optional append-only JSONL output ledger; existing entries are never replaced",
     )
     args = parser.parse_args(argv)
+    if args.reviewer_grant is not None and args.evidence_dossier is None:
+        parser.error("--reviewer-grant requires --evidence-dossier")
+    if args.evidence_dossier is not None:
+        if args.ledger is not None:
+            parser.error("--ledger is only available for the M0 audit input")
+        from evidence_dossier_workflow import inspect_dossier_files
+        report = inspect_dossier_files(*args.evidence_dossier, grant_path=args.reviewer_grant)
+        print(json.dumps(report, ensure_ascii=True, sort_keys=True))
+        return 1 if report["status"] == "SCREENED" else 2
+    if args.source_dependence is not None:
+        if args.ledger is not None:
+            parser.error("--ledger is only available for the M0 audit input")
+        from source_dependence_diagnostic import inspect_file
+        report = inspect_file(args.source_dependence)
+        print(json.dumps(report, ensure_ascii=True, sort_keys=True))
+        return 1 if report["status"] == "DIAGNOSTIC" else 2
+    if args.pr_claim is not None:
+        if args.ledger is not None:
+            parser.error("--ledger is only available for the M0 audit input")
+        report = execute_pr_claim_diagnostic(*args.pr_claim)
+        print(json.dumps(report, ensure_ascii=True, sort_keys=True))
+        return 1  # A correspondence diagnostic is not a passing audit.
+    if args.review_evidence is not None:
+        if args.ledger is not None:
+            parser.error("--ledger is only available for the M0 audit input")
+        report = execute_review_diagnostic(args.review_evidence)
+        print(json.dumps(report, ensure_ascii=True, sort_keys=True))
+        return 1  # Preserve the original diagnostic's non-passing gate status.
 
     try:
         payload = load_json_file_bounded(args.input)
