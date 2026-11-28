@@ -148,3 +148,53 @@ Example:
 ```
 
 This adds a bounded observe-and-decide branch, not an automatic repair loop: failure diagnostics can explain state but cannot modify it or change the failed task to `COMPLETED`.
+
+## Explicit M0 structural audit action (research runtime)
+
+A predeclared task or workflow can run the existing deterministic M0 engine against an existing workspace JSON audit request (the same schema as `ario_cli.py --input`):
+
+```json
+{"step_id":"audit","tool":"audit_m0","path":"request.json","expected_sha256":"<64 hex digits from a separately selected input snapshot>"}
+```
+
+Reads at most 20,000 bytes plus one lookahead, checks the exact input digest, rejects duplicate JSON members, and invokes the existing M0 CLI execution API. The ordinary STEP_OBSERVED ledger entry carries the structural verdict, violation codes, ancestry summary and canonical report digest; the complete report remains available through the existing M0 CLI for the same input. PASS succeeds only as a structural step; FAIL and UNKNOWN stop normal task continuation. It is also available as a read-only failure diagnostic. No raw request, full report, credential, independent evidence admission, signature, truth or source-authentication claim is produced. The caller-selected pin is not freshness or custody proof and grants no authorization for subsequent actions. Planner does not generate this action automatically.
+
+## Inspect RERE-01 revision (synthetic research runtime)
+
+A predeclared Agent task or Workflow may use the merged RERE-01 v0.4 comparator (#430) to compare two existing canonical LAB-E101 assessment-history snapshots:
+
+```json
+{"step_id":"revision","tool":"inspect_rere_revision","prior_path":"before.json","prior_sha256":"<64 hex digits>","path":"after.json","expected_sha256":"<64 hex digits>"}
+```
+
+Both workspace paths and caller pins are required. The action uses the existing bounded regular-file reader (256 KiB per snapshot) and the existing RERE restore/append APIs. It reconstructs the candidate from the prior records plus the candidate's suffix, requiring exact canonical byte equality. It records both input pins, record counts, prior/current laboratory outcomes and the count of previously warranted assessments withdrawn, without logging raw records. An exact replay is valid but reports no appended records. Invalid histories, altered prefixes, changed policy or rollback relative to the supplied prior snapshot stop ordinary continuation.
+
+A successfully inspected revision can legitimately produce event_outcome=UNKNOWN; execution success is not a truth verdict or authorization. Both pins are caller-selected and do not establish freshness or custody. No snapshots are written, no assessment is admitted to real memory, and no new action is automatically selected by Planner. The comparator remains limited to synthetic LAB-E101, not a general belief revision engine.
+
+## Verify prior execution ledger manifest (read-only research runtime)
+
+A predeclared task or workflow may compare a previously saved observation manifest (generated with the existing ledger_observation_adapter CLI/API) with the nominated prior execution ledger:
+
+```json
+{"step_id":"verify","tool":"verify_ledger_manifest","path":"prior.jsonl","manifest_path":"manifest.json","expected_sha256":"<64 hex digits of manifest bytes>"}
+```
+
+The action binds the exact manifest bytes to the supplied pin, reads with the merged W38/W41 bounded reader, rejects duplicate JSON members, and calls the existing ledger_audit_bridge verifier. It logs the two digests and bounded counts on a match, not raw records. REJECTED or UNKNOWN stops ordinary continuation. It is also available for read-only diagnostics. The active output ledger or a known alias is refused at preflight; use an existing closed ledger at its original path, because the manifest binds the nominated absolute source path. Neither file is written by this action. This is a local snapshot consistency check, not authenticated history, freshness, custody, truth, or evidence admission. Concurrent changes and hostile workspace namespace mutation outside the reader contract are not ruled out; no automatic Planner selection.
+
+### Cognitive-memory import of native Agent observations
+
+The existing `EpistemicLedgerBridge.ingest_agent_ledger` explicitly imports a selected execution ledger into the cognitive-memory objects. Native STEP_OBSERVED uses `observation`; legacy fixtures use `result`. Native data is retained as a semantic assertion and tied to the existing legacy-normalized line digest and matching `ATTR-LEDGER-<digest>` attribution. Task/step scope separates unrelated observations; both result and observation, invalid native identity, or a nonobject observation are rejected atomically. The same bytes already imported by the old bridge as an empty projection are not rewritten; `legacy_native_projections_retained` counts those replays. The original ledger remains the source of the omitted observation in those cases. No migration of old records is attempted.
+
+The default bridge allows the three inspection tools as native report-only inputs. An injected guard retains its prior tool allowlist unless the caller explicitly supplies a subset of those three tools via `report_only_tools`; this option never changes the guard's empirical allowlist. Reports remain RECORDED / REPORTED_UNVERIFIED and cannot activate intentions or establish evidence, source authentication or truth. This is explicit import, not a local chat memory migration or automatic Planner admission.
+
+### Recall preserves historical contestation
+
+The existing WorkingMemoryBuffer recall route retains the semantic node ID, status and source-event hashes observed at recall. These metadata fields are historical snapshots, not proof or independent source authority. Metacognitive assessment rechecks the exact parent of an internally tracked recalled chunk against current LTM. A currently contested parent causes a contradiction verdict even if only one member of a contested concept fits in working memory. Contradiction count includes local textual pairs plus distinct recalled contested concepts not represented by those pairs. Missing or mismatched parent references prevent a sufficiency verdict. Arbitrary caller metadata alone cannot produce a historical contradiction finding. Recall remains unverified, does not re-submit a source event, and does not resolve or erase contested history. This does not infer general semantic contradiction or establish external truth.
+
+### Source binding and recall transfer
+
+When a SourceMonitoringGuard is configured, a working-memory assertion must equal the admitted source assertion after the existing outer-whitespace normalization; unrelated text is refused before eviction or rehearsal. Re-ingesting the current canonical revision refreshes the chunk without rewriting the guard's source history. The existing recall_<semantic parent> identity is recognized on ordinary ingestion into a new buffer as well as on the dedicated recall path. Such material never becomes a new consolidation event; current LTM references are still checked at metacognitive assessment, and an unavailable/mismatched reference prevents sufficiency. The reserved identity is a conservative recall marker, not authority or proof of a real parent. Unguarded historical input remains unverified. Snapshot and event identity formats are unchanged.
+
+### Inspect recalled historical sources
+
+`WorkingMemoryBuffer.inspect_recalled_lineage(chunk_id)` resolves the current exact semantic parent of an active recalled chunk. It reuses the existing WM event identity and stable payload digest against retained SourceMonitoring revisions; each match reports attribution ID, zero-based historical revision index and historical veracity. A ledger hash with a matching report attribution is only a local reference (`LEDGER_REFERENCE_ONLY`), not verified ledger bytes. Unmatched hashes remain UNKNOWN. Multiple revisions can share the legacy event identity because parent edges are not included; they remain explicitly ambiguous. The read is bounded and returns UNKNOWN on budget exhaustion. It does not rewrite, import or activate any source, and does not establish claim truth or authenticity. Existing event identities and snapshot format remain unchanged.
