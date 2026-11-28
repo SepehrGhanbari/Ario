@@ -120,3 +120,37 @@ def test_batch_workflow_is_main_only_read_only():
     assert ": write" not in w and "pull_request_target:" not in w
     assert "pull_request.head" not in w and "pip install" not in w
     assert "download-artifact" not in w
+
+def test_budget_exhausted_inside_engine_cannot_be_masked(monkeypatch):
+    now = [0]
+    budget = batch.Budget(seconds=1, clock=lambda: now[0])
+
+    def expired_engine(event, kind, source, **kwargs):
+        now[0] = 2
+        try:
+            kwargs["graphql"].get_page("reviews", 1, None)
+        except batch.InventoryUnknown:
+            pass
+        return {"pr_number": 1, "head_sha": HEAD, "source_sha": source,
+                "status": "UNKNOWN", "disposition": "HOLD",
+                "reason": "INCOMPLETE_OR_INVALID_OBSERVATION",
+                **dict.fromkeys(batch.FLAGS, False)}
+
+    monkeypatch.setattr(batch.auto, "assess", expired_engine)
+    p = page([node()])
+    report = run(Reader(p, p), budget)
+    assert report["coverage"] == "UNKNOWN"
+    assert report["rows"][0]["method"] == "NOT_ASSESSED"
+    assert report["rows"][0]["reason"] == "BATCH_BUDGET_EXHAUSTED"
+
+
+def test_http_protocol_error_is_unknown_not_unhandled():
+    import http.client
+
+    class Broken:
+        def get_page(self, cursor):
+            raise http.client.IncompleteRead(b"partial")
+
+    report = run(Broken())
+    assert report["coverage"] == "UNKNOWN"
+    assert report["rows"] == []

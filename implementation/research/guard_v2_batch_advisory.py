@@ -1,6 +1,7 @@
 """Bounded, read-only inventory and per-PR Guard V2 advisory; never merge authority."""
 from __future__ import annotations
 
+import http.client
 import json
 import os
 import time
@@ -43,9 +44,12 @@ class Budget:
     def __init__(self, seconds=BUDGET_SECONDS, clock=time.monotonic):
         self.clock = clock
         self.end = clock() + seconds
+        self.exhausted = False
 
     def check(self):
-        require(self.clock() < self.end, "BATCH_BUDGET_EXHAUSTED")
+        if self.clock() >= self.end:
+            self.exhausted = True
+            raise InventoryUnknown("BATCH_BUDGET_EXHAUSTED")
 
 
 class InventoryReader:
@@ -163,6 +167,8 @@ def classify(row, source_sha, rest, graphql, budget):
     result = auto.assess(event, "workflow_dispatch", source_sha,
                          rest=PinnedRest(rest, row, budget),
                          graphql=BudgetGraph(graphql, budget))
+    if budget.exhausted:
+        return hold(row, "BATCH_BUDGET_EXHAUSTED", "EVIDENCE_UNKNOWN", "NOT_ASSESSED")
     if (result.get("pr_number") != row["pr_number"] or result.get("head_sha") != row["head_sha"]
             or result.get("source_sha") != source_sha or result.get("status") != "UNKNOWN"
             or any(result.get(f) is not False for f in FLAGS)):
@@ -190,7 +196,8 @@ def classify(row, source_sha, rest, graphql, budget):
 
 
 READ_ERRORS = (ValueError, KeyError, TypeError, IndexError, AttributeError, OSError,
-               audit.ReadUnknown, graph.ReviewGraphUnknown, OverflowError, RecursionError)
+               audit.ReadUnknown, graph.ReviewGraphUnknown, http.client.HTTPException,
+               OverflowError, RecursionError)
 
 
 def scan(source_sha, *, reader, rest, graphql, budget):
@@ -211,9 +218,10 @@ def scan(source_sha, *, reader, rest, graphql, budget):
     try:
         final = inventory(reader, source_sha)
         stable = initial == final
+        budget.check()
     except READ_ERRORS:
         stable = False
-    if stable and all(r["method"] != "NOT_ASSESSED" for r in report["rows"]):
+    if stable and not budget.exhausted and all(r["method"] != "NOT_ASSESSED" for r in report["rows"]):
         report.update(coverage="ALL_LISTED_CLASSIFIED", coverage_reason="TWO_INVENTORIES_MATCH")
     else:
         report["coverage_reason"] = "INVENTORY_CHANGED_OR_INCOMPLETE_OR_BUDGET"
