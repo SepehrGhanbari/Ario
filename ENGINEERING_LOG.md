@@ -768,6 +768,218 @@ RESEARCH_ONLY / PASS_BOUNDED / NO_REAL_KEYS / NO_TRUST_ACTIVATION / NO_PRODUCTIO
 
 RESEARCH_ONLY / PASS_BOUNDED / NO_REAL_KEYS / NO_TRUST_ACTIVATION / NO_PRODUCTION / NO_AUTOMATIC_MERGE.
 
+
+## 2026-11-22 — V15.3 historical reader rejects overflowing JSON float exponents
+
+- Finding: Python's default JSON float parser converts syntactically valid exponent values such as `1e999` and `-1e999` to non-finite `inf` / `-inf`. The existing `parse_constant` guard rejected literal `NaN` / `Infinity` tokens but did not cover this numeric-overflow path.
+- Bounded change is isolated on `fix/v153-json-nonfinite-floats`, based on main commit `15ebc65ca97f26396c152811a94646f86cbbfffe`. Only `implementation/core/legacy_v153_historical_view.py`, its focused test file, and this append-only log are in scope.
+- Parser now supplies a `parse_float` hook and rejects any converted value for which `math.isfinite` is false, using the existing constant failure code `HOLD_NONFINITE_JSON`. Finite large exponent `1e308` remains accepted.
+- Focused tests now cover `NaN`, `Infinity`, `-Infinity`, `1e999`, `-1e999`, plus the finite positive control. Synthetic fixtures only.
+- No private archive, conversation history, working-memory cache, runtime, signer, credentials, or trust state was accessed or changed. No PR has been opened and no merge has occurred at the time of this entry; validation is pending.
+
+
+## 2026-11-24 — PR #336 bounded follow-up: fail closed on JSON numeric underflow
+
+- Independent review on PR #336 HEAD `4acb25416de7f8d7ebc9e389b4be76e6bf70ff2a` found an additional finite-underflow path: nonzero `1e-10000` and `-1e-10000` were decoded as `0.0` / `-0.0`. This is silent reinterpretation of archive source text.
+- In the same `fix/v153-json-nonfinite-floats` branch, the bounded `parse_float` guard now distinguishes nonzero significands that round to zero, holding them with `HOLD_JSON_FLOAT_UNDERFLOW`. Exact zero lexemes remain valid; representable finite subnormal `5e-324` and `1e308` remain allowed. Existing explicit NaN/Infinity and overflow controls are preserved.
+- Added three synthetic regression methods for five underflow variants, four legitimate zero forms, and one representable subnormal; no private backup is used. `ENGINEERING_LOG.md` was append-only; previous content is an exact prefix.
+- This retains the historical read-only boundary: no model integration, no recall of private user data, no independent source custody or evidence admission, no signer/trust activation. Local test execution was not established by this log entry; verify exact new-head CI and independent review before merge.
+
+
+## 2026-11-26 — #336 reconcile current main
+
+- Kept current main engineering log as an exact prefix; imported only the two #336 numeric parser history entries from the preserved branch. Source and test blobs are exactly the reviewed #336 versions. Main's source/test blobs were unchanged from the original base. New-head CI required; no historical data or authority changes.
+
+
+## 2026-11-26 — V15.3 paired-answer lookup fix from #351
+
+- Extracted only the reviewed paired-answer eligibility correction from #351 (source 9900bc63b7ae3bc8c32a87bc9b95aeec40e530d4). The main reader accepts content records with a user field but no Ario reply, then previously treated them as answers: false recall/currentness metadata, potential KeyError on reveal and false ambiguity. Restrict recall and selfcheck to validated paired user/Ario rows; preserve content records and existing reveal API unchanged. No other #351 boundary or custody research integrated.
+- Two existing synthetic regression cases adapted to the current main API. Existing log preserved as exact prefix; no private archive, model, trust or runtime integration. Exact-head CI pending.
+
+## 2026-11-27 — M0 structural audit consumer in bounded Agent / Workflow
+
+- Scope: implementation/ario_agent.py, implementation/ario_workflow.py, implementation/m0_agent_audit.py, implementation/tests/test_m0_agent_audit.py, implementation/ARIO_BOUNDED_AGENT_RUNTIME_V1.md; append this record only. Base e35dc829aac729554fc6fe8863abf111a7846a0b; unchanged historical blobs recoverable by Git. Explicit opt-in structural read-only action reuses ario_cli.execute_request and existing EAG guards (#263, #75). No local chat, memory migration, keys or governance changes. Acceptance: exact-input hash binding; agent/workflow execution and persisted observation; structural PASS, collision FAIL, empty UNKNOWN, bad input fail closed; regular regression CI. Local checkout unavailable; exact-head CI pending. No claim of independent authority, runtime installation or production readiness.
+
+## 2026-11-27 — RERE-01 revision consumer in bounded Agent / Workflow
+
+- Scope: implementation/ario_agent.py, implementation/ario_workflow.py, implementation/rere_agent_revision.py, implementation/tests/test_rere_agent_revision.py, implementation/ARIO_BOUNDED_AGENT_RUNTIME_V1.md; append this record only. Base 8ba8275771d6936c0b13bc40cb3d3c0ba2c4bbb5; prior blobs retained by Git. Reuse #430 restore_history/append_history and merged W38/W41 bounded reader. Compare two caller-pinned synthetic snapshots, reconstruct exact append-only successor and record bounded summary. No history writer, real memory admission, generalized belief revision, signer, governance or local machine change. Acceptance: actual Agent and Workflow calls, preserved prior bytes, withdrawal and UNKNOWN retained, replay/rollback/alteration refused or reported according to contract, schema/path preflight and regular regression CI. Exact-head CI pending.
+
+## 2026-11-27 — Prior ledger verification consumer
+
+- Scope: implementation/ario_agent.py, implementation/ario_workflow.py, implementation/agent_ledger_verification.py, implementation/tests/test_agent_ledger_verification.py, implementation/ARIO_BOUNDED_AGENT_RUNTIME_V1.md; append this record only. Base 0d2521ec093deac61e0b4e0180da0248300343c2; retain prior Git blobs. Reuse #299/#300/#303/#305 reader and existing ledger observation bridge. Explicit pinned manifest and nominated previous ledger, read-only status/digest/count output, reject active output at preflight. Acceptance: actual prior Agent execution ledger, persisted match, tamper/deletion/incomplete refusal, manifest pin/duplicate refusal, workspace/active output preflight, Workflow diagnostic; exact-head regression CI. No local memory, signer, evidence admission, trust or production change. CI pending.
+
+## 2026-11-27 — Deterministic inspection Planner integration
+
+- Scope: implementation/ario_planner.py, implementation/tests/test_planner_inspections.py, implementation/ARIO_LOCAL_OLLAMA_PLANNER_V1.md; append this record only. Base ace027278f9f3b46c2146e126bc5c3fc79dc5630; retain historical Git blobs. Reuse #431/#432/#433 Agent/Workflow actions. Data-only request maps explicit pinned input groups to fixed ordered read-only stages, with plan-only default and opt-in execution. No Ollama prompt expansion, arbitrary model action, live memory, keys, governance or production change. Acceptance: real combined workflow, stop after failed ledger, reject injected action/missing pin/escaped or active path/empty request/duplicate member, CLI plan-only and explicit execute. Exact-head regression CI pending.
+
+## 2026-11-27 — Native Agent observation lineage in cognitive-memory bridge
+
+- Scope: implementation/core/ledger_memory_bridge.py, implementation/tests/test_native_agent_memory_lineage.py, implementation/ARIO_BOUNDED_AGENT_RUNTIME_V1.md; append this record only. Base a43ec2cb5e915507fa0cb64cfd1e58dc9bbdb5bd; retain historical Git blobs and ledger bytes. Native STEP_OBSERVED records emitted by ario_agent use observation; previous bridge read result and silently recorded {}. Preserve native observation with its existing line digest and LEDGER_REPORT attribution, namespace by task/step to avoid comparing unrelated results, retain exact prior empty projections on replay and count them rather than rewriting history. Three merged inspection tools are report-only, separate from empirical allowlist; injected guard defaults unchanged. No private memory, automatic admission, signer, governance or production change. Acceptance: actual Planner/Workflow outputs through bridge, joint snapshot recovery/replay, prior projection preservation, ambiguity rollback, distinct step separation and no empirical authority. Exact-head regression CI pending.
+
+## 2026-11-27 — Preserve contested memory during recall
+
+- Scope: implementation/core/working_memory.py, implementation/tests/test_recall_contested_lineage.py, implementation/ARIO_BOUNDED_AGENT_RUNTIME_V1.md; append this record only. Base 16db2b23f3628ecead6e0c99b93f5a1088965e2f; retain historical Git blobs and existing memory records. The existing LTM recall route retained node ID but omitted status/hash snapshots, and metacognition recognized only string-level conflicts. Preserve historical status/hash at recall, consult current exact semantic parent at assessment, count unresolved historical contested concepts once in addition to local pairs, report unresolved parent as needing recall, never treat caller metadata or recalled material as evidence. Acceptance: capacity-one recall, later contestation, joint recovery, missing parent, untrusted metadata. Existing status vocabulary and no-reconsolidation boundary preserved. No new memory engine, private memory, keys, governance or production change. Exact-head regression CI pending.
+
+## 2026-11-27 — Working memory source/claim binding and transferable recall identity
+
+- Scope: implementation/core/working_memory.py, implementation/tests/test_working_memory_source_binding.py, implementation/ARIO_BOUNDED_AGENT_RUNTIME_V1.md; append this record only. Base f164879672c544cf68b4382eab564750a9d79aa6; retain historical Git blobs and existing snapshots. Guarded WM previously accepted an unrelated assertion attached to a canonical source; ordinary ingestion into a second buffer also lost the internally tracked recalled identity and could create a new event hash. Bind guarded claim text before mutation, refresh current canonical revision on rehearsal, recognize the existing recall_<parent> convention across buffers without treating it as proof, preserve original ledger identity and let existing missing-parent assessment refuse sufficiency. No change to snapshot format, event identity, unguarded legacy assertion normalization, source admission authority, local memory, keys or governance. Acceptance: mismatch atomic refusal, revision refresh with retained history, guarded/unguarded transfer, recovered transfer, absent parent. Exact-head regression CI pending.
+
+## 2026-11-27 — Resolve recalled historical source references
+
+- Scope: implementation/core/working_memory.py, implementation/tests/test_recalled_source_resolution.py, implementation/ARIO_BOUNDED_AGENT_RUNTIME_V1.md; append only. Base b7ca45c73a8f161c4da6042c7a9694c8f708dcfb; retain historical Git blobs and snapshots. Reuse unchanged WM event hash/payload construction for bounded read-only recall lineage inspection; exact stable payload digest and source revision match required. Report ledger attribution IDs as references only, unmatched hashes UNKNOWN and indistinguishable historical revisions ambiguous. No new storage format, retroactive attribution, source admission, local memory or key changes. Acceptance: historical revision after joint recovery, real ledger reference, unmatched hash, ambiguous revisions, bounded work; existing regression suite verifies unchanged event identity. CI pending.
+
+## 2026-11-27 — Close runtime lineage inspection through existing memory CLI
+
+- Scope: implementation/core/working_memory.py, implementation/ario_memory_cli.py, implementation/tests/test_memory_lineage_cli.py, implementation/COGNITIVE_MEMORY_ARCHITECTURE_V0_1.md; append only. Base 042b49786f510bce2db66681bbe11dfcf9788edb; retain history and input formats. Reuse #438 lineage logic for exact semantic node inspection without recall mutation; expose existing bridge and joint recovery via explicit caller-pinned CLI with bounded node index and clear UNKNOWN/partial exit. No live memory restore, production keys, authority or governance changes. Acceptance: real Agent ledger through CLI, historical WM snapshot through CLI, invalid pins and missing node, no recall side effects; required exact-head CI. This closes the repository-side inspection consumer chain, not live local-chat integration or external independent custody.
+
+- Follow-up on same PR: the new CLI's pinned ledger route uses an optional explicit pin in the existing bridge, W38/W41 bounded regular-file read and SHA-256 comparison before parsing or state mutation. Existing unpinned legacy API unchanged. Added focused preparse pin rejection test.
+
+- CI 45981977057 exposed W38's existing 16 MiB maximum versus the 32 MiB snapshot codec bound. Limit only the new CLI read to the smaller cap; retain existing snapshot API and security reader limits. Add an oversized input refusal regression.
+
+## 2026-11-27 — Integrity Gate to explicit runtime M0 consumer
+
+- Scope: scripts/ario_integrity_gate.py, scripts/test_ario_integrity_gate.py, docs/ARIO_INTEGRITY_GATE_V1.md, README.md, .github/workflows/restore-txt-security.yml; append this record only. Base f158695b60bd2c10061531f6cc56e2ed12db1ca0; retain old gate pin and historical bytes. Reuse #366/#357 acquisition, full tracked byte checks and the merged existing M0 CLI. Fixed separately selected runtime tree (636 blobs / 97,610,980 bytes); bounded data-only request with digest, verify before execution; no generic launcher or arbitrary pin execution. Run the existing gate tests in the existing Linux/Windows manifest CI job. Acceptance: actual M0 execution, clone/check/audit ordering, exact pin, bad input/tree refusal, cleanup, CLI pin selection. No memory, signer, deployment or new trust authority. Live clone/HTTPS coverage of this new pin not yet observed; CI tests exercise existing acquisition with mocks and real local M0 subprocess. Stop after scoped checks and ordinary PR review/CI.
+
+- CI 45984193493: Linux gate suite 34/34 passed; Windows failed in setup due to pinned helper bytes differing after checkout. Preserve the two original blobs and SHA-256 pins, add narrowly scoped `-text` checkout attributes for those helper paths; no hash normalization or bypass. Re-run the existing matrix on the corrected head.
+
+## 2026-11-27 — Complete verified release bundle consumer
+
+- Scope: scripts/ario_integrity_gate.py, scripts/test_ario_integrity_gate.py, docs/ARIO_INTEGRITY_GATE_V1.md, docs/ARIO_VERIFIED_RELEASE.md; append this record only. Base 2bb7845881c54371d6e1b7b64716a3b2c686bdae. Reuse #323/#357/#366 exact pinned release verifier and restore implementations, without changing helper blobs/pins or historical publications. Add explicit restore-bundle consumer for existing three-asset download, check all exact local bytes before reference comparison, use supplied manifest for TXT, restore selected archive and postcheck source tree. Preserve input and refuse partial handoff. Acceptance: both selected formats on existing synthetic fixtures, tampered unselected asset, missing manifest, reference/postcheck failure cleanup, CLI. Existing cross-platform CI; no new live network evidence claimed. No memory, signer, deployment or new trust authority.
+
+## 2026-11-27 — Existing review evidence diagnostic through audit CLI
+
+- Scope: implementation/ario_cli.py, implementation/tests/test_review_evidence_cli_integration.py, implementation/research/REVIEW_EVIDENCE.md; append only. Base 0b294e846cbd1d44d5bd591eba402186b341f2a8; retain historical #301 diagnostic and #290 parser code/semantics. Add explicit offline review mode to existing audit CLI, bounded input byte reads and exact observed SHA-256 references. Do not mix with M0 Evidence, ledger, memory, approval, signer or production. Preserve original HOLD/UNKNOWN authority, exit 1. Acceptance: same original diagnostic on its existing fixture, exact byte hashes, changed and invalid capture UNKNOWN, ledger refusal. No live collector or independent custody claim. Exact-head CI pending.
+
+## 2026-11-27 — Combined candidate dossier and admission review screening
+
+- Scope: implementation/ario_cli.py, implementation/evidence_dossier_workflow.py, implementation/tests/test_evidence_dossier_workflow.py, implementation/EVIDENCE_ADMISSION_CONTRACT_V0_1.md, implementation/ADMISSION_REVIEW_POLICY_V0_1.md; append only. Base 362616c571fd8d4d5dee65b667e7b8e53002e050; retain original EA-0.1 and ARP-0.1 modules, contracts and historical ledger bytes. Compose existing builder and evaluator in explicit read-only main CLI; strict request shape, separate proposal/review, observed manifest/request hashes, preserved stage results and re-observation, no M0 ledger. Acceptance: actual Agent execution ledger, original output equality, scope escalation/forbidden decision/candidate injection, mutation before/between stages, malformed request and output option refusal. No evidence admission, reviewer authority, live memory, signer, deployment or new trust; exact-head regression CI pending.
+
+## 2026-11-27 — Optional reviewer grant preflight in dossier screening
+
+- Scope: implementation/ario_cli.py, implementation/evidence_dossier_workflow.py, implementation/tests/test_evidence_dossier_workflow.py, implementation/REVIEWER_AUTHORIZATION_CONTRACT_V0_1.md, implementation/ADMISSION_REVIEW_POLICY_V0_1.md; append only. Base c7bb0c0907900dbfca878883ea9f6edf6142bfff. Reuse merged #62 preflight unchanged as optional separate diagnostic, retain existing #443 no-grant path. Read bounded grant bytes and report digest, detect declared identity/scope/grant-reference mismatch, stop on adverse or unreadable supplied records. Eleven cases: nominal remains UNKNOWN, six adverse/mismatch cases, three unavailable/invalid grant cases, CLI option separation. No RAC Gate C/D, no actual authorization or M0 admission, no memory, signer, deployment or new trust. Exact-head CI pending.
+
+## 2026-11-27 — Existing PR claim audit through main CLI
+
+- Scope: implementation/ario_cli.py, implementation/pr_claim_audit_log_parser_v0_8.py, implementation/tests/test_pr_claim_audit_cli_integration.py, implementation/PR_CLAIM_AUDIT_VERSION_PROVENANCE_V0_8.md; append only. Base 7edb2f0214424c162769e61bfde8cf385a9b6d36; retain historical default parser and v0.1 schema. Reuse #290 offline v0.8 comparison with explicit bounded CLI and observed input digests. Actual #444 CI summary includes xfailed (unsupported by default), so opt in to a distinct extended-count schema, preserving xfailed/xpassed/warnings separately from declared fields and legacy behavior. Ten focused cases including actual summary excerpt, mismatches and invalid inputs. No M0 ledger, collector, memory, signer, new authority or execution attestation. Existing CI required.
+
+## 2026-11-27 — Reference-conditioned source-dependence report consumer
+
+- Scope: implementation/ario_cli.py, implementation/source_dependence_diagnostic.py, implementation/tests/test_source_dependence_diagnostic.py, implementation/UNDECLARED_COPY_DEPENDENCE_PROBE_V0_1.md; append only. Base eeb154f5adef93fa38de000877f901fd89d07208. Reuse #250 pairwise agreement and fixed synthetic generator; preserve historical negative results. Explicit caller reference, strict bounded alignment, shared discordance diagnostic instead of agreement-only downgrade, no automatic M0 evidence or status changes. Fixed thresholds (8 joint/8 shared/0.5 fraction) selected for bounded engineering demonstration, not calibrated policy. Acceptance: 100 fixed-seed synthetic worlds including minority, false-reference counterexample, alignment and CLI read-only behavior. No live reference authentication, memory, signer, deployment or new trust. Exact-head CI pending.
+
+## 2026-11-27 — Explicit planner choice consumer
+
+- Scope: implementation/ario_planner.py, implementation/tests/test_planner_explicit_choice.py, implementation/PLANNER_EXPLICIT_CHOICE.md; append only. Base 491c8fc1a14769c2abb894ab775e542a710e54c0. Reuse #127 termination decision at existing local-model planning boundary, opt-in mode with one request and no retry on STOP/ambiguity; preserve existing validation and legacy path. Motivated by #135/#150/#155/#297/#413. Test stop, malformed/ambiguous/duplicate/truncated response, invalid continue, valid plan-only, option separation. No live dialogue runner, real model trial, authenticated consent, governance, memory, signer or trust activation. Exact-head CI pending.
+
+## 2026-11-27 — Grounded dissent, correction and bounded initiative in Planner
+
+- Scope: implementation/ario_planner.py, implementation/tests/test_planner_deliberation.py, implementation/PLANNER_EXPLICIT_CHOICE.md; append only. Base 41ad864de685dacab734c14878d7d5fd36024415; reuse #447 choice and existing source-review workflow. Opt-in deliberation with exact quote matching against sent context, preserve caller-attributed prior/replacement, refuse unresolved continuing requests without retries, permit explicit idle stop. Existing modes unchanged. Ten focused cases including actual read-only workflow, disagreement, correction and invalid evidence. No claim of semantic proof, verified benefit, real model trial, memory, signer, governance or authority change. Exact-head CI pending.
+
+## 2026-11-27 — Result-driven revision of bounded Planner source review
+
+- Scope: implementation/ario_planner.py, implementation/tests/test_planner_result_revision.py, implementation/PLANNER_EXPLICIT_CHOICE.md; append only. Base 6871a16e1794c6a7163a64fc7f4db87f3fba6ad9; reuse #447/#448 choice/deliberation and existing Agent/Workflow results. Explicit opt-in execution, one concrete failed read feedback, grounded correction with disjoint paths, max one alternative read-only workflow, preserve initial failure and ledger. No raw file/error content in feedback, no retry after success or unresolved failure, no independent repair claim. Eight focused tests on real fixture execution, repeated source refusal, STOP, second failure, missing observation and option validation. No live model, memory, signer, deployment or new trust; exact-head CI pending.
+
+
+
+## 2026-11-22 — #295 R17 manual diagnostic validator adversarial RED-to-patch (DRAFT / HOLD)
+
+- **Authorized scope:** founder-approved limited change to
+  \`implementation/research/guard_v2_manual_report.py\`,
+  \`implementation/tests/test_guard_v2_manual_report_r17.py\`, this
+  append-only \`ENGINEERING_LOG.md\`, and
+  \`implementation/research/GUARD_V2_TRUSTED_EXECUTION_LAB.md\`.
+  No merge, push to \`main\`, destructive cleanup, review gate activation,
+  key, signer, trust, Genesis or production. #306 remains untouched.
+- **Verified recovery anchors:** source HEAD
+  \`bfb24113af2f0c43072c9f254983f3d1e4424ce7\`;
+  original validator immutable Git blob
+  \`09dd41d5f2b878a82f731068b9a9dc2d12b11ff1\`;
+  original engineering log blob
+  \`f31e040666f53891f9141b767ebfbe9aaa5d2f58\`;
+  original research lab blob
+  \`91e843ce6b793c489c74e59846773c2df6d1b245\`.
+  Existing files and older revisions are preserved via Git parent history.
+- **Independent review:** R17 supplied by Perplexity includes one
+  \`r17_proposed.patch\`, 12 test cases and a written report. Reviewer
+  states Python 3.14.8 patch+tests green locally; these are
+  reviewer-reported results, **not** our remote CI.
+- **Actual hosted RED:** first append-only test commit
+  \`9200eb5a8fc090da749227c6ceb5d5464424ec43\`, original test Git
+  blob \`cf2dc9f174dbb6cffd84d5dd2a964a27ea9eded9\`
+  (the original uploaded bytes). Actions push run 44956804464:
+  **9 failed, 1853 passed, 7 skipped, 273 subtests passed**. The
+  failures are four top-level unknown/homoglyph keys, raw non-ASCII,
+  extra nested \`live_identity\` key, and three noncanonical PR numbers;
+  three legitimate reader-shaped cases remain positive controls.
+- **Correction:** apply only the three R17 patch hunks; patched
+  validator Git blob \`1956f99275e7da94fed234e2c418f43f4088f7c3\`.
+  Closed top-level/identity key sets, ASCII report check and plain decimal
+  CLI arguments. Keep the report **HOLD**; job-green does not mean
+  source truth or merge authority. Matching SHA-256-looking fields are
+  not independently recomputed or authenticated.
+- **Validation:** require exact-head Linux Python 3.13/3.14, Windows,
+  focused R17, existing 160 advisory tests, and 10 restore/manifest jobs.
+  The independent provider GraphQL read and branch-ref dispatch ambiguity
+  are explicitly **UNKNOWN** until a separately authorized test.
+
+
+## 2026-11-22 — #295 R19 independent value-shape validation RED→GREEN (DRAFT/HOLD)
+
+- Owner authorized **immediate**, bounded research changes to:
+  `implementation/research/guard_v2_manual_report.py`,
+  `implementation/tests/test_guard_v2_manual_report_r17.py`,
+  new `implementation/tests/test_guard_v2_manual_report_r19.py`,
+  `implementation/research/GUARD_V2_TRUSTED_EXECUTION_LAB.md`, and
+  this append-only `ENGINEERING_LOG.md`. No other paths or production surfaces.
+- Before any change, #295 was OPEN/DRAFT at `7577b7c8440d31d6934a98b1d7e0bb99292e30af`;
+  main was `9dd4dda2784fe90e8dda0bb5142ea81167a64869`.
+  Original recoverable Git blobs: validator `1956f99275e7da94fed234e2c418f43f4088f7c3`,
+  R17 `cf2dc9f174dbb6cffd84d5dd2a964a27ea9eded9`,
+  research doc `7c2bed5889aad62f9d7ea2a238d5f806c2cb8fea`,
+  log `c3da873e6ced6b47b3eaa063c73cce8f851205e0`.
+- R19 input from independent Perplexity reviewer: 17 pytest cases and
+  `r19_proposed.patch`; all 17 cases preserved byte-identically as Git blob
+  `0c7e3476143fefa4b9e6f35363271933e527787e`.
+  Test-only RED commit `a5dec0890f8d4b178be848b0f9e6c492ecb0f03b`,
+  Actions push run 44958673546: **8 failed / 1871 passed / 7 skipped /
+  273 subtests passed**. No attempt to conceal/redesign the negative cases.
+- R19 source patch applied byte-for-byte to validator, whose Git blob becomes
+  `614e6317af90b02058ac9c9c59eac8c7ea450fde`, plus exactly one correction
+  to the R17 positive case, new blob `e52f02c387acc4ee6050e3f556b7314f91e9057d`.
+  Only allowed-key *values* are tightened. Report remains HOLD/no authority.
+- Research note above records the scope and unresolved token-shaped-but-
+  semantically-false reason strings, unverified historical digests, branch/ref
+  source custody and non-atomic review sampling.
+- Validation required: exact-head hosted Linux 3.13/3.14, Windows, 160
+  synthetic advisory tests and Restore/Manifest 10-job matrix. Do not claim
+  successful GREEN unless each exact SHA/run is checked independently.
+- No force-push, merge, secret exposure, ruleset change, signer, trust, Genesis,
+  Check publication, history deletion, production or #306 modification.
+
+
+
+## 2026-11-28 — #295 bounded fingerprint dependency correction (research only)
+
+- Founder directed consolidation rather than duplicate #306 work. Exact parent `14f9da37673b04f7fce90b720a94c27144c15667` retains the prior Guard V2 files and evidence. The existing focused review identified an unchanged dependency: file_fingerprint read the whole file before rejecting over 20,000 bytes. Confirmed the same code in #295, its #348 successor and current main at inspection. Do not repeat already completed Guard V2 tests as a separate project.
+- Scope: replace only that read with a single bounded binary read (limit + one byte); add a regression to existing test_agent_runtime.py covering empty, exact-limit, oversized files, read argument, hash and unchanged input. Append this log. No memory, signing, workflow, ruleset, authority or production change. Existing lexical file checks are retained; descriptor/path race protection is not claimed by this patch.
+- Local reduced mechanism probe using the exact fingerprint block with a simplified path resolver and real temporary files: old read requests -1 for all three sizes; proposed read requests 20,001 bytes for all three sizes, with identical accepted hashes and oversized refusal. This was NOT the full repository test. Full local checkout unavailable (GitHub DNS failure in isolated container). Hosted exact-head regression remains to be observed; no PASS claim for new commit.
+- Preserve parent Git objects, no force push. Existing #295 DRAFT / RESEARCH_ONLY / HOLD / NO_MERGE and nonauthoritative semantics unchanged. #348 remains a separate existing stacked research continuation; do not silently transfer its CI results to a new head.
+
+## 2026-11-28 — #295 integration conflict resolution (RESEARCH_ONLY / HOLD)
+
+- Scope: merge current main 4e4efe0e9685d2f8ed6de683cab3fe1ca8fdcd3f into existing #295 head dd7dea0fed708916aa1a88184ab225591923b807 only. Preserve both parents and all existing engineering-log entries: retain main byte prefix and append the PR-only suffix from merge base 9dd4dda2784fe90e8dda0bb5142ea81167a64869. Carry all 29 PR paths, retaining the original bounded-read fix in the updated agent and the existing regression test. No new research PR, no #306/#348 repetition, no main write, no memory/signer changes relative to main, no workflow modifications relative to the existing PR. Source tree comparisons checked overlap limited to log and agent; exact integration CI remains pending. No trust, authority or production activation; owner disposition of workflow installation remains open.
+
+## 2026-11-28 — Guard V2 event-driven evidence advisory (RESEARCH_ONLY)
+
+- Founder requested automatic review with merge authority separate. Base 9df9841cce17e5fc6ac477cee40b494ed0d08320. New protected-main-only workflow, unprivileged review-event signal, bounded event/CI/graph advisory module and focused tests. Reuse existing read-only REST/GraphQL/CI observers; no changes to manual workflow or validator. Exact PR ID/head/base, single run association, two complete graph samples, no unresolved threads or observed changes-requested; positive result REVIEWABLE_ONLY (sampled metadata), not formal approval or code correctness. No PR checkout, artifacts, dependency installation, write token, required check, auto-merge, memory, signer or trust activation. Missing associations and races HOLD. Old #348 research remains separate; no claim of atomicity, latest-run completeness or independent custody. GitHub PR CI and real main-event execution pending; no live result claimed.
+
+## 2026-11-28 — #454 bounded follow-through before independent review
+
+- On head 60ef2c44c3d9c01545cb40dd8fb47cbd6905089a, real GitHub PR run 46177891872 and push run 46177879421 both reported m0-regression on the same SHA, but only the PR run had exact native PR/head/base association. Preserve a projected provider-metadata replay (two named checks, three PR runs; not a complete raw API archive), use real audit.observe, deny push-only evidence. Auto advisory now samples selected CI twice around the graph samples, including run attempt, number and job identity. Multiple canonical regression runs on the same head are conservatively HOLD rather than silently selecting an older success; no implementation or re-run of #348 canonical pagination research. Added focused tests for a second pending run, changed attempt, changed job, and projected real metadata. Non-atomic, no historical attestation or formal approval, no write permissions, no main install or live execution claimed. Exact new CI pending.
+
+## 2026-11-28 — #454 final independent review: bounded REVISE corrections
+
+- Two independent AI reviews on 0a20035b04ca4ad1255642030de12a715975f05e: one PASS, one REVISE. Prior exact-head CI green (Linux 2686, Windows 2665; 382 subtests each), not authorization. REVISE demonstrated a stable synthetic unknown review-state positive, not a live GitHub malformed response; source inspection confirmed. Guard auto advisory now rejects states outside the five documented GraphQL PullRequestReviewState values before any positive. Shared graph/manual validator unchanged. Add converted_to_draft routing (live draft HOLD), and a main-only workflow_dispatch fresh advisory for canonical PR number plus exact head, resolving native ID via live REST. Results explicitly POINT_IN_TIME_ONLY; ordinary PR comments/thread resolution and missed events require a fresh dispatch, not reliance on old green. No new write scope, formal approval, required check, merge, trust, memory or signer changes. Focused regressions include malformed state, known states, draft conversion and valid/stale/malformed manual targets. Hosted CI on this new head pending; live default-main delivery/dispatch remains unverified. References: https://docs.github.com/en/graphql/reference/pulls and https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows .
+
 ## 2026-11-25 - governance merge-protection research audit
 
 - Read-only audit of `main` at `5ce5d4fb69a1e0fb97fd8dc4db9ea4267d377b14` (local branch `research/governance-merge-protection-20261125`). Reused prior Guard V2 and review-evidence research; no push, merge, ruleset change, policy change, history rewrite, real key or trust activation.

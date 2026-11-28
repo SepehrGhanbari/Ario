@@ -10,6 +10,7 @@
 **Research identity:** **Ario — Auditable Epistemic Framework for AI**  
 **نام پژوهشی فارسی:** آریو — چارچوب معرفتی ممیزی‌پذیر برای هوش مصنوعی  
 **Official website:** https://ario-research-independent.vercel.app/  
+**Public Research & Evidence Portal:** [English research topics](https://ario-evidence-portal.lilacvanilla3.chatgpt.site/research-topics/) · [موضوعات پژوهشی فارسی](https://ario-evidence-portal.lilacvanilla3.chatgpt.site/research-topics/fa/) — source-linked explanations of auditable AI, epistemic AI, AI memory integrity, independent verification, and AI governance and ethics. These are research resources, not independently peer-reviewed findings or production capabilities.    
 **Public traffic dashboard / داشبورد عمومی ترافیک:** https://ario-public-traffic.vercel.app/ — dated aggregate clone/view counts, not unique people or verified adoption.  
 
 ## Latest verified research corpus / کامل‌ترین بستهٔ پژوهشی — 14 November 2026
@@ -633,3 +634,5 @@ From a separately trusted copy of the tools (Python 3.10+, standard library), us
 ## Ario Integrity Gate V1 — research entrypoint
 
 Use the [Integrity Gate V1 guide](docs/ARIO_INTEGRITY_GATE_V1.md) and `RUN_INTEGRITY_GATE.cmd` from a separately trusted copy for verified acquisition, archive preparation and the explicitly selected fixed synthetic M0 startup probe. The [bounded closeout](docs/integrity-gate-v1-evidence/README.md) records owner-supplied Windows results: 473/473 fixed checkout files and 204/204 restored historical ZIP files matched; the synthetic M0 verdict remained UNKNOWN. Normal clone/download and direct legacy entrypoints do not invoke the gate. This is a bounded byte-consistency check, not a digital signature, publisher identity proof, independent custody or production authorization. RESEARCH_ONLY.
+
+The explicit non-memory `runtime-audit` mode of the [Integrity Gate](docs/ARIO_INTEGRITY_GATE_V1.md#explicit-verified-runtime-audit-non-memory-integration) checks the selected fixed merged runtime and invokes only M0 on a supplied bounded JSON request. It does not activate a signer or live memory.

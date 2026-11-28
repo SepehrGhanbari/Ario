@@ -15,6 +15,7 @@ from __future__ import annotations
 from collections import Counter
 import hashlib
 import json
+import math
 import os
 from pathlib import Path
 import re
@@ -119,8 +120,25 @@ def _decode_record(text: str) -> dict[str, Any]:
     def reject_constant(_token: str) -> Any:
         _fail("HOLD_NONFINITE_JSON")
 
+    def reject_overflowing_float(token: str) -> float:
+        value = float(token)
+        if not math.isfinite(value):
+            _fail("HOLD_NONFINITE_JSON")
+        # JSON float tokens can also silently underflow to positive or negative
+        # zero. Nonzero significands must not be reinterpreted as zero.
+        # Inspect only the significand: digits in the exponent are not value.
+        significand = token.lower().split("e", 1)[0]
+        if value == 0.0 and any(digit in "123456789" for digit in significand):
+            _fail("HOLD_JSON_FLOAT_UNDERFLOW")
+        return value
+
     try:
-        record = json.loads(text, object_pairs_hook=unique_pairs, parse_constant=reject_constant)
+        record = json.loads(
+            text,
+            object_pairs_hook=unique_pairs,
+            parse_constant=reject_constant,
+            parse_float=reject_overflowing_float,
+        )
     except HistoricalViewHold:
         raise
     except (ValueError, TypeError, RecursionError):
@@ -253,6 +271,7 @@ class HistoricalV153View:
         normalized = _normalize_question(question, query=True)
         matches = [(i, row) for i, row in enumerate(self._rows, 1)
                    if isinstance(row.get("user"), str) and
+                   isinstance(row.get("ario"), str) and
                    _normalize_question(row["user"]) == normalized]
         receipt: dict[str, Any] = {
             "port_schema": "ARIO_PR210_LEGACY_V153_VIEW_V1",
@@ -302,10 +321,11 @@ class HistoricalV153View:
         """Check one unambiguous archived question without disclosing text."""
         question_counts: Counter[str] = Counter()
         for row in self._rows:
-            if isinstance(row.get("user"), str):
+            if isinstance(row.get("user"), str) and isinstance(row.get("ario"), str):
                 question_counts[_normalize_question(row["user"])] += 1
         for row in self._rows:
-            if isinstance(row.get("user"), str) and len(row["user"]) <= MAX_QUESTION_CHARS:
+            if (isinstance(row.get("user"), str) and isinstance(row.get("ario"), str)
+                    and len(row["user"]) <= MAX_QUESTION_CHARS):
                 if question_counts[_normalize_question(row["user"])] == 1:
                     return self.recall(row["user"])
         return {
