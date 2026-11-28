@@ -1110,3 +1110,9 @@ RESEARCH_ONLY / NON_AUTHORITATIVE / NO_REAL_KEYS / NO_TRUST_ACTIVATION / NO_PROD
 - No change to operational runtime, memory, ledger, signer, governance, historical logs, trust activation or production. No merge performed.
 
 RESEARCH_ONLY / PASS_BOUNDED / NO_REAL_KEYS / NO_TRUST_ACTIVATION / NO_PRODUCTION / NO_AUTOMATIC_MERGE.
+
+
+
+## 2026-11-29 — strict report validation follow-up
+
+Historical 19-test baseline verified in run 45825482515. Four new test methods on exact RED commit `c7a1062bc1c09f5398d8aebcae730907e6eb7577` (run 46193660211) reproduced 10 errors and 10 failed subcases in the prior validator: non-object transport events, unhashable job names, numeric type coercion, and boolean/integer substitution. The corrective revision checks report field types, validates job names before dictionary indexing, and requires object-shaped transport records. Existing byte pins and authority flags are unchanged. The existing read-only workflow now runs the focused suite on Linux and Windows; results are pending. This tests the verifier, not interactive Windows launcher execution or a live provider run. Local evidence remains a controlled-directory experiment: parent directory redirection, hostile concurrent filesystem changes and independent custody are not proven excluded.

@@ -232,16 +232,19 @@ def validate_report(report: dict):
         "status": "UNKNOWN",
     }
     for key, value in exact.items():
-        if report.get(key) != value or (type(value) is bool and type(report.get(key)) is not bool):
+        if type(report.get(key)) is not type(value) or report.get(key) != value:
             raise Rejected("report identity/safety field mismatch: " + key)
     jobs = report.get("jobs")
     if not isinstance(jobs, list) or len(jobs) != len(EXPECTED):
         raise Rejected("report job set mismatch")
     indexed = {}
     for job in jobs:
-        if not isinstance(job, dict) or job.get("job") in indexed:
+        if not isinstance(job, dict):
             raise Rejected("duplicate or malformed job record")
-        indexed[job.get("job")] = job
+        name = job.get("job")
+        if type(name) is not str or name in indexed:
+            raise Rejected("duplicate or malformed job record")
+        indexed[name] = job
     if set(indexed) != set(EXPECTED):
         raise Rejected("unexpected job names")
     return indexed
@@ -265,7 +268,7 @@ def verify_directory(directory: Path, expected_map=None):
 
     for name, expected in expected_map.items():
         record = indexed[name]
-        if record.get("job_id") != expected["job_id"]:
+        if type(record.get("job_id")) is not int or record["job_id"] != expected["job_id"]:
             raise Rejected("job id/name binding mismatch: " + name)
         if record.get("correspondence") != "MATCH_RAW_BYTES_AT_TWO_READS":
             raise Rejected("reported sample correspondence is not exact: " + name)
@@ -276,29 +279,37 @@ def verify_directory(directory: Path, expected_map=None):
             raise Rejected("exactly two samples required: " + name)
         sample_results = []
         for index, sample in enumerate(samples, 1):
-            if not isinstance(sample, dict) or sample.get("sample") != index:
+            if (not isinstance(sample, dict) or type(sample.get("sample")) is not int
+                    or sample["sample"] != index):
                 raise Rejected("sample order mismatch: " + name)
             if sample.get("reason") != "LOG_RECEIVED":
                 raise Rejected("sample was not accepted as a log: " + name)
             if sample.get("local_file") != expected["files"][index - 1]:
                 raise Rejected("sample filename/job binding mismatch: " + name)
-            if sample.get("sha256") != expected["sha256"] or sample.get("bytes") != expected["bytes"]:
+            if (sample.get("sha256") != expected["sha256"]
+                    or type(sample.get("bytes")) is not int
+                    or sample["bytes"] != expected["bytes"]):
                 raise Rejected("report digest/length differs from pinned observation: " + name)
             if sample.get("checkout_text_present") is not True:
                 raise Rejected("report lacks checkout observation: " + name)
             diagnostic = sample.get("body_diagnostic")
             if (not isinstance(diagnostic, dict) or diagnostic.get("format") != "TIMESTAMPED_TEXT"
                 or diagnostic.get("utf8_bom") is not True
-                or diagnostic.get("timestamp_lines") != expected["timestamp_lines"]
-                or diagnostic.get("line_count") != expected["line_count"]):
+                or type(diagnostic.get("timestamp_lines")) is not int
+                or diagnostic["timestamp_lines"] != expected["timestamp_lines"]
+                or type(diagnostic.get("line_count")) is not int
+                or diagnostic["line_count"] != expected["line_count"]):
                 raise Rejected("unexpected body diagnostic: " + name)
             events = sample.get("events")
-            if not isinstance(events, list) or len(events) != 2:
+            if (not isinstance(events, list) or len(events) != 2
+                    or any(not isinstance(event, dict) for event in events)):
                 raise Rejected("transport event chain incomplete: " + name)
             api, storage = events
-            if (api.get("stage"), api.get("http_status"), api.get("location_present")) != ("API", 302, True):
+            if (api.get("stage") != "API" or type(api.get("http_status")) is not int
+                    or api["http_status"] != 302 or api.get("location_present") is not True):
                 raise Rejected("API redirect observation mismatch: " + name)
-            if (storage.get("stage"), storage.get("http_status"), storage.get("location_present")) != ("STORAGE", 200, False):
+            if (storage.get("stage") != "STORAGE" or type(storage.get("http_status")) is not int
+                    or storage["http_status"] != 200 or storage.get("location_present") is not False):
                 raise Rejected("storage response observation mismatch: " + name)
             raw = safe_regular_read(directory / expected["files"][index - 1], MAX_LOG_BYTES)
             parsed = inspect_log(raw, expected)
