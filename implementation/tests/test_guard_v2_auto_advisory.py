@@ -210,6 +210,13 @@ def test_projected_real_provider_metadata_distinguishes_push_and_pr():
     """Replay projected real API data from #454 at 60ef2c4; no live calls."""
     import json
     data = json.loads("{\"checks\":{\"total_count\":2,\"check_runs\":[{\"id\":141080633910,\"name\":\"m0-regression\",\"head_sha\":\"60ef2c44c3d9c01545cb40dd8fb47cbd6905089a\",\"status\":\"completed\",\"conclusion\":\"success\",\"app\":{\"id\":15368},\"details_url\":\"https://github.com/SepehrGhanbari/Ario/actions/runs/46177891872/job/141080633910\"},{\"id\":141080596716,\"name\":\"m0-regression\",\"head_sha\":\"60ef2c44c3d9c01545cb40dd8fb47cbd6905089a\",\"status\":\"completed\",\"conclusion\":\"success\",\"app\":{\"id\":15368},\"details_url\":\"https://github.com/SepehrGhanbari/Ario/actions/runs/46177879421/job/141080596716\"}]},\"runs\":{\"total_count\":3,\"workflow_runs\":[{\"id\":46177891786,\"run_attempt\":1,\"run_number\":317,\"path\":\".github/workflows/ario-self-audit-lab.yml\",\"event\":\"pull_request\",\"head_sha\":\"60ef2c44c3d9c01545cb40dd8fb47cbd6905089a\",\"status\":\"completed\",\"conclusion\":\"success\",\"pull_requests\":[{\"id\":5543481604,\"number\":454,\"head\":{\"sha\":\"60ef2c44c3d9c01545cb40dd8fb47cbd6905089a\"},\"base\":{\"sha\":\"9df9841cce17e5fc6ac477cee40b494ed0d08320\",\"ref\":\"main\",\"repo\":{\"id\":1401709791}}}]},{\"id\":46177891823,\"run_attempt\":1,\"run_number\":769,\"path\":\".github/workflows/restore-txt-security.yml\",\"event\":\"pull_request\",\"head_sha\":\"60ef2c44c3d9c01545cb40dd8fb47cbd6905089a\",\"status\":\"completed\",\"conclusion\":\"success\",\"pull_requests\":[{\"id\":5543481604,\"number\":454,\"head\":{\"sha\":\"60ef2c44c3d9c01545cb40dd8fb47cbd6905089a\"},\"base\":{\"sha\":\"9df9841cce17e5fc6ac477cee40b494ed0d08320\",\"ref\":\"main\",\"repo\":{\"id\":1401709791}}}]},{\"id\":46177891872,\"run_attempt\":1,\"run_number\":5229,\"path\":\".github/workflows/implementation-regression.yml\",\"event\":\"pull_request\",\"head_sha\":\"60ef2c44c3d9c01545cb40dd8fb47cbd6905089a\",\"status\":\"completed\",\"conclusion\":\"success\",\"pull_requests\":[{\"id\":5543481604,\"number\":454,\"head\":{\"sha\":\"60ef2c44c3d9c01545cb40dd8fb47cbd6905089a\"},\"base\":{\"sha\":\"9df9841cce17e5fc6ac477cee40b494ed0d08320\",\"ref\":\"main\",\"repo\":{\"id\":1401709791}}}]}]},\"pr\":{\"id\":5543481604,\"number\":454,\"head\":{\"sha\":\"60ef2c44c3d9c01545cb40dd8fb47cbd6905089a\"},\"base\":{\"sha\":\"9df9841cce17e5fc6ac477cee40b494ed0d08320\",\"ref\":\"main\",\"repo\":{\"id\":1401709791}},\"state\":\"open\",\"draft\":true,\"body\":\"Synthetic body; provider metadata only\"}}")
+    # Extend the historical projection with workflow IDs and attempt-job
+    # metadata read back from GitHub on 2026-11-29. Retain the original
+    # sampled PR links; current historical API links may be empty.
+    workflow_ids = {46177891786: 424328659, 46177891823: 420393663,
+                    46177891872: 379498305}
+    for run in data["runs"]["workflow_runs"]:
+        run["workflow_id"] = workflow_ids[run["id"]]
     pr = data["pr"]
     head = pr["head"]["sha"]
     class Replay:
@@ -220,6 +227,11 @@ def test_projected_real_provider_metadata_distinguishes_push_and_pr():
                 return deepcopy(data["checks"])
             if url == auto.audit.API + "/actions/runs?head_sha=" + head + "&event=pull_request&per_page=100":
                 return deepcopy(data["runs"])
+            if url == auto.audit.API + "/actions/runs/46177891872/attempts/1/jobs?per_page=100":
+                return {"total_count": 1, "jobs": [{"id": 141080633910,
+                        "name": "m0-regression", "run_id": 46177891872,
+                        "run_attempt": 1, "head_sha": head,
+                        "status": "completed", "conclusion": "success"}]}
             raise AssertionError("unexpected route")
     reader = auto.CapturedRuns(Replay())
     observed = auto.audit.observe(454, head, reader=reader)

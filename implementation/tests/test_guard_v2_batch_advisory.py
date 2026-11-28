@@ -256,10 +256,18 @@ def test_real_engine_ci_distinction(mode, category, reason):
                     target["base"]["sha"] = "f" * 40
                 pending = mode == "pending"
                 return {"total_count": 1, "workflow_runs": [{
-                    "id": 12, "path": batch.auto.REGRESSION, "event": "pull_request",
+                    "id": 12, "workflow_id": 379498305,
+                    "path": batch.auto.REGRESSION, "event": "pull_request",
                     "head_sha": REAL_HEAD, "status": "in_progress" if pending else "completed",
                     "conclusion": None if pending else "failure", "run_attempt": 1, "run_number": 20,
                     "pull_requests": [target]}]}
+            if "/actions/runs/12/attempts/1/jobs?" in url:
+                pending = mode == "pending"
+                return {"total_count": 1, "jobs": [{"id": 13,
+                        "name": "m0-regression", "run_id": 12,
+                        "run_attempt": 1, "head_sha": REAL_HEAD,
+                        "status": "in_progress" if pending else "completed",
+                        "conclusion": None if pending else "failure"}]}
             return super().get_json(url)
 
     rest = Rest()
