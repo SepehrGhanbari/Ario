@@ -15,6 +15,8 @@ REPOSITORY_ID = 1401709791
 SCHEMA = "ARIO-GUARD-V2-AUTO-ADVISORY-0.1"
 REGRESSION = ".github/workflows/implementation-regression.yml"
 SIGNAL = ".github/workflows/ario-guard-v2-review-signal.yml"
+REVIEW_STATES = frozenset({"APPROVED", "CHANGES_REQUESTED", "COMMENTED",
+                           "DISMISSED", "PENDING"})
 
 
 def require(condition, reason):
@@ -30,7 +32,7 @@ def event_target(event, kind):
     if kind == "pull_request_target":
         pr = event["pull_request"]
         require(event["action"] in {"opened", "synchronize", "reopened",
-                                    "ready_for_review", "edited"}
+                                    "ready_for_review", "converted_to_draft", "edited"}
                 and pr["number"] == event["number"], "INVALID_PR_EVENT")
     elif kind == "workflow_run":
         run = event["workflow_run"]
@@ -44,6 +46,18 @@ def event_target(event, kind):
         require(isinstance(links, list) and len(links) == 1,
                 "MISSING_OR_AMBIGUOUS_PR_ASSOCIATION")
         pr = links[0]
+    elif kind == "workflow_dispatch":
+        # Inputs select a target, not authority. Resolve the numeric PR ID
+        # from live REST, and verify the caller's exact expected head.
+        inputs = event["inputs"]
+        number = inputs["pr_number"]
+        head = inputs["expected_head_sha"]
+        require(type(number) is str and 1 <= len(number) <= 10
+                and number.isascii() and number.isdecimal() and number[0] != "0"
+                and 0 < int(number) <= 2147483647
+                and type(head) is str and manual.SHA.fullmatch(head) is not None,
+                "INVALID_MANUAL_TARGET")
+        return int(number), None, head
     else:
         raise ValueError("UNSUPPORTED_EVENT")
     require(type(pr["number"]) is int and pr["number"] > 0
@@ -116,7 +130,8 @@ def assess(event, kind, source_sha, *, rest, graphql):
            "status": "UNKNOWN", "merge_authorized": False,
            "check_publish_authorized": False, "trust_activated": False,
            "formal_review_approval": False, "independent_custody": "NOT_ESTABLISHED",
-           "atomic_attestation": "NOT_ESTABLISHED"}
+           "atomic_attestation": "NOT_ESTABLISHED",
+           "freshness": "POINT_IN_TIME_ONLY"}
     try:
         require(isinstance(source_sha, str) and manual.SHA.fullmatch(source_sha),
                 "INVALID_SOURCE_SHA")
@@ -125,7 +140,8 @@ def assess(event, kind, source_sha, *, rest, graphql):
         repository = rest.get_json(manual.REPO_URL)
         url = audit.API + "/pulls/" + str(number)
         before = manual._pr_identity(repository, rest.get_json(url), number, head)
-        require(before["repository_id"] == REPOSITORY_ID and before["pr_id"] == pr_id
+        require(before["repository_id"] == REPOSITORY_ID
+                and (pr_id is None or before["pr_id"] == pr_id)
                 and before["base_sha"] == source_sha and not before["draft"],
                 "PR_NOT_READY_OR_BASE_CHANGED")
         pin = {k: before[k] for k in ("repository_id", "pr_id", "pr_number",
@@ -145,6 +161,8 @@ def assess(event, kind, source_sha, *, rest, graphql):
         require(first["pr"]["state"] == "OPEN" and first["pr"]["draft"] is False,
                 "GRAPH_PR_NOT_READY")
         evidence = first["evidence"]
+        require(all(type(r["state"]) is str and r["state"] in REVIEW_STATES
+                    for r in evidence["reviews"]), "UNKNOWN_REVIEW_STATE")
         require(not any(not t["isResolved"] for t in evidence["threads"]),
                 "UNRESOLVED_REVIEW_THREAD")
         # Without actor/commit attribution, do not infer a later review supersedes
@@ -180,6 +198,7 @@ REASONS = frozenset({
     "INVALID_SOURCE_SHA", "PR_NOT_READY_OR_BASE_CHANGED",
     "SAMPLED_EVIDENCE_CHANGED", "GRAPH_PR_NOT_READY",
     "UNRESOLVED_REVIEW_THREAD", "CHANGES_REQUESTED_OBSERVED",
+    "UNKNOWN_REVIEW_STATE", "INVALID_MANUAL_TARGET",
 })
 
 

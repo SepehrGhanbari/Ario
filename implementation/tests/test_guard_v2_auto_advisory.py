@@ -132,6 +132,59 @@ def test_changes_requested_is_not_approval(monkeypatch):
     assert assess(monkeypatch, graph=ReadyGraph(g, g))["reason"] == "CHANGES_REQUESTED_OBSERVED"
 
 
+def test_unknown_review_state_is_hold_not_reviewable(monkeypatch):
+    g = original()
+    g["reviews"][0]["state"] = "MALFORMED_PROVIDER_STATE"
+    assert assess(monkeypatch, graph=ReadyGraph(g, g))["reason"] == "UNKNOWN_REVIEW_STATE"
+
+
+@pytest.mark.parametrize("state", ["APPROVED", "COMMENTED", "DISMISSED", "PENDING"])
+def test_known_nonblocking_states_do_not_grant_approval(monkeypatch, state):
+    g = original()
+    g["reviews"][0]["state"] = state
+    result = assess(monkeypatch, graph=ReadyGraph(g, g))
+    assert result["disposition"] == "REVIEWABLE_ONLY"
+    assert result["freshness"] == "POINT_IN_TIME_ONLY"
+
+
+def test_converted_to_draft_routes_and_live_draft_is_hold():
+    e = event()
+    e["action"] = "converted_to_draft"
+    assert auto.event_target(e, "pull_request_target") == (295, PR_ID, HEAD)
+    result = auto.assess(e, "pull_request_target", BASE, rest=FakeRest(),
+                         graphql=FakeGraphQL())
+    assert result["disposition"] == "HOLD"
+    assert result["reason"] == "PR_NOT_READY_OR_BASE_CHANGED"
+
+
+def dispatch(number="295", head=HEAD):
+    return {"repository": event()["repository"],
+            "inputs": {"pr_number": number, "expected_head_sha": head}}
+
+
+def test_manual_refresh_reads_exact_head_and_resolves_live_id(monkeypatch):
+    fixture_ci(monkeypatch)
+    r = FakeRest()
+    r.pr["draft"] = False
+    assert auto.event_target(dispatch(), "workflow_dispatch") == (295, None, HEAD)
+    result = auto.assess(dispatch(), "workflow_dispatch", BASE, rest=r,
+                         graphql=ReadyGraph())
+    assert result["disposition"] == "REVIEWABLE_ONLY"
+    assert result["formal_review_approval"] is False
+    assert result["merge_authorized"] is False
+    assert result["freshness"] == "POINT_IN_TIME_ONLY"
+    stale = auto.assess(dispatch(head="e" * 40), "workflow_dispatch", BASE,
+                        rest=r, graphql=ReadyGraph())
+    assert stale["disposition"] == "HOLD"
+
+
+@pytest.mark.parametrize("number,head", [("0295", HEAD), ("2_95", HEAD),
+                                          ("0", HEAD), ("295", "main")])
+def test_manual_refresh_rejects_noncanonical_inputs(number, head):
+    with pytest.raises(ValueError, match="INVALID_MANUAL_TARGET"):
+        auto.event_target(dispatch(number, head), "workflow_dispatch")
+
+
 def test_wrong_base_and_draft_denied_before_graph():
     r = FakeRest()
     out = auto.assess(event(), "pull_request_target", BASE, rest=r, graphql=FakeGraphQL())
@@ -143,6 +196,8 @@ def test_workflow_boundaries():
     w = (root / "ario-guard-v2-auto-advisory.yml").read_text()
     s = (root / "ario-guard-v2-review-signal.yml").read_text()
     assert "pull_request_target:" in w and "workflow_run:" in w
+    assert "converted_to_draft" in w and "workflow_dispatch:" in w
+    assert "expected_head_sha:" in w and "point-in-time only" in w
     assert "ref: ${{ github.sha }}" in w and "persist-credentials: false" in w
     assert "github.ref == 'refs/heads/main'" in w
     assert ": write" not in w and "pull_request.head" not in w

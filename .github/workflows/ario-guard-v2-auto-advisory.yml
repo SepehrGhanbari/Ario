@@ -2,13 +2,26 @@ name: Ario Guard V2 Automatic Evidence Advisory (research)
 
 # Never check out target PR source, consume its artifacts or execute its text.
 # This is not a required check, formal review approval or merge authority.
+# Results are point-in-time only. Ordinary PR comments and thread resolution
+# are not automatic triggers here; dispatch a fresh read after such changes,
+# or after any missed event. Never interpret an old green as current.
 on:
   pull_request_target:
     branches: [main]
-    types: [opened, synchronize, reopened, ready_for_review, edited]
+    types: [opened, synchronize, reopened, ready_for_review, converted_to_draft, edited]
   workflow_run:
     workflows: [Implementation Regression, Ario Guard V2 Review Event Signal]
     types: [completed]
+  workflow_dispatch:
+    inputs:
+      pr_number:
+        description: PR number for a fresh read-only advisory
+        required: true
+        type: string
+      expected_head_sha:
+        description: Exact current 40-character PR head SHA
+        required: true
+        type: string
 
 permissions:
   contents: read
