@@ -877,3 +877,93 @@ RESEARCH_ONLY / PASS_BOUNDED / NO_REAL_KEYS / NO_TRUST_ACTIVATION / NO_PRODUCTIO
 ## 2026-11-27 — Result-driven revision of bounded Planner source review
 
 - Scope: implementation/ario_planner.py, implementation/tests/test_planner_result_revision.py, implementation/PLANNER_EXPLICIT_CHOICE.md; append only. Base 6871a16e1794c6a7163a64fc7f4db87f3fba6ad9; reuse #447/#448 choice/deliberation and existing Agent/Workflow results. Explicit opt-in execution, one concrete failed read feedback, grounded correction with disjoint paths, max one alternative read-only workflow, preserve initial failure and ledger. No raw file/error content in feedback, no retry after success or unresolved failure, no independent repair claim. Eight focused tests on real fixture execution, repeated source refusal, STOP, second failure, missing observation and option validation. No live model, memory, signer, deployment or new trust; exact-head CI pending.
+
+
+
+## 2026-11-22 — #295 R17 manual diagnostic validator adversarial RED-to-patch (DRAFT / HOLD)
+
+- **Authorized scope:** founder-approved limited change to
+  \`implementation/research/guard_v2_manual_report.py\`,
+  \`implementation/tests/test_guard_v2_manual_report_r17.py\`, this
+  append-only \`ENGINEERING_LOG.md\`, and
+  \`implementation/research/GUARD_V2_TRUSTED_EXECUTION_LAB.md\`.
+  No merge, push to \`main\`, destructive cleanup, review gate activation,
+  key, signer, trust, Genesis or production. #306 remains untouched.
+- **Verified recovery anchors:** source HEAD
+  \`bfb24113af2f0c43072c9f254983f3d1e4424ce7\`;
+  original validator immutable Git blob
+  \`09dd41d5f2b878a82f731068b9a9dc2d12b11ff1\`;
+  original engineering log blob
+  \`f31e040666f53891f9141b767ebfbe9aaa5d2f58\`;
+  original research lab blob
+  \`91e843ce6b793c489c74e59846773c2df6d1b245\`.
+  Existing files and older revisions are preserved via Git parent history.
+- **Independent review:** R17 supplied by Perplexity includes one
+  \`r17_proposed.patch\`, 12 test cases and a written report. Reviewer
+  states Python 3.14.8 patch+tests green locally; these are
+  reviewer-reported results, **not** our remote CI.
+- **Actual hosted RED:** first append-only test commit
+  \`9200eb5a8fc090da749227c6ceb5d5464424ec43\`, original test Git
+  blob \`cf2dc9f174dbb6cffd84d5dd2a964a27ea9eded9\`
+  (the original uploaded bytes). Actions push run 44956804464:
+  **9 failed, 1853 passed, 7 skipped, 273 subtests passed**. The
+  failures are four top-level unknown/homoglyph keys, raw non-ASCII,
+  extra nested \`live_identity\` key, and three noncanonical PR numbers;
+  three legitimate reader-shaped cases remain positive controls.
+- **Correction:** apply only the three R17 patch hunks; patched
+  validator Git blob \`1956f99275e7da94fed234e2c418f43f4088f7c3\`.
+  Closed top-level/identity key sets, ASCII report check and plain decimal
+  CLI arguments. Keep the report **HOLD**; job-green does not mean
+  source truth or merge authority. Matching SHA-256-looking fields are
+  not independently recomputed or authenticated.
+- **Validation:** require exact-head Linux Python 3.13/3.14, Windows,
+  focused R17, existing 160 advisory tests, and 10 restore/manifest jobs.
+  The independent provider GraphQL read and branch-ref dispatch ambiguity
+  are explicitly **UNKNOWN** until a separately authorized test.
+
+
+## 2026-11-22 — #295 R19 independent value-shape validation RED→GREEN (DRAFT/HOLD)
+
+- Owner authorized **immediate**, bounded research changes to:
+  `implementation/research/guard_v2_manual_report.py`,
+  `implementation/tests/test_guard_v2_manual_report_r17.py`,
+  new `implementation/tests/test_guard_v2_manual_report_r19.py`,
+  `implementation/research/GUARD_V2_TRUSTED_EXECUTION_LAB.md`, and
+  this append-only `ENGINEERING_LOG.md`. No other paths or production surfaces.
+- Before any change, #295 was OPEN/DRAFT at `7577b7c8440d31d6934a98b1d7e0bb99292e30af`;
+  main was `9dd4dda2784fe90e8dda0bb5142ea81167a64869`.
+  Original recoverable Git blobs: validator `1956f99275e7da94fed234e2c418f43f4088f7c3`,
+  R17 `cf2dc9f174dbb6cffd84d5dd2a964a27ea9eded9`,
+  research doc `7c2bed5889aad62f9d7ea2a238d5f806c2cb8fea`,
+  log `c3da873e6ced6b47b3eaa063c73cce8f851205e0`.
+- R19 input from independent Perplexity reviewer: 17 pytest cases and
+  `r19_proposed.patch`; all 17 cases preserved byte-identically as Git blob
+  `0c7e3476143fefa4b9e6f35363271933e527787e`.
+  Test-only RED commit `a5dec0890f8d4b178be848b0f9e6c492ecb0f03b`,
+  Actions push run 44958673546: **8 failed / 1871 passed / 7 skipped /
+  273 subtests passed**. No attempt to conceal/redesign the negative cases.
+- R19 source patch applied byte-for-byte to validator, whose Git blob becomes
+  `614e6317af90b02058ac9c9c59eac8c7ea450fde`, plus exactly one correction
+  to the R17 positive case, new blob `e52f02c387acc4ee6050e3f556b7314f91e9057d`.
+  Only allowed-key *values* are tightened. Report remains HOLD/no authority.
+- Research note above records the scope and unresolved token-shaped-but-
+  semantically-false reason strings, unverified historical digests, branch/ref
+  source custody and non-atomic review sampling.
+- Validation required: exact-head hosted Linux 3.13/3.14, Windows, 160
+  synthetic advisory tests and Restore/Manifest 10-job matrix. Do not claim
+  successful GREEN unless each exact SHA/run is checked independently.
+- No force-push, merge, secret exposure, ruleset change, signer, trust, Genesis,
+  Check publication, history deletion, production or #306 modification.
+
+
+
+## 2026-11-28 — #295 bounded fingerprint dependency correction (research only)
+
+- Founder directed consolidation rather than duplicate #306 work. Exact parent `14f9da37673b04f7fce90b720a94c27144c15667` retains the prior Guard V2 files and evidence. The existing focused review identified an unchanged dependency: file_fingerprint read the whole file before rejecting over 20,000 bytes. Confirmed the same code in #295, its #348 successor and current main at inspection. Do not repeat already completed Guard V2 tests as a separate project.
+- Scope: replace only that read with a single bounded binary read (limit + one byte); add a regression to existing test_agent_runtime.py covering empty, exact-limit, oversized files, read argument, hash and unchanged input. Append this log. No memory, signing, workflow, ruleset, authority or production change. Existing lexical file checks are retained; descriptor/path race protection is not claimed by this patch.
+- Local reduced mechanism probe using the exact fingerprint block with a simplified path resolver and real temporary files: old read requests -1 for all three sizes; proposed read requests 20,001 bytes for all three sizes, with identical accepted hashes and oversized refusal. This was NOT the full repository test. Full local checkout unavailable (GitHub DNS failure in isolated container). Hosted exact-head regression remains to be observed; no PASS claim for new commit.
+- Preserve parent Git objects, no force push. Existing #295 DRAFT / RESEARCH_ONLY / HOLD / NO_MERGE and nonauthoritative semantics unchanged. #348 remains a separate existing stacked research continuation; do not silently transfer its CI results to a new head.
+
+## 2026-11-28 — #295 integration conflict resolution (RESEARCH_ONLY / HOLD)
+
+- Scope: merge current main 4e4efe0e9685d2f8ed6de683cab3fe1ca8fdcd3f into existing #295 head dd7dea0fed708916aa1a88184ab225591923b807 only. Preserve both parents and all existing engineering-log entries: retain main byte prefix and append the PR-only suffix from merge base 9dd4dda2784fe90e8dda0bb5142ea81167a64869. Carry all 29 PR paths, retaining the original bounded-read fix in the updated agent and the existing regression test. No new research PR, no #306/#348 repetition, no main write, no memory/signer changes relative to main, no workflow modifications relative to the existing PR. Source tree comparisons checked overlap limited to log and agent; exact integration CI remains pending. No trust, authority or production activation; owner disposition of workflow installation remains open.
