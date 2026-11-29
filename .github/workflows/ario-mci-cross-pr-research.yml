@@ -5,11 +5,13 @@ on:
     paths:
       - "implementation/research/ario_mci_causal_bridge.py"
       - "implementation/research/ario_mci_cycle.py"
+      - "implementation/research/ario_mci_critique.py"
       - "implementation/research/ario_p0_native_review_slice.py"
       - "implementation/research/ario_mci_archive_v0*.py"
       - "implementation/ario_planner.py"
       - "implementation/tests/test_ario_mci_causal_bridge.py"
       - "implementation/tests/test_ario_mci_cycle.py"
+      - "implementation/tests/test_ario_mci_critique.py"
       - ".github/workflows/ario-mci-cross-pr-research.yml"
   workflow_dispatch:
 
@@ -33,6 +35,11 @@ jobs:
           ref: 4f9a10deac4ef101ad51408df3fa7cc98bd6ed36
           path: _scm_pinned
           persist-credentials: false
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: e1b60540b04dcd8bcdf370786204dbd343c240a2
+          path: _critic_pinned
+          persist-credentials: false
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
         with:
           python-version: "3.13"
@@ -42,7 +49,8 @@ jobs:
       - name: Actual public causal engine with archive and Planner transport
         working-directory: implementation
         env:
+          ARIO_MCI_CRITIQUE_CHECKOUT: ${{ github.workspace }}/_critic_pinned
           ARIO_MCI_SCM_CHECKOUT: ${{ github.workspace }}/_scm_pinned
           TEMP: ${{ runner.temp }}
           TMP: ${{ runner.temp }}
-        run: python -B -m pytest -p no:cacheprovider -q tests/test_ario_mci_causal_bridge.py tests/test_ario_mci_cycle.py
+        run: python -B -m pytest -p no:cacheprovider -q tests/test_ario_mci_causal_bridge.py tests/test_ario_mci_cycle.py tests/test_ario_mci_critique.py
