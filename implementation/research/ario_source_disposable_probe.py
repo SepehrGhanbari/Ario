@@ -1,12 +1,12 @@
-"""Disposable review probe: deliberately risky Python patterns, never imported."""
+"""Disposable review probe: corrected patterns, never imported."""
 
-def collect(items=[]):
-    return items
+def collect(items=None):
+    return [] if items is None else items
 
-mapping = {'key': 1, 'key': 2}
+mapping = {'key': 2}
 
 def example():
     try:
-        raise ValueError('probe')
-    finally:
         return 0
+    finally:
+        pass
