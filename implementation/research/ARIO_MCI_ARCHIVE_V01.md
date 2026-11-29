@@ -62,9 +62,9 @@ authenticity, freshness or proof of execution.
 
 open_snapshot(head) returns a verified metadata catalog. Missing or malformed
 manifest causes explicit failure. scan_original(snapshot, cursor, max_segments)
-reads 1–4 bounded segments with no derived/index input and returns exact
+reads up to 1–4 bounded segments (default 256, max 1,024 records and 16 MiB returned bytes per page) with no derived/index input and returns exact
 SourceRef/bytes pairs, per-segment coverage, continuation bound to source/head,
-and before/after counts for segments outside this page. A missing or corrupt
+and before/after byte counts outside this page. Cursors can resume inside a segment; they are positions, not proof of earlier coverage. A missing or corrupt
 segment is an explicit coverage gap, not a negative search result; other
 segments remain readable. Completion applies to the page only. The consumer
 must accumulate coverage across pages. read_original checks exact record
@@ -73,10 +73,7 @@ used for fresh derivation without consulting earlier conclusions.
 
 This is a finite prototype, not unlimited memory: max 10,000 manifest nodes,
 max 16 MiB per segment, max four segments per page. Metadata traversal is O(N)
-and repeated per call; decoded record lists may be larger than input bytes.
-A future measured implementation should stream records with a byte AND record
-budget, checkpoint metadata traversal, and use a disposable index for fast
-lookups. No aggregate data-byte ceiling comparable to the old 16 MiB whole
+and repeated per call. A segment is verified as a bounded byte image before records are extracted; repeated pages within it reverify the segment. Record and returned-byte budgets bound the output. A future measured implementation should checkpoint metadata traversal and use a disposable index for fast lookups. No aggregate data-byte ceiling comparable to the old 16 MiB whole
 ledger reader is imposed, within the catalog bound. The archive code has no
 model calls, SQLite index, semantic parser or query-driven retrieval.
 
@@ -108,6 +105,6 @@ Tests cover stable offsets across segments, byte preservation including CRLF
 and Unicode separator, legacy prefix digest, pinned pagination, explicit gaps,
 tampered references and manifests, duplicate byte batches at distinct logical
 positions, simulated fsync and publication failure, orphan retry, fork semantics,
-incomplete batch refusal and scaled segment-limit crossing. Fault injection
+incomplete batch refusal, scaled segment-limit crossing, byte/record budgets and intra-segment continuation. Fault injection
 is not a physical power-loss test. CI must be verified at the exact head;
 the previous #451 review does not certify this new prototype.
