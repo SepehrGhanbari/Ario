@@ -196,6 +196,32 @@ def fingerprint(context, result):
     return p.sha256(guard.canonical([" ".join(v.split()) for v in values]))
 
 
+def export_opinion(context, result, offered, run_id):
+    """Lossless advisory handoff from the existing validated opinion.
+    It asserts neither publication nor the truth of the argument.
+    """
+    result = validate(result, context, offered)
+    if result["decision"] == "NO_FINDING":
+        return None
+    if type(run_id) is not int or run_id < 1:
+        raise ValueError("invalid run ID")
+    anchor = next(x["text"] for x in context["lines"] if x["line"] == result["line"])
+    value = {"schema": "ARIO-CRITIQUE-HANDOFF/1", "repository": p.REPO,
+        "model": MODEL, "source": {"head": context["head"], "path": context["path"],
+            "start": context["start"], "line": result["line"], "anchor": anchor,
+            "source_hash": context["source_hash"]},
+        "subject": marker_key(context), "fingerprint": fingerprint(context, result),
+        "kind": result["kind"], "argument": result["argument"],
+        "counterargument": result["counterargument"], "proposal": result["proposal"],
+        "routing_status": resolve_route(result, offered)["status"], "run_id": run_id,
+        "coverage": "BOUNDED_SOURCE_WINDOW", "publication_status": "NOT_ASSERTED"}
+    raw = json.dumps(value, ensure_ascii=True, sort_keys=True,
+                     separators=(",", ":"), allow_nan=False).encode("ascii")
+    if len(raw) > 65536:
+        raise ValueError("opinion handoff too large")
+    return {"payload": value, "sha256": p.sha256(raw)}
+
+
 def history_threads(rows, offered, context):
     key = marker_key(context)
     canonical = [r for r in rows if record_marker(r, key)]
@@ -302,6 +328,13 @@ def main():
         result = bundle["result"]
         if result["decision"] == "CRITIQUE":
             routing = resolve_route(result, bundle["candidates"])
+            context = excerpt(root, head, bundle["context"]["path"], bundle["context"]["start"])
+            if {k:v for k,v in context.items() if k != "lines"} != bundle["context"]:
+                raise ValueError("opinion source binding changed")
+            export = export_opinion(context, result, bundle["candidates"],
+                                    int(os.environ["GITHUB_RUN_ID"]))
+            print("ARIO_CRITIQUE_RECORD " + json.dumps(export, ensure_ascii=True,
+                  sort_keys=True, separators=(",", ":")), flush=True)
             print("VALIDATED_OPINION " + json.dumps({
                 "context": bundle["context"],
                 "opinion": {k: result[k] for k in ("kind", "line", "argument", "counterargument", "proposal")},
