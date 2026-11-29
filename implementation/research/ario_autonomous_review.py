@@ -199,6 +199,8 @@ def run(event, kind, source, run_id, rest, graphql, logs, writer_factory, source
     if source_factory is not None:
         scanned = source_review.scan(source_factory(number), pr.get("changed_files"))
         report["source_status"] = scanned["status"]
+        report["source_coverage"] = source_review.coverage("PR_ADDED_LINES", head, scanned,
+            base=before["base_sha"], expected_files=pr.get("changed_files"))
         if scanned["status"] == "COMPLETE_SAMPLED_SCOPE":
             report["source_findings"] = scanned["findings"]
             source_codes = {item["code"] for item in scanned["findings"]}
@@ -212,11 +214,13 @@ def run(event, kind, source, run_id, rest, graphql, logs, writer_factory, source
             or final_pr.get("changed_files") != pr.get("changed_files")):
         return {"status": "STALE_SAMPLE_NOT_PUBLISHED"}
     if message is None:
-        return {"status": "NO_NEW_ACTIONABLE_REVIEW", "guard_reason": report["reason"], "source_status": report.get("source_status", "NOT_RUN")}
+        return {"status": "NO_NEW_ACTIONABLE_REVIEW", "guard_reason": report["reason"], "source_status": report.get("source_status", "NOT_RUN"),
+                "source_coverage": report.get("source_coverage")}
     # The API binds the review to the reviewed commit; no atomic base/body CAS.
     review_id = writer.publish(head, message)
     return {"status": "COMMENT_PUBLISHED", "review_id": review_id,
-            "head": head, "findings": sorted(found), "guard_reason": report["reason"]}
+            "head": head, "findings": sorted(found), "guard_reason": report["reason"],
+            "source_coverage": report.get("source_coverage")}
 
 
 def main():
