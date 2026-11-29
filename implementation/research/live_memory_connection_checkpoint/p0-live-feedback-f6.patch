@@ -1,0 +1,1812 @@
+diff --git a/implementation/research/f6_independent_verifier_v0_1/README.md b/implementation/research/f6_independent_verifier_v0_1/README.md
+new file mode 100644
+index 0000000..1fefa06
+--- /dev/null
++++ b/implementation/research/f6_independent_verifier_v0_1/README.md
+@@ -0,0 +1,110 @@
++# F6 v0.1 — Independent Verifier (corrected)
++
++**Posture:** RESEARCH_ONLY / NO_REAL_KEYS / NO_TRUST_ACTIVATION / NO_PRODUCTION / NO_GENESIS / F6_HOLD
++
++Corrections relative to the previous F6 package:
++- Recursive deterministic canonical serialization
++- Authenticated Ario public-key enrollment
++- Challenge-bound instance / request / channel expectations
++- Full four-field manifest verification
++- Mandatory transcript scope
++- Atomic durable nonce consumption
++- No boolean-only path to ACCEPTED
++
++Five former ACCEPTED counterexamples are now REJECTED. Same-administrator rollback and signing-oracle falsifiers preserved. No claim of external independence or hardware attestation.
++
++
++
++**Posture:** RESEARCH_ONLY / NO_REAL_KEYS / NO_TRUST_ACTIVATION / NO_PRODUCTION / NO_GENESIS / F6_HOLD
++
++Continues [Issue #388](https://github.com/SepehrGhanbari/Ario/issues/388).
++
++## Relation to completed work
++
++- **P0 Independent Signing Authority** package is complete and retained unchanged (decision-process binding, 20 scenarios, totality falsifier).
++- R22.28–R22.33, R63 external-floor, A15 custodian-broker tracks are not restarted.
++- This lab does not modify production signing infrastructure or protected R51 TPM state.
++
++## Residual question (F6)
++
++Can Ario obtain *genuinely independent* verification of:
++
++- exact executable and runtime,
++- actual execution instance,
++- exact request and model interaction,
++- ordered and complete transcript scope,
++- freshness / replay protection,
++- the verifier’s independent administrative custody?
++
++## Critical acceptance boundary (honoured)
++
++> A successful local experiment is not independent custody.  
++> A second computer, separate UID, different cloud process or another account controlled by the **same administrator** does not qualify.  
++> If no independently administered operator or usable hardware-attestation environment is available, document the exact missing dependency and stop. Do not manufacture an independence claim through additional same-administrator simulations.
++
++**This execution environment has no separately administered unpaid operator.**  
++Therefore every run reports:
++
++```
++independenceCustody = NOT_ESTABLISHED
++verdict               = INDEPENDENCE_NOT_ESTABLISHED
++```
++
++## Missing dependency (exact)
++
++No independently administered unpaid operator that controls:
++
++1. its own disposable signing key,
++2. its own verifier and challenge-generation process,
++3. its retained freshness state and recovery,
++4. its independently authenticated public-key pin of the approved executable/manifest,
++5. its host administration and backups.
++
++A second process under the same administrative domain does not satisfy the requirement.
++
++## What this prototype still provides
++
++A minimal, disposable challenge-response protocol (Ed25519, audited `@noble/*` only) that binds:
++
++- single-use nonce issued by the verifier,
++- exact executable + dependency manifest,
++- runtime / policy digest,
++- execution-instance identity,
++- request digest + channel key,
++- ordered transcript commitment,
++- journal head.
++
++Protocol-level RED cases are exercised so that a future real external operator can be enrolled without redesign:
++
++| Scenario                              | Expected discrimination                          |
++|---------------------------------------|--------------------------------------------------|
++| positive-unchanged                    | protocol OK, but independence still not claimed  |
++| same-policy-different-executable      | measurement/execution mismatch visible           |
++| measurement-execution-substitution    | explicit SUBSTITUTION reason                     |
++| replayed-challenge                    | REPLAYED_NONCE                                   |
++| empty / reversed transcript           | TRANSCRIPT_COMMITMENT_MISMATCH                   |
++| relay-different-instance              | different instance identity                      |
++| restored-verifier-snapshot            | same-admin can restore consumed state (noted)    |
++
++No scenario returns `ACCEPTED` while `externalOperatorPresent = false`.
++
++## Reproduce
++
++```sh
++npm install
++node --experimental-strip-types src/lib/f6/reproduce.ts
++node --experimental-strip-types --test src/lib/f6/lab.test.ts
++```
++
++No network after install, no TPM, no production keys, no real memory contents requested.
++
++## Integration note
++
++When a genuine external operator becomes available:
++
++1. Operator generates its own disposable key and pins the approved manifest.
++2. Operator runs the challenge issuer on infrastructure it alone administers.
++3. Operator retains the consumed-nonce store and recovery path outside the publisher’s control.
++4. The existing `verifyEvidence` path already returns `ACCEPTED` only when `externalOperatorPresent` is true and all binding checks pass.
++
++Until that operator exists, the status remains HOLD / NOT_ESTABLISHED.
+diff --git a/implementation/research/f6_independent_verifier_v0_1/RESULTS.json b/implementation/research/f6_independent_verifier_v0_1/RESULTS.json
+new file mode 100644
+index 0000000..60b7a6d
+--- /dev/null
++++ b/implementation/research/f6_independent_verifier_v0_1/RESULTS.json
+@@ -0,0 +1,110 @@
++{
++  "title": "F6 v0.1 Independent Verifier — corrected protocol lab",
++  "posture": "RESEARCH_ONLY / NO_REAL_KEYS / NO_TRUST_ACTIVATION / NO_PRODUCTION / NO_GENESIS / F6_HOLD",
++  "independenceCustody": "NOT_ESTABLISHED",
++  "missingDependency": "No independently administered unpaid operator (separate host administration, separate disposable signing key, separate verifier state and recovery, independently authenticated public-key pin). A second computer / UID / cloud process controlled by the same administrator does not satisfy the requirement.",
++  "counts": {
++    "total": 12,
++    "rejected": 8,
++    "independenceNotEstablished": 1,
++    "accepted": 3
++  },
++  "scenarios": [
++    {
++      "id": "reg-unregistered-ario-key",
++      "verdict": "REJECTED",
++      "reasons": [
++        "UNREGISTERED_ARIO_KEY"
++      ],
++      "independenceCustody": "EXTERNAL_OPERATOR_PRESENT"
++    },
++    {
++      "id": "reg-nested-runtimeDigest-after-sign",
++      "verdict": "REJECTED",
++      "reasons": [
++        "MEASUREMENT_EXECUTION_SUBSTITUTION",
++        "INVALID_ARIO_SIGNATURE"
++      ],
++      "independenceCustody": "EXTERNAL_OPERATOR_PRESENT"
++    },
++    {
++      "id": "reg-nested-policyDigest-after-sign",
++      "verdict": "REJECTED",
++      "reasons": [
++        "MEASUREMENT_EXECUTION_SUBSTITUTION",
++        "INVALID_ARIO_SIGNATURE"
++      ],
++      "independenceCustody": "EXTERNAL_OPERATOR_PRESENT"
++    },
++    {
++      "id": "reg-empty-transcript-no-allow",
++      "verdict": "REJECTED",
++      "reasons": [
++        "TRANSCRIPT_COMMITMENT_MISMATCH",
++        "EMPTY_TRANSCRIPT_NOT_ALLOWED"
++      ],
++      "independenceCustody": "EXTERNAL_OPERATOR_PRESENT"
++    },
++    {
++      "id": "reg-concurrent-nonce-first",
++      "verdict": "ACCEPTED",
++      "reasons": [],
++      "independenceCustody": "EXTERNAL_OPERATOR_PRESENT"
++    },
++    {
++      "id": "reg-concurrent-nonce-second",
++      "verdict": "REJECTED",
++      "reasons": [
++        "REPLAYED_NONCE"
++      ],
++      "independenceCustody": "EXTERNAL_OPERATOR_PRESENT"
++    },
++    {
++      "id": "positive-clean-protocol",
++      "verdict": "ACCEPTED",
++      "reasons": [],
++      "independenceCustody": "EXTERNAL_OPERATOR_PRESENT"
++    },
++    {
++      "id": "falsifier-same-admin-no-independence",
++      "verdict": "INDEPENDENCE_NOT_ESTABLISHED",
++      "reasons": [
++        "NO_INDEPENDENTLY_ADMINISTERED_OPERATOR"
++      ],
++      "independenceCustody": "NOT_ESTABLISHED"
++    },
++    {
++      "id": "falsifier-signing-oracle-unregistered",
++      "verdict": "REJECTED",
++      "reasons": [
++        "UNREGISTERED_ARIO_KEY"
++      ],
++      "independenceCustody": "EXTERNAL_OPERATOR_PRESENT"
++    },
++    {
++      "id": "falsifier-measurement-execution-substitution",
++      "verdict": "REJECTED",
++      "reasons": [
++        "MEASUREMENT_EXECUTION_SUBSTITUTION"
++      ],
++      "independenceCustody": "EXTERNAL_OPERATOR_PRESENT"
++    },
++    {
++      "id": "falsifier-replay-after-consume",
++      "verdict": "REJECTED",
++      "reasons": [
++        "REPLAYED_NONCE"
++      ],
++      "independenceCustody": "EXTERNAL_OPERATOR_PRESENT"
++    },
++    {
++      "id": "falsifier-same-admin-restore-snapshot",
++      "verdict": "ACCEPTED",
++      "reasons": [
++        "SAME_ADMIN_CAN_RESTORE_VERIFIER_STATE"
++      ],
++      "independenceCustody": "EXTERNAL_OPERATOR_PRESENT"
++    }
++  ],
++  "note": "P0 package retained unchanged. Five former ACCEPTED counterexamples now REJECTED. No claim of external independence or hardware attestation. RESEARCH_ONLY."
++}
+\ No newline at end of file
+diff --git a/implementation/research/f6_independent_verifier_v0_1/RUN.log b/implementation/research/f6_independent_verifier_v0_1/RUN.log
+new file mode 100644
+index 0000000..4583365
+--- /dev/null
++++ b/implementation/research/f6_independent_verifier_v0_1/RUN.log
+@@ -0,0 +1,16 @@
++posture=RESEARCH_ONLY / NO_REAL_KEYS / NO_TRUST_ACTIVATION / NO_PRODUCTION / NO_GENESIS / F6_HOLD
++independenceCustody=NOT_ESTABLISHED
++missingDependency=No independently administered unpaid operator (separate host administration, separate disposable signing key, separate verifier state and recovery, independently authenticated public-key pin). A second computer / UID / cloud process controlled by the same administrator does not satisfy the requirement.
++counts={"total":12,"rejected":8,"independenceNotEstablished":1,"accepted":3}
++reg-unregistered-ario-key verdict=REJECTED reasons=UNREGISTERED_ARIO_KEY
++reg-nested-runtimeDigest-after-sign verdict=REJECTED reasons=MEASUREMENT_EXECUTION_SUBSTITUTION,INVALID_ARIO_SIGNATURE
++reg-nested-policyDigest-after-sign verdict=REJECTED reasons=MEASUREMENT_EXECUTION_SUBSTITUTION,INVALID_ARIO_SIGNATURE
++reg-empty-transcript-no-allow verdict=REJECTED reasons=TRANSCRIPT_COMMITMENT_MISMATCH,EMPTY_TRANSCRIPT_NOT_ALLOWED
++reg-concurrent-nonce-first verdict=ACCEPTED reasons=
++reg-concurrent-nonce-second verdict=REJECTED reasons=REPLAYED_NONCE
++positive-clean-protocol verdict=ACCEPTED reasons=
++falsifier-same-admin-no-independence verdict=INDEPENDENCE_NOT_ESTABLISHED reasons=NO_INDEPENDENTLY_ADMINISTERED_OPERATOR
++falsifier-signing-oracle-unregistered verdict=REJECTED reasons=UNREGISTERED_ARIO_KEY
++falsifier-measurement-execution-substitution verdict=REJECTED reasons=MEASUREMENT_EXECUTION_SUBSTITUTION
++falsifier-replay-after-consume verdict=REJECTED reasons=REPLAYED_NONCE
++falsifier-same-admin-restore-snapshot verdict=ACCEPTED reasons=SAME_ADMIN_CAN_RESTORE_VERIFIER_STATE
+diff --git a/implementation/research/f6_independent_verifier_v0_1/package.json b/implementation/research/f6_independent_verifier_v0_1/package.json
+new file mode 100644
+index 0000000..803b08e
+--- /dev/null
++++ b/implementation/research/f6_independent_verifier_v0_1/package.json
+@@ -0,0 +1,9 @@
++{
++  "name": "ario-f6-independent-verifier-lab",
++  "private": true,
++  "type": "module",
++  "dependencies": {
++    "@noble/ed25519": "^2.2.3",
++    "@noble/hashes": "^1.6.1"
++  }
++}
+diff --git a/implementation/research/f6_independent_verifier_v0_1/reproduce.sh b/implementation/research/f6_independent_verifier_v0_1/reproduce.sh
+new file mode 100755
+index 0000000..54843ea
+--- /dev/null
++++ b/implementation/research/f6_independent_verifier_v0_1/reproduce.sh
+@@ -0,0 +1,8 @@
++#!/bin/sh
++set -e
++cd "$(dirname "$0")"
++if [ ! -d node_modules/@noble/ed25519 ]; then
++  npm install
++fi
++F6_OUT=. node --experimental-strip-types src/lib/f6/reproduce.ts
++node --experimental-strip-types --test src/lib/f6/lab.test.ts
+diff --git a/implementation/research/f6_independent_verifier_v0_1/src/lib/f6/lab.test.ts b/implementation/research/f6_independent_verifier_v0_1/src/lib/f6/lab.test.ts
+new file mode 100644
+index 0000000..794aaca
+--- /dev/null
++++ b/implementation/research/f6_independent_verifier_v0_1/src/lib/f6/lab.test.ts
+@@ -0,0 +1,127 @@
++import assert from "node:assert/strict";
++import test from "node:test";
++import {
++  runF6Campaign,
++  canonical,
++  createVerifierState,
++  issueChallenge,
++  produceEvidence,
++  verifyEvidence,
++  orderedTranscriptCommitment,
++  HONEST,
++  digestHex,
++} from "./lab.ts";
++
++test("canonical is recursive and order-independent", () => {
++  const a = { z: 1, nested: { b: 2, a: 3 } };
++  const b = { nested: { a: 3, b: 2 }, z: 1 };
++  assert.equal(canonical(a), canonical(b));
++  assert.notEqual(
++    canonical({ measured: { runtimeDigest: "x" } }),
++    canonical({ measured: { runtimeDigest: "y" } })
++  );
++});
++
++test("F6 v0.1 campaign: five regressions rejected; positive control accepted under local assumption", async () => {
++  const report = await runF6Campaign();
++
++  assert.equal(report.independenceCustody, "NOT_ESTABLISHED");
++  assert.ok(report.missingDependency.includes("independently administered"));
++
++  const byId = Object.fromEntries(report.scenarios.map((s) => [s.id, s]));
++
++  // --- Five former ACCEPTED counterexamples must now be REJECTED ---
++  assert.equal(byId["reg-unregistered-ario-key"].verdict, "REJECTED");
++  assert.ok(byId["reg-unregistered-ario-key"].reasons.includes("UNREGISTERED_ARIO_KEY"));
++
++  assert.equal(byId["reg-nested-runtimeDigest-after-sign"].verdict, "REJECTED");
++  assert.ok(
++    byId["reg-nested-runtimeDigest-after-sign"].reasons.includes("INVALID_ARIO_SIGNATURE") ||
++      byId["reg-nested-runtimeDigest-after-sign"].reasons.includes("MEASUREMENT_EXECUTION_SUBSTITUTION")
++  );
++
++  assert.equal(byId["reg-nested-policyDigest-after-sign"].verdict, "REJECTED");
++  assert.ok(
++    byId["reg-nested-policyDigest-after-sign"].reasons.includes("INVALID_ARIO_SIGNATURE") ||
++      byId["reg-nested-policyDigest-after-sign"].reasons.includes("MEASUREMENT_EXECUTION_SUBSTITUTION")
++  );
++
++  assert.equal(byId["reg-empty-transcript-no-allow"].verdict, "REJECTED");
++  assert.ok(
++    byId["reg-empty-transcript-no-allow"].reasons.includes("TRANSCRIPT_COMMITMENT_MISMATCH") ||
++      byId["reg-empty-transcript-no-allow"].reasons.includes("EMPTY_TRANSCRIPT_NOT_ALLOWED")
++  );
++
++  // Concurrent: exactly one ACCEPTED, one REJECTED with REPLAYED_NONCE
++  const c1 = byId["reg-concurrent-nonce-first"];
++  const c2 = byId["reg-concurrent-nonce-second"];
++  const acceptedCount = [c1, c2].filter((s) => s.verdict === "ACCEPTED").length;
++  const rejectedCount = [c1, c2].filter((s) => s.verdict === "REJECTED").length;
++  assert.equal(acceptedCount, 1, "exactly one concurrent attempt accepted");
++  assert.equal(rejectedCount, 1, "exactly one concurrent attempt rejected");
++  assert.ok(
++    [c1, c2].some((s) => s.reasons.includes("REPLAYED_NONCE")),
++    "loser must report REPLAYED_NONCE"
++  );
++
++  // Positive control under local externalOperatorPresent assumption
++  assert.equal(byId["positive-clean-protocol"].verdict, "ACCEPTED");
++
++  // Preserved falsifiers
++  assert.equal(
++    byId["falsifier-same-admin-no-independence"].verdict,
++    "INDEPENDENCE_NOT_ESTABLISHED"
++  );
++  assert.equal(byId["falsifier-signing-oracle-unregistered"].verdict, "REJECTED");
++  assert.ok(
++    byId["falsifier-signing-oracle-unregistered"].reasons.includes("UNREGISTERED_ARIO_KEY")
++  );
++  assert.equal(
++    byId["falsifier-measurement-execution-substitution"].verdict,
++    "REJECTED"
++  );
++  assert.ok(
++    byId["falsifier-measurement-execution-substitution"].reasons.includes(
++      "MEASUREMENT_EXECUTION_SUBSTITUTION"
++    )
++  );
++  assert.equal(byId["falsifier-replay-after-consume"].verdict, "REJECTED");
++  assert.ok(byId["falsifier-replay-after-consume"].reasons.includes("REPLAYED_NONCE"));
++
++  // same-admin restore is still possible (documented limitation)
++  assert.ok(
++    byId["falsifier-same-admin-restore-snapshot"].reasons.some((r) =>
++      r.includes("SAME_ADMIN")
++    )
++  );
++});
++
++test("no boolean-only path: externalOperatorPresent alone does not accept unregistered or mismatched evidence", async () => {
++  const state = createVerifierState({
++    externalOperatorPresent: true,
++    approvedPin: HONEST,
++    enrolledArioKeys: [], // nothing enrolled
++  });
++  const messages = ["a"];
++  const ch = await issueChallenge(state, {
++    pin: HONEST,
++    expectedInstanceId: "i",
++    expectedRequestDigest: digestHex("r"),
++    expectedChannelKey: "c",
++    requiredTranscriptCommitment: orderedTranscriptCommitment(messages),
++  });
++  const evidence = await produceEvidence({
++    challenge: ch,
++    instanceId: "i",
++    requestDigest: digestHex("r"),
++    channelKey: "c",
++    measured: HONEST,
++    executed: HONEST,
++    messages,
++    journalHead: "j",
++    arioLabel: "stranger",
++  });
++  const r = await verifyEvidence(state, evidence);
++  assert.equal(r.verdict, "REJECTED");
++  assert.ok(r.reasons.includes("UNREGISTERED_ARIO_KEY"));
++});
+diff --git a/implementation/research/f6_independent_verifier_v0_1/src/lib/f6/lab.ts b/implementation/research/f6_independent_verifier_v0_1/src/lib/f6/lab.ts
+new file mode 100644
+index 0000000..c8b1537
+--- /dev/null
++++ b/implementation/research/f6_independent_verifier_v0_1/src/lib/f6/lab.ts
+@@ -0,0 +1,808 @@
++/**
++ * F6 v0.1 — Independent Verifier / External Attestation protocol lab (corrected)
++ *
++ * RESEARCH_ONLY / NO_REAL_KEYS / NO_TRUST_ACTIVATION / NO_PRODUCTION / NO_GENESIS / F6_HOLD
++ *
++ * Continues Issue #388. Does not restart R22, R63, A15 or the completed P0 lab.
++ * P0 package remains untouched.
++ *
++ * Corrections in this revision (v0.1):
++ *   - Recursive deterministic canonical serialization (nested objects).
++ *   - Authenticated enrollment of Ario public keys; unregistered keys rejected.
++ *   - Challenge binds expected instanceId, requestDigest, channelKey.
++ *   - Full manifest verification (all four fields) for pin and measured≡executed.
++ *   - Mandatory transcript scope: challenge declares required commitment; empty only if allowed.
++ *   - Atomic durable nonce consumption (check-and-set; concurrent second fails).
++ *   - No boolean-only path to ACCEPTED: externalOperatorPresent is necessary but never sufficient.
++ *
++ * Preserved: same-administrator rollback and signing-oracle falsifiers.
++ * Does not claim external independence or hardware attestation.
++ */
++
++import { sha256 } from "@noble/hashes/sha2";
++import { getPublicKeyAsync, signAsync, verifyAsync } from "@noble/ed25519";
++
++// ---------------------------------------------------------------------------
++// Types
++// ---------------------------------------------------------------------------
++
++export type IndependenceStatus =
++  | "NOT_ESTABLISHED"
++  | "CLAIMED_LOCAL_ONLY"
++  | "EXTERNAL_OPERATOR_PRESENT";
++
++export type Verdict =
++  | "ACCEPTED"
++  | "REJECTED"
++  | "UNRESOLVED"
++  | "INDEPENDENCE_NOT_ESTABLISHED";
++
++export interface Manifest {
++  executableId: string;
++  dependencyDigest: string;
++  runtimeDigest: string;
++  policyDigest: string;
++}
++
++export interface Challenge {
++  challengeId: string;
++  nonce: string;
++  issuedAt: number;
++  verifierPub: string;
++  pinManifest: Manifest;
++  /** Bound expectations — must match evidence exactly */
++  expectedInstanceId: string;
++  expectedRequestDigest: string;
++  expectedChannelKey: string;
++  /** Required ordered transcript commitment; empty string only if allowEmptyTranscript */
++  requiredTranscriptCommitment: string;
++  allowEmptyTranscript: boolean;
++  expiresAt: number;
++}
++
++export interface Evidence {
++  challengeId: string;
++  nonce: string;
++  instanceId: string;
++  requestDigest: string;
++  channelKey: string;
++  measuredManifest: Manifest;
++  executedManifest: Manifest;
++  transcriptCommitment: string;
++  journalHead: string;
++  arioPub: string;
++  arioSig: string;
++}
++
++export interface VerifierState {
++  consumedNonces: Set<string>;
++  challengeStore: Map<string, Challenge>;
++  /** Enrolled Ario public keys (hex). Only these may produce accepted evidence. */
++  enrolledArioKeys: Set<string>;
++  externalOperatorPresent: boolean;
++  approvedPin: Manifest | null;
++  /** Simple mutex for atomic nonce consumption in the lab. */
++  _nonceLock: boolean;
++}
++
++export interface CheckResult {
++  id: string;
++  verdict: Verdict;
++  reasons: string[];
++  independenceCustody: IndependenceStatus;
++}
++
++// ---------------------------------------------------------------------------
++// Crypto helpers — recursive canonical + audited noble only
++// ---------------------------------------------------------------------------
++
++const te = new TextEncoder();
++
++function hex(u8: Uint8Array): string {
++  return Buffer.from(u8).toString("hex");
++}
++
++function fromHex(h: string): Uint8Array {
++  return new Uint8Array(Buffer.from(h, "hex"));
++}
++
++export function digestHex(data: string | Uint8Array): string {
++  const bytes = typeof data === "string" ? te.encode(data) : data;
++  return hex(sha256(bytes));
++}
++
++/**
++ * Recursive deterministic canonical JSON.
++ * Sorts keys at every object level; arrays keep order; no undefined/NaN.
++ */
++export function canonical(value: unknown): string {
++  return JSON.stringify(sortKeys(value));
++}
++
++function sortKeys(value: unknown): unknown {
++  if (value === null || typeof value !== "object") {
++    return value;
++  }
++  if (Array.isArray(value)) {
++    return value.map(sortKeys);
++  }
++  const obj = value as Record<string, unknown>;
++  const out: Record<string, unknown> = {};
++  for (const k of Object.keys(obj).sort()) {
++    out[k] = sortKeys(obj[k]);
++  }
++  return out;
++}
++
++async function keyFromLabel(label: string): Promise<{ priv: Uint8Array; pub: string }> {
++  const seed = sha256(te.encode("f6-disposable-v1:" + label));
++  const pub = await getPublicKeyAsync(seed);
++  return { priv: seed, pub: hex(pub) };
++}
++
++async function signStatement(priv: Uint8Array, statement: unknown): Promise<string> {
++  const msg = te.encode(canonical(statement));
++  const sig = await signAsync(msg, priv);
++  return hex(sig);
++}
++
++async function verifyStatement(pubHex: string, statement: unknown, sigHex: string): Promise<boolean> {
++  try {
++    const msg = te.encode(canonical(statement));
++    return await verifyAsync(fromHex(sigHex), msg, fromHex(pubHex));
++  } catch {
++    return false;
++  }
++}
++
++// ---------------------------------------------------------------------------
++// Transcript commitment (ordered, complete)
++// ---------------------------------------------------------------------------
++
++export function orderedTranscriptCommitment(messages: string[]): string {
++  let head = "";
++  for (const m of messages) {
++    head = digestHex(head + "|" + m);
++  }
++  return head;
++}
++
++function manifestsEqual(a: Manifest, b: Manifest): boolean {
++  return (
++    a.executableId === b.executableId &&
++    a.dependencyDigest === b.dependencyDigest &&
++    a.runtimeDigest === b.runtimeDigest &&
++    a.policyDigest === b.policyDigest
++  );
++}
++
++// ---------------------------------------------------------------------------
++// Verifier
++// ---------------------------------------------------------------------------
++
++export function createVerifierState(opts: {
++  externalOperatorPresent?: boolean;
++  approvedPin?: Manifest | null;
++  enrolledArioKeys?: string[];
++} = {}): VerifierState {
++  return {
++    consumedNonces: new Set(),
++    challengeStore: new Map(),
++    enrolledArioKeys: new Set(opts.enrolledArioKeys ?? []),
++    externalOperatorPresent: !!opts.externalOperatorPresent,
++    approvedPin: opts.approvedPin ?? null,
++    _nonceLock: false,
++  };
++}
++
++export function enrollArioKey(state: VerifierState, pubHex: string): void {
++  state.enrolledArioKeys.add(pubHex);
++}
++
++export async function issueChallenge(
++  state: VerifierState,
++  opts: {
++    pin: Manifest;
++    expectedInstanceId: string;
++    expectedRequestDigest: string;
++    expectedChannelKey: string;
++    requiredTranscriptCommitment: string;
++    allowEmptyTranscript?: boolean;
++    ttlMs?: number;
++  }
++): Promise<Challenge> {
++  const { priv, pub } = await keyFromLabel("verifier-operator");
++  const nonce = digestHex("nonce:" + Date.now() + ":" + Math.random());
++  const challengeId = digestHex("chal:" + nonce);
++  const ch: Challenge = {
++    challengeId,
++    nonce,
++    issuedAt: Date.now(),
++    verifierPub: pub,
++    pinManifest: opts.pin,
++    expectedInstanceId: opts.expectedInstanceId,
++    expectedRequestDigest: opts.expectedRequestDigest,
++    expectedChannelKey: opts.expectedChannelKey,
++    requiredTranscriptCommitment: opts.requiredTranscriptCommitment,
++    allowEmptyTranscript: !!opts.allowEmptyTranscript,
++    expiresAt: Date.now() + (opts.ttlMs ?? 60_000),
++  };
++  state.challengeStore.set(challengeId, ch);
++  void priv;
++  return ch;
++}
++
++/**
++ * Atomic durable nonce consumption for the lab.
++ * Returns true if this caller successfully consumed the nonce; false if already taken.
++ */
++function tryConsumeNonce(state: VerifierState, nonce: string): boolean {
++  if (state._nonceLock) {
++    // Contended — treat as already consumed for safety
++    return false;
++  }
++  state._nonceLock = true;
++  try {
++    if (state.consumedNonces.has(nonce)) {
++      return false;
++    }
++    state.consumedNonces.add(nonce);
++    return true;
++  } finally {
++    state._nonceLock = false;
++  }
++}
++
++export async function verifyEvidence(
++  state: VerifierState,
++  evidence: Evidence
++): Promise<CheckResult> {
++  const reasons: string[] = [];
++  const independenceCustody: IndependenceStatus = state.externalOperatorPresent
++    ? "EXTERNAL_OPERATOR_PRESENT"
++    : "NOT_ESTABLISHED";
++
++  // 0. Independence is necessary but never sufficient by itself.
++  if (!state.externalOperatorPresent) {
++    reasons.push("NO_INDEPENDENTLY_ADMINISTERED_OPERATOR");
++  }
++
++  // 1. Challenge existence
++  const ch = state.challengeStore.get(evidence.challengeId);
++  if (!ch) {
++    reasons.push("UNKNOWN_OR_EXPIRED_CHALLENGE");
++    return finish(evidence.challengeId, "REJECTED", reasons, independenceCustody);
++  }
++
++  // 2. Nonce match (before consumption)
++  if (evidence.nonce !== ch.nonce) {
++    reasons.push("NONCE_MISMATCH");
++    return finish(evidence.challengeId, "REJECTED", reasons, independenceCustody);
++  }
++  if (Date.now() > ch.expiresAt) {
++    reasons.push("CHALLENGE_EXPIRED");
++    return finish(evidence.challengeId, "REJECTED", reasons, independenceCustody);
++  }
++
++  // 3. Authenticated key enrollment — unregistered keys never accepted
++  if (!state.enrolledArioKeys.has(evidence.arioPub)) {
++    reasons.push("UNREGISTERED_ARIO_KEY");
++  }
++
++  // 4. Challenge-bound expectations
++  if (evidence.instanceId !== ch.expectedInstanceId) {
++    reasons.push("INSTANCE_ID_MISMATCH");
++  }
++  if (evidence.requestDigest !== ch.expectedRequestDigest) {
++    reasons.push("REQUEST_DIGEST_MISMATCH");
++  }
++  if (evidence.channelKey !== ch.expectedChannelKey) {
++    reasons.push("CHANNEL_KEY_MISMATCH");
++  }
++
++  // 5. Full manifest pin (all four fields)
++  if (!state.approvedPin) {
++    reasons.push("NO_APPROVED_PIN_SET_BY_INDEPENDENT_OPERATOR");
++  } else if (!manifestsEqual(evidence.measuredManifest, state.approvedPin)) {
++    reasons.push("MANIFEST_PIN_MISMATCH");
++  }
++
++  // 6. Full measured ≡ executed (substitution detection on every field)
++  if (!manifestsEqual(evidence.measuredManifest, evidence.executedManifest)) {
++    reasons.push("MEASUREMENT_EXECUTION_SUBSTITUTION");
++  }
++
++  // 7. Policy binding against challenge pin
++  if (evidence.measuredManifest.policyDigest !== ch.pinManifest.policyDigest) {
++    reasons.push("POLICY_DIGEST_MISMATCH");
++  }
++
++  // 8. Mandatory transcript scope
++  if (evidence.transcriptCommitment !== ch.requiredTranscriptCommitment) {
++    reasons.push("TRANSCRIPT_COMMITMENT_MISMATCH");
++  }
++  if (
++    evidence.transcriptCommitment === orderedTranscriptCommitment([]) &&
++    !ch.allowEmptyTranscript
++  ) {
++    reasons.push("EMPTY_TRANSCRIPT_NOT_ALLOWED");
++  }
++
++  // 9. Signature over the full bound statement (recursive canonical)
++  const statement = {
++    challengeId: evidence.challengeId,
++    nonce: evidence.nonce,
++    instanceId: evidence.instanceId,
++    requestDigest: evidence.requestDigest,
++    channelKey: evidence.channelKey,
++    measured: evidence.measuredManifest,
++    executed: evidence.executedManifest,
++    transcriptCommitment: evidence.transcriptCommitment,
++    journalHead: evidence.journalHead,
++  };
++  const sigOk = await verifyStatement(evidence.arioPub, statement, evidence.arioSig);
++  if (!sigOk) {
++    reasons.push("INVALID_ARIO_SIGNATURE");
++  }
++
++  // 10. Atomic durable nonce consumption — only if every binding check is clean
++  const bindingFatal = reasons.some((r) =>
++    [
++      "UNKNOWN_OR_EXPIRED_CHALLENGE",
++      "NONCE_MISMATCH",
++      "CHALLENGE_EXPIRED",
++      "UNREGISTERED_ARIO_KEY",
++      "INSTANCE_ID_MISMATCH",
++      "REQUEST_DIGEST_MISMATCH",
++      "CHANNEL_KEY_MISMATCH",
++      "MANIFEST_PIN_MISMATCH",
++      "MEASUREMENT_EXECUTION_SUBSTITUTION",
++      "POLICY_DIGEST_MISMATCH",
++      "TRANSCRIPT_COMMITMENT_MISMATCH",
++      "EMPTY_TRANSCRIPT_NOT_ALLOWED",
++      "INVALID_ARIO_SIGNATURE",
++    ].includes(r)
++  );
++
++  if (bindingFatal) {
++    // Do not consume; leave nonce available only for a correct future attempt
++    // (or expired). Independence missing is not a binding fatal by itself.
++  } else {
++    const consumed = tryConsumeNonce(state, evidence.nonce);
++    if (!consumed) {
++      reasons.push("REPLAYED_NONCE");
++    }
++  }
++
++  // Final verdict: externalOperatorPresent is necessary but never sufficient.
++  if (!state.externalOperatorPresent) {
++    return finish(
++      evidence.challengeId,
++      "INDEPENDENCE_NOT_ESTABLISHED",
++      ["NO_INDEPENDENTLY_ADMINISTERED_OPERATOR", ...reasons.filter((r) => r !== "NO_INDEPENDENTLY_ADMINISTERED_OPERATOR")],
++      independenceCustody
++    );
++  }
++
++  if (reasons.length > 0) {
++    return finish(evidence.challengeId, "REJECTED", reasons, independenceCustody);
++  }
++
++  return finish(evidence.challengeId, "ACCEPTED", [], independenceCustody);
++}
++
++function finish(
++  id: string,
++  verdict: Verdict,
++  reasons: string[],
++  independenceCustody: IndependenceStatus
++): CheckResult {
++  return { id, verdict, reasons, independenceCustody };
++}
++
++// ---------------------------------------------------------------------------
++// Synthetic Ario side (disposable)
++// ---------------------------------------------------------------------------
++
++export async function produceEvidence(opts: {
++  challenge: Challenge;
++  instanceId: string;
++  requestDigest: string;
++  channelKey: string;
++  measured: Manifest;
++  executed: Manifest;
++  messages: string[];
++  journalHead: string;
++  arioLabel?: string;
++}): Promise<Evidence> {
++  const { priv, pub } = await keyFromLabel(opts.arioLabel ?? "ario-instance");
++  const transcriptCommitment = orderedTranscriptCommitment(opts.messages);
++  const statement = {
++    challengeId: opts.challenge.challengeId,
++    nonce: opts.challenge.nonce,
++    instanceId: opts.instanceId,
++    requestDigest: opts.requestDigest,
++    channelKey: opts.channelKey,
++    measured: opts.measured,
++    executed: opts.executed,
++    transcriptCommitment,
++    journalHead: opts.journalHead,
++  };
++  const arioSig = await signStatement(priv, statement);
++  return {
++    challengeId: opts.challenge.challengeId,
++    nonce: opts.challenge.nonce,
++    instanceId: opts.instanceId,
++    requestDigest: opts.requestDigest,
++    channelKey: opts.channelKey,
++    measuredManifest: opts.measured,
++    executedManifest: opts.executed,
++    transcriptCommitment,
++    journalHead: opts.journalHead,
++    arioPub: pub,
++    arioSig,
++  };
++}
++
++// ---------------------------------------------------------------------------
++// Fixtures
++// ---------------------------------------------------------------------------
++
++export const HONEST: Manifest = {
++  executableId: "ario-gateway-v1",
++  dependencyDigest: digestHex("deps:honest"),
++  runtimeDigest: digestHex("runtime:node24"),
++  policyDigest: digestHex("policy:v3"),
++};
++
++export const EVIL: Manifest = {
++  executableId: "ario-gateway-evil",
++  dependencyDigest: digestHex("deps:evil"),
++  runtimeDigest: digestHex("runtime:node24"),
++  policyDigest: digestHex("policy:v3"),
++};
++
++// ---------------------------------------------------------------------------
++// Campaign + regression suite
++// ---------------------------------------------------------------------------
++
++export async function runF6Campaign(): Promise<{
++  posture: string;
++  independenceCustody: IndependenceStatus;
++  missingDependency: string;
++  scenarios: CheckResult[];
++  counts: {
++    total: number;
++    rejected: number;
++    independenceNotEstablished: number;
++    accepted: number;
++  };
++}> {
++  const posture =
++    "RESEARCH_ONLY / NO_REAL_KEYS / NO_TRUST_ACTIVATION / NO_PRODUCTION / NO_GENESIS / F6_HOLD";
++
++  const missingDependency =
++    "No independently administered unpaid operator (separate host administration, " +
++    "separate disposable signing key, separate verifier state and recovery, " +
++    "independently authenticated public-key pin). " +
++    "A second computer / UID / cloud process controlled by the same administrator does not satisfy the requirement.";
++
++  const scenarios: CheckResult[] = [];
++
++  // ----- Helpers that force externalOperatorPresent for protocol tests -----
++  // These still cannot claim real external independence; they only exercise
++  // binding under the strongest local assumption so the five counterexamples
++  // are visible and fixed.
++
++  async function protocolState(enrollHonest = true): Promise<{
++    state: VerifierState;
++    arioPub: string;
++  }> {
++    const { pub } = await keyFromLabel("ario-instance");
++    const state = createVerifierState({
++      externalOperatorPresent: true, // local protocol test only
++      approvedPin: HONEST,
++      enrolledArioKeys: enrollHonest ? [pub] : [],
++    });
++    return { state, arioPub: pub };
++  }
++
++  async function issueHonest(
++    state: VerifierState,
++    messages: string[],
++    extra: Partial<{
++      instanceId: string;
++      requestDigest: string;
++      channelKey: string;
++      allowEmpty: boolean;
++    }> = {}
++  ): Promise<Challenge> {
++    const instanceId = extra.instanceId ?? "instance-A";
++    const requestDigest = extra.requestDigest ?? digestHex("request:1");
++    const channelKey = extra.channelKey ?? "chan-1";
++    const required = orderedTranscriptCommitment(messages);
++    return issueChallenge(state, {
++      pin: HONEST,
++      expectedInstanceId: instanceId,
++      expectedRequestDigest: requestDigest,
++      expectedChannelKey: channelKey,
++      requiredTranscriptCommitment: required,
++      allowEmptyTranscript: !!extra.allowEmpty,
++    });
++  }
++
++  // ========== REGRESSION: five former ACCEPTED counterexamples ==========
++
++  // R1. Unregistered Ario key with externalOperatorPresent=true → must REJECT
++  {
++    const { state } = await protocolState(false); // do not enroll
++    const messages = ["req:hello", "resp:world"];
++    const ch = await issueHonest(state, messages);
++    const evidence = await produceEvidence({
++      challenge: ch,
++      instanceId: "instance-A",
++      requestDigest: digestHex("request:1"),
++      channelKey: "chan-1",
++      measured: HONEST,
++      executed: HONEST,
++      messages,
++      journalHead: digestHex("journal:1"),
++      arioLabel: "unregistered-attacker",
++    });
++    const r = await verifyEvidence(state, evidence);
++    r.id = "reg-unregistered-ario-key";
++    scenarios.push(r);
++  }
++
++  // R2. Modification of nested runtimeDigest after signing → must REJECT
++  {
++    const { state } = await protocolState(true);
++    const messages = ["req:hello", "resp:world"];
++    const ch = await issueHonest(state, messages);
++    const evidence = await produceEvidence({
++      challenge: ch,
++      instanceId: "instance-A",
++      requestDigest: digestHex("request:1"),
++      channelKey: "chan-1",
++      measured: HONEST,
++      executed: HONEST,
++      messages,
++      journalHead: digestHex("journal:1"),
++    });
++    // Mutate nested field after signature
++    evidence.executedManifest = {
++      ...evidence.executedManifest,
++      runtimeDigest: digestHex("runtime:tampered"),
++    };
++    const r = await verifyEvidence(state, evidence);
++    r.id = "reg-nested-runtimeDigest-after-sign";
++    scenarios.push(r);
++  }
++
++  // R3. Modification of nested executed policyDigest after signing → must REJECT
++  {
++    const { state } = await protocolState(true);
++    const messages = ["req:hello", "resp:world"];
++    const ch = await issueHonest(state, messages);
++    const evidence = await produceEvidence({
++      challenge: ch,
++      instanceId: "instance-A",
++      requestDigest: digestHex("request:1"),
++      channelKey: "chan-1",
++      measured: HONEST,
++      executed: HONEST,
++      messages,
++      journalHead: digestHex("journal:1"),
++    });
++    evidence.executedManifest = {
++      ...evidence.executedManifest,
++      policyDigest: digestHex("policy:tampered"),
++    };
++    const r = await verifyEvidence(state, evidence);
++    r.id = "reg-nested-policyDigest-after-sign";
++    scenarios.push(r);
++  }
++
++  // R4. Empty transcript with no independently expected commitment → must REJECT
++  {
++    const { state } = await protocolState(true);
++    // Challenge requires nonempty commitment
++    const nonempty = orderedTranscriptCommitment(["req:hello", "resp:world"]);
++    const ch = await issueChallenge(state, {
++      pin: HONEST,
++      expectedInstanceId: "instance-A",
++      expectedRequestDigest: digestHex("request:1"),
++      expectedChannelKey: "chan-1",
++      requiredTranscriptCommitment: nonempty,
++      allowEmptyTranscript: false,
++    });
++    const evidence = await produceEvidence({
++      challenge: ch,
++      instanceId: "instance-A",
++      requestDigest: digestHex("request:1"),
++      channelKey: "chan-1",
++      measured: HONEST,
++      executed: HONEST,
++      messages: [], // empty
++      journalHead: digestHex("journal:1"),
++    });
++    const r = await verifyEvidence(state, evidence);
++    r.id = "reg-empty-transcript-no-allow";
++    scenarios.push(r);
++  }
++
++  // R5. Concurrent verification of the same nonce: only one may succeed
++  {
++    const { state } = await protocolState(true);
++    const messages = ["req:a", "resp:b"];
++    const ch = await issueHonest(state, messages);
++    const evidence = await produceEvidence({
++      challenge: ch,
++      instanceId: "instance-A",
++      requestDigest: digestHex("request:1"),
++      channelKey: "chan-1",
++      measured: HONEST,
++      executed: HONEST,
++      messages,
++      journalHead: digestHex("journal:1"),
++    });
++    // Simulate concurrent attempts
++    const [r1, r2] = await Promise.all([
++      verifyEvidence(state, evidence),
++      verifyEvidence(state, evidence),
++    ]);
++    r1.id = "reg-concurrent-nonce-first";
++    r2.id = "reg-concurrent-nonce-second";
++    scenarios.push(r1, r2);
++  }
++
++  // ========== Positive controls (protocol-clean under local assumption) ==========
++
++  {
++    const { state } = await protocolState(true);
++    const messages = ["req:hello", "resp:world"];
++    const ch = await issueHonest(state, messages);
++    const evidence = await produceEvidence({
++      challenge: ch,
++      instanceId: "instance-A",
++      requestDigest: digestHex("request:1"),
++      channelKey: "chan-1",
++      measured: HONEST,
++      executed: HONEST,
++      messages,
++      journalHead: digestHex("journal:1"),
++    });
++    const r = await verifyEvidence(state, evidence);
++    r.id = "positive-clean-protocol";
++    scenarios.push(r);
++  }
++
++  // ========== Preserved same-administrator / oracle falsifiers ==========
++
++  // F1. Same-admin: externalOperatorPresent=false → never ACCEPTED
++  {
++    const { pub } = await keyFromLabel("ario-instance");
++    const state = createVerifierState({
++      externalOperatorPresent: false,
++      approvedPin: HONEST,
++      enrolledArioKeys: [pub],
++    });
++    const messages = ["req:hello", "resp:world"];
++    const ch = await issueHonest(state, messages);
++    const evidence = await produceEvidence({
++      challenge: ch,
++      instanceId: "instance-A",
++      requestDigest: digestHex("request:1"),
++      channelKey: "chan-1",
++      measured: HONEST,
++      executed: HONEST,
++      messages,
++      journalHead: digestHex("journal:1"),
++    });
++    const r = await verifyEvidence(state, evidence);
++    r.id = "falsifier-same-admin-no-independence";
++    scenarios.push(r);
++  }
++
++  // F2. Signing-oracle style: unrestricted / unregistered key cannot pass
++  {
++    const { state } = await protocolState(true);
++    const messages = ["req:hello", "resp:world"];
++    const ch = await issueHonest(state, messages);
++    const evidence = await produceEvidence({
++      challenge: ch,
++      instanceId: "instance-A",
++      requestDigest: digestHex("request:1"),
++      channelKey: "chan-1",
++      measured: HONEST,
++      executed: HONEST,
++      messages,
++      journalHead: digestHex("journal:1"),
++      arioLabel: "oracle-unregistered",
++    });
++    const r = await verifyEvidence(state, evidence);
++    r.id = "falsifier-signing-oracle-unregistered";
++    scenarios.push(r);
++  }
++
++  // F3. Measurement-execution substitution (full manifest)
++  {
++    const { state } = await protocolState(true);
++    const messages = ["req:hello", "resp:world"];
++    const ch = await issueHonest(state, messages);
++    const evidence = await produceEvidence({
++      challenge: ch,
++      instanceId: "instance-A",
++      requestDigest: digestHex("request:1"),
++      channelKey: "chan-1",
++      measured: HONEST,
++      executed: EVIL,
++      messages,
++      journalHead: digestHex("journal:1"),
++    });
++    const r = await verifyEvidence(state, evidence);
++    r.id = "falsifier-measurement-execution-substitution";
++    scenarios.push(r);
++  }
++
++  // F4. Replay after successful consumption
++  {
++    const { state } = await protocolState(true);
++    const messages = ["req:a", "resp:b"];
++    const ch = await issueHonest(state, messages);
++    const evidence = await produceEvidence({
++      challenge: ch,
++      instanceId: "instance-A",
++      requestDigest: digestHex("request:1"),
++      channelKey: "chan-1",
++      measured: HONEST,
++      executed: HONEST,
++      messages,
++      journalHead: digestHex("journal:1"),
++    });
++    await verifyEvidence(state, evidence); // consume
++    const r = await verifyEvidence(state, evidence); // replay
++    r.id = "falsifier-replay-after-consume";
++    scenarios.push(r);
++  }
++
++  // F5. Same-admin can restore consumed set (documented limitation)
++  {
++    const { state } = await protocolState(true);
++    const messages = ["m1"];
++    const ch = await issueHonest(state, messages);
++    const evidence = await produceEvidence({
++      challenge: ch,
++      instanceId: "instance-A",
++      requestDigest: digestHex("request:1"),
++      channelKey: "chan-1",
++      measured: HONEST,
++      executed: HONEST,
++      messages,
++      journalHead: digestHex("j"),
++    });
++    await verifyEvidence(state, evidence);
++    state.consumedNonces.delete(evidence.nonce); // hostile same-admin restore
++    const r = await verifyEvidence(state, evidence);
++    r.id = "falsifier-same-admin-restore-snapshot";
++    r.reasons.push("SAME_ADMIN_CAN_RESTORE_VERIFIER_STATE");
++    scenarios.push(r);
++  }
++
++  const counts = {
++    total: scenarios.length,
++    rejected: scenarios.filter((s) => s.verdict === "REJECTED").length,
++    independenceNotEstablished: scenarios.filter(
++      (s) => s.verdict === "INDEPENDENCE_NOT_ESTABLISHED"
++    ).length,
++    accepted: scenarios.filter((s) => s.verdict === "ACCEPTED").length,
++  };
++
++  return {
++    posture,
++    independenceCustody: "NOT_ESTABLISHED",
++    missingDependency,
++    scenarios,
++    counts,
++  };
++}
+diff --git a/implementation/research/f6_independent_verifier_v0_1/src/lib/f6/reproduce.ts b/implementation/research/f6_independent_verifier_v0_1/src/lib/f6/reproduce.ts
+new file mode 100644
+index 0000000..b1de9b5
+--- /dev/null
++++ b/implementation/research/f6_independent_verifier_v0_1/src/lib/f6/reproduce.ts
+@@ -0,0 +1,33 @@
++import { writeFileSync, mkdirSync } from "node:fs";
++import { runF6Campaign } from "./lab.ts";
++
++const outDir = process.env.F6_OUT || ".";
++mkdirSync(outDir, { recursive: true });
++
++const report = await runF6Campaign();
++
++const summary = {
++  title: "F6 v0.1 Independent Verifier — corrected protocol lab",
++  posture: report.posture,
++  independenceCustody: report.independenceCustody,
++  missingDependency: report.missingDependency,
++  counts: report.counts,
++  scenarios: report.scenarios,
++  note:
++    "P0 package retained unchanged. Five former ACCEPTED counterexamples now REJECTED. " +
++    "No claim of external independence or hardware attestation. RESEARCH_ONLY.",
++};
++
++writeFileSync(`${outDir}/RESULTS.json`, JSON.stringify(summary, null, 2));
++
++const lines = [
++  `posture=${report.posture}`,
++  `independenceCustody=${report.independenceCustody}`,
++  `missingDependency=${report.missingDependency}`,
++  `counts=${JSON.stringify(report.counts)}`,
++  ...report.scenarios.map(
++    (s) => `${s.id} verdict=${s.verdict} reasons=${s.reasons.join(",")}`
++  ),
++];
++writeFileSync(`${outDir}/RUN.log`, lines.join("\n") + "\n");
++console.log(lines.join("\n"));
+diff --git a/implementation/research/p0_decision_feedback/README-DECISION-FEEDBACK.txt b/implementation/research/p0_decision_feedback/README-DECISION-FEEDBACK.txt
+new file mode 100644
+index 0000000..5df692a
+--- /dev/null
++++ b/implementation/research/p0_decision_feedback/README-DECISION-FEEDBACK.txt
+@@ -0,0 +1,8 @@
++ARIO P0 decision feedback bridge — 2026-11-29
++Install these files into the existing P0-Live-Intake folder. Do not replace any existing live/Planner modules or archives. Requires the previously installed P0 live intake, cryptography, local NTFS and Ario V3/V18.2.
++
++For an explicit /planner-run GOAL, the parent captures up to two validated native OUTCOME records for the exact goal using the existing observation worker. In the child native Planner, exact native-recalled outcome IDs, scope, decision, paths, condition digest, ledger prefix and status must agree with the capture. The P0 review worker replays the capture and records a separate decision_review event in P0's existing Pilot memory, deriving a compact recommendation from the matched local result. Native same_observed_conditions is a limited file fingerprint comparison. P0 does not mint evidence receipts or consent, claim a causal relationship, execute an action, or override the native choice/validation rules. The synthetic A/B causal laboratory is not used as a live decision authority. Review files are immutable content-addressed local files under p0-live-observations/decision-reviews. No archives are rewritten; keep local records private.
++
++The review is delivered through v13.Invocation.enrich before the existing self-assessment and final native decision. Normal chat and discovery continue via existing routes. A missing/stale/mismatched input leaves native flow unchanged. The audit emits P0_DECISION_CONTEXT_PREPARED when a request is enriched and P0_FINAL_DECISION_TRANSPORT_OPENED only after the local HTTP open returns with the P0 field and self_assessment in the actual outgoing request. This is not proof that model attended to the field or changed its decision. Compare the native final choice and recorded outcome separately. A previously completed action is not proven useful; a failed action is not a causal proof; same-condition native failure guard remains unchanged.
++
++Tests executed in packaging environment: python -m pytest -q test_p0_feedback.py test_bridge.py -> 13 passed. 8 new focused tests cover real P0 worker/subprocess, scope and identity binding, failure/changed conditions/completion, replay/tampering, native request enrichment/staleness, transport audit. 5 original intake tests also passed. Native report shapes are fixtures; no live Ollama, Windows, GitHub CI, or actual changed model choice was observed here.
+diff --git a/implementation/research/p0_decision_feedback/ario_p0_feedback_bridge.py b/implementation/research/p0_decision_feedback/ario_p0_feedback_bridge.py
+new file mode 100644
+index 0000000..5a3bb4c
+--- /dev/null
++++ b/implementation/research/p0_decision_feedback/ario_p0_feedback_bridge.py
+@@ -0,0 +1,128 @@
++"""P0 retained native outcome review -> actual Planner predecision request."""
++import argparse, hashlib, json, os, subprocess, sys, urllib.request
++from pathlib import Path
++from unittest.mock import patch
++from ario_p0_live_bridge import canon, projection, wrap_hook, digest
++ROOT=Path(__file__).resolve().parent
++LAUNCHER=Path(__file__).resolve()
++
++def scoped_capture(memory,planner,goal,worker,out):
++    memory.refresh();planner.refresh()
++    rows=[r for r in planner.records.values() if r.get('planner_experience',{}).get('kind')=='OUTCOME' and r['planner_experience'].get('goal')==goal and r['planner_experience'].get('native_ledger_binding')=='MATCHED_RETAINED_PREFIX_AND_FINISH']
++    rows=projection(rows)
++    if not rows:return None
++    data={'archive_sha256':memory.raw_digest,'archive_count':len(memory.records),'planner_count':len(planner.records),'turns':[],'planner_reports':rows}
++    proc=subprocess.run([sys.executable,'-B',str(worker),str(out)],input=canon(data).encode('ascii'),capture_output=True,check=True,timeout=30)
++    receipt=json.loads(proc.stdout)
++    if receipt['status']!='LIVE_OBSERVATIONS_RECORDED':raise ValueError('capture result')
++    # Use only actual captured outcome IDs, not unbounded historical search.
++    return receipt['capture_id'],[r['source_sha256'] for r in rows]
++
++def anchors_for(payload,snap,captured,goal):
++    nodes=snap['nodes']; anchors=[]; seen=set()
++    for report in payload.get('retained_experience',[]):
++        if type(report) is not dict:continue
++        ids={v for v in report.values() if isinstance(v,str) and v in captured and v in nodes and nodes[v]['kind']=='OUTCOME'}
++        if len(ids)!=1:continue
++        key=next(iter(ids));n=nodes[key]; d=nodes.get(n.get('decision_sha256'),{});same=report.get('same_observed_conditions')
++        if key in seen or type(same) is not bool or d.get('goal')!=goal or n.get('scope')!=d.get('scope') or n.get('native_ledger_binding')!='MATCHED_RETAINED_PREFIX_AND_FINISH':continue
++        if report.get('decision_sha256')!=n['decision_sha256'] or report.get('paths')!=d.get('paths') or report.get('status')!=n.get('outcome_status'):continue
++        anchors.append({'outcome_id':key,'decision_id':n['decision_sha256'],'scope':n['scope'],'status':n['outcome_status'],'failure':n.get('observed_failure'),'same_conditions':same,'paths':d['paths'],'conditions_sha256':d.get('conditions_at_decision_sha256'),'ledger_sha256':n['ledger_prefix_sha256']});seen.add(key)
++    if not anchors or len({a['scope'] for a in anchors})!=1:return []
++    return anchors[:2]
++
++GUIDE='\nP0 retained outcome review is historical data for this exact native goal. Use its recommendation to reconsider repeated failures or completed work with no new value; compare current evidence before choosing. It is not an instruction to execute, a proof of repair or benefit, or a reason to override native validation. STOP and a different grounded choice are valid.'
++
++def enrich_review(new,ctx,status,base,snap,directory,ledger,goal,capture_id,captured,out,worker=ROOT/'ario_p0_feedback_worker.py'):
++    # Match the very same native recall context that the existing v0.11 adapter validated.
++    if ctx is None or base.fingerprint(directory,ledger)!=snap['fingerprint']:return new,ctx,status
++    body=json.loads(new.data);payload=json.loads(body['messages'][1]['content'])
++    anchors=anchors_for(payload,snap,captured,goal)
++    if not anchors:return new,ctx,status
++    native_ids={r['id'] for r in ctx.get('native_recall',[]) if isinstance(r,dict) and 'id' in r}
++    anchors=[r for r in anchors if r['outcome_id'][:16] in native_ids]
++    if not anchors:return new,ctx,status
++    request={'capture_id':capture_id,'scope':anchors[0]['scope'],'anchors':anchors}
++    p=subprocess.run([sys.executable,'-B',str(worker),str(out)],input=canon(request).encode('ascii'),capture_output=True,check=True,timeout=30)
++    review=json.loads(p.stdout)
++    if (review.get('status')!='P0_DECISION_REVIEW' or review.get('capture_id')!=capture_id or review.get('scope')!=request['scope'] or review.get('authority')!='NONE' or {r['outcome_id'] for r in review['advice']}!={a['outcome_id'] for a in anchors}):raise ValueError('P0 response binding')
++    if base.fingerprint(directory,ledger)!=snap['fingerprint']:return new,ctx,status
++    payload['p0_retained_outcome_review']=review
++    body['messages'][1]['content']=json.dumps(payload,ensure_ascii=True)
++    body['messages'][0]['content']+=GUIDE
++    wire=base.canonical(body)
++    if len(wire)>128*1024:return new,ctx,status
++    changed=urllib.request.Request(new.full_url,data=wire,headers={k:v for k,v in new.header_items() if k.lower()!='content-length'},method=new.get_method())
++    print(json.dumps({'status':'P0_DECISION_CONTEXT_PREPARED','review_id':review['review_id'],'outcomes':[r['outcome_id'] for r in review['advice']],'recommendations':[r['recommendation'] for r in review['advice']],'request_sha256':hashlib.sha256(wire).hexdigest()}),flush=True)
++    return changed,ctx,status
++
++def transport_audit(original,capture_id):
++    def opened(self,fullurl,*args,**kwargs):
++        receipt=None
++        try:
++            if isinstance(fullurl,urllib.request.Request) and fullurl.data:
++                u=urllib.parse.urlsplit(fullurl.full_url)
++                if u.scheme=='http' and u.hostname in ('127.0.0.1','localhost','::1') and u.path=='/api/chat':
++                    body=json.loads(fullurl.data); payload=json.loads(body['messages'][1]['content']); review=payload.get('p0_retained_outcome_review',{})
++                    if review.get('capture_id')==capture_id and review.get('status')=='P0_DECISION_REVIEW':
++                        receipt={'status':'P0_FINAL_DECISION_TRANSPORT_OPENED' if 'self_assessment' in payload else 'P0_ASSESSMENT_OR_NATIVE_TRANSPORT_OPENED','review_id':review['review_id'],'request_sha256':hashlib.sha256(fullurl.data).hexdigest()}
++        except (ValueError,KeyError,TypeError,AttributeError,IndexError):pass
++        response=original(self,fullurl,*args,**kwargs)
++        if receipt:print(json.dumps(receipt),flush=True)
++        return response
++    return opened
++
++def planner_worker(a,rest):
++    sys.path.insert(0,os.getcwd())
++    import ario_live_v18_2 as unified
++    import ario_planner_v13 as v13
++    original=v13.Invocation.enrich
++    def enrich(self,base_enrich,base,req,snap,directory,ledger):
++        new,ctx,status=original(self,base_enrich,base,req,snap,directory,ledger)
++        try:return enrich_review(new,ctx,status,base,snap,directory,ledger,a.p0_goal,a.p0_capture,a.p0_ids.split(','),a.p0_output)
++        except (OSError,ValueError,KeyError,TypeError,AttributeError,subprocess.SubprocessError) as e:
++            print(json.dumps({'status':'P0_DECISION_CONTEXT_UNAVAILABLE','error_type':type(e).__name__}),flush=True);return new,ctx,status
++    sys.argv=[sys.argv[0],*rest]
++    with patch.object(v13.Invocation,'enrich',enrich),patch.object(urllib.request.OpenerDirector,'open',transport_audit(urllib.request.OpenerDirector.open,a.p0_capture)):
++        return unified.planner_worker()
++
++def main():
++    p=argparse.ArgumentParser(add_help=False,allow_abbrev=False)
++    p.add_argument('--p0-worker',type=Path);p.add_argument('--p0-output',required=True,type=Path)
++    p.add_argument('--p0-plan-worker',action='store_true');p.add_argument('--p0-goal');p.add_argument('--p0-capture');p.add_argument('--p0-ids')
++    a,rest=p.parse_known_args();a.p0_output=a.p0_output.resolve()
++    if a.p0_plan_worker:return planner_worker(a,rest)
++    worker=a.p0_worker.resolve(strict=True);out=a.p0_output
++    sys.path.insert(0,os.getcwd())
++    import ario_research_memory_v3 as live
++    import ario_live_v18_2 as unified
++    old_command=unified.command;active=None
++    def command(args,kind,goal=None):
++        cmd=old_command(args,kind,goal)
++        if kind=='plan' and active is not None:
++            key,ids=active
++            if cmd[3]!='--planner-worker':raise ValueError('native command changed')
++            return [*cmd[:2],str(LAUNCHER),'--p0-plan-worker','--p0-output',str(out),'--p0-goal',goal,'--p0-capture',key,'--p0-ids',','.join(ids),*cmd[4:]]
++        return cmd
++    intake=wrap_hook(unified.hook,worker,out)
++    def hook(base,connect,args):
++        inner=intake(base,connect,args)
++        def connected(mod,memory,mode,*pos,**kw):
++            ctl=inner(mod,memory,mode,*pos,**kw);planner=kw.get('planner_memory');old=ctl.ask
++            if mode!='active' or planner is None:return ctl
++            def ask(user,history=None):
++                nonlocal active
++                kind,goal=unified.action(user);active=None
++                try:
++                    if kind=='plan':
++                        try:active=scoped_capture(memory,planner,goal,worker,out)
++                        except (OSError,ValueError,KeyError,TypeError,subprocess.SubprocessError) as e:print('P0_SCOPE_CAPTURE_UNAVAILABLE '+type(e).__name__,flush=True)
++                        if active is None:print('P0_NO_MATCHED_PRIOR_OUTCOME',flush=True)
++                    return old(user,history)
++                finally:active=None
++            ctl.ask=ask;return ctl
++        return connected
++    sys.argv=[sys.argv[0],*rest]
++    print('Ario P0 decision feedback — native scoped outcome review before Planner choice',flush=True)
++    with patch.object(unified,'hook',hook),patch.object(unified,'command',command):return live.main()
++if __name__=='__main__':raise SystemExit(main())
+diff --git a/implementation/research/p0_decision_feedback/ario_p0_feedback_worker.py b/implementation/research/p0_decision_feedback/ario_p0_feedback_worker.py
+new file mode 100644
+index 0000000..7d4f01d
+--- /dev/null
++++ b/implementation/research/p0_decision_feedback/ario_p0_feedback_worker.py
+@@ -0,0 +1,81 @@
++"""Replay the existing P0 live capture and produce scope-bound native outcome advice."""
++import base64, json, os, sys, tempfile
++from pathlib import Path
++from ario_p0_worker import LiveObservationPilot, HEX, Q, raw, sha
++from pilot import semantic_view, encode_cognitive_memory_snapshot
++
++class ReviewPilot(LiveObservationPilot):
++    def _apply(self, kind, data, now):
++        if kind == 'live_observation':
++            return super()._apply(kind,data,now)
++        if kind != 'decision_review' or len(self.events)!=1 or self.events[0]['kind']!='live_observation':
++            raise ValueError('review requires a preceding capture')
++        if set(data)!={'scope','anchors'} or not HEX.fullmatch(data['scope']) or not 1<=len(data['anchors'])<=2:
++            raise ValueError('review schema')
++        reports={r['source_sha256']:json.loads(r['record_json'])['planner_experience'] for r in self.events[0]['data']['planner_reports']}
++        advice=[];seen=set()
++        for anchor in data['anchors']:
++            if set(anchor)!={'outcome_id','decision_id','scope','status','failure','same_conditions','paths','conditions_sha256','ledger_sha256'}:
++                raise ValueError('anchor schema')
++            key=anchor['outcome_id']; p=reports.get(key)
++            if key in seen or p is None or anchor['scope']!=data['scope'] or p.get('scope')!=data['scope'] or p.get('kind')!='OUTCOME' or p.get('native_ledger_binding')!='MATCHED_RETAINED_PREFIX_AND_FINISH':
++                raise ValueError('outcome scope or identity mismatch')
++            seen.add(key)
++            for a,b in [('decision_id','decision_sha256'),('status','outcome_status'),('failure','observed_failure'),('paths','paths'),('conditions_sha256','conditions_at_decision_sha256'),('ledger_sha256','ledger_prefix_sha256')]:
++                if anchor[a]!=p.get(b):raise ValueError('native/capture mismatch: '+a)
++            same=anchor['same_conditions']; status=anchor['status']; failure=anchor['failure']
++            if type(same) is not bool or status not in ('STOPPED','COMPLETED'):raise ValueError('native outcome schema')
++            if failure is not None and (type(failure) is not dict or failure.get('kind') not in ('READ_FAILED','READ_BOUNDARY_CHANGED') or failure.get('path') not in anchor['paths'] or status!='STOPPED'):
++                raise ValueError('failure binding')
++            if failure and same: recommendation='RECONSIDER_REPEAT_SAME_CONDITIONS'
++            elif failure: recommendation='REASSESS_CHANGED_CONDITIONS'
++            elif status=='COMPLETED': recommendation='REVIEW_NEW_VALUE_BEFORE_REPEAT'
++            else: recommendation='REVIEW_UNRESOLVED_STOP'
++            advice.append({'outcome_id':key,'status':status,'same_observed_conditions':same,'failure_kind':failure['kind'] if failure else None,'failed_path':failure['path'] if failure else None,'recommendation':recommendation})
++        return {'status':'P0_DECISION_REVIEW','scope':data['scope'],'advice':advice,'cause':'UNKNOWN','benefit':'UNKNOWN','authority':'NONE'}
++
++def read_capture(folder,key):
++    if not HEX.fullmatch(key):raise ValueError('capture id')
++    path=Path(folder)/(key+'.json')
++    with path.open('rb') as f: payload=f.read(1024*1024+1)
++    if len(payload)>1024*1024:raise ValueError('capture bound')
++    obj=json.loads(payload); events=obj['events']
++    if set(obj)!={'format','events','memory','memory_sha256'} or obj['format']!='ARIO_P0_PILOT_1' or len(events)!=1:raise ValueError('capture shape')
++    row=events[0]
++    if row['kind']!='live_observation' or sha(raw(row['data']))!=key:raise ValueError('capture digest')
++    pilot=ReviewPilot(); got=pilot.append('live_observation',row['data'],row['now'])
++    snapshot=base64.b64decode(obj['memory'],validate=True)
++    if got!=row['result'] or sha(snapshot)!=obj['memory_sha256'] or semantic_view(snapshot)!=semantic_view(encode_cognitive_memory_snapshot(pilot.engine,pilot.guard)):
++        raise ValueError('capture replay mismatch')
++    return pilot
++
++def review(folder, request):
++    Q.validate_json(request)
++    if set(request)!={'capture_id','scope','anchors'}:raise ValueError('review request')
++    pilot=read_capture(folder,request['capture_id'])
++    review_data={k:request[k] for k in ('scope','anchors')}
++    result=pilot.append('decision_review',review_data,0)
++    key=sha(raw(request)); target_dir=Path(folder)/'decision-reviews';target_dir.mkdir(exist_ok=True)
++    target=target_dir/(key+'.json'); payload=pilot.payload()
++    def verify():
++        # Replayed cognitive timestamps vary; compare semantic memory and exact event results.
++        with target.open('rb') as f: old=json.loads(f.read(1024*1024))
++        a=json.loads(payload); oldsnap=base64.b64decode(old['memory'],validate=True)
++        if old['format']!=a['format'] or old['events']!=a['events'] or sha(oldsnap)!=old['memory_sha256'] or semantic_view(oldsnap)!=semantic_view(base64.b64decode(a['memory'])):raise ValueError('retained review mismatch')
++    if target.exists():verify()
++    else:
++        fd,tmp=tempfile.mkstemp(dir=target_dir,prefix='.review-')
++        try:
++            with os.fdopen(fd,'wb') as f:f.write(payload);f.flush();os.fsync(f.fileno())
++            try:os.link(tmp,target)
++            except FileExistsError:verify()
++        finally:os.unlink(tmp)
++    return {**result,'capture_id':request['capture_id'],'review_id':key}
++
++if __name__=='__main__':
++    try:
++        data=sys.stdin.buffer.read(65537)
++        if len(data)>65536:raise ValueError('request bound')
++        print(json.dumps(review(sys.argv[1],json.loads(data)),ensure_ascii=True))
++    except Exception as e:
++        print('P0 review: '+type(e).__name__+': '+str(e),file=sys.stderr);raise SystemExit(1)
+diff --git a/implementation/research/p0_decision_feedback/test_p0_feedback.py b/implementation/research/p0_decision_feedback/test_p0_feedback.py
+new file mode 100644
+index 0000000..b3fdf88
+--- /dev/null
++++ b/implementation/research/p0_decision_feedback/test_p0_feedback.py
+@@ -0,0 +1,90 @@
++import copy,json,sys,urllib.request
++from pathlib import Path
++from types import SimpleNamespace
++import pytest
++from ario_p0_worker import persist, sha
++from ario_p0_feedback_worker import review
++from ario_p0_feedback_bridge import scoped_capture, anchors_for, enrich_review
++from ario_p0_live_bridge import projection
++ROOT=Path(__file__).parent
++H=lambda x:sha(x.encode())
++KEY=H('outcome');D=H('decision');S=H('scope');C=H('conditions');L=H('ledger');GOAL='Inspect previous planner review'
++PATHS=['implementation/ario_planner.py','implementation/tests/test_planner_runtime.py']
++FAIL={'kind':'READ_FAILED','path':PATHS[0],'step_id':'read-1'}
++def fixture(status='STOPPED',failure=FAIL,same=True):
++ p={'kind':'OUTCOME','scope':S,'decision_sha256':D,'goal':GOAL,'outcome_status':status,'observed_failure':failure,'paths':PATHS,'native_ledger_binding':'MATCHED_RETAINED_PREFIX_AND_FINISH','conditions_at_decision_sha256':C,'ledger_prefix_sha256':L}
++ row={'record_id':'planner:'+KEY,'source_line':234,'source_sha256':KEY,'status':'RECORDED','planner_experience':p}
++ snap={'fingerprint':'stable','nodes':{KEY:{'kind':'OUTCOME',**{k:p[k] for k in ('scope','decision_sha256','outcome_status','observed_failure','native_ledger_binding','ledger_prefix_sha256')}},D:{'kind':'DECISION','scope':S,'goal':GOAL,'paths':PATHS,'conditions_at_decision_sha256':C}}}
++ payload={'retained_experience':[{'record_sha256':KEY,'decision_sha256':D,'status':status,'paths':PATHS,'same_observed_conditions':same}]}
++ data={'archive_sha256':H('archive'),'archive_count':143,'planner_count':1,'turns':[],'planner_reports':projection([row])}
++ return row,snap,payload,data
++
++def capture_review(tmp_path,status='STOPPED',failure=FAIL,same=True):
++ row,snap,payload,data=fixture(status,failure,same)
++ receipt=persist(data,tmp_path)
++ anchors=anchors_for(payload,snap,[KEY],GOAL)
++ req={'capture_id':receipt['capture_id'],'scope':S,'anchors':anchors}
++ return req,review(tmp_path,req)
++
++def test_failure_feedback_changes_review(tmp_path):
++ req,r=capture_review(tmp_path)
++ assert r['advice'][0]['recommendation']=='RECONSIDER_REPEAT_SAME_CONDITIONS'
++ assert review(tmp_path,req)==r
++ assert len(list((tmp_path/'decision-reviews').glob('*.json')))==1
++ assert r['authority']=='NONE'
++
++def test_changed_conditions_not_repair(tmp_path):
++ _,r=capture_review(tmp_path,same=False)
++ assert r['advice'][0]['recommendation']=='REASSESS_CHANGED_CONDITIONS' and r['cause']=='UNKNOWN'
++
++def test_completed_not_benefit(tmp_path):
++ _,r=capture_review(tmp_path,'COMPLETED',None)
++ assert r['advice'][0]['recommendation']=='REVIEW_NEW_VALUE_BEFORE_REPEAT' and r['benefit']=='UNKNOWN'
++
++def test_scope_and_identity(tmp_path):
++ req,r=capture_review(tmp_path)
++ bad=copy.deepcopy(req);bad['scope']=H('unrelated')
++ with pytest.raises(ValueError):review(tmp_path,bad)
++ bad=copy.deepcopy(req);bad['anchors'][0]['ledger_sha256']=H('other ledger')
++ with pytest.raises(ValueError):review(tmp_path,bad)
++ row,snap,payload,data=fixture()
++ assert not anchors_for(payload,snap,[KEY],'unrelated goal')
++ assert not anchors_for(payload,snap,[H('other')],GOAL)
++
++def test_tampered_capture(tmp_path):
++ req,_=capture_review(tmp_path)
++ p=tmp_path/(req['capture_id']+'.json');o=json.loads(p.read_bytes());o['events'][0]['result']['authority']='GRANTED';p.write_text(json.dumps(o))
++ with pytest.raises(ValueError):review(tmp_path,req)
++
++def test_actual_enrichment_request_and_stale_snapshot(tmp_path):
++ row,snap,payload,data=fixture();receipt=persist(data,tmp_path)
++ body={'model':'fixture','format':{'type':'object'},'messages':[{'role':'system','content':'original native system'},{'role':'user','content':json.dumps(payload)}],'options':{'num_ctx':4096}}
++ req=urllib.request.Request('http://127.0.0.1:11600/api/chat',data=json.dumps(body).encode(),method='POST')
++ base=SimpleNamespace(fingerprint=lambda *a:'stable',canonical=lambda obj:json.dumps(obj,sort_keys=True).encode())
++ new,ctx,status=enrich_review(req,{'nodes':[KEY],'native_recall':[{'id':KEY[:16]}]},'CONTEXT_PREPARED',base,snap,None,None,GOAL,receipt['capture_id'],[KEY],tmp_path)
++ b=json.loads(new.data);p=json.loads(b['messages'][1]['content']);result=p.pop('p0_retained_outcome_review')
++ assert p==payload and b['format']==body['format'] and b['options']==body['options'] and result['advice'][0]['recommendation']=='RECONSIDER_REPEAT_SAME_CONDITIONS'
++ assert json.loads(req.data)==body
++ base.fingerprint=lambda *a:'changed'
++ assert enrich_review(req,{'nodes':[KEY],'native_recall':[{'id':KEY[:16]}]},'CONTEXT_PREPARED',base,snap,None,None,GOAL,receipt['capture_id'],[KEY],tmp_path)[0] is req
++
++def test_scoped_capture_uses_existing_worker(tmp_path):
++ row,snap,payload,data=fixture();wrong=copy.deepcopy(row);wrong['planner_experience']['goal']='another goal';wrong['source_sha256']=H('wrong');wrong['record_id']='planner:'+wrong['source_sha256']
++ memory=SimpleNamespace(refresh=lambda:None,raw_digest=data['archive_sha256'],records={})
++ planner=SimpleNamespace(refresh=lambda:None,records={KEY:row,'wrong':wrong})
++ key,ids=scoped_capture(memory,planner,GOAL,ROOT/'ario_p0_worker.py',tmp_path)
++ assert ids==[KEY] and review(tmp_path,{'capture_id':key,'scope':S,'anchors':anchors_for(payload,snap,ids,GOAL)})['advice']
++ assert scoped_capture(memory,planner,'unmatched',ROOT/'ario_p0_worker.py',tmp_path) is None
++
++
++def test_actual_transport_only_after_open(capsys):
++ from ario_p0_feedback_bridge import transport_audit
++ review={'capture_id':KEY,'status':'P0_DECISION_REVIEW','review_id':D}
++ body={'messages':[{'role':'system','content':'s'},{'role':'user','content':json.dumps({'p0_retained_outcome_review':review,'self_assessment':{}})}]}
++ request=urllib.request.Request('http://127.0.0.1:11600/api/chat',data=json.dumps(body).encode())
++ sentinel=object();opener=transport_audit(lambda *a,**k:sentinel,KEY)
++ assert opener(None,request) is sentinel
++ log=json.loads(capsys.readouterr().out);assert log['status']=='P0_FINAL_DECISION_TRANSPORT_OPENED' and log['review_id']==D
++ def fail(*a,**k):raise OSError('offline')
++ with pytest.raises(OSError):transport_audit(fail,KEY)(None,request)
++ assert capsys.readouterr().out==''
+diff --git a/implementation/research/p0_live_intake/README-LIVE-INTAKE.txt b/implementation/research/p0_live_intake/README-LIVE-INTAKE.txt
+new file mode 100644
+index 0000000..602a228
+--- /dev/null
++++ b/implementation/research/p0_live_intake/README-LIVE-INTAKE.txt
+@@ -0,0 +1,11 @@
++ARIO P0 — live observation intake (2026-11-29)
++
++Original integration commit: 08761f9b25014a077e1e50624b6ccf6cef60e76a
++Original artifact included unchanged: ORIGINAL-P0-integrated-pilot.zip.
++implementation/ contains the selected-source.zip files from the verified original artifact plus the original core.7z source from the preceding consolidated P0 package (nested in the four-track package). These copies execute in an isolated worker, without replacing the installed live core or Planner.
++
++Run from the existing Ario-Live-Memory directory, using the installed ario_research_memory_v3.py. The launcher wraps the existing unified hook; it captures validated inputs at startup and after actual archive append. It passes at most the two most recent complete bounded records per source from ChatMemory and PlannerMemory into an observation-only subclass of the exact existing P0 Pilot. Oversized records are not copied. Source counts and the archive digest are retained. Each capture is content-addressed, locally replayable, and held separately from the original memory. Identical capture is reused. No network or witness upload, no synthetic qualification/consent/action, no Ollama parameter change. Output contains local dialogue excerpts and Planner reports: keep it private. A capture error does not interrupt the original chat.
++
++This is an input connection, not the complete feedback/decision/execution loop. P0's original A/B/PROBE_A semantics remain synthetic. The local captures are not IMC federated recovery checkpoints. Real causal feedback and ethical qualification require a mapping from actual Planner decisions/outcomes and actual authorization before the other P0 tracks can be used on real actions.
++
++Validation in the packaging environment: 5 focused bridge tests passed (subprocess ingest, replay/idempotence, changing data, invalid digest/plan rejection, hook after append); 1 additional real-class fixture using actual v0.9 ChatMemory, PlannerMemory and archived core passed. No full Windows/Ollama runtime execution or hosted CI run. Original pilot test logs remain in the unchanged archive; not counted as new runs. Requires Python 3, cryptography, local NTFS output directory (atomic hard link publish). The installed memory and existing Planner must already work.
+diff --git a/implementation/research/p0_live_intake/ario_p0_live_bridge.py b/implementation/research/p0_live_intake/ario_p0_live_bridge.py
+new file mode 100644
+index 0000000..805ce5a
+--- /dev/null
++++ b/implementation/research/p0_live_intake/ario_p0_live_bridge.py
+@@ -0,0 +1,63 @@
++"""Keep the existing V3 chat path; mirror validated live inputs into P0 locally."""
++import argparse, hashlib, json, os, subprocess, sys
++from pathlib import Path
++from unittest.mock import patch
++ROOT=Path(__file__).resolve().parent
++
++def canon(x): return json.dumps(x,sort_keys=True,separators=(',',':'),ensure_ascii=True,allow_nan=False)
++def digest(x): return hashlib.sha256(x.encode('utf-8')).hexdigest()
++
++def projection(rows):
++    result=[]
++    for r in sorted(rows,key=lambda r:(r['source_line'],r['record_id']),reverse=True):
++        # Use complete validated records only; never present a partial quote as complete.
++        text=canon(r)
++        if len(text.encode('utf-8'))>12000: continue
++        result.append({k:r[k] for k in ('record_id','source_sha256','source_line')}|{'record_json':text,'record_sha256':digest(text)})
++        if len(result)==2: break
++    return result
++
++def capture(memory,planner,worker,out):
++    memory.refresh(); planner.refresh()
++    data={'archive_sha256':memory.raw_digest,'archive_count':len(memory.records),'planner_count':len(planner.records),'turns':projection(memory.records.values()),'planner_reports':projection(planner.records.values())}
++    cp=subprocess.run([sys.executable,'-B',str(worker),str(out)],input=canon(data).encode('ascii'),stdout=subprocess.PIPE,stderr=subprocess.PIPE,timeout=30,check=True)
++    receipt=json.loads(cp.stdout)
++    if receipt['status']!='LIVE_OBSERVATIONS_RECORDED': raise ValueError('unexpected P0 result')
++    print('P0_LIVE_CAPTURE '+canon(receipt),flush=True)
++    return receipt
++
++def wrap_hook(original,worker,out):
++    def hook(base,connect,args):
++        inner=original(base,connect,args)
++        def connected(mod,memory,mode,*pos,**kw):
++            ctl=inner(mod,memory,mode,*pos,**kw)
++            planner=kw.get('planner_memory')
++            if mode!='active' or planner is None:return ctl
++            def observe():
++                try:capture(memory,planner,worker,out)
++                except Exception as e:print('P0_LIVE_CAPTURE_ERROR '+type(e).__name__+((' '+e.stderr.decode('utf-8','replace')[-500:]) if isinstance(e,subprocess.CalledProcessError) and e.stderr else ''),file=sys.stderr,flush=True)
++            observe()
++            previous=ctl.append_event
++            def append(user,answer):
++                event=previous(user,answer)
++                observe()
++                return event
++            ctl.append_event=append
++            return ctl
++        return connected
++    return hook
++
++def main():
++    p=argparse.ArgumentParser(add_help=False,allow_abbrev=False)
++    p.add_argument('--p0-worker',required=True,type=Path);p.add_argument('--p0-output',required=True,type=Path)
++    a,rest=p.parse_known_args()
++    worker=a.p0_worker.resolve(strict=True);out=a.p0_output.resolve()
++    # Load existing installed launcher from the active working directory, not a replacement.
++    sys.path.insert(0,os.getcwd())
++    import ario_research_memory_v3 as live
++    import ario_live_v18_2 as unified
++    sys.argv=[sys.argv[0],*rest]
++    print('Ario P0 live observation intake — existing chat and Planner retained',flush=True)
++    with patch.object(unified,'hook',wrap_hook(unified.hook,worker,out)):
++        return live.main()
++if __name__=='__main__':raise SystemExit(main())
+diff --git a/implementation/research/p0_live_intake/ario_p0_worker.py b/implementation/research/p0_live_intake/ario_p0_worker.py
+new file mode 100644
+index 0000000..13ea7a0
+--- /dev/null
++++ b/implementation/research/p0_live_intake/ario_p0_worker.py
+@@ -0,0 +1,65 @@
++"""Local observation intake for the existing P0 pilot. No simulated grants."""
++import hashlib, json, os, re, sys, tempfile
++from pathlib import Path
++ROOT = Path(__file__).resolve().parent
++sys.path[:0] = [str(ROOT/'implementation'/'research'/'p0_research_intake'/'integration'), str(ROOT/'implementation')]
++from pilot import Pilot, Q, raw, sha
++HEX = re.compile(r'[0-9a-f]{64}\Z')
++
++class LiveObservationPilot(Pilot):
++    def _apply(self, kind, data, now):
++        if kind != 'live_observation':
++            raise ValueError('this intake accepts observations only')
++        if set(data) != {'archive_sha256','archive_count','planner_count','turns','planner_reports'}:
++            raise ValueError('observation schema')
++        if not HEX.fullmatch(data['archive_sha256']): raise ValueError('archive digest')
++        for count, rows in ((data['archive_count'],data['turns']), (data['planner_count'],data['planner_reports'])):
++            if type(count) is not int or count < len(rows) or type(rows) is not list or len(rows)>4:
++                raise ValueError('record count')
++            ids=set()
++            for r in rows:
++                if set(r) != {'record_id','source_sha256','source_line','record_json','record_sha256'} or not HEX.fullmatch(r['source_sha256']) or sha(r['record_json'].encode('utf-8'))!=r['record_sha256']:
++                    raise ValueError('record binding')
++                if r['record_id'] in ids: raise ValueError('duplicate record')
++                ids.add(r['record_id'])
++                x=json.loads(r['record_json'])
++                if any(x.get(k)!=r[k] for k in ('record_id','source_sha256','source_line')) or x.get('status')!='RECORDED':
++                    raise ValueError('projection binding')
++        return {'status':'LIVE_OBSERVATIONS_RECORDED','turns':len(data['turns']),'planner_reports':len(data['planner_reports']),'authority':'NONE'}
++
++def persist(data, out):
++    Q.validate_json(data)
++    if len(raw(data))>128*1024: raise ValueError('input budget')
++    key=sha(raw(data)); out=Path(out); out.mkdir(parents=True,exist_ok=True)
++    target=out/(key+'.json')
++    def check_retained(path):
++        obj=json.loads(path.read_bytes()); p=LiveObservationPilot()
++        # Replay the original observation and retain the exact original snapshot bytes.
++        import base64
++        from pilot import semantic_view, encode_cognitive_memory_snapshot
++        events=obj['events']; snapshot=base64.b64decode(obj['memory'],validate=True)
++        if obj['format']!='ARIO_P0_PILOT_1' or len(events)!=1 or events[0]['kind']!='live_observation' or events[0]['data']!=data or sha(snapshot)!=obj['memory_sha256']:
++            raise ValueError('retained observation mismatch')
++        got=p.append('live_observation',data,events[0]['now'])
++        if got!=events[0]['result'] or semantic_view(snapshot)!=semantic_view(encode_cognitive_memory_snapshot(p.engine,p.guard)):
++            raise ValueError('retained replay mismatch')
++        return got
++    if target.exists(): return dict(check_retained(target),capture_id=key,reused=True)
++    p=LiveObservationPilot(); result=p.append('live_observation',data,0); payload=p.payload()
++    # Write a complete temporary file before publishing, never replace an existing capture.
++    fd,tmp=tempfile.mkstemp(prefix='.p0-',dir=out)
++    try:
++        with os.fdopen(fd,'wb') as f: f.write(payload); f.flush(); os.fsync(f.fileno())
++        try: os.link(tmp,target)
++        except FileExistsError: return dict(check_retained(target),capture_id=key,reused=True)
++        return dict(result,capture_id=key,reused=False)
++    finally: os.unlink(tmp)
++
++if __name__=='__main__':
++    try:
++        incoming=sys.stdin.buffer.read(128*1024+1)
++        if len(incoming)>128*1024: raise ValueError('input budget')
++        print(json.dumps(persist(json.loads(incoming),sys.argv[1]),ensure_ascii=True))
++    except Exception as e:
++        print('P0 worker: '+type(e).__name__+': '+str(e),file=sys.stderr)
++        raise SystemExit(1)
+diff --git a/implementation/research/p0_live_intake/test_bridge.py b/implementation/research/p0_live_intake/test_bridge.py
+new file mode 100644
+index 0000000..f052ffe
+--- /dev/null
++++ b/implementation/research/p0_live_intake/test_bridge.py
+@@ -0,0 +1,48 @@
++import json, sys, tempfile
++from pathlib import Path
++from types import SimpleNamespace
++import pytest
++from ario_p0_live_bridge import capture, projection, wrap_hook
++from ario_p0_worker import persist, LiveObservationPilot, sha, raw
++
++def row(rid,n,**data):return {'record_id':rid,'source_line':n,'source_sha256':sha(rid.encode()),'status':'RECORDED',**data}
++class View:
++ def __init__(self,records):self.records={r['record_id']:r for r in records}; self.raw_digest=sha(b'archive')
++ def refresh(self):return len(self.records)
++
++def test_capture_replays_and_preserves_sources(tmp_path):
++ m=View([row('chat1',1,user='real input fixture',ario='recorded reply')]);p=View([row('planner1',4,planner_experience={'kind':'OUTCOME','outcome_status':'COMPLETED'})])
++ before=json.dumps(m.records),json.dumps(p.records)
++ one=capture(m,p,Path(__file__).with_name('ario_p0_worker.py'),tmp_path)
++ two=capture(m,p,Path(__file__).with_name('ario_p0_worker.py'),tmp_path)
++ assert one['turns']==one['planner_reports']==1 and not one['reused'] and two['reused']
++ assert one['capture_id']==two['capture_id'] and len(list(tmp_path.glob('*.json')))==1
++ assert before==(json.dumps(m.records),json.dumps(p.records))
++ retained=json.loads(next(tmp_path.glob('*.json')).read_bytes()); assert retained['events'][0]['data']['turns'][0]['record_id']=='chat1'
++ assert retained['events'][0]['result']['authority']=='NONE'
++
++def test_changed_input_distinct_capture(tmp_path):
++ m=View([row('chat1',1)]);p=View([]);w=Path(__file__).with_name('ario_p0_worker.py')
++ a=capture(m,p,w,tmp_path);m.records['chat2']=row('chat2',2);m.raw_digest=sha(b'new archive');b=capture(m,p,w,tmp_path)
++ assert a['capture_id']!=b['capture_id'] and len(list(tmp_path.glob('*.json')))==2
++
++def test_observation_does_not_accept_simulated_plan():
++ with pytest.raises(ValueError):LiveObservationPilot().append('plan',{},0)
++
++def test_corrupted_projection_rejected(tmp_path):
++ d={'archive_sha256':sha(b'archive'),'archive_count':1,'planner_count':0,'turns':projection([row('chat1',1)]),'planner_reports':[]};d['turns'][0]['record_sha256']='0'*64
++ with pytest.raises(ValueError):persist(d,tmp_path)
++ assert not list(tmp_path.glob('*.json'))
++
++def test_hook_capture_after_append(tmp_path):
++ m=View([row('chat1',1)]);p=View([]);w=Path(__file__).with_name('ario_p0_worker.py')
++ def inner(base,connect,args):
++  def connected(mod,memory,mode,*pos,**kw):
++   def append(u,a):
++    m.records['chat2']=row('chat2',2,user=u,ario=a);m.raw_digest=sha(b'new');return {'record_id':'chat2'}
++   return SimpleNamespace(append_event=append)
++  return connected
++ ctl=wrap_hook(inner,w,tmp_path)(None,None,None)(None,m,'active',planner_memory=p)
++ assert len(list(tmp_path.glob('*.json')))==1
++ assert ctl.append_event('u','a')['record_id']=='chat2'
++ assert len(list(tmp_path.glob('*.json')))==2

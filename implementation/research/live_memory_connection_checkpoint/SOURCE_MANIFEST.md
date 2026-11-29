@@ -43,9 +43,9 @@ Status: DRAFT / RESEARCH_ONLY / NOT MERGED
 | local-memory-runtime.patch | 486,380 | ba2bd0558336029a6051edc689da2159fe23ff0e31e130f6e6f2b0ad0f04462c |
 | p0-live-feedback-f6.patch | 84,453 | 3b48f5b0f3fda68c2ea62857d025937666dd33a04d0d1121828cc014d891aefc |
 | p0-four-track-integration-from-08761f9.patch | 1,005,923 | 5a1f005c4b3de75b874431a015faaddb42f643b6770f3bd169a50a3002c5a27d |
-| Complete preservation ZIP | 310,621 | af0b88bd471cb7785f1f2ce8534081b0023fb40a5d65e58a079ad85bc06557f7 |
+| Complete preservation ZIP | 310,571 | 5843d451d08eb0ad7257b74a7aa6fc652cba256a70aefc0aca8889c61237b892 |
 
-The source patches are checksum-pinned preservation artifacts. They are **not yet applied as executable source files in this PR**. The P0 four-track patch is based on the older caf475... parent and must be reconciled against current main before application. The complete ZIP is available in the originating ChatGPT conversation as a downloadable artifact.
+The source patches are checksum-pinned preservation artifacts and are now committed verbatim as archival patch files in this PR under implementation/research/live_memory_connection_checkpoint/. They are **not yet applied as executable source files in this PR**. Git blob SHA-1 values: local-memory-runtime.patch = 01875520a73ceb99b0d32ab4a5e59e7248111e09; p0-live-feedback-f6.patch = e6c7563d692df40df62cafeb45268bcc9c471ae1; p0-four-track-integration-from-08761f9.patch = 8977deb4a945e7a735b16cedf67f5f591a9be49d. The P0 four-track patch is based on the older caf475... parent and must be reconciled against current main before application. The complete ZIP is available in the originating ChatGPT conversation as a downloadable artifact.
 
 ## Privacy exclusions
 
