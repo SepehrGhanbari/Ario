@@ -4,7 +4,7 @@ from fractions import Fraction
 import unittest
 
 V1 = Path(__file__).resolve().parents[1] / "issue208-finite-scm-v0.1"
-sys.path.insert(0, str(V1))
+sys.path.append(str(V1))
 
 from causal_scm import FiniteSCM, StructuralEquation, assess_effect_identifiability
 from scm_extensions import (
