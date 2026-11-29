@@ -1,0 +1,75 @@
+import json
+from pathlib import Path
+
+import pr_claim_audit as claims
+from research import ario_autonomous_review as review
+
+HEAD = "a" * 40
+IDENTITY = {"head_sha": HEAD, "base_sha": "b" * 40, "body_hash": "c" * 64}
+REPORT = {"publisher_run_id": 123}
+CLAIM = {"schema": claims.SCHEMA, "head_sha": HEAD, "run_id": 1,
+         "run_attempt": 2, "job_id": 3, "python_version": "3.13.1",
+         "pytest_command": claims.RUN_COMMAND, "passed": 12, "failed": 0,
+         "skipped": 0, "subtests_passed": 0, "job_conclusion": "success"}
+
+def body(**kwargs):
+    return claims.OPEN + "\n" + json.dumps(dict(CLAIM, **kwargs)) + "\n" + claims.CLOSE
+
+def evidence(passed=12):
+    return {"disposition": "REVIEWABLE_ONLY", "ci_run_id": 1, "ci_run_attempt": 2,
+            "ci_job_id": 3, "log_observation": {"status": "SAMPLED_LOG_TEXT_CONSISTENT",
+                                                "reported_passed": passed}}
+
+def test_unknown_and_absent_claim_are_silent():
+    found, clear = review.findings("ordinary body", HEAD, {})
+    assert not found and not clear
+    assert review.compose(IDENTITY, REPORT, None, found, clear) is None
+
+def test_real_failure_not_unknown():
+    assert review.findings("", HEAD, {"ci_observation": "OBSERVED_CI_FAILURE"})[0] == {"CI_FAILURE"}
+    assert not review.findings("", HEAD, {"ci_observation": "CI_EVIDENCE_UNAVAILABLE_OR_UNCONFIRMED"})[0]
+
+def test_claim_schema_and_head():
+    assert review.findings(claims.OPEN, HEAD, {})[0] == {"CLAIM_INVALID"}
+    assert review.findings(body(head_sha="d"*40), HEAD, {})[0] == {"CLAIM_WRONG_HEAD"}
+
+def test_exact_count_binding():
+    assert review.findings(body(), HEAD, evidence(11))[0] == {"CLAIM_COUNT_MISMATCH"}
+    assert "CLAIM_COUNT_MISMATCH" in review.findings(body(), HEAD, evidence())[1]
+    assert not review.findings(body(run_attempt=9), HEAD, evidence(11))[0]
+    assert not review.findings(body(), HEAD, dict(evidence(11), disposition="HOLD"))[0]
+
+def test_log_change_is_distinct():
+    assert review.findings("", HEAD, {"log_observation": {"status":"SAMPLED_LOG_BYTES_DIFFER"}})[0] == {"LOG_CHANGED"}
+
+def test_duplicate_and_append_correction():
+    text = review.compose(IDENTITY, REPORT, None, {"CI_FAILURE"}, set())
+    item = {"id": 10, "user": {"id": review.BOT_ID, "login":"github-actions[bot]"},
+            "body": text, "commit_id": HEAD, "state":"COMMENTED"}
+    prev = review.review_state([item])
+    assert prev[3] == {"CI_FAILURE"}
+    assert review.compose(IDENTITY, REPORT, prev, {"CI_FAILURE"}, set()) is None
+    assert review.compose(IDENTITY, REPORT, prev, set(), set()) is None
+    correction = review.compose(IDENTITY, REPORT, prev, set(), {"CI_FAILURE"})
+    assert "Reassessment: CI_FAILURE" in correction and " NONE -->" in correction
+    assert review.review_state([dict(item, user={"id": 42,"login":"human"})]) is None
+    assert review.review_state([dict(item, commit_id="d"*40)]) is None
+
+def test_publication_is_comment_only():
+    api = object.__new__(review.ReviewAPI)
+    calls = []
+    def request(method, suffix="", payload=None):
+        calls.append((method, payload))
+        return {"state":"COMMENTED","commit_id": HEAD,"id": 4}, False
+    api.request = request
+    msg = review.compose(IDENTITY, REPORT, None, {"CI_FAILURE"}, set())
+    assert api.publish(HEAD, msg) == 4
+    assert calls == [("POST", {"event":"COMMENT","commit_id":HEAD,"body":msg})]
+
+def test_workflow_boundaries():
+    source = (Path(__file__).resolve().parents[2] / ".github/workflows/ario-autonomous-review.yml").read_text()
+    assert "pull-requests: write" in source and "contents: read" in source
+    assert "ref: " + "$" + "{{ github.sha }}" in source
+    assert "persist-credentials: false" in source
+    assert "Ario Guard V2 Review Event Signal" not in source
+    assert "download-artifact" not in source and "pip install" not in source
