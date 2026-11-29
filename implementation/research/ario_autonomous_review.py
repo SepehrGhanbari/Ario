@@ -72,6 +72,34 @@ def findings(body, head, result):
     return found, clear
 
 
+def claim_card(body, head, report):
+    """Expose the existing structured count comparison, including unknowns."""
+    card = {"schema": "ARIO-PR-CLAIM-CARD-0.1", "head": head,
+            "scope": "STRUCTURED_PASSED_COUNT_ONLY",
+            "status": "UNKNOWN", "claimed_passed": None, "observed_passed": None,
+            "run_id": report.get("ci_run_id"), "job_id": report.get("ci_job_id"),
+            "independent_evidence": False, "merge_authorized": False,
+            "other_claims": "NOT_ASSESSED"}
+    if claims.OPEN not in body and claims.CLOSE not in body:
+        card["status"] = "NOT_DECLARED"
+        return card
+    try:
+        claim = claims.read_claim(body)
+    except claims.Invalid:
+        card["status"] = "INVALID_STRUCTURED_CLAIM"
+        return card
+    card["claimed_passed"] = claim["passed"]
+    if claim["head_sha"] != head:
+        card["status"] = "WRONG_HEAD"
+        return card
+    found, clear = findings(body, head, report)
+    if "CLAIM_COUNT_MISMATCH" in found or "CLAIM_COUNT_MISMATCH" in clear:
+        card["observed_passed"] = report["log_observation"]["reported_passed"]
+        card["status"] = ("CONTRADICTED_BY_SAMPLED_CI" if "CLAIM_COUNT_MISMATCH" in found
+                          else "SUPPORTED_BY_SAMPLED_CI")
+    return card
+
+
 def review_state(reviews):
     """Only this bot's marked, submitted COMMENT reviews count; never user text."""
     latest = None
@@ -194,6 +222,7 @@ def run(event, kind, source, run_id, rest, graphql, logs, writer_factory, source
     report = auto.assess(event, kind, source, rest=rest, graphql=graphql, log_reader=logs)
     report["publisher_run_id"] = run_id
     found, clear = findings(pr.get("body") or "", head, report)
+    card = claim_card(pr.get("body") or "", head, report)
     if "CLAIM_COUNT_MISMATCH" in found:
         report["claim_passed"] = claims.read_claim(pr.get("body") or "")["passed"]
     if source_factory is not None:
@@ -215,7 +244,7 @@ def run(event, kind, source, run_id, rest, graphql, logs, writer_factory, source
         return {"status": "STALE_SAMPLE_NOT_PUBLISHED"}
     if message is None:
         return {"status": "NO_NEW_ACTIONABLE_REVIEW", "guard_reason": report["reason"], "source_status": report.get("source_status", "NOT_RUN"),
-                "source_coverage": report.get("source_coverage")}
+                "source_coverage": report.get("source_coverage"), "claim_card": card}
     # The API binds the review to the reviewed commit; no atomic base/body CAS.
     review_id = writer.publish(head, message)
     return {"status": "COMMENT_PUBLISHED", "review_id": review_id,
