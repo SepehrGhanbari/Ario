@@ -227,3 +227,33 @@ def assess(body, proposed, observation):
     result["status"]="REPORTED_EVALUATION" if seen else "NOT_REPORTED"
     result["unassessed_ids"]=sorted(ids-seen)
     return result
+
+
+def historical_assessment(body, items):
+    """Bound retained model reports; do not re-label old quotations as current."""
+    if type(items) is not list or len(items)>MAX_SELECTED:
+        raise ValueError("invalid prior critique assessment")
+    ids={o["id"] for o in body["opinions"]}
+    seen=set()
+    clean=[]
+    for item in items:
+        if (type(item) is not dict or set(item)!={"id","stance","reason","replacement",
+                "basis","basis_status","claim_truth","prior_choice_sha256"}
+                or type(item["id"]) is not str or item["id"] not in ids or item["id"] in seen
+                or item["stance"] not in STANCES or not _text(item["reason"],700)
+                or item["claim_truth"]!="UNKNOWN" or not a._digest(item["prior_choice_sha256"])
+                or item["basis_status"] not in ("ARGUMENT_ONLY","EXACT_SENT_QUOTE")
+                or (item["stance"]=="REVISE" and not _text(item["replacement"],700))
+                or (item["stance"]!="REVISE" and item["replacement"] is not None)):
+            raise ValueError("invalid prior critique assessment item")
+        basis=item["basis"]
+        if item["basis_status"]=="ARGUMENT_ONLY":
+            if basis is not None:
+                raise ValueError("invalid prior basis")
+        elif (type(basis) is not dict or set(basis)!={"path","quote","context_sha256"}
+                or not _path(basis["path"]) or not _text(basis["quote"],512,8)
+                or not a._digest(basis["context_sha256"])):
+            raise ValueError("invalid prior basis")
+        clean.append(dict(item))
+        seen.add(item["id"])
+    return clean
