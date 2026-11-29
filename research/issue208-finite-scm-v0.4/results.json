@@ -1,0 +1,92 @@
+{
+  "scope": "RESEARCH_ONLY_SYNTHETIC",
+  "threshold": "1/8",
+  "selection": [
+    {
+      "budget": "0",
+      "bounds": [
+        "1/2",
+        "1/2"
+      ],
+      "decision": "ROBUST_ABOVE_THRESHOLD_WITHIN_ASSUMPTIONS"
+    },
+    {
+      "budget": "1/4",
+      "bounds": [
+        "1/4",
+        "21/32"
+      ],
+      "decision": "ROBUST_ABOVE_THRESHOLD_WITHIN_ASSUMPTIONS"
+    },
+    {
+      "budget": "3/8",
+      "bounds": [
+        "1/8",
+        "23/32"
+      ],
+      "decision": "THRESHOLD_NOT_ROBUST"
+    },
+    {
+      "budget": "1/2",
+      "bounds": [
+        "0",
+        "3/4"
+      ],
+      "decision": "THRESHOLD_NOT_ROBUST"
+    },
+    {
+      "budget": "1",
+      "bounds": [
+        "-1/4",
+        "3/4"
+      ],
+      "decision": "THRESHOLD_NOT_ROBUST"
+    }
+  ],
+  "mixture": [
+    {
+      "budget": "0",
+      "bounds": [
+        "1/4",
+        "1/4"
+      ],
+      "decision": "ROBUST_ABOVE_THRESHOLD_WITHIN_ASSUMPTIONS"
+    },
+    {
+      "budget": "1/4",
+      "bounds": [
+        "3/16",
+        "1/4"
+      ],
+      "decision": "ROBUST_ABOVE_THRESHOLD_WITHIN_ASSUMPTIONS"
+    },
+    {
+      "budget": "1/2",
+      "bounds": [
+        "1/8",
+        "1/4"
+      ],
+      "decision": "THRESHOLD_NOT_ROBUST"
+    },
+    {
+      "budget": "3/4",
+      "bounds": [
+        "1/16",
+        "1/4"
+      ],
+      "decision": "THRESHOLD_NOT_ROBUST"
+    },
+    {
+      "budget": "1",
+      "bounds": [
+        "0",
+        "1/4"
+      ],
+      "decision": "THRESHOLD_NOT_ROBUST"
+    }
+  ],
+  "selection_tipping": "3/8",
+  "mixture_tipping": "1/2",
+  "candidate_set_completeness": "UNVERIFIED",
+  "assumptions_verified": false
+}
