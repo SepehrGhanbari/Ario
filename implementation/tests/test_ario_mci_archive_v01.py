@@ -148,3 +148,32 @@ def test_total_history_can_exceed_per_segment_cap(archive, monkeypatch):
     assert len(page["records"]) == 1 and page["continuation"] is not None
     with pytest.raises(ValueError, match="invalid segment bytes"):
         archive.append_batch(s, batch*2)
+
+
+def test_intra_segment_record_budget_and_cursor_boundary(archive):
+    raw = b"first\nsecond\nthird\n"
+    snapshot = build(archive, raw)
+    one = archive.scan_original(snapshot, max_records=1)
+    assert one["records"][0][1] == b"first\n"
+    assert one["coverage"][0]["end"] == 6
+    assert one["unsearched_bytes_after"] == len(raw) - 6
+    assert one["continuation"].segment_offset == 6
+    two = archive.scan_original(snapshot, one["continuation"], max_records=1)
+    three = archive.scan_original(snapshot, two["continuation"], max_records=1)
+    assert b"".join(p["records"][0][1] for p in (one, two, three)) == raw
+    assert three["continuation"] is None and three["unsearched_bytes_after"] == 0
+    assert two["unsearched_bytes_before"] == 6
+    with pytest.raises(ValueError, match="record boundary"):
+        archive.scan_original(snapshot, replace(one["continuation"], segment_offset=2))
+
+
+def test_byte_budget_can_stop_between_segments(archive, monkeypatch):
+    monkeypatch.setattr(m, "MAX_SEGMENT", 8)
+    monkeypatch.setattr(m, "MAX_PAGE_BYTES", 8)
+    snapshot = build(archive, b"1234567\n", b"abcdefg\n")
+    first = archive.scan_original(snapshot, max_segments=2)
+    assert first["returned_bytes"] == 8
+    assert first["continuation"].next_segment == 1
+    second = archive.scan_original(snapshot, first["continuation"], max_segments=2)
+    assert second["records"][0][1] == b"abcdefg\n"
+    assert second["continuation"] is None
