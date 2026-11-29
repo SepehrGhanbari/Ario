@@ -18,7 +18,7 @@ jobs:
   infer:
     if: github.repository == 'SepehrGhanbari/Ario' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 65
     permissions:
       contents: read
       issues: read
@@ -43,8 +43,15 @@ jobs:
           curl --fail --silent --show-error --location --max-time 300 --retry 2 -o runtime.tar.gz 'https://github.com/ggml-org/llama.cpp/releases/download/b12644/llama-b12644-bin-ubuntu-x64.tar.gz'
           echo '7cff30bdd348bd2cf1b999e9323c97491d77dab4f5ce129629f590d75f9e6756  runtime.tar.gz' | sha256sum -c -
           tar -xzf runtime.tar.gz -C runtime
-          curl --fail --silent --show-error --location --max-time 600 --retry 2 -o model.gguf 'https://huggingface.co/Qwen/Qwen2.5-3B-Instruct-GGUF/resolve/cc1e68eea5f05f88f41a6de1fc73110178f23715/qwen2.5-3b-instruct-q4_k_m.gguf'
-          echo '626b4a6678b86442240e33df819e00132d3ba7dddfe1cdc4fbb18e0a9615c62d  model.gguf' | sha256sum -c -
+          free -m
+          df -h .
+          test "$(df -Pk . | awk 'NR==2 {print $4}')" -ge 10500000
+          curl --fail --silent --show-error --location --max-time 1200 --retry 2 -o 'qwen2.5-14b-instruct-q4_k_m-00001-of-00003.gguf' 'https://huggingface.co/Qwen/Qwen2.5-14B-Instruct-GGUF/resolve/b466e1f8c07172155743e8e1307507d8a4f91fbd/qwen2.5-14b-instruct-q4_k_m-00001-of-00003.gguf'
+          echo 'a09ea5e7b1eafb1b30b241726c3cc3c905c96f14ad41e246ffa5f44e53904f68  qwen2.5-14b-instruct-q4_k_m-00001-of-00003.gguf' | sha256sum -c -
+          curl --fail --silent --show-error --location --max-time 1200 --retry 2 -o 'qwen2.5-14b-instruct-q4_k_m-00002-of-00003.gguf' 'https://huggingface.co/Qwen/Qwen2.5-14B-Instruct-GGUF/resolve/b466e1f8c07172155743e8e1307507d8a4f91fbd/qwen2.5-14b-instruct-q4_k_m-00002-of-00003.gguf'
+          echo '21b9457d079680d284e90ef69607c4b2d8ef64a09d4729cb7b5e1357bdba41ae  qwen2.5-14b-instruct-q4_k_m-00002-of-00003.gguf' | sha256sum -c -
+          curl --fail --silent --show-error --location --max-time 1200 --retry 2 -o 'qwen2.5-14b-instruct-q4_k_m-00003-of-00003.gguf' 'https://huggingface.co/Qwen/Qwen2.5-14B-Instruct-GGUF/resolve/b466e1f8c07172155743e8e1307507d8a4f91fbd/qwen2.5-14b-instruct-q4_k_m-00003-of-00003.gguf'
+          echo 'c8d37006760a387a35216e070e6664d7da927f10be8eb870fef2e3d4833d9976  qwen2.5-14b-instruct-q4_k_m-00003-of-00003.gguf' | sha256sum -c -
       - name: Start local inference without repository token
         shell: bash
         run: |
@@ -52,8 +59,8 @@ jobs:
           cd "$RUNNER_TEMP/ario-critic"
           server="$(find runtime -type f -name llama-server -print -quit)"
           test -n "$server"
-          LD_LIBRARY_PATH="$(dirname "$server")" "$server" -m model.gguf --host 127.0.0.1 --port 18080 --ctx-size 12288 --parallel 1 --alias ario-critic --threads 4 --n-gpu-layers 0 > server.log 2>&1 &
-          for i in $(seq 1 90); do
+          LD_LIBRARY_PATH="$(dirname "$server")" "$server" -m qwen2.5-14b-instruct-q4_k_m-00001-of-00003.gguf --host 127.0.0.1 --port 18080 --ctx-size 12288 --parallel 1 --batch-size 256 --ubatch-size 128 --alias ario-critic --threads 4 --n-gpu-layers 0 > server.log 2>&1 &
+          for i in $(seq 1 180); do
             if curl --fail --silent http://127.0.0.1:18080/health >/dev/null; then exit 0; fi
             sleep 2
           done
@@ -67,7 +74,16 @@ jobs:
           ARIO_SEMANTIC_MODE: prepare
         run: |
           cd implementation
-          python -B -m research.ario_semantic_critique
+          /usr/bin/time -v python -B -m research.ario_semantic_critique
+      - name: Report inference resource use
+        if: always()
+        shell: bash
+        run: |
+          free -m
+          ps -C llama-server -o pid,rss,vsz,etime,%cpu || true
+          if test -f "$RUNNER_TEMP/ario-critic/server.log"; then
+            grep -E 'load time|prompt eval time|eval time|total time|model buffer size|KV buffer size|compute buffer size' "$RUNNER_TEMP/ario-critic/server.log" | tail -25 || true
+          fi
   publish:
     needs: infer
     if: needs.infer.result == 'success' && github.ref == 'refs/heads/main'
