@@ -124,8 +124,8 @@ def test_consultation_recall_is_separate_from_originals_and_planner_choice(tmp_p
     ledger=prepare_both(workspace)
     transport=responses(monkeypatch,payload("ORDINARY",basis=None))
     choice={}
-    workflow=ario_planner.request_plan("Review the planner",workspace,deliberate=True,
-        choice_report=choice,causal_consultation=json.loads(saved))
+    workflow=m.plan_with_consultation(store,s,json.loads(saved),"Review the planner",workspace,
+        choice_report=choice)
     sent=json.loads(json.loads(transport.call_args.args[0].data)["messages"][1]["content"])
     assert sent["causal_consultation"]==m.planner_view(value)
     assert choice["causal_context_status"]=="INCLUDED_IN_REQUEST_NOT_PROVEN_USED"
@@ -183,3 +183,15 @@ def test_pinned_real_engine_end_to_end(tmp_path):
             refs+=(newref,)
         else:
             pytest.fail("bounded public engine did not terminate")
+
+
+def test_rebind_refuses_stale_snapshot_and_corrupted_original(tmp_path):
+    store,s,ref,case=setup(tmp_path)
+    value=m.consult(store,s,ref,engine=stub)
+    newer,_=append_measure(store,s,case,"x0","1/4")
+    with pytest.raises(ValueError,match="stale consultation"):
+        m.rebind_consultation(store,newer,value)
+    assert m.rebind_consultation(store,s,value)==value
+    store._path("segment",ref.segment_sha256).write_bytes(b"changed\n")
+    with pytest.raises(ValueError,match="digest"):
+        m.rebind_consultation(store,s,value)
