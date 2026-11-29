@@ -1,0 +1,65 @@
+"""Narrow P0 native report binding: actual retained workflow, mocked transport."""
+import copy
+import json
+
+import pytest
+
+import ario_planner
+from ario_workflow import run_workflow
+from core.planner_experience import Experience, canonical, digest
+from research import ario_p0_native_review_slice as p
+from test_planner_deliberation import payload
+from test_planner_result_revision import prepare_both, responses
+
+
+def test_native_review_reaches_next_choice_and_is_retained(tmp_path, monkeypatch):
+    ledger = prepare_both(tmp_path)
+    directory = tmp_path / "experience"
+    goal = "Review the planner"
+    responses(monkeypatch, payload("ORDINARY", basis=None))
+    choice = {}
+    workflow = ario_planner.request_plan(goal, tmp_path, deliberate=True,
+                                         choice_report=choice)
+    paths = list(ario_planner._source_review_paths(workflow))
+    first = Experience(directory, tmp_path, ledger, goal)
+    try:
+        assert p.build_review(first) is None
+        decision = first.begin(workflow, choice, paths)
+        with first.execution_budget(decision):
+            outcome = run_workflow(workflow, tmp_path, ledger)
+        key = first.finish(decision, outcome, {})
+    finally:
+        first.close()
+    original = ledger.read_bytes()
+    second = Experience(directory, tmp_path, ledger, goal)
+    try:
+        review = p.build_review(second)
+        assert review["record"]["advice"][0]["outcome_id"] == key
+        assert review["record"]["advice"][0]["recommendation"] == "REVIEW_NEW_VALUE_BEFORE_REPEAT"
+        assert review["record"]["authority"] == "NONE"
+        transport = responses(monkeypatch, payload("ORDINARY", basis=None))
+        next_choice = {}
+        later = p.request_with_review(second, goal, tmp_path, choice_report=next_choice)
+        sent = json.loads(json.loads(transport.call_args.args[0].data)["messages"][1]["content"])
+        assert sent["p0_native_review"] == review["record"]
+        assert next_choice["p0_context_status"] == "INCLUDED_IN_REQUEST_NOT_PROVEN_USED"
+        assert next_choice["p0_native_review"] == review
+        next_id = second.begin(later, next_choice, list(ario_planner._source_review_paths(later)))
+        saved = json.loads((directory / (next_id + ".experience.json")).read_bytes())
+        assert saved["payload"]["choice"]["p0_native_review"] == review
+        bad = copy.deepcopy(review)
+        bad["record"]["advice"][0]["recommendation"] = "EXECUTE"
+        bad["sha256"] = digest(canonical(bad["record"]))
+        with pytest.raises(ValueError, match="advice mismatch"):
+            p.validate_review(bad, second.context)
+        with pytest.raises(ValueError, match="binding mismatch"):
+            p.validate_review(review, [])
+        with pytest.raises(ValueError, match="goal mismatch"):
+            p.request_with_review(second, "Different goal", tmp_path)
+        ledger.write_bytes(original + b"\n")
+        with pytest.raises(ValueError, match="ledger changed"):
+            p.build_review(second)
+        ledger.write_bytes(original)
+    finally:
+        second.close()
+    assert ledger.read_bytes() == original
