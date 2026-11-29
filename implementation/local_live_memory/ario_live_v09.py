@@ -31,6 +31,9 @@ BLOBS = {
 MAX_BYTES = 16 * 1024 * 1024
 MAX_ROWS = 10000
 MAX_LINE = 128 * 1024
+# Native ledger policy mirrors EpistemicLedgerBridge and v0.9.1.
+# Keep standalone launchers self-contained; cross-reader tests enforce parity.
+MAX_PLANNER_LEDGER_LINE_BYTES = 2 * 1024 * 1024
 MAX_QUOTE = 900
 VERSION = '0.9'
 REMEMBER = re.compile(r'(?i)(?:^|[,.!;]\s*)\s*(?:please\s+)?remember\s+that\s+([^?\n]+)\s*$')
@@ -617,7 +620,7 @@ class PlannerMemory:
         events = []
         offset = 0
         for line in raw.splitlines(keepends=True):
-            if len(line) > MAX_LINE or len(events) >= MAX_ROWS:
+            if len(line) > MAX_PLANNER_LEDGER_LINE_BYTES or len(events) >= MAX_ROWS:
                 raise ValueError('planner native ledger bounds')
             event = planner_json(line)
             if type(event) is not dict:
