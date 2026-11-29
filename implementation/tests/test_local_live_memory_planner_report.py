@@ -11,6 +11,7 @@ from core.ledger_memory_bridge import (
     BridgeError, EpistemicLedgerBridge, MAX_LINE_BYTES, MAX_LEDGER_BYTES, MAX_EVENTS,
 )
 from core.planner_experience import Experience
+import core.planner_experience as experience_module
 from core.memory_consolidation import ConsolidationEngine
 from core.source_monitoring import SourceMonitoringGuard
 
@@ -436,3 +437,146 @@ def test_linked_outcome_preserves_decision_context_through_local_chat(
     assert context["choice"]["response_sha256"] == "a" * 64
     assert event["execution_outcome"] == "COMPLETED"
     assert event["causal_attribution"] == "UNKNOWN"
+
+
+def _small_review_fixture(tmp_path):
+    pair = list(live.PLANNER_PAIRS[0])
+    for name in pair:
+        target = tmp_path / name
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text("# retained fixture", encoding="utf-8")
+    workflow = {
+        "workflow_id": "fixture-review", "goal": "Planner history",
+        "stages": [{"stage_id": "review", "task": {
+            "task_id": "fixture-task", "goal": "Read both files",
+            "actions": [{"step_id": "read-" + str(i), "tool": "read_text",
+                         "path": path} for i, path in enumerate(pair)],
+        }}],
+    }
+    return pair, workflow
+
+
+@pytest.mark.parametrize("limit", ["bytes", "events", "records"])
+def test_retained_capacity_refusal_preserves_existing_history(tmp_path, monkeypatch, limit):
+    pair, workflow = _small_review_fixture(tmp_path)
+    ledger = tmp_path / "native.jsonl"
+    directory = tmp_path / "experience"
+    experience = Experience(directory, tmp_path, ledger, "Planner history")
+    try:
+        decision = experience.begin(workflow, {}, pair)
+        result = run_workflow(workflow, tmp_path, ledger)
+        outcome = experience.finish(decision, result, {})
+    finally:
+        experience.close()
+    before = ledger.read_bytes()
+    saved = {p.name: p.read_bytes() for p in directory.glob("*.experience.json")}
+    restarted = Experience(directory, tmp_path, ledger, "Planner history")
+    try:
+        assert any(r["record_sha256"] == outcome for r in restarted.context)
+        if limit == "bytes":
+            monkeypatch.setattr(experience_module, "MAX_LEDGER_BYTES",
+                                len(before) + experience_module.REVIEW_LEDGER_RESERVE - 1)
+        elif limit == "events":
+            monkeypatch.setattr(experience_module, "MAX_EVENTS",
+                                before.count(b"\n") + experience_module.REVIEW_EVENT_RESERVE - 1)
+        else:
+            monkeypatch.setattr(experience_module, "MAX_EXPERIENCE_BYTES",
+                                restarted.record_bytes + 2 * experience_module.MAX_RECORD - 1)
+        with pytest.raises(ValueError, match="RETAINED_CAPACITY_REQUIRED"):
+            restarted.begin(workflow, {}, pair)
+    finally:
+        restarted.close()
+    assert ledger.read_bytes() == before
+    assert {p.name: p.read_bytes() for p in directory.glob("*.experience.json")} == saved
+    for launcher in (old_live, live):
+        memory = launcher.PlannerMemory(directory, ledger, ConsolidationEngine, SourceMonitoringGuard)
+        assert memory.refresh() == 1
+        assert memory.recall("Planner history")[0]["source_sha256"] == outcome
+
+
+@pytest.mark.parametrize("failure_point", ["fsync", "link"])
+def test_failed_experience_publication_preserves_prior_record(tmp_path, monkeypatch, failure_point):
+    ledger = tmp_path / "native.jsonl"
+    directory = tmp_path / "experience"
+    exp = Experience(directory, tmp_path, ledger, "Planner history")
+    try:
+        prior = exp.choice_only({"state": "STOP"}, "STOPPED")
+        saved = (directory / (prior + ".experience.json")).read_bytes()
+        def fail(*args, **kwargs):
+            raise OSError("synthetic publication fault")
+        with monkeypatch.context() as m:
+            m.setattr(experience_module.os, failure_point, fail)
+            with pytest.raises(OSError, match="synthetic publication fault"):
+                exp.choice_only({"state": "CONTINUE"}, "TEST")
+        assert len(exp.rows) == 1
+    finally:
+        exp.close()
+    assert list(directory.glob("*.experience.json")) == [directory / (prior + ".experience.json")]
+    assert not list(directory.glob(".pending-*"))
+    assert (directory / (prior + ".experience.json")).read_bytes() == saved
+    # Simulate abandoned temporary bytes after an interrupted process.
+    (directory / ".pending-interrupted").write_bytes(b"{partial")
+    restarted = Experience(directory, tmp_path, ledger, "Planner history")
+    try:
+        assert len(restarted.rows) == 1
+    finally:
+        restarted.close()
+    for launcher in (old_live, live):
+        memory = launcher.PlannerMemory(directory, ledger, ConsolidationEngine, SourceMonitoringGuard)
+        assert memory.refresh() == 1
+
+
+def test_gate_references_distinguish_blockers_from_recalled_failures(tmp_path):
+    ledger = tmp_path / "native.jsonl"
+    directory = tmp_path / "experience"
+    directory.mkdir()
+    pairs = [list(p) for p in live.PLANNER_PAIRS]
+    refs = []
+    raw = b""
+    for index, pair in enumerate(pairs):
+        workflow = "wf-" + str(index)
+        step = "step-" + str(index)
+        decision = _write_planner_record(directory, {
+            "scope": "a" * 64, "kind": "DECISION", "workflow_id": workflow,
+            "workflow": {"goal": "Planner history"}, "choice": {},
+            "paths": pair, "ledger_before_bytes": len(raw),
+            "ledger_before_sha256": live.sha(raw), "conditions": "b" * 64,
+        })
+        stage = {"event": "WORKFLOW_STAGE_OBSERVED", "workflow_id": workflow,
+                 "task_result": {"steps": [{"step_id": step, "tool": "read_text",
+                     "status": "FAILED", "observation": {"ok": False, "error": "read failed"}}]}}
+        finish = {"event": "WORKFLOW_FINISHED", "workflow_id": workflow, "status": "STOPPED"}
+        raw += b"".join(json.dumps(event).encode() + b"\n" for event in (stage, finish))
+        refs.append(_write_planner_record(directory, {
+            "scope": "a" * 64, "kind": "OUTCOME", "workflow_id": workflow,
+            "decision": decision, "status": "STOPPED", "ledger_bytes": len(raw),
+            "ledger_sha256": live.sha(raw), "feedback": {"failure_kind": "READ_FAILED",
+              "observations": [{"step_id": step, "path": pair[0]}]},
+        }))
+    ledger.write_bytes(raw)
+    gate = _write_planner_record(directory, {
+        "scope": "a" * 64, "kind": "CHOICE", "choice": {"state": "CONTINUE"},
+        "status": "RETAINED_FAILURE_SAME_CONDITIONS", "paths": pairs[0],
+        "recalled": refs, "blocked_by": [refs[0]], "failure": False,
+    })
+    legacy = _write_planner_record(directory, {
+        "scope": "a" * 64, "kind": "CHOICE", "choice": {},
+        "status": "RETAINED_FAILURE_SAME_CONDITIONS", "recalled": refs,
+        "failure": False,
+    })
+    for launcher in (old_live, live):
+        memory = launcher.PlannerMemory(directory, ledger, ConsolidationEngine, SourceMonitoringGuard)
+        assert memory.refresh() == 4
+        report = memory.records[gate]["planner_experience"]
+        assert report["paths"] == pairs[0]
+        assert report["blocked_by_sha256s"] == [refs[0]]
+        assert report["blocking_reference_status"] == "RECORDED_MATCHED_REFERENCES"
+        old = memory.records[legacy]["planner_experience"]
+        assert old["blocked_by_sha256s"] == []
+        assert old["blocking_reference_status"] == "UNKNOWN"
+        if launcher is live:
+            event = live.planner_event_view(report)
+            assert event["blocking_failure_refs"] == [refs[0]]
+            assert set(report["recalled_failure_sha256s"]) == set(refs)
+            assert event["execution_attempted"] is False
+            assert event["decision_context"]["selected_paths"] == pairs[0]
