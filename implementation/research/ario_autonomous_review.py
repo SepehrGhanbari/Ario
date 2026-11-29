@@ -91,7 +91,7 @@ def compose(identity, result, previous, found, clear):
     """Append corrections only on explicit reassessment; no comment for UNKNOWN alone."""
     head, digest = identity["head_sha"], identity["body_hash"]
     old = previous[3] if previous else set()
-    corrected = old & clear - found
+    corrected = (old & clear) - found
     pending = old - corrected - found
     # A changed head does not make a prior finding false. Re-report only newly
     # observed issues; preserve prior unresolved codes in the marker.
@@ -102,12 +102,16 @@ def compose(identity, result, previous, found, clear):
     codes = ",".join(sorted(active)) or "NONE"
     lines = [f"<!-- ARIO-AUTONOMOUS-REVIEW-0.1 {head} {digest} {codes} -->",
              "### Ario automated advisory review (v0.1)",
-             "", f"Sampled head: \`{head}\`",
-             f"Sampled base: \`{identity['base_sha']}\`",
-             f"PR body SHA-256: \`{digest}\`",
+             "", f"Sampled head: `{head}`",
+             f"Sampled base: `{identity['base_sha']}`",
+             f"PR body SHA-256: `{digest}`",
              "Evidence: [workflow run](https://github.com/SepehrGhanbari/Ario/actions/runs/"
              + str(result["publisher_run_id"]) + ").",
              "", "This is a COMMENT, not approval, merge authority or proof."]
+    if type(result.get("ci_job_id")) is int and type(result.get("ci_run_id")) is int:
+        lines.append(f"Bound regression job: https://github.com/SepehrGhanbari/Ario/actions/runs/{result['ci_run_id']}/job/{result['ci_job_id']}.")
+    if "CLAIM_COUNT_MISMATCH" in found:
+        lines.append(f"Claimed passed: {result['claim_passed']}; sampled passed: {result['log_observation']['reported_passed']}.")
     for code in sorted(found):
         engine, reason, action = MESSAGES[code]
         lines.extend(["", f"**{engine} / {code}** — {reason}", f"Suggested action: {action}"])
@@ -139,8 +143,8 @@ class ReviewAPI:
                      "Content-Type": "application/json",
                      "X-GitHub-Api-Version": "2022-11-28"})
         with self.opener.open(req, timeout=15) as response:
-            raw = response.read(4_000_001)
-            if len(raw) > 4_000_000:
+            raw = response.read(guard.MAX_BYTES + 1)
+            if len(raw) > guard.MAX_BYTES:
                 raise ValueError("response cap")
             return guard.strict_json(raw), audit._link_has_next(response.headers.get_all("Link", []))
 
@@ -180,6 +184,8 @@ def run(event, kind, source, run_id, rest, graphql, logs, writer_factory):
     report = auto.assess(event, kind, source, rest=rest, graphql=graphql, log_reader=logs)
     report["publisher_run_id"] = run_id
     found, clear = findings(pr.get("body") or "", head, report)
+    if "CLAIM_COUNT_MISMATCH" in found:
+        report["claim_passed"] = claims.read_claim(pr.get("body") or "")["passed"]
     writer = writer_factory(number)
     previous = review_state(writer.list())
     message = compose(before, report, previous, found, clear)
@@ -196,8 +202,8 @@ def run(event, kind, source, run_id, rest, graphql, logs, writer_factory):
 def main():
     try:
         with Path(os.environ["GITHUB_EVENT_PATH"]).open("rb") as f:
-            raw = f.read(2_000_001)
-        if len(raw) > 2_000_000:
+            raw = f.read(guard.MAX_BYTES + 1)
+        if len(raw) > guard.MAX_BYTES:
             raise ValueError("event cap")
         token = os.environ["ARIO_REVIEW_TOKEN"]
         outcome = run(guard.strict_json(raw), os.environ["GITHUB_EVENT_NAME"],
