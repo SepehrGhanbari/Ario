@@ -166,12 +166,22 @@ def test_local_chat_sends_typed_events_and_non_causal_instructions(monkeypatch):
 def test_large_bounded_review_line_survives_both_retained_history_readers(tmp_path):
     # Eight maximum-sized read_text results containing JSON-escaped control
     # bytes produce a valid WORKFLOW_STAGE_OBSERVED line well above 128 KiB.
-    source = tmp_path / "large-control.txt"
-    source.write_bytes(b"\x01" * 20_000)
+    implementation_dir = tmp_path / "implementation"
+    tests_dir = implementation_dir / "tests"
+    tests_dir.mkdir(parents=True)
+    source_path = implementation_dir / "ario_planner.py"
+    test_path = tests_dir / "test_planner_runtime.py"
+    source_path.write_bytes(b"\x01" * 20_000)
+    test_path.write_bytes(b"\x01" * 20_000)
     ledger = tmp_path / "events.jsonl"
     actions = [
-        {"step_id": f"read-{index}", "tool": "read_text", "path": source.name}
-        for index in range(8)
+        {"step_id": f"source-read-{index}", "tool": "read_text",
+         "path": "implementation/ario_planner.py"}
+        for index in range(4)
+    ] + [
+        {"step_id": f"test-read-{index}", "tool": "read_text",
+         "path": "implementation/tests/test_planner_runtime.py"}
+        for index in range(4)
     ]
     workflow = {
         "workflow_id": "large-retained-review",
