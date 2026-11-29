@@ -133,7 +133,11 @@ def infer(context, offered):
 def prepare(root, head, api, index, initial):
     context = choose(root, head, index, initial)
     offered = candidates(api.issues(), context)
-    result = infer(context, offered)
+    try:
+        result = infer(context, offered)
+    except (ValueError, KeyError, IndexError, TypeError):
+        # One fresh inference with the same pinned context; never fabricate a result.
+        result = infer(context, offered)
     return {"context": {k:v for k,v in context.items() if k != "lines"},
             "candidates": offered, "result": result}
 
@@ -173,9 +177,15 @@ def publish(root, head, bundle, api, run_id):
         raise ValueError("source binding changed")
     rows = api.issues()
     offered = candidates(rows, context)
-    if offered != bundle["candidates"]:
+    result = validate(bundle["result"], context, bundle["candidates"])
+    if result["decision"] == "CRITIQUE" and result["related"]:
+        selected_snapshot = [x for x in bundle["candidates"] if x["number"] == result["related"]]
+        current_snapshot = [dict(number=r["number"], text=issue_text(r), state=r["state"])
+                            for r in rows if r["number"] == result["related"]]
+        if selected_snapshot != current_snapshot:
+            return {"status":"TOPIC_INVENTORY_CHANGED"}
+    elif offered != bundle["candidates"]:
         return {"status":"TOPIC_INVENTORY_CHANGED"}
-    result = validate(bundle["result"], context, offered)
     if result["decision"] == "NO_FINDING":
         return {"status":"NO_FINDING"}
     key = marker_key(context)
