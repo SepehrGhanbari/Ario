@@ -52,7 +52,7 @@ jobs:
           cd "$RUNNER_TEMP/ario-critic"
           server="$(find runtime -type f -name llama-server -print -quit)"
           test -n "$server"
-          LD_LIBRARY_PATH="$(dirname "$server")" "$server" -m model.gguf --host 127.0.0.1 --port 18080 --ctx-size 12288 --threads 4 --n-gpu-layers 0 > server.log 2>&1 &
+          LD_LIBRARY_PATH="$(dirname "$server")" "$server" -m model.gguf --host 127.0.0.1 --port 18080 --ctx-size 12288 --parallel 1 --alias ario-critic --threads 4 --n-gpu-layers 0 > server.log 2>&1 &
           for i in $(seq 1 90); do
             if curl --fail --silent http://127.0.0.1:18080/health >/dev/null; then exit 0; fi
             sleep 2
