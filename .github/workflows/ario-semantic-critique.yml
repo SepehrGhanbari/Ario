@@ -3,12 +3,18 @@ on:
   schedule:
     - cron: '47 3 * * *'
   workflow_dispatch:
+    inputs:
+      pr_number:
+        description: Optional exact PR number for semantic claim analysis
+        required: false
+        type: string
   push:
     branches: [main]
     paths:
       - '.github/workflows/ario-semantic-critique.yml'
       - 'implementation/research/ario_semantic_critique.py'
       - 'implementation/research/ario_auto_repair.py'
+      - 'implementation/research/ario_pr_semantic_claims.py'
 permissions:
   contents: read
 concurrency:
@@ -18,13 +24,14 @@ jobs:
   infer:
     if: github.repository == 'SepehrGhanbari/Ario' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    timeout-minutes: 65
+    timeout-minutes: 90
     permissions:
       contents: read
       issues: read
       pull-requests: read
     outputs:
       bundle: ${{ steps.critique.outputs.bundle }}
+      pr_bundle: ${{ steps.pr_claims.outputs.bundle }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
@@ -68,6 +75,7 @@ jobs:
           exit 1
       - name: Generate bounded critical opinion
         id: critique
+        continue-on-error: true
         env:
           ARIO_SEMANTIC_TOKEN: ${{ github.token }}
           ARIO_SOURCE_SHA: ${{ github.sha }}
@@ -75,6 +83,16 @@ jobs:
         run: |
           cd implementation
           /usr/bin/time -v python -B -m research.ario_semantic_critique
+      - name: Analyze scientific, philosophical and security PR claims
+        id: pr_claims
+        continue-on-error: true
+        env:
+          ARIO_SEMANTIC_TOKEN: ${{ github.token }}
+          ARIO_SEMANTIC_MODE: prepare
+          ARIO_PR_NUMBER: ${{ inputs.pr_number }}
+        run: |
+          cd implementation
+          /usr/bin/time -v python -B -m research.ario_pr_semantic_claims
       - name: Report inference resource use
         if: always()
         shell: bash
@@ -86,7 +104,7 @@ jobs:
           fi
   publish:
     needs: infer
-    if: needs.infer.result == 'success' && github.ref == 'refs/heads/main'
+    if: needs.infer.result == 'success' && needs.infer.outputs.bundle != '' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 8
     permissions:
@@ -111,6 +129,32 @@ jobs:
         run: |
           cd implementation
           python -B -m research.ario_semantic_critique
+  publish-pr-claims:
+    needs: infer
+    if: needs.infer.result == 'success' && needs.infer.outputs.pr_bundle != '' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    permissions:
+      contents: read
+      issues: write
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          fetch-depth: 1
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.13'
+      - name: Recheck exact PR snapshot and publish bounded advisory
+        env:
+          ARIO_SEMANTIC_TOKEN: ${{ github.token }}
+          ARIO_SEMANTIC_MODE: publish
+          ARIO_PR_CLAIM_BUNDLE: ${{ needs.infer.outputs.pr_bundle }}
+        run: |
+          cd implementation
+          python -B -m research.ario_pr_semantic_claims
   repair:
     if: github.repository == 'SepehrGhanbari/Ario' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
