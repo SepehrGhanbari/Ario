@@ -21,7 +21,14 @@
       "3.13",
       "3.14"
     ],
-    "status": "PENDING"
+    "status": "PASS",
+    "run_id": 46295962760,
+    "head_sha": "2ca37e94df256bcaf8dd052e118397bc17eca1fc",
+    "jobs_passed": 8,
+    "jobs_total": 8,
+    "v0_1_tests_per_job": 15,
+    "v0_2_tests_per_job": 19,
+    "committed_result_reproduction": "PASS"
   },
   "local_harness_note": "The local container used an API-compatible test harness for the v0.1 FiniteSCM interface. The added GitHub Actions matrix is the authoritative check against the exact committed v0.1 source.",
   "local_runtime": "CPython 3.13.5",
@@ -30,5 +37,5 @@
   "package": "ario_issue208_finite_scm_v0_2",
   "result_assertions": 7,
   "result_assertions_exit_code": 0,
-  "status": "LOCAL_SYNTHETIC_TESTS_PASS_CI_PENDING"
+  "status": "GITHUB_CI_PASS"
 }
