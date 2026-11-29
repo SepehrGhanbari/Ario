@@ -201,7 +201,21 @@ def planner_view(value):
             or req.get("engine_commit") != ENGINE_COMMIT or req.get("method") not in METHODS
             or value["engine_execution"] not in ("PINNED_PUBLIC_CLI", "INJECTED_TEST_TRANSPORT")):
         raise ValueError("invalid causal consultation")
+    _exact_fields(req, ("schema", "engine_commit", "source_id", "head", "refs",
+                        "case", "method", "transcript"))
+    if (req["schema"] != SCHEMA or not archive._digest(req["head"])
+            or type(req["source_id"]) is not str or not archive.SOURCE.fullmatch(req["source_id"])
+            or type(req["refs"]) is not list or type(req["transcript"]) is not list
+            or not 1 <= len(req["refs"]) <= 3
+            or len(req["refs"]) != len(req["transcript"])+1
+            or len(archive.canonical(value)) > MAX_WIRE):
+        raise ValueError("invalid consultation request shape")
     _validate_case(req["case"])
+    case_sha = archive.sha(archive.canonical(req["case"]))
+    for item in req["transcript"]:
+        _validate_measurement({**item, "case_digest": case_sha}, case_sha)
+    if len({x["query"] for x in req["transcript"]}) != len(req["transcript"]):
+        raise ValueError("repeated exact query")
     row = _validate_receipt(req, value["engine_receipt"])
     return {"consultation_sha256": archive.sha(archive.canonical(value)),
             "request_sha256": value["request_sha256"], "engine_commit": ENGINE_COMMIT,
@@ -219,3 +233,30 @@ def retain_consultation(report_store, report_snapshot, value):
     if report_store.source_id == value["request"]["source_id"]:
         raise ValueError("report stream must differ from original source")
     return report_store.append_batch(report_snapshot, archive.canonical(value) + b"\n")
+
+
+def rebind_consultation(store, snapshot, value):
+    """Reject stale/replaced/missing originals before optional Planner use.
+
+    Verifies exact source binding, not authenticity of arbitrary engine output.
+    A new snapshot requires a new consultation; no automatic carry-forward.
+    """
+    planner_view(value)
+    old = value["request"]
+    if old["head"] != snapshot.head or old["source_id"] != snapshot.source_id:
+        raise ValueError("stale consultation snapshot")
+    refs = tuple(archive.SourceRef(**r) for r in old["refs"])
+    current = request(store, snapshot, refs[0], refs[1:], method=old["method"])
+    if current != old:
+        raise ValueError("consultation original binding mismatch")
+    return value
+
+
+def plan_with_consultation(store, snapshot, value, goal, workspace, **kwargs):
+    """Explicit research entry point using native Planner, not another Planner."""
+    from ario_planner import request_plan
+    if "causal_consultation" in kwargs or "deliberate" in kwargs:
+        raise ValueError("reserved consultation arguments")
+    verified = rebind_consultation(store, snapshot, value)
+    return request_plan(goal, workspace, deliberate=True,
+                        causal_consultation=verified, **kwargs)
