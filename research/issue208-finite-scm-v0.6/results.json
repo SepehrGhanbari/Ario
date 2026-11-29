@@ -1,0 +1,22 @@
+{
+  "scope": "RESEARCH_ONLY_SYNTHETIC",
+  "conditional_stopping": {
+    "adaptive_value": "9/64",
+    "fixed_value": "1/8",
+    "gain": "1/64",
+    "expected_experiments": "3/2",
+    "first": "diagnostic",
+    "revealed": "STOP",
+    "ambiguous": "EXPERIMENT",
+    "impossible": "MODEL_SET_REVIEW_REQUIRED"
+  },
+  "nonmyopic": {
+    "one_step": "STOP",
+    "two_step_first": "A",
+    "two_step_second": "B",
+    "value": "3/16",
+    "best_fixed_value": "3/16"
+  },
+  "action_authorized": false,
+  "candidate_set_completeness": "UNVERIFIED"
+}
