@@ -26,5 +26,12 @@
   "dependent_root_regressions": {
     "DEPENDENT_ROOTS": "NOT_BACKDOOR_IDENTIFIED",
     "XOR_ROOTS": "NOT_BACKDOOR_IDENTIFIED"
+  },
+  "wrong_graph_falsifier": {
+    "same_full_observed_law": true,
+    "true_alternative_effect": "0",
+    "wrong_graph_frontdoor_effect": "1/4",
+    "wrong_graph_status": "FRONTDOOR_ADJUSTMENT_AVAILABLE",
+    "correct_alternative_graph_status": "FRONTDOOR_CRITERION_NOT_MET"
   }
 }

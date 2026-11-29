@@ -28,6 +28,18 @@ It does not discover the true latent structure. A pairwise-independent
 XOR law is included to rule out a pairwise-only independence test.
 Prior v0.2 run receipts refer to their historical commits, not this patch.
 
+## Material falsifier: the wrong graph can pass
+
+A second SCM with no endogenous causal edges and an arbitrary joint
+exogenous law reproduces the complete observed P(X,M,Y) of the clean
+fixture. Its true X-to-Y causal effect is zero. Supplying the clean
+graph with these identical observations still returns a front-door
+effect of 1/4. Supplying the actual alternative graph rejects the
+front-door criterion. This is not an implementation failure under the
+theorem's assumptions; it falsifies any claim that the graph or causal
+effect can be certified by observational agreement alone.
+The alternative model and expected outcome are same-author synthetic.
+
 ## Reproduce
 
 From this directory:

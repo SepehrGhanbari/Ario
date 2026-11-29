@@ -52,3 +52,14 @@ def xor_roots_world():
                      {n:(0,1) for n in ("A","B","C")},law,
                      {"X":Eq("X",("A","B"),{(a,b):a^b for a,b in product((0,1),repeat=2)}),
                       "Y":Eq("Y",("C",),{(0,):0,(1,):1})})
+
+def observationally_equivalent_no_effect():
+    # One arbitrary joint exogenous law reproduces the entire observed law.
+    # Each observed variable copies its own root; no endogenous causal edges.
+    observed = frontdoor_world().distribution(("X","M","Y"))
+    joint = {row: observed.get(row,F(0)) for row in product((0,1),repeat=3)}
+    return FiniteSCM("OBS_EQUIVALENT_NO_EFFECT",
+        {n:(0,1) for n in ("X","M","Y")},
+        {n:(0,1) for n in ("UX","UM","UY")},joint,
+        {n:Eq(n,(u,),{(0,):0,(1,):1}) for n,u in
+         zip(("X","M","Y"),("UX","UM","UY"))})

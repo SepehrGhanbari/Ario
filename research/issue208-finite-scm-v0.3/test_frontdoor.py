@@ -7,7 +7,8 @@ sys.path.extend(str(ROOT / ("issue208-finite-scm-v"+v)) for v in ("0.1","0.2"))
 from causal_scm import FiniteSCM, StructuralEquation
 from scm_extensions import backdoor_adjustment, binary_ate_bounds
 from frontdoor import frontdoor_adjustment
-from frontdoor_fixtures import frontdoor_world, dependent_roots_world, xor_roots_world
+from frontdoor_fixtures import (frontdoor_world, dependent_roots_world, xor_roots_world,
+                               observationally_equivalent_no_effect)
 
 VARS = ("X","M","Y")
 
@@ -106,6 +107,19 @@ class FrontdoorTests(unittest.TestCase):
         r=frontdoor_adjustment(m,flipped,VARS)
         self.assertEqual(r["distribution_by_treatment"][0][(1,)],F(3,8))
         self.assertEqual(r["distribution_by_treatment"][1][(1,)],F(1,8))
+
+    def test_false_graph_assumption_survives_identical_observed_data(self):
+        clean=frontdoor_world()
+        alt=observationally_equivalent_no_effect()
+        observed=alt.distribution(VARS)
+        self.assertEqual(observed,clean.distribution(VARS))
+        self.assertEqual(alt.risk_difference("X","Y"),0)
+        wrong=frontdoor_adjustment(clean,observed,VARS)
+        self.assertEqual(wrong["status"],"FRONTDOOR_ADJUSTMENT_AVAILABLE")
+        self.assertEqual(wrong["distribution_by_treatment"][1][(1,)]-
+                         wrong["distribution_by_treatment"][0][(1,)],F(1,4))
+        self.assertEqual(frontdoor_adjustment(alt,observed,VARS)["status"],
+                         "FRONTDOOR_CRITERION_NOT_MET")
 
     def test_failure_not_general_nonidentification(self):
         m=frontdoor_world("bypass")
