@@ -1,0 +1,164 @@
+"""Typed critique producer/consumer contract and actual retained native cycle.
+
+No live model inference. The optional pinned producer test invokes its actual
+export_opinion, not a second critic.
+"""
+import json
+import os
+from pathlib import Path
+import subprocess
+import sys
+
+import pytest
+
+from research import ario_mci_archive_v01 as a
+from research import ario_mci_critique as c
+from research import ario_mci_cycle as cycle
+from test_ario_mci_cycle import environment, records
+from test_planner_deliberation import payload
+from test_planner_result_revision import responses
+
+
+def fixture(workspace, argument, run=1):
+    source = workspace/"principles"/"README.md"
+    source.parent.mkdir(exist_ok=True)
+    if not source.exists():
+        source.write_bytes(b"Memory is not truth.\n")
+    p = {"schema":c.SCHEMA,"repository":"SepehrGhanbari/Ario","model":"fixture",
+         "source":{"head":"a"*40,"path":"principles/README.md","start":1,"line":1,
+                   "anchor":"Memory is not truth.","source_hash":a.sha(source.read_bytes())},
+         "kind":"PHILOSOPHICAL","argument":argument,
+         "counterargument":"Consider the strongest competing interpretation.",
+         "proposal":"Distinguish observed evidence and truth claims.",
+         "routing_status":"RELATED_UNVERIFIED","run_id":run,
+         "coverage":"BOUNDED_SOURCE_WINDOW","publication_status":"NOT_ASSERTED"}
+    p["subject"]=a.sha(b"principles/README.md\0"+b"1")
+    values=[p["kind"],p["source"]["anchor"],p["argument"],p["counterargument"],p["proposal"]]
+    p["fingerprint"]=a.sha(json.dumps([" ".join(v.split()) for v in values],
+        ensure_ascii=False,sort_keys=True,separators=(",",":"),allow_nan=False).encode())
+    return {"payload":p,"sha256":a.sha(a.canonical(p))}
+
+
+def prepare(tmp_path):
+    workspace, ledger, directory, args = environment(tmp_path)
+    root = tmp_path/"critiques"
+    root.mkdir()
+    store=a.Archive(root.resolve(),"critiques")
+    first=fixture(workspace,"Memory cannot justify a belief without verification.",1)
+    second=fixture(workspace,"Memory can be defeasible evidence without certainty.",2)
+    snapshot=c.retain(store,store.open_snapshot(None),first)
+    old=snapshot
+    snapshot=c.retain(store,snapshot,second)
+    snapshot=c.retain(store,snapshot,first)
+    return workspace,ledger,directory,args,store,old,snapshot,first,second
+
+
+def item(ident, stance, reason, replacement=None, basis=None):
+    return dict(id=ident,stance=stance,reason=reason,replacement=replacement,basis=basis)
+
+
+def test_distinct_opinions_not_overwritten_or_ranked_by_recency(tmp_path):
+    workspace,_,_,_,store,old,s,first,second=prepare(tmp_path)
+    subject=first["payload"]["subject"]
+    ctx=c.context(store,s,subject,workspace)["record"]
+    assert ctx["matched_count"]==2 and ctx["omitted_count"]==0
+    assert ctx["coverage"]=="COMPLETE_DECLARED_SCAN"
+    assert [x["id"] for x in ctx["opinions"]]==sorted([first["payload"]["fingerprint"],second["payload"]["fingerprint"]])
+    assert all(x["source_status"]=="CURRENT_BYTES_AND_ANCHOR_MATCH" for x in ctx["opinions"])
+    assert len(c.context(store,old,subject,workspace)["record"]["opinions"])==1
+    assert len(store.open_snapshot(s.head).segments)==3
+    assert c.discover(store,s,subject,max_records=1)["coverage"]=="INCOMPLETE"
+    (workspace/"principles/README.md").write_bytes(b"Changed.\n")
+    assert all(x["source_status"]=="CURRENT_SOURCE_CHANGED"
+               for x in c.context(store,s,subject,workspace)["record"]["opinions"])
+    third=fixture(workspace,"An additional distinct argument requires deliberation.",3)
+    new=c.retain(store,s,third)
+    with pytest.raises(ValueError,match="more distinct"):
+        c.context(store,new,subject,workspace)
+    selected=c.discover(store,new,subject)["refs"][:2]
+    assert c.context(store,new,subject,workspace,selected=selected)["record"]["omitted_count"]==1
+
+
+def test_invalid_envelope_and_missing_coverage(tmp_path):
+    workspace,_,_,_,store,_,s,first,second=prepare(tmp_path)
+    bad=json.loads(json.dumps(first))
+    bad["payload"]["argument"]="Changed without original digest."
+    with pytest.raises(ValueError):
+        c.retain(store,s,bad)
+    bad["sha256"]=a.sha(a.canonical(bad["payload"]))
+    with pytest.raises(ValueError,match="identity"):
+        c.retain(store,s,bad)
+    store._path("segment",s.segments[1].segment_sha256).unlink()
+    ctx=c.context(store,s,first["payload"]["subject"],workspace)["record"]
+    assert ctx["coverage"]=="INCOMPLETE" and len(ctx["opinions"])==1
+
+
+def test_assessment_invalid_batch_never_overrides_choice(tmp_path):
+    workspace,_,_,_,store,_,s,first,second=prepare(tmp_path)
+    body=c.context(store,s,first["payload"]["subject"],workspace)["record"]
+    one=first["payload"]["fingerprint"]
+    two=second["payload"]["fingerprint"]
+    assert c.assess(body,[item(one,"AGREE","A considered argument"),item(one,"DISAGREE","Other argument")],{})["items"]==[]
+    assert c.assess(body,[item(two,"REVISE","A changed view","New view",{"path":"x","quote":"Invented quote"})],{})["status"]=="INVALID_ASSESSMENT"
+    report=c.assess(body,[item(two,"REVISE","A changed view","New view")],{})
+    assert report["items"][0]["basis_status"]=="ARGUMENT_ONLY" and report["claim_truth"]=="UNKNOWN"
+
+
+def test_cycle_retains_and_reconsiders_prior_assessment(tmp_path,monkeypatch):
+    workspace,ledger,directory,args,store,old,s,first,second=prepare(tmp_path)
+    one,two=first["payload"]["fingerprint"],second["payload"]["fingerprint"]
+    kwargs=dict(critique_store=store,critique_snapshot=s,critique_subject=first["payload"]["subject"])
+    proposed=payload("ORDINARY",basis=None)
+    proposed["critique_assessment"]=[item(one,"AGREE","Verification matters."),item(two,"UNRESOLVED","Need a distinction.")]
+    transport=responses(monkeypatch,proposed)
+    first_result=cycle.run_step(**args,**kwargs)
+    assert first_result["status"]=="COMPLETED"
+    original=records(directory)
+    initial_bytes=ledger.read_bytes()
+    first_record=original[first_result["decision"]]["choice"]
+    assert first_record["critique_assessment"]["items"][0]["stance"]=="AGREE"
+    assert len(first_record["critique_source_refs"])==2
+    sent=json.loads(json.loads(transport.call_args.args[0].data)["messages"][1]["content"])
+    assert len(sent["critique_context"]["opinions"])==2
+    assert first_record["advisory_request_sha256"]==a.sha(transport.call_args.args[0].data)
+    # Explicit next invocation retains past evaluation while allowing new reasoning.
+    proposed=payload("ORDINARY","STOP",None)
+    proposed["critique_assessment"]=[item(one,"REVISE","My earlier view conflated justification with certainty.",
+              "Memory is defeasible evidence, not final proof."),item(two,"AGREE","The distinction is useful.")]
+    transport=responses(monkeypatch,proposed)
+    later=cycle.run_step(**args,**kwargs,prior_outcome=first_result["outcome"])
+    assert not later["execution_started"] and later["choice_record"]
+    saved=records(directory)
+    revised=saved[later["choice_record"]]["choice"]["critique_assessment"]
+    assert revised["items"][0]["stance"]=="REVISE"
+    assert revised["items"][0]["replacement"]=="Memory is defeasible evidence, not final proof."
+    sent=json.loads(json.loads(transport.call_args.args[0].data)["messages"][1]["content"])
+    assert sent["prior_critique_assessment"][0]["stance"]=="AGREE"
+    assert all(saved[k]==v for k,v in original.items())
+    assert ledger.read_bytes()==initial_bytes
+    assert len(c.context(store,s,first["payload"]["subject"],workspace)["record"]["opinions"])==2
+
+
+def test_pinned_producer_exports_compatible_opinion(tmp_path):
+    checkout=os.environ.get("ARIO_MCI_CRITIQUE_CHECKOUT")
+    if not checkout:
+        pytest.skip("dedicated cross-PR checkout required")
+    root=Path(checkout).resolve()
+    assert subprocess.check_output(["git","-C",str(root),"rev-parse","HEAD"]).decode().strip()=="e1b60540b04dcd8bcdf370786204dbd343c240a2"
+    script=r'''
+import json
+from research import ario_semantic_critique as s
+context={"head":"a"*40,"path":"principles/README.md","start":1,"source_hash":"c"*64,
+         "lines":[{"line":1,"text":"Memory is not truth."}]}
+opinion={"decision":"CRITIQUE","kind":"PHILOSOPHICAL","line":1,
+         "argument":"Memory can be defeasible evidence, not proof.",
+         "counterargument":"Historical memory can carry errors.",
+         "proposal":"Distinguish retained evidence and truth."}
+print(json.dumps(s.export_opinion(context,opinion,[],1),ensure_ascii=True))
+'''
+    raw=subprocess.check_output([sys.executable,"-B","-c",script],cwd=root/"implementation",timeout=30)
+    record=json.loads(raw)
+    assert c.validate(record)["argument"]=="Memory can be defeasible evidence, not proof."
+    store=a.Archive(tmp_path.resolve(),"critic")
+    snap=c.retain(store,store.open_snapshot(None),record)
+    assert c.context(store,snap,record["payload"]["subject"],tmp_path)["record"]["matched_count"]==1
