@@ -10,6 +10,7 @@ import ario_repo_self_audit as audit
 from research import guard_v2_review_graph as graph
 from research import guard_v2_trusted_manual as manual
 from research import guard_v2_pr_scope as guard
+from research import guard_v2_live_log as live_log
 
 REPOSITORY_ID = 1401709791
 SCHEMA = "ARIO-GUARD-V2-AUTO-ADVISORY-0.1"
@@ -169,7 +170,7 @@ def ci_nonpositive_observation(observed, captured, pin):
     return "CI_EVIDENCE_UNAVAILABLE_OR_UNCONFIRMED"
 
 
-def assess(event, kind, source_sha, *, rest, graphql):
+def assess(event, kind, source_sha, *, rest, graphql, log_reader=None):
     out = {"schema": SCHEMA, "disposition": "HOLD", "reason": "UNASSESSED",
            "status": "UNKNOWN", "merge_authorized": False,
            "check_publish_authorized": False, "trust_activated": False,
@@ -197,6 +198,8 @@ def assess(event, kind, source_sha, *, rest, graphql):
                 or observed.get("pr_sample_consistency") != "SAME_AT_TWO_SAMPLED_READS"):
             out["ci_observation"] = ci_nonpositive_observation(observed, reader.runs, pin)
         first_ci = exact_ci(observed, reader.runs, pin)
+        if log_reader is not None:
+            out["log_observation"] = live_log.observe(log_reader, first_ci[3], number, head, pin["base_sha"])
         second = graph.capture(pin, graphql)
         second_reader = CapturedRuns(rest)
         second_observed = audit.observe(number, head, reader=second_reader)
@@ -263,7 +266,8 @@ def main():
         result = assess(event, os.environ["GITHUB_EVENT_NAME"],
                         os.environ["ARIO_SOURCE_SHA"],
                         rest=audit.GitHubReadOnly(token),
-                        graphql=graph.ReadOnlyGraphQL(token))
+                        graphql=graph.ReadOnlyGraphQL(token),
+                        log_reader=live_log.LogReader(token))
     except (ValueError, KeyError, TypeError, OSError, RecursionError):
         result = {"schema": SCHEMA, "disposition": "HOLD",
                   "reason": "EVENT_OR_READER_UNAVAILABLE", "status": "UNKNOWN",
