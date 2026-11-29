@@ -512,6 +512,9 @@ def _native_event(line):
     workflow = obj.get("workflow_id")
     if workflow is not None and (type(workflow) is not str or len(workflow) > 256):
         raise ValueError("unsupported workflow identity")
+    obj["event"].encode("utf-8")
+    if workflow is not None:
+        workflow.encode("utf-8")
     return obj["event"], workflow
 
 
@@ -587,3 +590,45 @@ class DerivedIndex:
                 "candidates": verified, "truncated": len(rows) > limit,
                 "build_coverage_complete": self.complete, "negative_authoritative": False,
                 "gaps": len(self.gaps), "parse_errors": len(self.parse_errors)}
+
+
+def search_original(archive, head, *, event, workflow=None,
+                    max_rows=MAX_INDEX_ROWS, limit=100):
+    """Fresh exact native-event search, independent of the disposable index.
+
+    A negative answer is scoped to the pinned LF source, exact predicate,
+    parser version, and complete scan with no gaps or unresolved records.
+    """
+    if (type(event) is not str or not 1 <= len(event) <= 256
+            or type(max_rows) is not int or not 1 <= max_rows <= MAX_INDEX_ROWS
+            or type(limit) is not int or not 1 <= limit <= 100
+            or (workflow is not None and
+                (type(workflow) is not str or len(workflow) > 256))):
+        raise ValueError("invalid original query")
+    session = ScanSession(archive, head)
+    count, matches, gaps, errors = 0, 0, 0, 0
+    found = []
+    complete = False
+    while count < max_rows:
+        page = session.page(max_records=min(256, max_rows-count))
+        gaps += len(page["gaps"])
+        for ref, raw in page["records"]:
+            count += 1
+            try:
+                fields = _native_event(raw)
+            except (ValueError, UnicodeError, RecursionError):
+                errors += 1
+                continue
+            if fields and fields[0] == event and (workflow is None or fields[1] == workflow):
+                matches += 1
+                if len(found) < limit:
+                    found.append(ref)
+        if page["done"]:
+            complete = gaps == errors == 0
+            break
+    return {"head": head, "parser": PARSER, "event": event, "workflow": workflow,
+            "status": ("MATCHES_FOUND" if matches else "SEARCHED_NO_MATCH")
+                      if complete else "SEARCH_INCOMPLETE",
+            "records_checked": count, "match_count_observed": matches,
+            "candidates": found, "truncated": matches > limit,
+            "coverage_complete": complete, "gap_count": gaps, "parse_errors": errors}
