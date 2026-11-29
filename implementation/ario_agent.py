@@ -7,6 +7,8 @@ import os
 import subprocess
 import sys
 import tempfile
+from contextlib import contextmanager
+from contextvars import ContextVar
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
@@ -649,10 +651,53 @@ def execute_action(action: dict, root: Path, backup_root: Path | None = None) ->
     return {"ok": result["exit_code"] == 0, **result}
 
 
+_NATIVE_APPEND_BUDGET = ContextVar("native_append_budget", default=None)
+
+
+@contextmanager
+def bounded_native_append(ledger, *, initial_bytes, initial_events,
+                          max_bytes, max_events, max_line_bytes):
+    """Opt-in writer guard for one retained Planner review, not a global cap.
+
+    Assumes the existing cooperative single-writer protocol. Unexpected
+    size changes abort; this is not a cross-process lock or crash recovery.
+    """
+    if _NATIVE_APPEND_BUDGET.get() is not None:
+        raise AgentRequestError("nested native append budget")
+    state = {"path": Path(ledger).resolve(), "bytes": initial_bytes,
+             "events": initial_events, "max_bytes": max_bytes,
+             "max_events": max_events, "max_line": max_line_bytes}
+    token = _NATIVE_APPEND_BUDGET.set(state)
+    try:
+        yield
+    finally:
+        _NATIVE_APPEND_BUDGET.reset(token)
+
+
 def _append_event(ledger: Path, event: dict) -> None:
+    line = json.dumps(event, ensure_ascii=False, sort_keys=True) + "\n"
+    state = _NATIVE_APPEND_BUDGET.get()
+    if state is not None:
+        if ledger.resolve() != state["path"]:
+            raise AgentRequestError("retained append target mismatch")
+        data = line.encode("utf-8")
+        if (len(data) > state["max_line"] or
+                state["bytes"] + len(data) > state["max_bytes"] or
+                state["events"] + 1 > state["max_events"]):
+            raise AgentRequestError("RETAINED_CAPACITY_REQUIRED: native append refused")
+        observed = ledger.stat().st_size if ledger.exists() else 0
+        if observed != state["bytes"]:
+            raise AgentRequestError("retained ledger size changed during review")
+        ledger.parent.mkdir(parents=True, exist_ok=True)
+        with ledger.open("ab") as stream:
+            if stream.write(data) != len(data):
+                raise OSError("short native ledger append")
+        state["bytes"] += len(data)
+        state["events"] += 1
+        return
     ledger.parent.mkdir(parents=True, exist_ok=True)
     with ledger.open("a", encoding="utf-8", newline="\n") as stream:
-        stream.write(json.dumps(event, ensure_ascii=False, sort_keys=True) + "\n")
+        stream.write(line)
 
 
 def _ensure_task_id_unused(ledger: Path, task_id: str) -> None:
