@@ -586,6 +586,12 @@ def planner_choice(value):
             'claim_truth': 'UNKNOWN', 'benefit_verified': 'UNKNOWN', 'subjective_consent': 'UNKNOWN'}
 
 
+def planner_paths(value):
+    if type(value) is list and tuple(value) in tuple(tuple(sorted(pair)) for pair in PLANNER_PAIRS):
+        return list(value)
+    return []
+
+
 def planner_query(text):
     return bool(re.search(r'(?i)\b(planner|workflow|planner-experience|READ_BOUNDARY_CHANGED|RETAINED_FAILURE_SAME_CONDITIONS)\b|برنامه.?ریز|پلنر|ورک.?فلو|تجربه.{0,15}(اجرا|تصمیم)', text))
 
@@ -706,7 +712,17 @@ class PlannerMemory:
         for key,p in rows.items():
             if p['kind'] == 'CHOICE':
                 prior = p.get('prior')
+                selected = planner_paths(p.get('paths'))
+                raw_blocked = p.get('blocked_by')
+                blocked = sorted(set(ref for ref in raw_blocked
+                    if type(ref) is str and ref in linked
+                    and linked[ref][2]['scope'] == p['scope'] and linked[ref][3]
+                    and linked[ref][1]['paths'] == selected)) if type(raw_blocked) is list else []
+                binding = ('RECORDED_MATCHED_REFERENCES' if selected and blocked
+                           and len(blocked) == len(raw_blocked) else 'UNKNOWN')
                 summaries.append((key,0,{'kind':'CHOICE','scope':p['scope'],'choice':planner_choice(p.get('choice')),
+                    'paths':selected,'blocked_by_sha256s':blocked,
+                    'blocking_reference_status':binding,
                     'choice_status':planner_text(p.get('status'),100),'prior_outcome_sha256':prior if type(prior) is str and prior in linked and linked[prior][2]['scope'] == p['scope'] else None,
                     'execution_observed':False,'native_ledger_binding':'NO_EXECUTION_CLAIM','failure':False}))
             elif p['kind'] == 'DECISION' and key not in matched_decisions:
