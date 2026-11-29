@@ -754,7 +754,17 @@ class PlannerMemory:
                 recalled = p.get('recalled', [])
                 recalled = recalled if type(recalled) is list else []
                 failure_refs = [ref for ref in recalled if type(ref) is str and ref in linked and linked[ref][2]['scope'] == p['scope'] and linked[ref][3]][:4]
+                selected = planner_paths(p.get('paths'))
+                raw_blocked = p.get('blocked_by')
+                blocked = sorted(set(ref for ref in raw_blocked
+                    if type(ref) is str and ref in linked
+                    and linked[ref][2]['scope'] == p['scope'] and linked[ref][3]
+                    and linked[ref][1]['paths'] == selected)) if type(raw_blocked) is list else []
+                binding = ('RECORDED_MATCHED_REFERENCES' if selected and blocked
+                           and len(blocked) == len(raw_blocked) else 'UNKNOWN')
                 summaries.append((key,0,{'kind':'CHOICE','scope':p['scope'],'choice':planner_choice(p.get('choice')),
+                    'paths':selected,'blocked_by_sha256s':blocked,
+                    'blocking_reference_status':binding,
                     'recalled_failure_sha256s':failure_refs,
                     'execution_gate':'BLOCKED_SAME_OBSERVED_CONDITIONS' if p.get('status') == 'RETAINED_FAILURE_SAME_CONDITIONS' else None,
                     'choice_status':planner_text(p.get('status'),100),'prior_outcome_sha256':prior if type(prior) is str and prior in linked and linked[prior][2]['scope'] == p['scope'] else None,
@@ -881,6 +891,10 @@ def planner_event_view(report):
             "failure_observation_status": "NOT_APPLICABLE_TO_NON_EXECUTION_CHOICE",
             "observed_failure": None,
             "recalled_failure_refs": refs,
+            "blocking_failure_refs": [x for x in report.get("blocked_by_sha256s", [])[:4]
+                                      if type(x) is str and HEX64.fullmatch(x)],
+            "blocking_failure_count": len(report.get("blocked_by_sha256s", [])),
+            "blocking_reference_status": report.get("blocking_reference_status", "UNKNOWN"),
             "choice_status": planner_text(report.get("choice_status"), 100),
             "prior_outcome_ref": str(report.get("prior_outcome_sha256", ""))[:12] or None,
             "native_ledger_binding": "NO_EXECUTION_CLAIM",
