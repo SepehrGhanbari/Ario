@@ -6,9 +6,11 @@ import json
 import os
 from pathlib import Path
 import stat
+import tempfile
 import uuid
 
-from core.ledger_memory_bridge import EpistemicLedgerBridge, MAX_LEDGER_BYTES
+from core.ledger_memory_bridge import EpistemicLedgerBridge, MAX_LEDGER_BYTES, MAX_EVENTS
+from ario_agent import MAX_READ_BYTES, MAX_STEPS
 from core.memory_consolidation import ConsolidationEngine, NodeEpistemicStatus
 from core.source_monitoring import SourceMonitoringGuard
 from core.working_memory import WorkingMemoryBuffer
@@ -20,6 +22,13 @@ PAIRS = (
 )
 MAX_RECORD = 256 * 1024
 MAX_RECORDS = 1000
+# Both chat projections also bound the aggregate retained record bytes.
+MAX_EXPERIENCE_BYTES = 16 * 1024 * 1024
+# One bounded source review: each read appears in STEP_OBSERVED and
+# WORKFLOW_STAGE_OBSERVED. JSON escaping can expand bytes sixfold.
+# Extra 1 MiB covers bounded workflow metadata and ordinary read errors.
+REVIEW_LEDGER_RESERVE = 2 * MAX_STEPS * MAX_READ_BYTES * 6 + 1024 * 1024
+REVIEW_EVENT_RESERVE = MAX_STEPS + 5
 SCHEMA = "ARIO-LOCAL-PLANNER-EXPERIENCE-1"
 
 
@@ -125,10 +134,14 @@ class Experience:
 
     def _load(self):
         rows = []
+        self.record_bytes = 0
         for path in sorted(self.directory.glob("*.experience.json")):
             if len(rows) >= MAX_RECORDS:
                 raise ValueError("experience record limit reached")
             raw = read_bounded_regular(path, MAX_RECORD)
+            self.record_bytes += len(raw)
+            if self.record_bytes > MAX_EXPERIENCE_BYTES:
+                raise ValueError("experience byte budget exceeded")
             row = json.loads(raw, object_pairs_hook=unique)
             if (type(row) is not dict or set(row) != {"payload", "sha256"} or
                     digest(canonical(row["payload"])) != row["sha256"] or
@@ -147,11 +160,25 @@ class Experience:
         raw = canonical(row) + b"\n"
         if len(raw) > MAX_RECORD:
             raise ValueError("experience record too large")
-        with (self.directory / (key + ".experience.json")).open("xb") as f:
-            f.write(raw)
-            f.flush()
-            os.fsync(f.fileno())
+        if self.record_bytes + len(raw) > MAX_EXPERIENCE_BYTES:
+            raise ValueError("experience byte budget exceeded")
+        # Publish only fully written, synced bytes, with atomic no-replace
+        # hard-link creation on filesystems supporting it (NTFS / POSIX).
+        # Orphan temporary files are not committed records. Never overwrite
+        # a committed record, and never fall back to a partial final write.
+        target = self.directory / (key + ".experience.json")
+        fd, name = tempfile.mkstemp(prefix=".pending-", dir=self.directory)
+        try:
+            with os.fdopen(fd, "wb") as f:
+                if f.write(raw) != len(raw):
+                    raise OSError("short experience write")
+                f.flush()
+                os.fsync(f.fileno())
+            os.link(name, target)
+        finally:
+            Path(name).unlink(missing_ok=True)
         self.rows.append(row)
+        self.record_bytes += len(raw)
         return key
 
     def _recall(self):
@@ -231,9 +258,15 @@ class Experience:
                 and any(x["sha256"] == r["decision_sha256"] and
                         x["payload"].get("conditions") == current for x in self.rows)]
 
-    def choice_only(self, choice, status, *, prior=None):
+    def choice_only(self, choice, status, *, prior=None, paths=None, blocked_by=None):
+        selected = sorted(paths or ())
+        blocked = sorted(set(blocked_by or ()))
+        if blocked and (tuple(selected) not in tuple(tuple(sorted(p)) for p in PAIRS)
+                        or status != "RETAINED_FAILURE_SAME_CONDITIONS"):
+            raise ValueError("invalid retained gate binding")
         return self._write({"kind": "CHOICE", "run": uuid.uuid4().hex,
                             "choice": choice, "status": status, "prior": prior,
+                            "paths": selected, "blocked_by": blocked,
                             "recalled": [r["record_sha256"] for r in self.context],
                             "failure": False})
 
@@ -241,6 +274,22 @@ class Experience:
         if len(self.rows) + 2 > MAX_RECORDS:
             raise ValueError("insufficient retained experience capacity for decision and outcome")
         raw = self._ledger_bytes()
+        # Scope of the reservation is the existing one-stage read-only
+        # Planner protocol, not arbitrary agent/workflow tools.
+        stages = workflow.get("stages", [])
+        task = stages[0].get("task", {}) if len(stages) == 1 else {}
+        actions = task.get("actions", [])
+        if (not 1 <= len(actions) <= MAX_STEPS
+                or any(a.get("tool") != "read_text" for a in actions)
+                or task.get("success_criteria") or task.get("failure_diagnostics")
+                or stages[0].get("when") or len(canonical(workflow)) > MAX_RECORD // 4):
+            raise ValueError("unsupported retained review reservation")
+        if raw and not raw.endswith(b"\n"):
+            raise ValueError("incomplete native ledger; review not started")
+        if (len(raw) + REVIEW_LEDGER_RESERVE > MAX_LEDGER_BYTES
+                or raw.count(b"\n") + REVIEW_EVENT_RESERVE > MAX_EVENTS
+                or self.record_bytes + 2 * MAX_RECORD > MAX_EXPERIENCE_BYTES):
+            raise ValueError("RETAINED_CAPACITY_REQUIRED: review not started; history preserved")
         return self._write({"kind": "DECISION", "run": uuid.uuid4().hex,
                             "ledger_before_bytes": len(raw), "ledger_before_sha256": digest(raw),
                             "workflow_id": workflow["workflow_id"], "workflow": workflow,
