@@ -17,6 +17,7 @@ from research import guard_v2_review_graph as graph
 from research import guard_v2_trusted_manual as manual
 from research import guard_v2_live_log as live_log
 from research import ario_review_source as source_review
+from research import ario_free_claims as free_claims
 
 MARKER = re.compile(r"<!-- ARIO-AUTONOMOUS-REVIEW-0.1 ([0-9a-f]{40}) ([0-9a-f]{64}) ([A-Z_,]+) -->")
 BOT_ID = 41898282
@@ -28,6 +29,8 @@ MESSAGES = {
     "CLAIM_COUNT_MISMATCH": ("Ario claim audit", "The structured passed-count claim differs from the sampled bound log.", "Reconcile the claimed passed count with the linked job log."),
 }
 MESSAGES.update({
+    "FREE_CI_COUNT_DIFFERENCE": ("Ario ordinary claim audit", "A current-head text claim differs from the sampled regression count; the claimed suite may differ.", "Identify the suite and run or reconcile the count."),
+    "FREE_DIFF_SCOPE_DIFFERENCE": ("Ario ordinary claim audit", "A standalone change-scope claim differs from the sampled file inventory under the reported path definitions.", "Clarify the claim scope or reconcile it with the actual changed paths."),
     "PY_MUTABLE_DEFAULT": ("Ario source audit", "A mutable default object may be shared between calls.", "Use None and allocate inside the function, unless sharing is explicitly intended."),
     "PY_DUPLICATE_DICT_KEY": ("Ario source audit", "A repeated literal dictionary key overwrites the preceding value.", "Remove the duplicate or make the intended overwrite explicit."),
     "PY_FINALLY_RETURN": ("Ario source audit", "A return in finally can suppress a pending exception or override a prior return.", "Move the return outside finally unless this behavior is intentionally required."),
@@ -70,6 +73,34 @@ def findings(body, head, result):
         else:
             clear.add("CLAIM_COUNT_MISMATCH")
     return found, clear
+
+
+def claim_card(body, head, report):
+    """Expose the existing structured count comparison, including unknowns."""
+    card = {"schema": "ARIO-PR-CLAIM-CARD-0.1", "head": head,
+            "scope": "STRUCTURED_PASSED_COUNT_ONLY",
+            "status": "UNKNOWN", "claimed_passed": None, "observed_passed": None,
+            "run_id": report.get("ci_run_id"), "job_id": report.get("ci_job_id"),
+            "independent_evidence": False, "merge_authorized": False,
+            "other_claims": "NOT_ASSESSED"}
+    if claims.OPEN not in body and claims.CLOSE not in body:
+        card["status"] = "NOT_DECLARED"
+        return card
+    try:
+        claim = claims.read_claim(body)
+    except claims.Invalid:
+        card["status"] = "INVALID_STRUCTURED_CLAIM"
+        return card
+    card["claimed_passed"] = claim["passed"]
+    if claim["head_sha"] != head:
+        card["status"] = "WRONG_HEAD"
+        return card
+    found, clear = findings(body, head, report)
+    if "CLAIM_COUNT_MISMATCH" in found or "CLAIM_COUNT_MISMATCH" in clear:
+        card["observed_passed"] = report["log_observation"]["reported_passed"]
+        card["status"] = ("CONTRADICTED_BY_SAMPLED_CI" if "CLAIM_COUNT_MISMATCH" in found
+                          else "SUPPORTED_BY_SAMPLED_CI")
+    return card
 
 
 def review_state(reviews):
@@ -121,6 +152,11 @@ def compose(identity, result, previous, found, clear):
     for code in sorted(found):
         engine, reason, action = MESSAGES[code]
         lines.extend(["", f"**{engine} / {code}** — {reason}", f"Suggested action: {action}"])
+    for item in result.get("free_claim_card", {}).get("claims", []):
+        code = {"COUNT_DIFFERS_FROM_SAMPLED_CI": "FREE_CI_COUNT_DIFFERENCE",
+                "DIFF_SCOPE_DIFFERS": "FREE_DIFF_SCOPE_DIFFERENCE"}.get(item["status"])
+        if code in found:
+            lines.append(f"PR body line {item['line']}: {item['kind']}; claimed={item['claimed']}; observed={item['observed']}.")
     for item in result.get("source_findings", []):
         if item["code"] in found:
             path, line = item["path"], item["line"]
@@ -194,16 +230,32 @@ def run(event, kind, source, run_id, rest, graphql, logs, writer_factory, source
     report = auto.assess(event, kind, source, rest=rest, graphql=graphql, log_reader=logs)
     report["publisher_run_id"] = run_id
     found, clear = findings(pr.get("body") or "", head, report)
+    card = claim_card(pr.get("body") or "", head, report)
     if "CLAIM_COUNT_MISMATCH" in found:
         report["claim_passed"] = claims.read_claim(pr.get("body") or "")["passed"]
+    inventory = {"status": "UNKNOWN", "count": None, "paths": []}
     if source_factory is not None:
-        scanned = source_review.scan(source_factory(number), pr.get("changed_files"))
+        reader = source_factory(number)
+        inventory = free_claims.changed_inventory(reader, pr.get("changed_files"))
+        scanned = source_review.scan(reader, pr.get("changed_files"))
         report["source_status"] = scanned["status"]
+        report["source_coverage"] = source_review.coverage("PR_ADDED_LINES", head, scanned,
+            base=before["base_sha"], expected_files=pr.get("changed_files"))
         if scanned["status"] == "COMPLETE_SAMPLED_SCOPE":
             report["source_findings"] = scanned["findings"]
             source_codes = {item["code"] for item in scanned["findings"]}
             found |= source_codes
             clear |= source_review.CODES - source_codes
+    ordinary = free_claims.evaluate(pr.get("body") or "", head, report, inventory)
+    report["free_claim_card"] = ordinary
+    for code, bad, good, kinds in (
+        ("FREE_CI_COUNT_DIFFERENCE", "COUNT_DIFFERS_FROM_SAMPLED_CI", "CONSISTENT_WITH_SAMPLED_CI", {"PASSED_COUNT"}),
+        ("FREE_DIFF_SCOPE_DIFFERENCE", "DIFF_SCOPE_DIFFERS", "CONSISTENT_WITH_SAMPLED_DIFF", {"CHANGED_FILE_COUNT", "NO_CORE_PATH_CHANGE", "DOCUMENTATION_ONLY"})):
+        states = [x["status"] for x in ordinary["claims"] if x["kind"] in kinds]
+        if bad in states:
+            found.add(code)
+        elif states and all(x == good for x in states) and ordinary["extraction"] == "BOUNDED_PATTERNS_ONLY":
+            clear.add(code)
     writer = writer_factory(number)
     previous = review_state(writer.list())
     message = compose(before, report, previous, found, clear)
@@ -212,11 +264,13 @@ def run(event, kind, source, run_id, rest, graphql, logs, writer_factory, source
             or final_pr.get("changed_files") != pr.get("changed_files")):
         return {"status": "STALE_SAMPLE_NOT_PUBLISHED"}
     if message is None:
-        return {"status": "NO_NEW_ACTIONABLE_REVIEW", "guard_reason": report["reason"], "source_status": report.get("source_status", "NOT_RUN")}
+        return {"status": "NO_NEW_ACTIONABLE_REVIEW", "guard_reason": report["reason"], "source_status": report.get("source_status", "NOT_RUN"),
+                "source_coverage": report.get("source_coverage"), "claim_card": card, "free_claim_card": ordinary}
     # The API binds the review to the reviewed commit; no atomic base/body CAS.
     review_id = writer.publish(head, message)
     return {"status": "COMMENT_PUBLISHED", "review_id": review_id,
-            "head": head, "findings": sorted(found), "guard_reason": report["reason"]}
+            "head": head, "findings": sorted(found), "guard_reason": report["reason"],
+            "source_coverage": report.get("source_coverage"), "claim_card": card, "free_claim_card": ordinary}
 
 
 def main():

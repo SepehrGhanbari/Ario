@@ -14,6 +14,7 @@ from pr_ci_github_evidence import read_bounded_body
 
 MODEL = "Qwen/Qwen2.5-14B-Instruct-GGUF Q4_K_M (pinned)"
 MARK = re.compile(r"<!-- ARIO-SEMANTIC-CRITIQUE-0.1 ([a-f0-9]{64}) -->")
+REVISION_MARK = re.compile(r"<!-- ARIO-SEMANTIC-CRITIQUE-0.3 ([a-f0-9]{64}) ([a-f0-9]{64}) -->")
 WINDOW = 65
 MAX_CHARS = 7800
 SYSTEM = """Act as Ario's fallible critical interlocutor, not its owner or a tool executor.
@@ -28,6 +29,7 @@ line (integer source line), argument (concrete objection or suggestion), counter
 proposal (specific clarification, experiment, revision or open question), related (number from candidates or 0),
 relation (explain substantive relationship, or why no candidate), related_quote (verbatim substring from the selected
 candidate text or empty if related=0). Routing is optional: if unsure, use related=0 and an empty related_quote.
+If previous opinions are supplied, consider their arguments independently. You may revise, disagree with, or defend them with new reasoning. Do not repeat them merely to fill a report.
 Do not sacrifice a useful opinion just because no topic can be confirmed. All values except line/related are strings. Do not output code or commands.
 No tools, no credentials, no publication or merge instructions. Output JSON only."""
 
@@ -134,11 +136,11 @@ def resolve_route(data, offered):
             "rationale": "Suggested routing could not be verified. The opinion is retained independently; related topics may exist."}
 
 
-def infer(context, offered):
+def infer(context, offered, prior=None):
     request = urllib.request.Request("http://127.0.0.1:18080/v1/chat/completions",
         data=json.dumps({"model":"ario-critic","messages":[
             {"role":"system","content":SYSTEM},
-            {"role":"user","content":json.dumps({"source":context,"candidate_issues_and_prs":offered},ensure_ascii=False)}],
+            {"role":"user","content":json.dumps({"source":context,"candidate_issues_and_prs":offered,"prior_opinions":prior or []},ensure_ascii=False)}],
             "temperature":0.2,"max_tokens":1200,"response_format":{"type":"json_object"},"stream":False}).encode(),
         headers={"Content-Type":"application/json"}, method="POST")
     opener = urllib.request.build_opener(urllib.request.ProxyHandler({}), p.audit._NoRedirect())
@@ -150,12 +152,14 @@ def infer(context, offered):
 
 def prepare(root, head, api, index, initial):
     context = choose(root, head, index, initial)
-    offered = candidates(api.issues(), context)
+    rows = api.issues()
+    offered = candidates(rows, context)
+    prior = prior_opinions(api, rows, offered, context)
     try:
-        result = infer(context, offered)
+        result = infer(context, offered, prior)
     except (ValueError, KeyError, IndexError, TypeError):
         # Retry only invalid opinion/schema, not routing failure; never fabricate a result.
-        result = infer(context, offered)
+        result = infer(context, offered, prior)
     return {"context": {k:v for k,v in context.items() if k != "lines"},
             "candidates": offered, "result": result}
 
@@ -170,13 +174,57 @@ def marker_key(context):
     return p.sha256((context["path"] + "\0" + str(context["start"])).encode())
 
 
+def record_marker(row, key):
+    if not p.bot(row):
+        return None
+    body = row.get("body") or ""
+    m = REVISION_MARK.match(body)
+    if m and m[1] == key:
+        return ("CURRENT", m[2])
+    m = MARK.match(body)
+    if m and m[1] == key:
+        return ("LEGACY", None)
+    return None
+
+
+def fingerprint(context, result):
+    # Route, run ID, commit and line shifts alone are not new opinions.
+    # Changed anchor text or substantive text permits a new retained record.
+    anchor = next(x["text"] for x in context["lines"] if x["line"] == result["line"])
+    values = [result["kind"], anchor, result["argument"],
+              result["counterargument"], result["proposal"]]
+    return p.sha256(guard.canonical([" ".join(v.split()) for v in values]))
+
+
+def history_threads(rows, offered, context):
+    key = marker_key(context)
+    canonical = [r for r in rows if record_marker(r, key)]
+    numbers = {r["number"] for r in offered}
+    return canonical, sorted(numbers | {r["number"] for r in canonical})
+
+
+def prior_opinions(api, rows, offered, context):
+    key = marker_key(context)
+    canonical, numbers = history_threads(rows, offered, context)
+    prior = [r["body"][:2200] for r in canonical]
+    for number in numbers[:12]:
+        try:
+            comments = api.comments(number)
+        except (ValueError, OSError, AttributeError):
+            # An unavailable history is not evidence of no historical opinion.
+            print(json.dumps({"status": "PRIOR_HISTORY_UNAVAILABLE", "number": number}))
+            continue
+        prior.extend(r["body"][:2200] for r in comments if record_marker(r, key))
+    return prior[-2:]
+
+
 def render(context, result, run_id, routing=None):
     if routing is None:
         routing = resolve_route(result, [])
     key = marker_key(context)
     link = f"https://github.com/{p.REPO}/blob/{context['head']}/{context['path']}#L{result['line']}"
-    return "\n".join([f"<!-- ARIO-SEMANTIC-CRITIQUE-0.1 {key} -->",
-        "### Ario model-backed critical opinion (research v0.2)",
+    return "\n".join([f"<!-- ARIO-SEMANTIC-CRITIQUE-0.3 {key} {fingerprint(context, result)} -->",
+        "### Ario model-backed critical opinion (research v0.3)",
         f"Model: {MODEL}; kind: {result['kind']}.",
         f"Source: [{context['path']}:{result['line']}]({link})",
         f"Source SHA-256: {context['source_hash']}",
@@ -213,21 +261,23 @@ def publish(root, head, bundle, api, run_id):
         routing = {"status": "TOPIC_INVENTORY_CHANGED", "number": 0,
                    "rationale": "Related topic inventory changed after inference. The opinion is retained; no related topic is asserted."}
     key = marker_key(context)
-    marker_text = f"<!-- ARIO-SEMANTIC-CRITIQUE-0.1 {key} -->"
-    def already(row):
-        return p.bot(row) and (row.get("body") or "").startswith(marker_text)
-    canonical = [row for row in rows if already(row)]
-    if canonical:
-        return {"status":"ALREADY_PUBLISHED", "number":canonical[0]["number"]}
-    selected = routing["number"]
-    body = render(context, result, run_id, routing)
-    # Recheck offered thread histories before a fallback issue, to avoid
-    # duplicating a previous opinion merely because routing changed.
-    numbers = {r["number"] for r in offered + bundle["candidates"]}
+    digest = fingerprint(context, result)
+    def repeated(row):
+        return record_marker(row, key) == ("CURRENT", digest)
+    canonical, numbers = history_threads(rows, offered + bundle["candidates"], context)
     live_numbers = {r["number"] for r in rows}
-    for number in sorted(numbers & live_numbers, key=lambda n: (n != selected, n)):
-        if any(already(x) for x in api.comments(number)):
+    for row in canonical:
+        if repeated(row):
+            return {"status":"ALREADY_PUBLISHED", "number":row["number"]}
+    selected = routing["number"]
+    # A canonical issue is explicitly about this source window, so new opinions
+    # can append to it even when a proposed external topic is unverified.
+    if len(canonical) == 1:
+        selected = canonical[0]["number"]
+    for number in sorted(set(numbers) & live_numbers, key=lambda n: (n != selected, n)):
+        if any(repeated(x) for x in api.comments(number)):
             return {"status":"ALREADY_PUBLISHED", "number":number}
+    body = render(context, result, run_id, routing)
     if api.head() != head:
         return {"status":"STALE_MAIN"}
     if selected:

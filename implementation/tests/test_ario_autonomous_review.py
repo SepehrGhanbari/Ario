@@ -73,3 +73,19 @@ def test_workflow_boundaries():
     assert "persist-credentials: false" in source
     assert "Ario Guard V2 Review Event Signal" not in source
     assert "download-artifact" not in source and "pip install" not in source
+
+
+def test_claim_card_records_supported_contradicted_unknown_and_absent():
+    for claim_body, report, status in (
+        (body(), evidence(), "SUPPORTED_BY_SAMPLED_CI"),
+        (body(), evidence(11), "CONTRADICTED_BY_SAMPLED_CI"),
+        (body(run_attempt=9), evidence(11), "UNKNOWN"),
+        (body(head_sha="d"*40), evidence(), "WRONG_HEAD"),
+        ("ordinary body", evidence(), "NOT_DECLARED"),
+        (claims.OPEN, evidence(), "INVALID_STRUCTURED_CLAIM")):
+        card=review.claim_card(claim_body,HEAD,report)
+        assert card["status"]==status
+        assert card["other_claims"]=="NOT_ASSESSED"
+        assert not card["independent_evidence"] and not card["merge_authorized"]
+        if status=="UNKNOWN":
+            assert card["observed_passed"] is None

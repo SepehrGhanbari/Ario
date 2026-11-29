@@ -102,11 +102,15 @@ def scan(root, head):
                 OverflowError, subprocess.SubprocessError, LookupError):
             record["findings"] = []
             record["reason"] = "SOURCE_UNAVAILABLE_OR_UNSUPPORTED"
-    return {"head": head, "python_files": len(files), "files": files,
+    report = {"head": head, "python_files": len(files), "files": files,
             "coverage": "COMPLETE_INVENTORY_WITH_EXPLICIT_GAPS",
             "scanned": sum(f["status"] == "SCANNED" for f in files),
             "unknown": sum(f["status"] != "SCANNED" for f in files),
             "merge_authorized": False, "trust_activated": False}
+    report["source_coverage"] = source.coverage("MAIN_PYTHON_TREE", head, report,
+        main_limits={"tree_bytes": MAX_TREE, "python_files": MAX_PYTHON,
+                     "publication_writes": MAX_WRITES, "publication_routes": MAX_ROUTES})
+    return report
 
 
 def bot(row):
