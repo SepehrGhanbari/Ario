@@ -1162,7 +1162,9 @@ def revise_after_result(result, root, ledger, *, model, ollama_url, timeout,
         blocked = experience.blocks(new_paths)
         if blocked:
             revision.update(status="RETAINED_FAILURE_SAME_CONDITIONS", experience_refs=blocked)
-            revision["experience_record"] = experience.choice_only(choice, revision["status"], prior=prior_outcome)
+            revision["experience_record"] = experience.choice_only(
+                choice, revision["status"], prior=prior_outcome,
+                paths=new_paths, blocked_by=blocked)
             return revision
         decision = experience.begin(revised, choice, new_paths, prior=prior_outcome)
     # This is a new bounded investigation, not resumption or repair of the old one.
@@ -1247,7 +1249,8 @@ def main(argv: list[str] | None = None) -> int:
                                     "claim_truth": "UNKNOWN"}
             if blocked:
                 result["status"] = "RETAINED_FAILURE_SAME_CONDITIONS"
-                result["experience"]["record"] = experience.choice_only(choice, result["status"])
+                result["experience"]["record"] = experience.choice_only(
+                    choice, result["status"], paths=paths, blocked_by=blocked)
                 result["execution_started"] = False
                 print(json.dumps(result, ensure_ascii=False, sort_keys=True))
                 return 1
