@@ -954,6 +954,9 @@ def request_plan(
             "options": {"temperature": 0},
             "messages": messages,
         }).encode("utf-8")
+        if p0_view is not None or causal_view is not None:
+            report["advisory_request_sha256"] = hashlib.sha256(body).hexdigest()
+            report["advisory_transport_status"] = "REQUEST_PREPARED"
         request = urllib.request.Request(
             endpoint,
             data=body,
@@ -976,6 +979,8 @@ def request_plan(
             raise AgentRequestError("Ollama response ended before its declared Content-Length")
         if respect_choice:
             report["response_sha256"] = hashlib.sha256(raw).hexdigest()
+            if p0_view is not None or causal_view is not None:
+                report["advisory_transport_status"] = "RESPONSE_BYTES_RECEIVED"
         try:
             if respect_choice:
                 envelope = loads_bounded(raw.decode("utf-8"), object_pairs_hook=_inspection_unique_pairs)
