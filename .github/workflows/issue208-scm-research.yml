@@ -9,6 +9,7 @@ on:
       - "research/issue208-finite-scm-v0.4/**"
       - "research/issue208-finite-scm-v0.5/**"
       - "research/issue208-finite-scm-v0.6/**"
+      - "research/issue208-finite-scm-v0.7/**"
       - ".github/workflows/issue208-scm-research.yml"
   push:
     branches:
@@ -20,6 +21,7 @@ on:
       - "research/issue208-finite-scm-v0.4/**"
       - "research/issue208-finite-scm-v0.5/**"
       - "research/issue208-finite-scm-v0.6/**"
+      - "research/issue208-finite-scm-v0.7/**"
       - ".github/workflows/issue208-scm-research.yml"
   workflow_dispatch:
 
@@ -103,4 +105,13 @@ jobs:
           python -B -m unittest discover -s . -p 'test_*.py' -v
           python -B run_adaptive.py > actual-results.json
           python -B -c 'import json,pathlib; assert json.loads(pathlib.Path("actual-results.json").read_text(encoding="utf-8")) == json.loads(pathlib.Path("results.json").read_text(encoding="utf-8")), "v0.6 results differ"'
+          rm actual-results.json
+
+      - name: Run v0.7 hypothesis revision and verify results
+        working-directory: research/issue208-finite-scm-v0.7
+        shell: bash
+        run: |
+          python -B -m unittest discover -s . -p 'test_*.py' -v
+          python -B run_revision.py > actual-results.json
+          python -B -c 'import json,pathlib; assert json.loads(pathlib.Path("actual-results.json").read_text(encoding="utf-8")) == json.loads(pathlib.Path("results.json").read_text(encoding="utf-8")), "v0.7 results differ"'
           rm actual-results.json
