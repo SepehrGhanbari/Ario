@@ -93,6 +93,17 @@ jobs:
         run: |
           cd implementation
           /usr/bin/time -v python -B -m research.ario_pr_semantic_claims
+      - name: Record both inference outcomes independently
+        if: always()
+        env:
+          MAIN_OUTCOME: ${{ steps.critique.outcome }}
+          PR_OUTCOME: ${{ steps.pr_claims.outcome }}
+        shell: bash
+        run: |
+          printf 'Main opinion inference: %s\nPR claims inference: %s\n' "$MAIN_OUTCOME" "$PR_OUTCOME" | tee -a "$GITHUB_STEP_SUMMARY"
+          if test "$MAIN_OUTCOME" != success || test "$PR_OUTCOME" != success; then
+            echo "::warning::One or more inference paths did not succeed; consult individual step outcomes."
+          fi
       - name: Report inference resource use
         if: always()
         shell: bash
