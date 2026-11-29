@@ -14,6 +14,7 @@ import ario_planner as planner
 from core.planner_experience import Experience, canonical, digest
 from research import ario_mci_causal_bridge as causal
 from research import ario_p0_native_review_slice as p0
+from research import ario_mci_critique as critique
 from research.ario_mci_archive_v02 import decode
 
 
@@ -55,7 +56,8 @@ def _consultation(original, original_snapshot, reports, report_snapshot, report_
 def run_step(*, goal, workspace, ledger, experience_dir,
              original=None, original_snapshot=None, reports=None,
              report_snapshot=None, report_ref=None, prior_outcome=None,
-             revise=False, model=planner.DEFAULT_MODEL,
+             critique_store=None, critique_snapshot=None, critique_subject=None,
+             critique_refs=None, revise=False, model=planner.DEFAULT_MODEL,
              ollama_url=planner.DEFAULT_OLLAMA_URL, timeout=300):
     """One bounded native attempt; return explicit choice/decision/outcome IDs.
 
@@ -68,9 +70,22 @@ def run_step(*, goal, workspace, ledger, experience_dir,
         raise ValueError("revision requires explicit prior outcome")
     root = Path(workspace).resolve()
     value, link = _consultation(original, original_snapshot, reports, report_snapshot, report_ref)
+    critique_bundle = None
+    supplied = (critique_store, critique_snapshot, critique_subject)
+    if any(x is not None for x in supplied) or critique_refs is not None:
+        if any(x is None for x in supplied):
+            raise ValueError("incomplete critique source nomination")
+        critique_bundle = critique.context(critique_store,critique_snapshot,
+                                           critique_subject,root,selected=critique_refs)
     exp = Experience(experience_dir, root, ledger, goal)
     try:
         previous, previous_decision = _prior(exp, prior_outcome)
+        previous_assessment = None
+        if critique_bundle is not None and previous_decision is not None:
+            prior = previous_decision.get("choice", {}).get("critique_assessment", {})
+            allowed = {o["id"] for o in critique_bundle["record"]["opinions"]}
+            if prior.get("status") == "REPORTED_EVALUATION":
+                previous_assessment = [item for item in prior["items"] if item["id"] in allowed]
         feedback = None
         prior_claim = None
         if revise:
@@ -112,7 +127,8 @@ def run_step(*, goal, workspace, ledger, experience_dir,
             workflow = planner.request_plan(goal, root, model, ollama_url, timeout,
                 deliberate=True, choice_report=choice, prior_claim=prior_claim,
                 execution_feedback=feedback, retained_experience=exp.context,
-                p0_native_review=review, causal_consultation=value)
+                p0_native_review=review, causal_consultation=value,
+                critique_context=critique_bundle, prior_critique_assessment=previous_assessment)
         except planner.PlannerChoiceEnded as exc:
             choice.update(exc.report)
             return save_choice(exc.report["state"])
@@ -142,6 +158,11 @@ def run_step(*, goal, workspace, ledger, experience_dir,
             causal.rebind_consultation(original, original_snapshot, value)
             if reports.read_original(report_snapshot, report_ref) != canonical(value) + b"\n":
                 raise ValueError("consultation report changed during planning")
+        if critique_bundle is not None:
+            refreshed = critique.context(critique_store,critique_snapshot,
+                                          critique_subject,root,selected=critique_refs)
+            if refreshed != critique_bundle:
+                return save_choice("CRITIQUE_CONTEXT_CHANGED_DURING_PLANNING")
         decision = exp.begin(workflow, choice, paths, prior=prior_outcome)
         result["decision"] = decision
         try:
