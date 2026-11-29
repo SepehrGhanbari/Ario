@@ -19,6 +19,8 @@ MAX_SEGMENT = 16 * 1024 * 1024
 MAX_MANIFEST = 4096
 MAX_GENERATIONS = 10000
 MAX_PAGE_SEGMENTS = 4
+MAX_PAGE_RECORDS = 1024
+MAX_PAGE_BYTES = 16 * 1024 * 1024
 SCHEMA = "ARIO-MCI/SEGMENT/1"
 HEX = re.compile(r"[0-9a-f]{64}")
 SOURCE = re.compile(r"[A-Za-z0-9][A-Za-z0-9_-]{0,79}")
@@ -61,6 +63,7 @@ class Cursor:
     source_id: str
     head: str
     next_segment: int
+    segment_offset: int = 0
 
 
 @dataclass(frozen=True)
@@ -215,50 +218,82 @@ class Archive:
             raise ValueError("segment metadata mismatch")
         return raw
 
-    def scan_original(self, snapshot, cursor=None, *, max_segments=1):
-        """Direct physical LF scan, no derived summaries/index.
+    def scan_original(self, snapshot, cursor=None, *, max_segments=1,
+                      max_records=256):
+        """Physical LF scan with bounded page record count and returned bytes.
 
-        Page limits are in segments; each is <=16 MiB. Complete is a property
-        of the requested page only; callers accumulate every page's coverage.
-        Bytes of malformed records remain visible, not silently filtered.
+        A page can stop inside a segment. Cursors are positions, not evidence
+        that preceding pages were read. Only returned coverage proves what this
+        call inspected; no derived summaries or index participate.
         """
         snapshot = self._checked_snapshot(snapshot)
-        if type(max_segments) is not int or not 1 <= max_segments <= MAX_PAGE_SEGMENTS:
+        if (type(max_segments) is not int or not 1 <= max_segments <= MAX_PAGE_SEGMENTS
+                or type(max_records) is not int or not 1 <= max_records <= MAX_PAGE_RECORDS):
             raise ValueError("invalid page budget")
         if cursor is None:
-            start = 0
+            start, inner = 0, 0
         elif (type(cursor) is Cursor and cursor.source_id == self.source_id and
               cursor.head == snapshot.head and type(cursor.next_segment) is int and
-              0 <= cursor.next_segment < len(snapshot.segments)):
-            start = cursor.next_segment
+              0 <= cursor.next_segment < len(snapshot.segments) and
+              type(cursor.segment_offset) is int and
+              0 <= cursor.segment_offset < snapshot.segments[cursor.next_segment].size):
+            start, inner = cursor.next_segment, cursor.segment_offset
         else:
             raise ValueError("cursor/snapshot mismatch")
-        end = min(start + max_segments, len(snapshot.segments))
+        stop = min(start + max_segments, len(snapshot.segments))
         records, coverage = [], []
-        for node in snapshot.segments[start:end]:
+        used = 0
+        next_index, next_offset = start, inner
+        for i in range(start, stop):
+            node = snapshot.segments[i]
+            offset = inner if i == start else 0
+            if len(records) >= max_records:
+                break
             try:
                 raw = self._segment(node)
             except (OSError, ValueError) as exc:
-                coverage.append({"generation": node.generation, "start": node.start,
+                coverage.append({"generation": node.generation, "start": node.start + offset,
                                  "end": node.start + node.size,
                                  "status": "UNREADABLE_OR_INVALID",
                                  "error_type": type(exc).__name__})
+                next_index, next_offset = i + 1, 0
                 continue
-            offset = node.start
-            # Split on literal LF only, preserving CR and every other byte.
-            for part in raw.split(b"\n")[:-1]:
-                line = part + b"\n"
-                ref = SourceRef(self.source_id, node.generation,
-                                node.segment_sha256, offset, offset + len(line), sha(line))
+            if offset and raw[offset-1:offset] != b"\n":
+                raise ValueError("cursor not at a record boundary")
+            scanned_from = offset
+            while offset < len(raw) and len(records) < max_records:
+                end = raw.index(b"\n", offset) + 1
+                size = end - offset
+                if used + size > MAX_PAGE_BYTES:
+                    break
+                line = raw[offset:end]
+                ref = SourceRef(self.source_id, node.generation, node.segment_sha256,
+                                node.start + offset, node.start + end, sha(line))
                 records.append((ref, line))
-                offset += len(line)
-            coverage.append({"generation": node.generation, "start": node.start,
-                             "end": node.start + node.size, "status": "SEARCHED"})
-        next_cursor = Cursor(self.source_id, snapshot.head, end) if end < len(snapshot.segments) else None
+                used += size
+                offset = end
+            if offset > scanned_from:
+                coverage.append({"generation": node.generation,
+                                 "start": node.start + scanned_from,
+                                 "end": node.start + offset, "status": "SEARCHED"})
+            if offset < len(raw):
+                next_index, next_offset = i, offset
+                break
+            next_index, next_offset = i + 1, 0
+        next_cursor = (Cursor(self.source_id, snapshot.head, next_index, next_offset)
+                       if next_index < len(snapshot.segments) else None)
+        total = sum(n.size for n in snapshot.segments)
+        page_start = (snapshot.segments[start].start + inner
+                      if start < len(snapshot.segments) else total)
+        page_end = (snapshot.segments[next_index].start + next_offset
+                    if next_cursor is not None else total)
         return {"records": records, "coverage": coverage, "continuation": next_cursor,
                 "page_complete": all(c["status"] == "SEARCHED" for c in coverage),
+                "returned_bytes": used,
+                "unsearched_bytes_before": page_start,
+                "unsearched_bytes_after": total - page_end,
                 "unsearched_segments_before": start,
-                "unsearched_segments_after": len(snapshot.segments) - end}
+                "unsearched_segments_after": len(snapshot.segments) - next_index}
 
     def read_original(self, snapshot, ref):
         snapshot = self._checked_snapshot(snapshot)
