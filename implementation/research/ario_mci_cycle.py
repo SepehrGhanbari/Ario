@@ -129,6 +129,13 @@ def run_step(*, goal, workspace, ledger, experience_dir,
         blocked = exp.blocks(paths)
         if blocked:
             return save_choice("RETAINED_FAILURE_SAME_CONDITIONS", paths, blocked)
+        # Refuse stale native advisory evidence before starting an attempt.
+        # A changed source is not itself a failed execution.
+        try:
+            if p0.build_review(exp) != review:
+                return save_choice("NATIVE_REVIEW_CHANGED_DURING_PLANNING")
+        except (OSError, ValueError):
+            return save_choice("NATIVE_REVIEW_CHANGED_DURING_PLANNING")
         # Recheck nominated originals after the model response, before any
         # native execution. Source changes are not silently credited as evidence.
         if value is not None:
