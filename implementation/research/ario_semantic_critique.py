@@ -27,7 +27,8 @@ Otherwise return one JSON object with exactly: decision="CRITIQUE", kind="PHILOS
 line (integer source line), argument (concrete objection or suggestion), counterargument (strongest defense),
 proposal (specific clarification, experiment, revision or open question), related (number from candidates or 0),
 relation (explain substantive relationship, or why no candidate), related_quote (verbatim substring from the selected
-candidate text or empty if related=0). All values except line/related are strings. Do not output code or commands.
+candidate text or empty if related=0). Routing is optional: if unsure, use related=0 and an empty related_quote.
+Do not sacrifice a useful opinion just because no topic can be confirmed. All values except line/related are strings. Do not output code or commands.
 No tools, no credentials, no publication or merge instructions. Output JSON only."""
 
 
@@ -91,29 +92,46 @@ def candidates(rows, context):
 
 
 def validate(data, context, offered):
+    """Validate the opinion independently of optional routing metadata.
+
+    No fabricated opinion or source anchor is accepted. A malformed routing
+    hint is data, not a reason to discard otherwise valid reasoning.
+    """
     if data == {"decision": "NO_FINDING"}:
         return data
-    fields = {"decision","kind","line","argument","counterargument","proposal","related","relation","related_quote"}
-    if (not isinstance(data, dict) or set(data) != fields or data["decision"] != "CRITIQUE"
-            or data["kind"] not in ("PHILOSOPHICAL","TECHNICAL","RESEARCH")
+    core = {"decision", "kind", "line", "argument", "counterargument", "proposal"}
+    route = {"related", "relation", "related_quote"}
+    if (not isinstance(data, dict) or not core <= set(data) <= core | route
+            or data["decision"] != "CRITIQUE"
+            or data["kind"] not in ("PHILOSOPHICAL", "TECHNICAL", "RESEARCH")
             or type(data["line"]) is not int
-            or not any(x["line"] == data["line"] and x["text"].strip() for x in context["lines"])
-            or type(data["related"]) is not int or data["related"] < 0):
+            or not any(x["line"] == data["line"] and x["text"].strip() for x in context["lines"])):
         raise ValueError("invalid critique schema or anchor")
-    for k in ("argument","counterargument","proposal","relation","related_quote"):
-        value = data[k]
-        if not isinstance(value, str) or len(value) > 1200 or any(ord(c) < 32 and c not in "\n\t" for c in value):
+    for k in ("argument", "counterargument", "proposal"):
+        if not valid_text(data[k], 12):
             raise ValueError("invalid critique text")
-        if k != "related_quote" and len(value.strip()) < 12:
-            raise ValueError("missing reason")
-    if data["related"]:
-        matched = [x for x in offered if x["number"] == data["related"]]
-        quote = data["related_quote"]
-        if len(matched) != 1 or len(quote.strip()) < 12 or quote not in matched[0]["text"]:
-            raise ValueError("unverified related evidence")
-    elif data["related_quote"]:
-        raise ValueError("unexpected related quote")
     return data
+
+
+def valid_text(value, minimum=0):
+    return (isinstance(value, str) and minimum <= len(value.strip())
+            and len(value) <= 1200
+            and not any(ord(c) < 32 and c not in "\n\t" for c in value))
+
+
+def resolve_route(data, offered):
+    """Only a supported route can target an existing thread; critique survives."""
+    selected = data.get("related")
+    relation = data.get("relation")
+    quote = data.get("related_quote")
+    if type(selected) is int and selected == 0 and quote == "" and valid_text(relation, 12):
+        return {"status": "NO_TOPIC_SELECTED", "number": 0, "rationale": relation}
+    matched = [x for x in offered if type(selected) is int and x["number"] == selected]
+    if (type(selected) is int and selected > 0 and len(matched) == 1
+            and valid_text(relation, 12) and valid_text(quote, 12) and quote in matched[0]["text"]):
+        return {"status": "RELATED_EVIDENCE_MATCH", "number": selected, "rationale": relation}
+    return {"status": "RELATED_UNVERIFIED", "number": 0,
+            "rationale": "Suggested routing could not be verified. The opinion is retained independently; related topics may exist."}
 
 
 def infer(context, offered):
@@ -136,7 +154,7 @@ def prepare(root, head, api, index, initial):
     try:
         result = infer(context, offered)
     except (ValueError, KeyError, IndexError, TypeError):
-        # One fresh inference with the same pinned context; never fabricate a result.
+        # Retry only invalid opinion/schema, not routing failure; never fabricate a result.
         result = infer(context, offered)
     return {"context": {k:v for k,v in context.items() if k != "lines"},
             "candidates": offered, "result": result}
@@ -152,11 +170,13 @@ def marker_key(context):
     return p.sha256((context["path"] + "\0" + str(context["start"])).encode())
 
 
-def render(context, result, run_id):
+def render(context, result, run_id, routing=None):
+    if routing is None:
+        routing = resolve_route(result, [])
     key = marker_key(context)
     link = f"https://github.com/{p.REPO}/blob/{context['head']}/{context['path']}#L{result['line']}"
     return "\n".join([f"<!-- ARIO-SEMANTIC-CRITIQUE-0.1 {key} -->",
-        "### Ario model-backed critical opinion (research v0.1)",
+        "### Ario model-backed critical opinion (research v0.2)",
         f"Model: {MODEL}; kind: {result['kind']}.",
         f"Source: [{context['path']}:{result['line']}]({link})",
         f"Source SHA-256: {context['source_hash']}",
@@ -165,7 +185,8 @@ def render(context, result, run_id):
         "", "**Argument:** " + plain(result["argument"]),
         "", "**Counterargument:** " + plain(result["counterargument"]),
         "", "**Proposed next step:** " + plain(result["proposal"]),
-        "", "**Routing rationale:** " + plain(result["relation"])])
+        "", "**Routing status:** " + routing["status"],
+        "**Routing rationale:** " + plain(routing["rationale"])])
 
 
 def publish(root, head, bundle, api, run_id):
@@ -175,19 +196,22 @@ def publish(root, head, bundle, api, run_id):
     context = excerpt(root, head, saved["path"], saved["start"])
     if {k:v for k,v in context.items() if k != "lines"} != saved:
         raise ValueError("source binding changed")
+    result = validate(bundle["result"], context, bundle["candidates"])
+    if result["decision"] == "NO_FINDING":
+        return {"status": "NO_FINDING"}
     rows = api.issues()
     offered = candidates(rows, context)
-    result = validate(bundle["result"], context, bundle["candidates"])
-    if result["decision"] == "CRITIQUE" and result["related"]:
-        selected_snapshot = [x for x in bundle["candidates"] if x["number"] == result["related"]]
+    routing = resolve_route(result, bundle["candidates"])
+    if routing["number"]:
+        selected_snapshot = [x for x in bundle["candidates"] if x["number"] == routing["number"]]
         current_snapshot = [dict(number=r["number"], text=issue_text(r), state=r["state"])
-                            for r in rows if r["number"] == result["related"]]
+                            for r in rows if r["number"] == routing["number"]]
         if selected_snapshot != current_snapshot:
-            return {"status":"TOPIC_INVENTORY_CHANGED"}
-    elif offered != bundle["candidates"]:
-        return {"status":"TOPIC_INVENTORY_CHANGED"}
-    if result["decision"] == "NO_FINDING":
-        return {"status":"NO_FINDING"}
+            routing = {"status": "TOPIC_CHANGED_UNVERIFIED", "number": 0,
+                       "rationale": "The proposed topic changed after inference. The opinion is retained; no comment is sent to the unverified topic."}
+    elif offered != bundle["candidates"] and routing["status"] == "NO_TOPIC_SELECTED":
+        routing = {"status": "TOPIC_INVENTORY_CHANGED", "number": 0,
+                   "rationale": "Related topic inventory changed after inference. The opinion is retained; no related topic is asserted."}
     key = marker_key(context)
     marker_text = f"<!-- ARIO-SEMANTIC-CRITIQUE-0.1 {key} -->"
     def already(row):
@@ -195,17 +219,22 @@ def publish(root, head, bundle, api, run_id):
     canonical = [row for row in rows if already(row)]
     if canonical:
         return {"status":"ALREADY_PUBLISHED", "number":canonical[0]["number"]}
-    selected = result["related"]
-    body = render(context, result, run_id)
-    if selected and any(already(x) for x in api.comments(selected)):
-        return {"status":"ALREADY_PUBLISHED", "number":selected}
+    selected = routing["number"]
+    body = render(context, result, run_id, routing)
+    # Recheck offered thread histories before a fallback issue, to avoid
+    # duplicating a previous opinion merely because routing changed.
+    numbers = {r["number"] for r in offered + bundle["candidates"]}
+    live_numbers = {r["number"] for r in rows}
+    for number in sorted(numbers & live_numbers, key=lambda n: (n != selected, n)):
+        if any(already(x) for x in api.comments(number)):
+            return {"status":"ALREADY_PUBLISHED", "number":number}
     if api.head() != head:
         return {"status":"STALE_MAIN"}
     if selected:
         ident = api.comment(selected, body)
-        return {"status":"COMMENT_PUBLISHED", "number":selected,"comment_id":ident}
+        return {"status":"COMMENT_PUBLISHED", "number":selected,"comment_id":ident,"routing":routing["status"]}
     number = api.create(f"Ario critical opinion: {context['path']} (section {context['start']})", body)
-    return {"status":"ISSUE_CREATED","number":number}
+    return {"status":"ISSUE_CREATED","number":number,"routing":routing["status"]}
 
 
 def main():
@@ -218,6 +247,15 @@ def main():
     if mode == "prepare":
         bundle = prepare(root, head, api, int(os.environ["GITHUB_RUN_NUMBER"]),
                          os.environ.get("GITHUB_EVENT_NAME") == "push")
+        # Retain validated opinion separately from route and publication outcome.
+        # JSON is single-line escaped data, never model-controlled workflow commands.
+        result = bundle["result"]
+        if result["decision"] == "CRITIQUE":
+            routing = resolve_route(result, bundle["candidates"])
+            print("VALIDATED_OPINION " + json.dumps({
+                "context": bundle["context"],
+                "opinion": {k: result[k] for k in ("kind", "line", "argument", "counterargument", "proposal")},
+                "routing": routing["status"]}, ensure_ascii=True), flush=True)
         raw = guard.canonical(bundle)
         if len(raw) > 40_000:
             raise ValueError("bundle too large")
