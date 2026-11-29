@@ -130,7 +130,7 @@ def test_changed_topic_creates_fallback_without_discarding(monkeypatch):
 def test_prepare_does_not_retry_valid_opinion_with_bad_route(monkeypatch):
     monkeypatch.setattr(s,"choose",lambda *a: CONTEXT)
     calls=[]
-    def infer(context,offered):
+    def infer(context,offered,prior=None):
         calls.append(1)
         return s.validate(opinion(related_quote="fabricated quote"),context,offered)
     monkeypatch.setattr(s,"infer",infer)
@@ -139,3 +139,49 @@ def test_prepare_does_not_retry_valid_opinion_with_bad_route(monkeypatch):
     bundle=s.prepare(None,HEAD,API(),1,False)
     assert len(calls)==1
     assert bundle["result"]["argument"]==opinion()["argument"]
+
+
+def test_distinct_opinion_appends_to_existing_issue_and_prior_is_recalled(monkeypatch):
+    from research import ario_proactive_audit as p
+    rows=[]
+    history=[]
+    bot={"id":p.BOT_ID,"login":"github-actions[bot]"}
+    monkeypatch.setattr(s,"excerpt",lambda *a: CONTEXT)
+    class API:
+        def head(self): return HEAD
+        def issues(self): return rows
+        def comments(self,n): return history
+        def create(self,title,body):
+            rows.append({"number":12,"state":"open","title":title,"body":body,"user":bot})
+            return 12
+        def comment(self,n,body):
+            assert n==12
+            history.append({"body":body,"user":bot})
+            return 20
+    api=API()
+    first=opinion(related=0,related_quote="")
+    bundle={"context":{k:v for k,v in CONTEXT.items() if k!="lines"},
+            "candidates":[],"result":first}
+    assert s.publish(None,HEAD,bundle,api,1)["status"]=="ISSUE_CREATED"
+    second=opinion(related=0,related_quote="",argument="Memory can be defeasible evidence even without certainty.")
+    bundle["result"]=second
+    assert s.publish(None,HEAD,bundle,api,2)["status"]=="COMMENT_PUBLISHED"
+    assert first["argument"] in rows[0]["body"] and second["argument"] in history[0]["body"]
+    assert s.publish(None,HEAD,bundle,api,3)["status"]=="ALREADY_PUBLISHED"
+    prior=s.prior_opinions(api,rows,[],CONTEXT)
+    assert len(prior)==2 and second["argument"] in prior[-1]
+
+
+def test_fingerprint_ignores_routing_and_line_shift_but_not_changed_argument():
+    result=opinion()
+    shifted=dict(CONTEXT,lines=[{"line":9,"text":"Memory is not truth."}])
+    assert s.fingerprint(CONTEXT,result)==s.fingerprint(shifted,opinion(line=9,related=0,related_quote=""))
+    assert s.fingerprint(CONTEXT,result)!=s.fingerprint(CONTEXT,opinion(argument="A genuinely different line of reasoning."))
+
+
+def test_legacy_marker_remains_a_thread_not_a_permanent_rejection():
+    from research import ario_proactive_audit as p
+    row={"number":9,"body":"<!-- ARIO-SEMANTIC-CRITIQUE-0.1 "+s.marker_key(CONTEXT)+" -->",
+         "user":{"id":p.BOT_ID,"login":"github-actions[bot]"}}
+    assert s.record_marker(row,s.marker_key(CONTEXT))==("LEGACY",None)
+    assert s.history_threads([row],[],CONTEXT)==([row],[9])
