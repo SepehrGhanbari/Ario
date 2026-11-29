@@ -599,6 +599,10 @@ def planner_choice(value):
 def planner_paths(value):
     if type(value) is not list:
         return []
+    # Only surface the two approved source/test pairs; retained JSON is
+    # content-addressed testimony, not permission to expose arbitrary paths.
+    if tuple(value) not in tuple(tuple(sorted(pair)) for pair in PLANNER_PAIRS):
+        return []
     return [planner_text(path, 240) for path in value[:4]
             if type(path) is str and path.strip()]
 
