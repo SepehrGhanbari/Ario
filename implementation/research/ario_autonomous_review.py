@@ -16,6 +16,7 @@ from research import guard_v2_pr_scope as guard
 from research import guard_v2_review_graph as graph
 from research import guard_v2_trusted_manual as manual
 from research import guard_v2_live_log as live_log
+from research import ario_review_source as source_review
 
 MARKER = re.compile(r"<!-- ARIO-AUTONOMOUS-REVIEW-0.1 ([0-9a-f]{40}) ([0-9a-f]{64}) ([A-Z_,]+) -->")
 BOT_ID = 41898282
@@ -26,6 +27,11 @@ MESSAGES = {
     "CLAIM_WRONG_HEAD": ("Ario claim audit", "The structured CI claim names a different head commit.", "Label the claim historical or update it to the current head with fresh evidence."),
     "CLAIM_COUNT_MISMATCH": ("Ario claim audit", "The structured passed-count claim differs from the sampled bound log.", "Reconcile the claimed passed count with the linked job log."),
 }
+MESSAGES.update({
+    "PY_MUTABLE_DEFAULT": ("Ario source audit", "A mutable default object may be shared between calls.", "Use None and allocate inside the function, unless sharing is explicitly intended."),
+    "PY_DUPLICATE_DICT_KEY": ("Ario source audit", "A repeated literal dictionary key overwrites the preceding value.", "Remove the duplicate or make the intended overwrite explicit."),
+    "PY_FINALLY_RETURN": ("Ario source audit", "A return in finally can suppress a pending exception or override a prior return.", "Move the return outside finally unless this behavior is intentionally required."),
+})
 ALL = frozenset(MESSAGES)
 
 
@@ -101,7 +107,7 @@ def compose(identity, result, previous, found, clear):
         return None
     codes = ",".join(sorted(active)) or "NONE"
     lines = [f"<!-- ARIO-AUTONOMOUS-REVIEW-0.1 {head} {digest} {codes} -->",
-             "### Ario automated advisory review (v0.1)",
+             "### Ario automated advisory review (v0.2)",
              "", f"Sampled head: `{head}`",
              f"Sampled base: `{identity['base_sha']}`",
              f"PR body SHA-256: `{digest}`",
@@ -115,6 +121,10 @@ def compose(identity, result, previous, found, clear):
     for code in sorted(found):
         engine, reason, action = MESSAGES[code]
         lines.extend(["", f"**{engine} / {code}** — {reason}", f"Suggested action: {action}"])
+    for item in result.get("source_findings", []):
+        if item["code"] in found:
+            path, line = item["path"], item["line"]
+            lines.append(f"Source {item['code']}: [{path}:{line}](https://github.com/SepehrGhanbari/Ario/blob/{head}/{path}#L{line}) (blob `{item['blob']}`).")
     for code in sorted(corrected):
         lines.extend(["", f"**Reassessment: {code}** — current sampled evidence no longer supports this finding. Prior review retained."])
     for code in sorted(pending):
@@ -169,7 +179,7 @@ class ReviewAPI:
         return result["id"]
 
 
-def run(event, kind, source, run_id, rest, graphql, logs, writer_factory):
+def run(event, kind, source, run_id, rest, graphql, logs, writer_factory, source_factory=None):
     number, pr_id, head = auto.event_target(event, kind)
     repository = rest.get_json(manual.REPO_URL)
     url = audit.API + "/pulls/" + str(number)
@@ -186,13 +196,23 @@ def run(event, kind, source, run_id, rest, graphql, logs, writer_factory):
     found, clear = findings(pr.get("body") or "", head, report)
     if "CLAIM_COUNT_MISMATCH" in found:
         report["claim_passed"] = claims.read_claim(pr.get("body") or "")["passed"]
+    if source_factory is not None:
+        scanned = source_review.scan(source_factory(number), pr.get("changed_files"))
+        report["source_status"] = scanned["status"]
+        if scanned["status"] == "COMPLETE_SAMPLED_SCOPE":
+            report["source_findings"] = scanned["findings"]
+            source_codes = {item["code"] for item in scanned["findings"]}
+            found |= source_codes
+            clear |= source_review.CODES - source_codes
     writer = writer_factory(number)
     previous = review_state(writer.list())
     message = compose(before, report, previous, found, clear)
-    if manual._pr_identity(repository, rest.get_json(url), number, head) != before:
+    final_pr = rest.get_json(url)
+    if (manual._pr_identity(repository, final_pr, number, head) != before
+            or final_pr.get("changed_files") != pr.get("changed_files")):
         return {"status": "STALE_SAMPLE_NOT_PUBLISHED"}
     if message is None:
-        return {"status": "NO_NEW_ACTIONABLE_REVIEW", "guard_reason": report["reason"]}
+        return {"status": "NO_NEW_ACTIONABLE_REVIEW", "guard_reason": report["reason"], "source_status": report.get("source_status", "NOT_RUN")}
     # The API binds the review to the reviewed commit; no atomic base/body CAS.
     review_id = writer.publish(head, message)
     return {"status": "COMMENT_PUBLISHED", "review_id": review_id,
@@ -209,7 +229,8 @@ def main():
         outcome = run(guard.strict_json(raw), os.environ["GITHUB_EVENT_NAME"],
                       os.environ["ARIO_SOURCE_SHA"], int(os.environ["GITHUB_RUN_ID"]),
                       audit.GitHubReadOnly(token), graph.ReadOnlyGraphQL(token),
-                      live_log.LogReader(token), lambda number: ReviewAPI(token, number))
+                      live_log.LogReader(token), lambda number: ReviewAPI(token, number),
+                      lambda number: source_review.SourceReader(token, number))
         print(json.dumps(outcome, sort_keys=True))
         return 0
     except Exception as exc:
