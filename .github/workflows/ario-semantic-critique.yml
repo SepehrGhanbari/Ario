@@ -1,0 +1,137 @@
+name: Ario Semantic Critique and Auto Repair (research)
+on:
+  schedule:
+    - cron: '47 3 * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/ario-semantic-critique.yml'
+      - 'implementation/research/ario_semantic_critique.py'
+      - 'implementation/research/ario_auto_repair.py'
+permissions:
+  contents: read
+concurrency:
+  group: ario-semantic-critique-main
+  cancel-in-progress: false
+jobs:
+  infer:
+    if: github.repository == 'SepehrGhanbari/Ario' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 65
+    permissions:
+      contents: read
+      issues: read
+      pull-requests: read
+    outputs:
+      bundle: ${{ steps.critique.outputs.bundle }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          fetch-depth: 1
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.13'
+      - name: Fetch pinned public CPU runtime and research model
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/ario-critic/runtime"
+          cd "$RUNNER_TEMP/ario-critic"
+          curl --fail --silent --show-error --location --max-time 300 --retry 2 -o runtime.tar.gz 'https://github.com/ggml-org/llama.cpp/releases/download/b12644/llama-b12644-bin-ubuntu-x64.tar.gz'
+          echo '7cff30bdd348bd2cf1b999e9323c97491d77dab4f5ce129629f590d75f9e6756  runtime.tar.gz' | sha256sum -c -
+          tar -xzf runtime.tar.gz -C runtime
+          free -m
+          df -h .
+          test "$(df -Pk . | awk 'NR==2 {print $4}')" -ge 10500000
+          curl --fail --silent --show-error --location --max-time 1200 --retry 2 -o 'qwen2.5-14b-instruct-q4_k_m-00001-of-00003.gguf' 'https://huggingface.co/Qwen/Qwen2.5-14B-Instruct-GGUF/resolve/b466e1f8c07172155743e8e1307507d8a4f91fbd/qwen2.5-14b-instruct-q4_k_m-00001-of-00003.gguf'
+          echo 'a09ea5e7b1eafb1b30b241726c3cc3c905c96f14ad41e246ffa5f44e53904f68  qwen2.5-14b-instruct-q4_k_m-00001-of-00003.gguf' | sha256sum -c -
+          curl --fail --silent --show-error --location --max-time 1200 --retry 2 -o 'qwen2.5-14b-instruct-q4_k_m-00002-of-00003.gguf' 'https://huggingface.co/Qwen/Qwen2.5-14B-Instruct-GGUF/resolve/b466e1f8c07172155743e8e1307507d8a4f91fbd/qwen2.5-14b-instruct-q4_k_m-00002-of-00003.gguf'
+          echo '21b9457d079680d284e90ef69607c4b2d8ef64a09d4729cb7b5e1357bdba41ae  qwen2.5-14b-instruct-q4_k_m-00002-of-00003.gguf' | sha256sum -c -
+          curl --fail --silent --show-error --location --max-time 1200 --retry 2 -o 'qwen2.5-14b-instruct-q4_k_m-00003-of-00003.gguf' 'https://huggingface.co/Qwen/Qwen2.5-14B-Instruct-GGUF/resolve/b466e1f8c07172155743e8e1307507d8a4f91fbd/qwen2.5-14b-instruct-q4_k_m-00003-of-00003.gguf'
+          echo 'c8d37006760a387a35216e070e6664d7da927f10be8eb870fef2e3d4833d9976  qwen2.5-14b-instruct-q4_k_m-00003-of-00003.gguf' | sha256sum -c -
+      - name: Start local inference without repository token
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/ario-critic"
+          server="$(find runtime -type f -name llama-server -print -quit)"
+          test -n "$server"
+          LD_LIBRARY_PATH="$(dirname "$server")" "$server" -m qwen2.5-14b-instruct-q4_k_m-00001-of-00003.gguf --host 127.0.0.1 --port 18080 --ctx-size 12288 --parallel 1 --batch-size 256 --ubatch-size 128 --alias ario-critic --threads 4 --n-gpu-layers 0 > server.log 2>&1 &
+          for i in $(seq 1 180); do
+            if curl --fail --silent http://127.0.0.1:18080/health >/dev/null; then exit 0; fi
+            sleep 2
+          done
+          tail -40 server.log
+          exit 1
+      - name: Generate bounded critical opinion
+        id: critique
+        env:
+          ARIO_SEMANTIC_TOKEN: ${{ github.token }}
+          ARIO_SOURCE_SHA: ${{ github.sha }}
+          ARIO_SEMANTIC_MODE: prepare
+        run: |
+          cd implementation
+          /usr/bin/time -v python -B -m research.ario_semantic_critique
+      - name: Report inference resource use
+        if: always()
+        shell: bash
+        run: |
+          free -m
+          ps -C llama-server -o pid,rss,vsz,etime,%cpu || true
+          if test -f "$RUNNER_TEMP/ario-critic/server.log"; then
+            grep -E 'load time|prompt eval time|eval time|total time|model buffer size|KV buffer size|compute buffer size' "$RUNNER_TEMP/ario-critic/server.log" | tail -25 || true
+          fi
+  publish:
+    needs: infer
+    if: needs.infer.result == 'success' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    permissions:
+      contents: read
+      issues: write
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          fetch-depth: 1
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.13'
+      - name: Revalidate source and topic; publish advisory only
+        env:
+          ARIO_SEMANTIC_TOKEN: ${{ github.token }}
+          ARIO_SOURCE_SHA: ${{ github.sha }}
+          ARIO_SEMANTIC_MODE: publish
+          ARIO_CRITIQUE_BUNDLE: ${{ needs.infer.outputs.bundle }}
+        run: |
+          cd implementation
+          python -B -m research.ario_semantic_critique
+  repair:
+    if: github.repository == 'SepehrGhanbari/Ario' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    permissions:
+      contents: write
+      pull-requests: write
+      issues: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          fetch-depth: 1
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.13'
+      - name: Open at most one mechanically justified draft PR
+        env:
+          ARIO_REPAIR_TOKEN: ${{ github.token }}
+          ARIO_SOURCE_SHA: ${{ github.sha }}
+        run: |
+          cd implementation
+          python -B -m research.ario_auto_repair
