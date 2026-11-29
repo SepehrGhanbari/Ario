@@ -185,3 +185,21 @@ def test_legacy_marker_remains_a_thread_not_a_permanent_rejection():
          "user":{"id":p.BOT_ID,"login":"github-actions[bot]"}}
     assert s.record_marker(row,s.marker_key(CONTEXT))==("LEGACY",None)
     assert s.history_threads([row],[],CONTEXT)==([row],[9])
+
+
+def test_typed_export_preserves_opposing_arguments_and_original_provenance():
+    import hashlib, json
+    first = s.export_opinion(CONTEXT, opinion(), OFFERED, 1)
+    other = s.export_opinion(CONTEXT, opinion(argument="حافظه می‌تواند شاهد قابل بازنگری باشد."), OFFERED, 2)
+    a, b = first["payload"], other["payload"]
+    assert a["subject"] == b["subject"] == s.marker_key(CONTEXT)
+    assert a["fingerprint"] != b["fingerprint"]
+    assert b["argument"] == "حافظه می‌تواند شاهد قابل بازنگری باشد."
+    assert a["source"]["anchor"] == CONTEXT["lines"][0]["text"]
+    assert a["source"]["source_hash"] == CONTEXT["source_hash"]
+    assert a["publication_status"] == "NOT_ASSERTED"
+    for envelope in (first, other):
+        raw = json.dumps(envelope["payload"], ensure_ascii=True, sort_keys=True,
+                         separators=(",", ":"), allow_nan=False).encode("ascii")
+        assert hashlib.sha256(raw).hexdigest() == envelope["sha256"]
+    assert s.export_opinion(CONTEXT, {"decision":"NO_FINDING"}, OFFERED, 3) is None
