@@ -1098,3 +1098,21 @@ RESEARCH_ONLY / NON_AUTHORITATIVE / NO_REAL_KEYS / NO_TRUST_ACTIVATION / NO_PROD
 - R22.4 #348 original head `c7cc8ccdece383492312b23968abad119e5b5920` and base `14f9da37673b04f7fce90b720a94c27144c15667` retained. All 15 non-log changed blobs carried unchanged onto main `1ce1507a0bb0fff269b1a005ceeab90fabcb9471`; original dated R22 entries appended to current ENGINEERING_LOG.md, without replacing current history.
 - R21B #324 exact head `d5718b26d86ebd991ffa88d80e8b336df8a3a740`: three original research reports carried byte-identically into #348. The separate shadow adapter, tests, and three probe workflows are NOT installed or transplanted; their original source, RED/GREEN evidence and live probe history remain available on the #324 branch and exact commit. The V2 attribution sidecar is not equivalent to the R22 CI reader, is not activated, and is archived rather than presented as a fixed or integrated feature.
 - Existing Guard #454/#456 remains advisory-only. R22 touches a shared reader and requires fresh integration tests with that installed Guard; previous research CI is not evidence for the combined revision. No signer, memory, ruleset, trust or production activation. GENESIS=NO_GO / TRUST_ACTIVATION=NO_GO / PRODUCTION=NO_GO.
+
+
+## 2026-11-26 — Self-Audit R2.4 adversarial verification of R2.3-D logs
+
+- R2.3-D owner-supplied report and six local raw log samples were cross-checked against repeated GitHub job-log reads. Three job pairs matched byte-for-byte; fixed observations: M0 22,782 bytes / SHA-256 def5b16d547b34ed2fe14fb31a1068cb105d91291a783f821ebfd6bae2c181b4; Python 3.14 24,017 bytes / SHA-256 48dd555debd9377944b0380f3a7d00dd11208b31881c34f743af55b255991763; Windows 24,059 bytes / SHA-256 5d5a634095767b714b62e29961b7380e5209fce43938529d1b6361c8de406045.
+- Added offline bounded verifier at scripts/ario_self_audit_r24.py, 19 focused adversarial tests at scripts/test_ario_self_audit_r24.py, Windows launcher RUN_SELF_AUDIT_R2_4.cmd, dedicated read-only workflow .github/workflows/ario-self-audit-r24.yml, and source-backed documentation/evidence under docs/self-audit-r2-4-evidence/.
+- The verifier checks fixed raw-byte pins, run/job/file mapping, transport event chain, expected checkout fetch and git-log output, runner/Python markers, exact pytest command and exact summary. Adversarial tests cover byte tampering, report re-pinning, wrong commit, fabricated success claims, swapped jobs, identity/event tampering, duplicate JSON keys, missing files and symlink paths.
+- Fresh Linux focused suite: 19/19 PASS. Actual historical logs were inspected via GitHub connector for the same expected checkout, command, runner/Python marker and summary. Windows execution of R2.4 itself remains pending owner-side run.
+- Metadata associates the three job IDs with run 45460415487 and records completed/success. The run appears in pull-request-triggered commit-run results for PR #366 head c91300a3e4430ddbb4f60ab5fb23513be23d3b1e. Exclusive run-to-PR association, execution attestation, source custody, freshness and correctness remain NOT_ESTABLISHED.
+- No change to operational runtime, memory, ledger, signer, governance, historical logs, trust activation or production. No merge performed.
+
+RESEARCH_ONLY / PASS_BOUNDED / NO_REAL_KEYS / NO_TRUST_ACTIVATION / NO_PRODUCTION / NO_AUTOMATIC_MERGE.
+
+
+
+## 2026-11-29 — strict report validation follow-up
+
+Historical 19-test baseline verified in run 45825482515. Four new test methods on exact RED commit `c7a1062bc1c09f5398d8aebcae730907e6eb7577` (run 46193660211) reproduced 10 errors and 10 failed subcases in the prior validator: non-object transport events, unhashable job names, numeric type coercion, and boolean/integer substitution. The corrective revision checks report field types, validates job names before dictionary indexing, and requires object-shaped transport records. Existing byte pins and authority flags are unchanged. The existing read-only workflow now runs the focused suite on Linux and Windows; results are pending. This tests the verifier, not interactive Windows launcher execution or a live provider run. Local evidence remains a controlled-directory experiment: parent directory redirection, hostile concurrent filesystem changes and independent custody are not proven excluded.
