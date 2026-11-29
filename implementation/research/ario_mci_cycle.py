@@ -1,0 +1,153 @@
+"""Opt-in finite research cycle using existing Planner/Experience/SCM adapters.
+
+One explicit planning invocation per call. Never runs a causal intervention;
+only the existing validated native read-only source review can execute.
+A later revision is explicit, uses fresh retained recall, and is linked by
+the original outcome key. No live integration or model-use claim.
+"""
+from __future__ import annotations
+
+from dataclasses import asdict
+from pathlib import Path
+
+import ario_planner as planner
+from core.planner_experience import Experience, canonical, digest
+from research import ario_mci_causal_bridge as causal
+from research import ario_p0_native_review_slice as p0
+from research.ario_mci_archive_v02 import decode
+
+
+def _prior(experience, key):
+    if key is None:
+        return None, None
+    if not p0._hex(key):
+        raise ValueError("invalid prior outcome identity")
+    matches = [r for r in experience.relevant if r["record_sha256"] == key]
+    if len(matches) != 1:
+        raise ValueError("prior outcome not bound to current native ledger and scope")
+    prior = matches[0]
+    rows = {r["sha256"]: r["payload"] for r in experience.rows}
+    outcome = rows[key]
+    decision = rows[prior["decision_sha256"]]
+    # Explicitly nominated prior may be outside the ordinary four-chunk focus.
+    # Keep existing retrieval and bounded focus, without deleting other reports.
+    experience.context = [prior] + [r for r in experience.context
+                                   if r["record_sha256"] != key][:3]
+    return outcome, decision
+
+
+def _consultation(original, original_snapshot, reports, report_snapshot, report_ref):
+    supplied = (original, original_snapshot, reports, report_snapshot, report_ref)
+    if all(x is None for x in supplied):
+        return None, None
+    if any(x is None for x in supplied):
+        raise ValueError("incomplete consultation reference")
+    if reports.source_id == original.source_id or reports.root == original.root:
+        raise ValueError("consultation stream must be separate from originals")
+    raw = reports.read_original(report_snapshot, report_ref)
+    if len(raw) > causal.MAX_WIRE + 1:
+        raise ValueError("consultation report exceeds bound")
+    value = decode(raw)
+    causal.rebind_consultation(original, original_snapshot, value)
+    return value, {"report_head": report_snapshot.head, "source_ref": asdict(report_ref)}
+
+
+def run_step(*, goal, workspace, ledger, experience_dir,
+             original=None, original_snapshot=None, reports=None,
+             report_snapshot=None, report_ref=None, prior_outcome=None,
+             revise=False, model=planner.DEFAULT_MODEL,
+             ollama_url=planner.DEFAULT_OLLAMA_URL, timeout=300):
+    """One bounded native attempt; return explicit choice/decision/outcome IDs.
+
+    Caller explicitly nominates the report snapshot and prior outcome. A
+    failure after begin is unresolved; this function never retries execution.
+    Consultation is optional, and missing/invalid nominated evidence raises
+    before calling the model. Report publication is separate from execution.
+    """
+    if type(revise) is not bool or (revise and prior_outcome is None):
+        raise ValueError("revision requires explicit prior outcome")
+    root = Path(workspace).resolve()
+    value, link = _consultation(original, original_snapshot, reports, report_snapshot, report_ref)
+    exp = Experience(experience_dir, root, ledger, goal)
+    try:
+        previous, previous_decision = _prior(exp, prior_outcome)
+        feedback = None
+        prior_claim = None
+        if revise:
+            if previous["status"] != "STOPPED":
+                raise ValueError("revision requires a failed prior review")
+            feedback = previous.get("feedback")
+            prior = next(r for r in exp.relevant if r["record_sha256"] == prior_outcome)
+            if (not prior["failure_kind"] or type(feedback) is not dict
+                    or feedback.get("failure_kind") != prior["failure_kind"]
+                    or feedback.get("workflow_id") != previous["workflow_id"]
+                    or feedback.get("excluded_paths") != previous_decision["paths"]):
+                raise ValueError("no bound concrete failure to revise")
+            if any(r["payload"].get("scope") == exp.scope
+                   and r["payload"].get("prior") == prior_outcome
+                   and r["payload"].get("choice", {}).get("research_cycle", {}).get("revise") is True
+                   for r in exp.rows):
+                raise ValueError("revision already recorded for this outcome")
+            prior_claim = previous_decision["workflow"]["stages"][0]["task"]["goal"]
+        review = p0.build_review(exp)
+        choice = {}
+        result = {"status": "UNKNOWN", "choice": choice, "decision": None,
+                  "outcome": None, "choice_record": None, "prior_outcome": prior_outcome,
+                  "execution_started": False, "claim_truth": "UNKNOWN",
+                  "repair_verified": "UNKNOWN", "causal_action_authorized": False}
+
+        def bind_choice():
+            choice["research_cycle"] = {"schema": "ARIO-MCI/CYCLE/1",
+                "revise": revise, "prior_outcome": prior_outcome,
+                "consultation_ref": link, "model_use": "UNKNOWN"}
+
+        def save_choice(status, paths=None, blocked=None):
+            bind_choice()
+            result["status"] = status
+            result["choice_record"] = exp.choice_only(choice, status, prior=prior_outcome,
+                                                       paths=paths, blocked_by=blocked)
+            return result
+
+        try:
+            workflow = planner.request_plan(goal, root, model, ollama_url, timeout,
+                deliberate=True, choice_report=choice, prior_claim=prior_claim,
+                execution_feedback=feedback, retained_experience=exp.context,
+                p0_native_review=review, causal_consultation=value)
+        except planner.PlannerChoiceEnded as exc:
+            choice.update(exc.report)
+            return save_choice(exc.report["state"])
+        except (planner.AgentRequestError, OSError, UnicodeError, ValueError):
+            return save_choice("PLANNING_UNAVAILABLE")
+        bind_choice()
+        paths = planner._source_review_paths(workflow)
+        if revise:
+            rejection = planner.revision_choice_status(workflow, choice, feedback)
+            if rejection:
+                return save_choice(rejection)
+        if not paths:
+            return save_choice("NO_BOUNDED_SOURCE_REVIEW")
+        blocked = exp.blocks(paths)
+        if blocked:
+            return save_choice("RETAINED_FAILURE_SAME_CONDITIONS", paths, blocked)
+        # Recheck nominated originals after the model response, before any
+        # native execution. Source changes are not silently credited as evidence.
+        if value is not None:
+            causal.rebind_consultation(original, original_snapshot, value)
+            if reports.read_original(report_snapshot, report_ref) != canonical(value) + b"\n":
+                raise ValueError("consultation report changed during planning")
+        decision = exp.begin(workflow, choice, paths, prior=prior_outcome)
+        result["decision"] = decision
+        try:
+            with exp.execution_budget(decision):
+                result["execution_started"] = True
+                outcome = planner.run_workflow(workflow, root, ledger)
+            result["outcome"] = exp.finish(decision, outcome,
+                                           planner._failed_review_feedback(workflow, outcome))
+            result["status"] = outcome["status"]
+        except (planner.AgentRequestError, OSError, UnicodeError, ValueError):
+            # A persisted decision without a valid bound outcome is unresolved.
+            # Do not manufacture a failure, rerun, or mark repair as verified.
+            result["status"] = "EXECUTION_OR_RETENTION_UNRESOLVED"
+        return result
+    finally:
+        exp.close()
