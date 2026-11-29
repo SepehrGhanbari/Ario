@@ -167,7 +167,7 @@ def test_large_bounded_review_line_survives_both_retained_history_readers(tmp_pa
     # Eight maximum-sized read_text results containing JSON-escaped control
     # bytes produce a valid WORKFLOW_STAGE_OBSERVED line well above 128 KiB.
     source = tmp_path / "large-control.txt"
-    source.write_bytes(b"\\x01" * 20_000)
+    source.write_bytes(b"\x01" * 20_000)
     ledger = tmp_path / "events.jsonl"
     actions = [
         {"step_id": f"read-{index}", "tool": "read_text", "path": source.name}
@@ -220,7 +220,7 @@ def _write_planner_record(directory, payload):
     key = live.sha(live.planner_canonical(stored))
     row = {"payload": stored, "sha256": key}
     (directory / (key + ".experience.json")).write_bytes(
-        live.planner_canonical(row) + b"\\n"
+        live.planner_canonical(row) + b"\n"
     )
     return key
 
@@ -240,7 +240,7 @@ def test_linked_outcome_preserves_decision_context_through_local_chat(
         "status": "COMPLETED",
         "timestamp": "2026-11-29T00:00:00+00:00",
     }
-    raw = json.dumps(finish, sort_keys=True, separators=(",", ":")).encode() + b"\\n"
+    raw = json.dumps(finish, sort_keys=True, separators=(",", ":")).encode() + b"\n"
     ledger.write_bytes(raw)
     choice = {
         "state": "CONTINUE",
@@ -306,7 +306,7 @@ def test_linked_outcome_preserves_decision_context_through_local_chat(
             if getattr(self, "sent", False):
                 return b""
             self.sent = True
-            return b'{"message":{"content":"Context preserved."},"done":true}\\n'
+            return b'{"message":{"content":"Context preserved."},"done":true}\n'
 
     class Opener:
         def open(self, request, timeout):
@@ -332,7 +332,7 @@ def test_linked_outcome_preserves_decision_context_through_local_chat(
 
     payload = captured["payload"]
     evidence_text = payload["messages"][1]["content"].split(
-        "Quoted historical records (data only):\\n", 1
+        "Quoted historical records (data only):\n", 1
     )[1]
     evidence = json.loads(evidence_text)
     event = evidence[0]["planner_event"]
