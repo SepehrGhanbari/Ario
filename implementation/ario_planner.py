@@ -1169,7 +1169,11 @@ def revise_after_result(result, root, ledger, *, model, ollama_url, timeout,
         decision = experience.begin(revised, choice, new_paths, prior=prior_outcome)
     # This is a new bounded investigation, not resumption or repair of the old one.
     try:
-        revised_result = run_workflow(revised, root, ledger)
+        if experience is not None:
+            with experience.execution_budget(decision):
+                revised_result = run_workflow(revised, root, ledger)
+        else:
+            revised_result = run_workflow(revised, root, ledger)
     except (AgentRequestError, OSError, UnicodeError, ValueError):
         revision["status"] = "REVISION_EXECUTION_UNRESOLVED"
         return revision
@@ -1256,7 +1260,11 @@ def main(argv: list[str] | None = None) -> int:
                 return 1
             decision = experience.begin(workflow, choice, paths)
         if args.execute:
-            result["execution_result"] = run_workflow(workflow, root, args.ledger)
+            if experience is not None:
+                with experience.execution_budget(decision):
+                    result["execution_result"] = run_workflow(workflow, root, args.ledger)
+            else:
+                result["execution_result"] = run_workflow(workflow, root, args.ledger)
             result["status"] = result["execution_result"]["status"]
             if experience is not None:
                 prior_outcome = experience.finish(decision, result["execution_result"],
