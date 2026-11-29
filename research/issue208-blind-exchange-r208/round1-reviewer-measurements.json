@@ -1,0 +1,89 @@
+{
+  "roster": "05b5fa94daacd7503479a8b711b7837d356d3af97256f937427525c698b1c2dd",
+  "engine": "4f9a10deac4ef101ad51408df3fa7cc98bd6ed36",
+  "requests_digest": "8baa57cf9b8fd8c94c876e9539d64788903f496274550b85bcba0f27f1853173",
+  "source_run": 46303065270,
+  "measurements": [
+    {
+      "case_id": "r208-40d88a4b",
+      "query": "x0",
+      "p_y1": "3/8"
+    },
+    {
+      "case_id": "r208-feb0fbcb",
+      "query": "x0",
+      "p_y1": "3/8"
+    },
+    {
+      "case_id": "r208-0d393d8a",
+      "query": "x0",
+      "p_y1": "3/8"
+    },
+    {
+      "case_id": "r208-e3f0d622",
+      "query": "x0",
+      "p_y1": "2/3"
+    },
+    {
+      "case_id": "r208-51ec3077",
+      "query": "x0",
+      "p_y1": "13/37"
+    },
+    {
+      "case_id": "r208-b5fe6580",
+      "query": "x0",
+      "p_y1": "16/43"
+    },
+    {
+      "case_id": "r208-bdc8da42",
+      "query": "x0",
+      "p_y1": "17/47"
+    },
+    {
+      "case_id": "r208-7e680dc0",
+      "query": "x0",
+      "p_y1": "24/59"
+    },
+    {
+      "case_id": "r208-9d2cb676",
+      "query": "x0",
+      "p_y1": "22/61"
+    },
+    {
+      "case_id": "r208-4b8573cb",
+      "query": "x0",
+      "p_y1": "25/71"
+    },
+    {
+      "case_id": "r208-27932ccc",
+      "query": "x0",
+      "p_y1": "31/73"
+    },
+    {
+      "case_id": "r208-db127503",
+      "query": "x0",
+      "p_y1": "27/79"
+    },
+    {
+      "case_id": "r208-e25caf1b",
+      "query": "x0",
+      "p_y1": "33/89"
+    },
+    {
+      "case_id": "r208-085f41e7",
+      "query": "x0",
+      "p_y1": "37/97"
+    },
+    {
+      "case_id": "r208-4e5f781b",
+      "query": "x0",
+      "p_y1": "38/101"
+    },
+    {
+      "case_id": "r208-f45dd229",
+      "query": "x0",
+      "p_y1": "50/109"
+    }
+  ],
+  "commitment_verification": "PENDING_POST_REVEAL"
+}
