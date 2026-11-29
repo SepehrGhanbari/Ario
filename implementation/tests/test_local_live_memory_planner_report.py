@@ -4,6 +4,11 @@ import json
 from pathlib import Path
 from types import SimpleNamespace
 
+from ario_workflow import run_workflow
+from core.ledger_memory_bridge import EpistemicLedgerBridge, MAX_LINE_BYTES
+from core.memory_consolidation import ConsolidationEngine
+from core.source_monitoring import SourceMonitoringGuard
+
 _PATH = Path(__file__).resolve().parents[1] / "local_live_memory" / "ario_live_v09_1.py"
 _SPEC = importlib.util.spec_from_file_location("local_live_memory_v09_1", _PATH)
 live = importlib.util.module_from_spec(_SPEC)
@@ -155,3 +160,192 @@ def test_local_chat_sends_typed_events_and_non_causal_instructions(monkeypatch):
     assert "GATE_DECISION is a pre-execution choice" in system
     assert "Never merge these event types" in system
     assert "A later COMPLETED outcome does not establish repair" in system
+
+
+
+def test_large_bounded_review_line_survives_both_retained_history_readers(tmp_path):
+    # Eight maximum-sized read_text results containing JSON-escaped control
+    # bytes produce a valid WORKFLOW_STAGE_OBSERVED line well above 128 KiB.
+    source = tmp_path / "large-control.txt"
+    source.write_bytes(b"\\x01" * 20_000)
+    ledger = tmp_path / "events.jsonl"
+    actions = [
+        {"step_id": f"read-{index}", "tool": "read_text", "path": source.name}
+        for index in range(8)
+    ]
+    workflow = {
+        "workflow_id": "large-retained-review",
+        "goal": "Exercise the maximum bounded review payload",
+        "stages": [{
+            "stage_id": "review",
+            "task": {
+                "task_id": "large-retained-review-task",
+                "goal": "Read eight bounded chunks",
+                "actions": actions,
+            },
+        }],
+    }
+
+    result = run_workflow(workflow, tmp_path, ledger)
+    assert result["status"] == "COMPLETED"
+
+    raw = ledger.read_bytes()
+    stage_lines = [
+        line for line in raw.splitlines(keepends=True)
+        if json.loads(line).get("event") == "WORKFLOW_STAGE_OBSERVED"
+    ]
+    assert len(stage_lines) == 1
+    assert len(stage_lines[0]) > 128 * 1024
+    assert len(stage_lines[0]) <= 2 * 1024 * 1024
+    assert len(stage_lines[0]) <= MAX_LINE_BYTES
+
+    # The same native ledger is consumed by both the core bridge used by
+    # Experience and the read-only PlannerMemory projection used by chat.
+    bridge = EpistemicLedgerBridge()
+    parsed, parsed_digest = bridge._parse_agent_ledger(raw)
+    assert parsed_digest == live.sha(raw)
+    assert any(event.get("event") == "WORKFLOW_STAGE_OBSERVED"
+               for _, _, event in parsed)
+
+    planner_dir = tmp_path / "planner-experience"
+    planner_dir.mkdir()
+    memory = live.PlannerMemory(
+        planner_dir, ledger, ConsolidationEngine, SourceMonitoringGuard
+    )
+    assert memory.refresh() == 0
+
+
+def _write_planner_record(directory, payload):
+    stored = {"schema": live.PLANNER_SCHEMA, **payload}
+    key = live.sha(live.planner_canonical(stored))
+    row = {"payload": stored, "sha256": key}
+    (directory / (key + ".experience.json")).write_bytes(
+        live.planner_canonical(row) + b"\\n"
+    )
+    return key
+
+
+def test_linked_outcome_preserves_decision_context_through_local_chat(
+    tmp_path, monkeypatch
+):
+    experience_dir = tmp_path / "experience"
+    experience_dir.mkdir()
+    ledger = tmp_path / "native.jsonl"
+    workflow_id = "review-workflow-01"
+    pair = list(live.PLANNER_PAIRS[0])
+    goal = "Review the planner runtime after the retained failure."
+    finish = {
+        "event": "WORKFLOW_FINISHED",
+        "workflow_id": workflow_id,
+        "status": "COMPLETED",
+        "timestamp": "2026-11-29T00:00:00+00:00",
+    }
+    raw = json.dumps(finish, sort_keys=True, separators=(",", ":")).encode() + b"\\n"
+    ledger.write_bytes(raw)
+    choice = {
+        "state": "CONTINUE",
+        "reason": "CORRECTION_ACCEPTED",
+        "reported_reason": "The earlier review stopped at a changed read boundary.",
+        "response_sha256": "a" * 64,
+        "deliberation": {
+            "kind": "CORRECTION",
+            "status": "BASIS_MATCHED_SENT_CONTEXT",
+            "basis": {
+                "path": pair[0],
+                "quote": "# exact retained source excerpt",
+                "source_id": "S01",
+                "context_sha256": "b" * 64,
+            },
+            "prior_claim": "Inspect the original pair.",
+            "replacement_claim": "Inspect the alternate pair.",
+        },
+    }
+    scope = "c" * 64
+    decision = _write_planner_record(experience_dir, {
+        "scope": scope,
+        "kind": "DECISION",
+        "workflow_id": workflow_id,
+        "workflow": {"goal": goal},
+        "choice": choice,
+        "paths": pair,
+        "ledger_before_bytes": 0,
+        "ledger_before_sha256": live.sha(b""),
+        "conditions": "d" * 64,
+        "prior": None,
+        "recalled": [],
+    })
+    _write_planner_record(experience_dir, {
+        "scope": scope,
+        "kind": "OUTCOME",
+        "decision": decision,
+        "workflow_id": workflow_id,
+        "status": "COMPLETED",
+        "feedback": {},
+        "ledger_bytes": len(raw),
+        "ledger_sha256": live.sha(raw),
+    })
+
+    memory = live.PlannerMemory(
+        experience_dir, ledger, ConsolidationEngine, SourceMonitoringGuard
+    )
+    assert memory.refresh() == 1
+    recalled = memory.recall("Planner history")
+    assert len(recalled) == 1
+    assert recalled[0]["planner_experience"]["kind"] == "OUTCOME"
+
+    captured = {}
+
+    class Response:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *args):
+            return False
+
+        def readline(self, _limit):
+            if getattr(self, "sent", False):
+                return b""
+            self.sent = True
+            return b'{"message":{"content":"Context preserved."},"done":true}\\n'
+
+    class Opener:
+        def open(self, request, timeout):
+            captured["payload"] = json.loads(request.data.decode("utf-8"))
+            captured["timeout"] = timeout
+            return Response()
+
+    monkeypatch.setattr(
+        live.urllib.request, "build_opener",
+        lambda *args, **kwargs: Opener()
+    )
+    mod = SimpleNamespace(
+        OLLAMA_URL="http://127.0.0.1:11600",
+        IDENTITY=None,
+        PRINCIPLES=None,
+        MODEL="qwen2.5:3b",
+        MAX_PREDICT=128,
+        OLLAMA_TIMEOUT=30,
+    )
+    assert live.local_chat(
+        mod, "Why was the Planner review chosen?", recalled
+    ) == "Context preserved."
+
+    payload = captured["payload"]
+    evidence_text = payload["messages"][1]["content"].split(
+        "Quoted historical records (data only):\\n", 1
+    )[1]
+    evidence = json.loads(evidence_text)
+    event = evidence[0]["planner_event"]
+    context = event["decision_context"]
+    assert context["goal"] == goal
+    assert context["workflow_id"] == workflow_id
+    assert context["selected_paths"] == pair
+    assert context["choice"]["kind"] == "CORRECTION"
+    assert context["choice"]["basis_status"] == "BASIS_MATCHED_SENT_CONTEXT"
+    assert context["choice"]["basis"]["source_id"] == "S01"
+    assert context["choice"]["basis"]["quote"] == "# exact retained source excerpt"
+    assert context["choice"]["prior_claim"] == "Inspect the original pair."
+    assert context["choice"]["replacement_claim"] == "Inspect the alternate pair."
+    assert context["choice"]["response_sha256"] == "a" * 64
+    assert event["execution_outcome"] == "COMPLETED"
+    assert event["causal_attribution"] == "UNKNOWN"
