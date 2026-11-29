@@ -45,6 +45,13 @@ Pinned Git source a39ac06e: 264 tracked paths checked; 230 full text/code files 
 
 The full descriptive name distinguishes this research framework from other uses of the word “Ario.” It does **not** imply exclusive rights to that word, affiliation with similarly named organizations, or a claim that the framework has proved machine consciousness.
 
+**Why the name Ario? / چرا نام آریو؟**
+
+According to the creator, Sepehr Ghanbari, Ario was the name of his late sister's deceased child. He chose the name for this research project in remembrance. The name was not originally an acronym. Any later interpretation or expansion proposed by an AI is distinct from this historical account of the naming. The dedication does not identify the computational system with the child or prescribe the system's self-understanding.
+
+به روایت سازنده، سپهر قنبری، آریو نام فرزند درگذشتهٔ خواهر درگذشتهٔ اوست. او این نام را به یاد آریو برای پروژهٔ پژوهشی انتخاب کرد. این نام در اصل مخفف یک عبارت انگلیسی نبود. هر تعبیر یا معنای دیگری که بعدها یک مدل هوش مصنوعی پیشنهاد کند، از منشأ تاریخی نام‌گذاری متمایز است. این یادبود به معنای یکی دانستن سامانهٔ محاسباتی با آن کودک یا تحمیل تعریفی از هویت به سامانه نیست.
+
+
 
 
 Ario is an experimental research project investigating how an AI system can represent, examine, and revise claims about its own identity, memory, continuity, and self-model without treating those claims as established facts.
