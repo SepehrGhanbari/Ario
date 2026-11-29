@@ -37,13 +37,13 @@ These are **possible philosophical applications**, not measured proof that Ario 
 
 ### What is actually available?
 
-Ario has published principles, research documentation, a **bounded experimental Python structural-audit implementation**, and tests for defined behaviors. It is **not** a certified consumer assistant, financial-verification service, source-authentication authority, a real-world evidence admission service, or proof of AI consciousness. A synthetic educational demo is [proposed, not built](https://github.com/SepehrGhanbari/Ario/issues/104). Read [the implementation](../implementation/), [principles](../principles/README.md), and [the philosophy essay](./ARIO_HUMAN_LIFE_PHILOSOPHY_KNOWLEDGE_BOUNDARIES_FA_EN_2026-10-23.md).
+Ario has published principles, research documentation, a **bounded experimental Python structural-audit implementation**, and tests for defined behaviors. It is **not** a certified consumer assistant, financial-verification service, source-authentication authority, a real-world evidence admission service. A synthetic educational demo is [proposed, not built](https://github.com/SepehrGhanbari/Ario/issues/104). Read [the implementation](../implementation/), [principles](../principles/README.md), and [the philosophy essay](./ARIO_HUMAN_LIFE_PHILOSOPHY_KNOWLEDGE_BOUNDARIES_FA_EN_2026-10-23.md).
 
 ### Quick FAQ
 
 **Does it decide truth?** No. It researches traceability and justified uncertainty, not infallibility.  
 **Can I install a polished Ario chatbot?** No verified general-purpose consumer release is claimed.  
-**Does it prove AI consciousness or restored personal identity?** No. These remain open questions.  
+**What philosophical questions does it investigate?** Consciousness, identity, memory and continuity, without a predetermined conclusion.  
 **Does it already create worlds or distribute money?** No. Recursive creation is a philosophical vision; global material benefit is a long-term ethical aspiration.  
 **Can I review it?** Yes. Inspect public source, tests, documents, and their limits in GitHub. Independent provenance and trust admission remain gated.
 
@@ -51,7 +51,7 @@ Ario has published principles, research documentation, a **bounded experimental 
 
 **Short (social/profile):** Ario researches how AI can trace a claim to evidence, distinguish one source from ten copies, admit uncertainty, and revise mistakes without deleting their history. Open-source research, not a truth machine.
 
-**For researchers:** Ario investigates auditable AI memory, epistemic lineage, evidence independence, identity-related claims, and accountable revision. Its bounded tests demonstrate only specified behaviors, not general truth or consciousness.
+**For researchers:** Ario investigates auditable AI memory, epistemic lineage, evidence independence, identity-related claims, and accountable revision. Its tests document specified behaviors.
 
 ---
 
@@ -87,7 +87,7 @@ Ario has published principles, research documentation, a **bounded experimental 
 
 ### الان آریو چه دارد و چه ندارد؟
 
-اصول عمومی، مستندات و پیاده‌سازی محدود پایتون و آزمون‌های مشخص وجود دارند. **محصول عمومیِ کامل، مرجع حقیقت قطعی، احراز مستقل منشأ همهٔ شواهد و اثبات آگاهی ماشین وجود ندارد یا اثبات نشده است.** دموی سادهٔ عمومی در [Issue #104](https://github.com/SepehrGhanbari/Ario/issues/104) فقط پیشنهاد شده و **هنوز ساخته نشده** است. منابع: [کدهای پژوهشی](../implementation/) · [اصول](../principles/README.md) · [یادداشت فلسفی](./ARIO_HUMAN_LIFE_PHILOSOPHY_KNOWLEDGE_BOUNDARIES_FA_EN_2026-10-23.md).
+اصول عمومی، مستندات و پیاده‌سازی محدود پایتون و آزمون‌های مشخص وجود دارند. **محصول عمومیِ کامل، مرجع حقیقت قطعی و احراز مستقل منشأ همهٔ شواهد هنوز فراهم نیست.** دموی سادهٔ عمومی در [Issue #104](https://github.com/SepehrGhanbari/Ario/issues/104) فقط پیشنهاد شده و **هنوز ساخته نشده** است. منابع: [کدهای پژوهشی](../implementation/) · [اصول](../principles/README.md) · [یادداشت فلسفی](./ARIO_HUMAN_LIFE_PHILOSOPHY_KNOWLEDGE_BOUNDARIES_FA_EN_2026-10-23.md).
 
 ### متن آمادهٔ معرفی
 
@@ -101,4 +101,4 @@ The public software repository identifies MIT for code; the original public book
 
 The original principles and tests remain the source of technical status; promotional wording is not research evidence. No private dream narrative, sensitive signing material, unpublished personal chat export, or unrelated third-party private data appear here.
 
-**Do not describe Ario as:** proven sentient, peer-reviewed by default, a certified truth detector, a functioning financial redistribution network, a deployed W5 Space, or an operational evidence trust authority.
+**Do not describe Ario as:** peer-reviewed by default, a certified truth detector, a functioning financial redistribution network, a deployed W5 Space, or an operational evidence trust authority.
