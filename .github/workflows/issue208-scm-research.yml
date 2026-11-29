@@ -1,0 +1,60 @@
+name: Issue 208 SCM Research Matrix
+
+on:
+  pull_request:
+    paths:
+      - "research/issue208-finite-scm-v0.1/**"
+      - "research/issue208-finite-scm-v0.2/**"
+      - ".github/workflows/issue208-scm-research.yml"
+  push:
+    branches:
+      - main
+    paths:
+      - "research/issue208-finite-scm-v0.1/**"
+      - "research/issue208-finite-scm-v0.2/**"
+      - ".github/workflows/issue208-scm-research.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  finite-scm-research:
+    name: ${{ matrix.os }} / Python ${{ matrix.python-version }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-2022]
+        python-version: ["3.11", "3.12", "3.13", "3.14"]
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: Set up Python
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      - name: Record interpreter
+        run: python -VV
+        shell: bash
+
+      - name: Run v0.1 regression tests and reproduce committed results
+        working-directory: research/issue208-finite-scm-v0.1
+        shell: bash
+        run: |
+          python -B -m unittest discover -s tests -v
+          python -B run_experiments.py > actual-results.json
+          python -B -c 'import json,pathlib; assert json.loads(pathlib.Path("actual-results.json").read_text(encoding="utf-8")) == json.loads(pathlib.Path("results.json").read_text(encoding="utf-8")), "v0.1 results differ"'
+          rm actual-results.json
+
+      - name: Run v0.2 research tests and reproduce committed results
+        working-directory: research/issue208-finite-scm-v0.2
+        shell: bash
+        run: |
+          python -B -m unittest discover -s . -p 'test_*.py' -v
+          python -B run_experiments.py > actual-results.json
+          python -B -c 'import json,pathlib; assert json.loads(pathlib.Path("actual-results.json").read_text(encoding="utf-8")) == json.loads(pathlib.Path("results.json").read_text(encoding="utf-8")), "v0.2 results differ"'
+          rm actual-results.json
