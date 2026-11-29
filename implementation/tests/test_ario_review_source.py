@@ -75,3 +75,21 @@ def test_comment_links_to_source_no_raw_text():
     assert f"/blob/{head}/implementation/sample.py#L10" in message
     assert SHA in message and "raise ValueError()" not in message
     assert "PY_MUTABLE_DEFAULT" in message
+
+
+def test_shared_scope_reports_distinguish_pr_and_main():
+    pr=src.coverage("PR_ADDED_LINES","a"*40,src.scan(Reader(),1),base="b"*40,expected_files=1)
+    main=src.coverage("MAIN_PYTHON_TREE","c"*40,{"coverage":"COMPLETE_INVENTORY_WITH_EXPLICIT_GAPS",
+        "python_files":10,"scanned":9,"unknown":1},main_limits={"python_files":2000})
+    assert pr["schema"]==main["schema"] and pr["rules"]==main["rules"]==sorted(src.CODES)
+    assert pr["parsed_files"]==1 and main["parsed_files"]==9 and main["unknown_files"]==1
+    assert "unchanged lines" in pr["omitted_scope"] and "unchanged lines" not in main["omitted_scope"]
+    assert not pr["merge_authorized"] and not main["merge_authorized"]
+
+
+def test_no_added_lines_and_incomplete_patch_are_not_full_file_coverage():
+    row=dict(ROW, additions=0)
+    pr=src.coverage("PR_ADDED_LINES","a"*40,src.scan(Reader([row]),1))
+    assert pr["parsed_files"]==0 and pr["no_added_lines"]==1
+    unknown=src.coverage("PR_ADDED_LINES","a"*40,src.scan(Reader(),2))
+    assert unknown["status"]=="UNKNOWN" and unknown["parsed_files"] is None
