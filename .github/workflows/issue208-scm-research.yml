@@ -11,6 +11,7 @@ on:
       - "research/issue208-finite-scm-v0.6/**"
       - "research/issue208-finite-scm-v0.7/**"
       - "research/issue208-finite-scm-v0.8/**"
+      - "research/issue208-finite-scm-v0.9/**"
       - ".github/workflows/issue208-scm-research.yml"
   push:
     branches:
@@ -24,6 +25,7 @@ on:
       - "research/issue208-finite-scm-v0.6/**"
       - "research/issue208-finite-scm-v0.7/**"
       - "research/issue208-finite-scm-v0.8/**"
+      - "research/issue208-finite-scm-v0.9/**"
       - ".github/workflows/issue208-scm-research.yml"
   workflow_dispatch:
 
@@ -128,3 +130,8 @@ jobs:
           python -B -c 'import json,pathlib; assert json.loads(pathlib.Path("actual-results.json").read_text(encoding="utf-8")) == json.loads(pathlib.Path("repeated-results.json").read_text(encoding="utf-8")), "v0.8 nondeterminism"'
           cat actual-results.json
           rm actual-results.json repeated-results.json
+
+      - name: Run v0.9 blind exchange protocol smoke tests
+        working-directory: research/issue208-finite-scm-v0.9
+        shell: bash
+        run: python -B -m unittest discover -s . -p 'test_*.py' -v
