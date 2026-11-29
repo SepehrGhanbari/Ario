@@ -1,0 +1,30 @@
+{
+  "scope": "RESEARCH_ONLY_SYNTHETIC",
+  "frontdoor": "FRONTDOOR_ADJUSTMENT_AVAILABLE",
+  "backdoor": "NOT_BACKDOOR_IDENTIFIED",
+  "frontdoor_y1": [
+    "5/8",
+    "7/8"
+  ],
+  "oracle_y1": [
+    "5/8",
+    "7/8"
+  ],
+  "naive_risk_difference": "1/2",
+  "causal_risk_difference": "1/4",
+  "partial_bounds": [
+    "-1/4",
+    "3/4"
+  ],
+  "negative_controls": {
+    "bypass": "FRONTDOOR_CRITERION_NOT_MET",
+    "xm_confounding": "FRONTDOOR_CRITERION_NOT_MET",
+    "my_confounding": "FRONTDOOR_CRITERION_NOT_MET",
+    "no_overlap": "POSITIVITY_VIOLATION",
+    "dependent_noise": "FRONTDOOR_CRITERION_NOT_MET"
+  },
+  "dependent_root_regressions": {
+    "DEPENDENT_ROOTS": "NOT_BACKDOOR_IDENTIFIED",
+    "XOR_ROOTS": "NOT_BACKDOOR_IDENTIFIED"
+  }
+}

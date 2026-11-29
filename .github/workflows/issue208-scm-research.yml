@@ -5,6 +5,7 @@ on:
     paths:
       - "research/issue208-finite-scm-v0.1/**"
       - "research/issue208-finite-scm-v0.2/**"
+      - "research/issue208-finite-scm-v0.3/**"
       - ".github/workflows/issue208-scm-research.yml"
   push:
     branches:
@@ -12,6 +13,7 @@ on:
     paths:
       - "research/issue208-finite-scm-v0.1/**"
       - "research/issue208-finite-scm-v0.2/**"
+      - "research/issue208-finite-scm-v0.3/**"
       - ".github/workflows/issue208-scm-research.yml"
   workflow_dispatch:
 
@@ -58,4 +60,14 @@ jobs:
           python -B -c 'import hashlib,json,pathlib; m=json.loads(pathlib.Path("SHA256SUMS.json").read_text(encoding="utf-8")); bad=[n for n,h in m.items() if hashlib.sha256(pathlib.Path(n).read_text(encoding="utf-8").encode("utf-8")).hexdigest()!=h]; assert not bad, "SHA256 mismatch: "+", ".join(bad)'
           python -B run_experiments.py > actual-results.json
           python -B -c 'import json,pathlib; assert json.loads(pathlib.Path("actual-results.json").read_text(encoding="utf-8")) == json.loads(pathlib.Path("results.json").read_text(encoding="utf-8")), "v0.2 results differ"'
+          rm actual-results.json
+
+      - name: Run v0.3 front-door research tests and verify results
+        working-directory: research/issue208-finite-scm-v0.3
+        shell: bash
+        run: |
+          python -B -m unittest discover -s . -p 'test_*.py' -v
+          python -B -c 'import hashlib,json,pathlib; m=json.loads(pathlib.Path("SHA256SUMS.json").read_text(encoding="utf-8")); bad=[n for n,h in m.items() if hashlib.sha256(pathlib.Path(n).read_text(encoding="utf-8").encode("utf-8")).hexdigest()!=h]; assert not bad, "SHA256 mismatch: "+", ".join(bad)'
+          python -B run_frontdoor.py > actual-results.json
+          python -B -c 'import json,pathlib; assert json.loads(pathlib.Path("actual-results.json").read_text(encoding="utf-8")) == json.loads(pathlib.Path("results.json").read_text(encoding="utf-8")), "v0.3 results differ"'
           rm actual-results.json

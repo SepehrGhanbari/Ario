@@ -112,6 +112,17 @@ def _graph_parents(model):
     parents = {node: set() for node in nodes}
     for child, equation in model.equations.items():
         parents[child] = set(equation.parents)
+    # An arbitrary joint exogenous law need not factorize over the roots.
+    # A single latent common parent is a conservative DAG representation
+    # of that joint law. It may lose valid independences, never invent them.
+    if any(not _exogenous_subset_independent(model, (u,))
+           for u in model.exogenous_order):
+        root = "__JOINT_EXOGENOUS_ROOT__"
+        while root in parents:
+            root += "_"
+        parents[root] = set()
+        for u in model.exogenous_order:
+            parents[u].add(root)
     return parents
 
 
