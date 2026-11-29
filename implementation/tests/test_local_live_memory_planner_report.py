@@ -7,6 +7,7 @@ from types import SimpleNamespace
 import pytest
 
 from ario_workflow import run_workflow
+from ario_agent import AgentRequestError, _append_event, bounded_native_append
 from core.ledger_memory_bridge import (
     BridgeError, EpistemicLedgerBridge, MAX_LINE_BYTES, MAX_LEDGER_BYTES, MAX_EVENTS,
 )
@@ -214,7 +215,8 @@ def test_large_bounded_review_line_survives_all_retained_history_readers(tmp_pat
     experience = Experience(planner_dir, tmp_path, ledger, goal)
     try:
         decision = experience.begin(workflow, {"state": "CONTINUE"}, pair)
-        result = run_workflow(workflow, tmp_path, ledger)
+        with experience.execution_budget(decision):
+            result = run_workflow(workflow, tmp_path, ledger)
         assert result["status"] == "COMPLETED"
         outcome = experience.finish(decision, result, {})
     finally:
@@ -464,7 +466,8 @@ def test_retained_capacity_refusal_preserves_existing_history(tmp_path, monkeypa
     experience = Experience(directory, tmp_path, ledger, "Planner history")
     try:
         decision = experience.begin(workflow, {}, pair)
-        result = run_workflow(workflow, tmp_path, ledger)
+        with experience.execution_budget(decision):
+            result = run_workflow(workflow, tmp_path, ledger)
         outcome = experience.finish(decision, result, {})
     finally:
         experience.close()
@@ -580,3 +583,26 @@ def test_gate_references_distinguish_blockers_from_recalled_failures(tmp_path):
             assert set(report["recalled_failure_sha256s"]) == set(refs)
             assert event["execution_attempted"] is False
             assert event["decision_context"]["selected_paths"] == pairs[0]
+
+
+@pytest.mark.parametrize("limit", ["line", "bytes", "events"])
+def test_guarded_native_append_rejects_before_mutating_history(tmp_path, limit):
+    ledger = tmp_path / "guarded.jsonl"
+    event = {"event": "TEST", "padding": "x" * 100}
+    _append_event(ledger, {"event": "FIRST"})
+    before = ledger.read_bytes()
+    limits = {"max_bytes": 1024, "max_events": 10, "max_line_bytes": 512}
+    if limit == "line":
+        limits["max_line_bytes"] = 100
+    elif limit == "bytes":
+        limits["max_bytes"] = len(before) + 100
+    else:
+        limits["max_events"] = 1
+    with bounded_native_append(ledger, initial_bytes=len(before), initial_events=1, **limits):
+        with pytest.raises(AgentRequestError, match="RETAINED_CAPACITY_REQUIRED"):
+            _append_event(ledger, event)
+    assert ledger.read_bytes() == before
+    # The guard does not silently impose retained-history limits on the
+    # separate, ordinary agent workflow API after its context ends.
+    _append_event(ledger, event)
+    assert ledger.read_bytes().startswith(before)
