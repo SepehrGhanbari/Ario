@@ -481,8 +481,9 @@ class ScanSession:
                 end = self.raw.index(b"\n", self.offset) + 1
                 size = end - self.offset
                 if used + size > max_bytes:
-                    if not rows:
+                    if not rows and not gaps:
                         raise ValueError("record exceeds fresh page byte budget")
+                    # Deliver earlier gap coverage before an oversized-record error.
                     break
                 line = self.raw[self.offset:end]
                 ref = v1.SourceRef(self.snapshot.source_id, node.generation,
