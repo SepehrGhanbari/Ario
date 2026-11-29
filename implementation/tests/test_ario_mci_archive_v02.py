@@ -274,3 +274,15 @@ def test_index_gaps_parse_errors_and_budget_never_negative(repo):
         assert not r["build_coverage_complete"] and r["gaps"] == 2
     finally:
         idx.close()
+
+
+def test_gap_coverage_is_returned_before_large_record_refusal(repo):
+    s = repo.append_batch(repo.open_snapshot(None),b"a\n")
+    s = repo.append_batch(s,b"long\n")
+    repo._path("segment",s.segments[0].segment_sha256).unlink()
+    scan = m.ScanSession(repo,s.head)
+    first = scan.page(max_bytes=2)
+    assert first["gaps"] == [(0,2)] and not first["done"]
+    with pytest.raises(ValueError,match="fresh page"):
+        scan.page(max_bytes=2)
+    assert scan.page(max_bytes=5)["records"][0][1] == b"long\n"
