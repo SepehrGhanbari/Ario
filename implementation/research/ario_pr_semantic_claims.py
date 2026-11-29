@@ -76,8 +76,12 @@ def evidence(reader, row, lines):
     files = reader.files()
     if not isinstance(files, list) or len(files) != row["changed_files"]:
         return {"status":"UNKNOWN","count":None,"paths":[]}, []
+    names = {x.get("filename") for x in files}
+    names.update(x["previous_filename"] for x in files if x.get("previous_filename"))
+    if names != set(inventory["paths"]):
+        return {"status":"UNKNOWN","count":None,"paths":[]}, []
     ranked = sorted(files, key=lambda x: (-len(words & critic.terms(x["filename"])), x["filename"]))
-    for file in ranked:
+    for file in ranked[:12]:
         if len(samples) == MAX_EVIDENCE:
             break
         path, blob = file["filename"], file.get("sha")
@@ -143,7 +147,7 @@ def validate(raw, snap):
     for item in raw["claims"]:
         if (not isinstance(item, dict) or not core <= set(item) <= core | {"evidence_ids"}
                 or type(item["line"]) is not int or not lines.get(item["line"], "").strip()
-                or item["category"] not in CATEGORIES
+                or not isinstance(item["category"], str) or item["category"] not in CATEGORIES
                 or not all(critic.valid_text(item[k], 12) for k in ("assessment","counterargument","next_step"))):
             rejected += 1
             continue
@@ -179,7 +183,7 @@ def render(snap, result, run_id):
             f"Model: {critic.MODEL}; sampled head: {snap['head']}; base: {snap['base']}",
             f"PR title/body SHA-256: {snap['body_hash']}",
             f"Evidence: https://github.com/{p.REPO}/actions/runs/{run_id}",
-            f"Sampled body window {snap['window_index'] % snap['windows']+1}/{snap['windows']}; file inventory: {snap['inventory']['status']}; source samples: {len(samples)}.",
+            f"Sampled body window {snap['window_index'] % snap['windows']+1}/{snap['windows']} (long lines truncated); file inventory: {snap['inventory']['status']}; source samples: {len(samples)}.",
             "Advisory reasoning only. No independent evidence, CI log inspection, security certification, or approval is asserted."]
     for item in result["claims"]:
         body += ["", f"**{item['category']} — PR text line {item['line']}**",
@@ -196,7 +200,11 @@ def render(snap, result, run_id):
 
 def publish(api, reader_factory, bundle, run_id):
     snap, raw = bundle["snapshot"], bundle["result"]
-    if snapshot(api, reader_factory, snap["number"], snap["window_index"]) != snap:
+    try:
+        current = snapshot(api, reader_factory, snap["number"], snap["window_index"])
+    except (ValueError, KeyError, OSError):
+        return {"status":"PR_SAMPLE_UNAVAILABLE"}
+    if current != snap:
         return {"status":"STALE_PR_SAMPLE"}
     # Revalidate normalized records by projecting only original schema fields.
     projected = [{k:v for k,v in item.items() if k != "reference_status"} for item in raw["claims"]]
@@ -235,11 +243,13 @@ def main():
             raise ValueError("bundle cap")
         with open(os.environ["GITHUB_OUTPUT"],"a",encoding="utf-8") as out:
             out.write("bundle="+base64.b64encode(raw).decode("ascii")+"\n")
-    else:
+    elif os.environ["ARIO_SEMANTIC_MODE"] == "publish":
         raw=base64.b64decode(os.environ["ARIO_PR_CLAIM_BUNDLE"],validate=True)
         if len(raw)>80_000:
             raise ValueError("bundle cap")
         print(json.dumps(publish(api,reader,guard.strict_json(raw),int(os.environ["GITHUB_RUN_ID"]))))
+    else:
+        raise ValueError("invalid mode")
 
 
 if __name__ == "__main__":
