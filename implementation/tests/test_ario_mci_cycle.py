@@ -69,6 +69,8 @@ def test_cycle_failed_review_fresh_inference_and_linked_revision(tmp_path, monke
     assert initial_rows[first["decision"]]["choice"]["research_cycle"]["consultation_ref"]["source_ref"]["record_sha256"] == first_ref.record_sha256
     sent = json.loads(json.loads(transport.call_args.args[0].data)["messages"][1]["content"])
     assert sent["causal_consultation"]["status"] == "QUERY"
+    assert first["choice"]["advisory_request_sha256"] == archive.sha(transport.call_args.args[0].data)
+    assert first["choice"]["advisory_transport_status"] == "RESPONSE_BYTES_RECEIVED"
     assert "p0_native_review" not in sent
     assert transport.call_count == 1
 
@@ -100,6 +102,7 @@ def test_cycle_failed_review_fresh_inference_and_linked_revision(tmp_path, monke
     assert sent["causal_consultation"]["preference_within_declared_fixture"] == "ACT"
     assert sent["causal_consultation"]["action_authorized"] is False
     assert sent["execution_feedback"]["failure_kind"] == "READ_BOUNDARY_CHANGED"
+    assert revised["choice"]["advisory_request_sha256"] == archive.sha(transport.call_args.args[0].data)
     all_rows = records(directory)
     assert all_rows[revised["decision"]]["prior"] == first["outcome"]
     assert all_rows[revised["outcome"]]["decision"] == revised["decision"]
