@@ -1151,6 +1151,16 @@ def _failed_review_feedback(workflow, outcome):
             "cause": "UNKNOWN", "claim_truth": "UNKNOWN"}
 
 
+def revision_choice_status(workflow, choice, feedback):
+    """Shared existing revision checks; no new policy or execution authority."""
+    paths = _source_review_paths(workflow)
+    if not paths or paths.intersection(feedback["excluded_paths"]):
+        return "REPEATED_SOURCE_REVIEW_BLOCKED"
+    if choice.get("deliberation", {}).get("kind") != "CORRECTION":
+        return "CORRECTION_REQUIRED"
+    return None
+
+
 def revise_after_result(result, root, ledger, *, model, ollama_url, timeout,
                         experience=None, prior_outcome=None):
     """At most one new read-only review after a concrete failed read; never resume."""
@@ -1184,15 +1194,11 @@ def revise_after_result(result, root, ledger, *, model, ollama_url, timeout,
         return revision
     revision.update(choice=choice, workflow=revised)
     new_paths = _source_review_paths(revised)
-    if not new_paths or new_paths.intersection(feedback["excluded_paths"]):
-        revision["status"] = "REPEATED_SOURCE_REVIEW_BLOCKED"
+    rejection = revision_choice_status(revised, choice, feedback)
+    if rejection:
+        revision["status"] = rejection
         if experience is not None:
-            revision["experience_record"] = experience.choice_only(choice, revision["status"], prior=prior_outcome)
-        return revision
-    if choice.get("deliberation", {}).get("kind") != "CORRECTION":
-        revision["status"] = "CORRECTION_REQUIRED"
-        if experience is not None:
-            revision["experience_record"] = experience.choice_only(choice, revision["status"], prior=prior_outcome)
+            revision["experience_record"] = experience.choice_only(choice, rejection, prior=prior_outcome)
         return revision
     if experience is not None:
         blocked = experience.blocks(new_paths)
