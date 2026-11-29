@@ -134,9 +134,17 @@ def test_cycle_retains_and_reconsiders_prior_assessment(tmp_path,monkeypatch):
     assert revised["items"][0]["replacement"]=="Memory is defeasible evidence, not final proof."
     sent=json.loads(json.loads(transport.call_args.args[0].data)["messages"][1]["content"])
     assert sent["prior_critique_assessment"][0]["stance"]=="AGREE"
+    assert sent["prior_critique_assessment"][0]["prior_choice_sha256"]==first_result["decision"]
     assert all(saved[k]==v for k,v in original.items())
     assert ledger.read_bytes()==initial_bytes
     assert len(c.context(store,s,first["payload"]["subject"],workspace)["record"]["opinions"])==2
+    transport=responses(monkeypatch,payload("ORDINARY","STOP",None))
+    third=cycle.run_step(**args,**kwargs,prior_critique_choice=later["choice_record"])
+    assert third["choice_record"] and not third["execution_started"]
+    sent=json.loads(json.loads(transport.call_args.args[0].data)["messages"][1]["content"])
+    assert sent["prior_critique_assessment"][0]["stance"]=="REVISE"
+    assert sent["prior_critique_assessment"][0]["prior_choice_sha256"]==later["choice_record"]
+    assert ledger.read_bytes()==initial_bytes
 
 
 def test_pinned_producer_exports_compatible_opinion(tmp_path):
