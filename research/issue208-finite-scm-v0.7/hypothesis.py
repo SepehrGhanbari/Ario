@@ -103,6 +103,16 @@ def _edits(seed,target):
                     yield new_eq,exo,law,provenance
 
 
+def _coverage(evidence):
+    return tuple(sorted((tuple(sorted(e.query)),tuple(sorted(e.intervention)))
+                        for e in evidence if e.population is not None))
+
+
+def _covered(query,intervention,coverage):
+    return any(set(query)<=set(q) and tuple(sorted(intervention))==i
+               for q,i in coverage)
+
+
 def revise(seeds,evidence,target="Y"):
     """Search the entire declared one-equation edit grammar when all seeds fail."""
     seeds,evidence=tuple(seeds),tuple(evidence)
@@ -121,6 +131,8 @@ def revise(seeds,evidence,target="Y"):
             raise ValueError("Only ordered binary domains are supported")
     for e in evidence:
         validate_evidence(e,seeds[0])
+    metadata={"training_ids":tuple(sorted(e.evidence_id for e in evidence)),
+              "training_coverage":_coverage(evidence)}
     failures={s.model_id:mismatches(s,evidence) for s in seeds}
     surviving=[{"model":s,"edit":None} for s in seeds if not failures[s.model_id]]
     tested=0
@@ -134,7 +146,7 @@ def revise(seeds,evidence,target="Y"):
                 if tested>4096:
                     # No partial claim of exhaustive grammar coverage.
                     return {"status":"SEARCH_BUDGET_EXHAUSTED","survivors":[],
-                            "tested":tested-1,"seed_failures":failures,
+                            "tested":tested-1,"seed_failures":failures,**metadata,
                             "candidate_set_completeness":"UNVERIFIED","action_authorized":False}
                 name=f"revision-{tested}"
                 while name in used:
@@ -145,7 +157,7 @@ def revise(seeds,evidence,target="Y"):
                     surviving.append({"model":m,"edit":edit})
         status="NEW_HYPOTHESES_COMPATIBLE" if surviving else "NO_COMPATIBLE_HYPOTHESIS_IN_GRAMMAR"
     return {"status":status,"survivors":surviving,"tested":tested,
-            "seed_failures":failures,"candidate_set_completeness":"UNVERIFIED",
+            "seed_failures":failures,**metadata,"candidate_set_completeness":"UNVERIFIED",
             "action_authorized":False}
 
 
@@ -154,6 +166,11 @@ def validate_holdout(result, holdout):
     holdout=tuple(holdout)
     if not holdout:
         raise ValueError("Holdout required")
+    ids=[e.evidence_id for e in holdout]
+    if len(set(ids))!=len(ids) or set(ids)&set(result["training_ids"]):
+        raise ValueError("Holdout identity reused")
+    if any(_covered(e.query,e.intervention,result["training_coverage"]) for e in holdout):
+        raise ValueError("Holdout law already covered by training")
     return {r["model"].model_id:mismatches(r["model"],holdout)
             for r in result["survivors"]}
 
@@ -169,18 +186,24 @@ def rank_tests(result,designs,training,cost_budget,harm_budget):
     cb,hb=map(nonnegative,(cost_budget,harm_budget))
     if not models:
         return {"selected":None,"status":"NO_COMPATIBLE_MODELS","rows":[],"action_authorized":False}
+    training=tuple(training)
+    if (tuple(sorted(e.evidence_id for e in training))!=result["training_ids"]
+            or _coverage(training)!=result["training_coverage"]):
+        raise ValueError("Training coverage does not match revision")
+    if len(models)>128:
+        return {"selected":None,"status":"RANKING_BUDGET_EXHAUSTED",
+                "rows":[],"action_authorized":False}
     effects={m.model_id:m.risk_difference("X","Y") for m in models}
     pairs=[(a,b) for a,b in combinations(effects,2) if effects[a]!=effects[b]]
     if not pairs:
         return {"selected":None,"status":"NO_EFFECT_DISAGREEMENT_WITHIN_SET","rows":[],"action_authorized":False}
     rows=[]
     for d in designs:
-        laws=likelihoods(models,d)
         if d.samples!=1:
             raise ValueError("Only one fresh unit per candidate test supported")
+        laws=likelihoods(models,d)
         reasons=[]
-        if any(e.population is not None and set(e.query)==set(d.query) and
-               dict(e.intervention)==dict(d.intervention) for e in training):
+        if _covered(d.query,d.intervention,result["training_coverage"]):
             reasons.append("POPULATION_LAW_ALREADY_GIVEN")
         if d.feasibility!="SYNTHETIC_FEASIBLE":
             reasons.append("FEASIBILITY_NOT_ESTABLISHED")

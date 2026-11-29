@@ -99,6 +99,21 @@ class RevisionTests(unittest.TestCase):
         r=revise(tuple(reversed(self.seeds)),self.train)
         self.assertEqual([x["edit"] for x in r["survivors"]],[x["edit"] for x in self.r["survivors"]])
 
+    def test_holdout_renaming_or_marginalizing_training_does_not_make_it_new(self):
+        for e in (self.train[0],replace(self.train[0],evidence_id="renamed"),
+                  Evidence("marginal",("Y",),(),{(0,):F(1,2),(1,):F(1,2)})):
+            with self.assertRaises(ValueError):
+                validate_holdout(self.r,(e,))
+
+    def test_rank_cannot_drop_training_coverage(self):
+        with self.assertRaises(ValueError):
+            rank_tests(self.r,self.designs,self.train[:1],1,1)
+
+    def test_ranking_budget_does_not_silently_truncate(self):
+        r={**self.r,"survivors":self.r["survivors"]*33}
+        self.assertEqual(rank_tests(r,self.designs,self.train,1,1)["status"],
+                         "RANKING_BUDGET_EXHAUSTED")
+
     def test_no_authority(self):
         self.assertFalse(self.r["action_authorized"])
         self.assertFalse(self.rank["action_authorized"])

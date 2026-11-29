@@ -27,12 +27,16 @@ old law and fit the new one. Their ATEs are 1/4, 1/2 and 3/4.
 The reserved synthetic law P(Y=1|do(X=1))=3/4 is not used in fitting;
 it eliminates two of the four candidates, leaving ATE=1/2 within the
 remaining declared set. This is a same-author control, not an independent
-holdout or real discovery.
+holdout or real discovery. Holdout IDs cannot reuse training IDs, and
+queries already covered by a training population law (including its
+marginals) are rejected. This is a basic leakage check, not proof of
+independent collection.
 
 Test selection is prior-free: maximize minimum pairwise total variation
 across different ATEs, then maximum pairwise TV, then smaller harm/cost
 and stable ID. Hard feasibility, cost, harm gates; exclude already
-supplied exact population queries. Positive TV is statistical separation,
+supplied exact population queries and their marginals. Ranking is
+limited to 128 survivors; larger sets report a budget stop. Positive TV is statistical separation,
 not certain identification in one draw. If only some pairs separate,
 report partial separation. This is not EVSI or a globally optimal design.
 The candidate query do(X=1), measure Y has min TV 1/4 and max TV 1/2.
