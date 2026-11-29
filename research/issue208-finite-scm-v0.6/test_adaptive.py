@@ -8,7 +8,7 @@ sys.path.extend(str(ROOT/("issue208-finite-scm-v"+v)) for v in ("0.1","0.2","0.3
 from experiment_design import Design, assess
 from design_fixtures import case as previous_case, V
 from adaptive_design import plan,follow
-from adaptive_fixtures import marker_case,parity_case,run_case
+from adaptive_fixtures import marker_case,parity_case,routing_case,run_case
 
 
 class AdaptiveTests(unittest.TestCase):
@@ -71,6 +71,28 @@ class AdaptiveTests(unittest.TestCase):
         for bit in (0,1):
             nxt=follow(r,[("A",((bit,),))])["node"]
             self.assertEqual(nxt["design_id"],"B")
+
+    def test_observation_selects_different_next_experiments(self):
+        r=run_case(routing_case(),cost_budget=F(1,8))
+        self.assertEqual(r["policy"]["design_id"],"R")
+        self.assertEqual(r["policy"]["value"],F(11,64))
+        self.assertEqual(r["best_fixed_value"],F(1,8))
+        self.assertEqual(r["adaptive_gain"],F(3,64))
+        for group,expected in ((0,"L"),(1,"H")):
+            nxt=follow(r,[("R",((group,),))])["node"]
+            self.assertEqual(nxt["design_id"],expected)
+            self.assertEqual(nxt["remaining_cost"],F(7,64))
+            for bit in (0,1):
+                end=follow(r,[("R",((group,),)),(expected,((bit,),))])["node"]
+                self.assertEqual(end["action"],"STOP")
+                self.assertEqual(end["posterior"][str(group)+str(bit)],1)
+
+    def test_new_outcome_after_elimination_requests_review(self):
+        r=run_case(routing_case(),cost_budget=F(1,8))
+        # L='?' is possible globally, but not after R=0.
+        ans=follow(r,[("R",((0,),)),("L",(("?",),))])
+        self.assertEqual(ans["status"],"MODEL_SET_REVIEW_REQUIRED")
+        self.assertIsNone(ans["posterior"])
 
     def test_one_step_parity_stops(self):
         self.assertEqual(run_case(parity_case(),horizon=1)["policy"]["action"],"STOP")

@@ -18,5 +18,13 @@
     "best_fixed_value": "3/16"
   },
   "action_authorized": false,
-  "candidate_set_completeness": "UNVERIFIED"
+  "candidate_set_completeness": "UNVERIFIED",
+  "routing": {
+    "first": "R",
+    "after_0": "L",
+    "after_1": "H",
+    "value": "11/64",
+    "fixed": "1/8",
+    "gain": "3/64"
+  }
 }

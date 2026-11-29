@@ -28,7 +28,14 @@ claim diagnostic availability in a real causal problem.
 A four-model parity control has zero one-step information value for
 the terminal decision, but two different measurements jointly identify
 the effect. Net utility 3/16. Greedy positive-EVSI-only selection misses it.
-v0.3/v0.5 front-door models are reused as a separate regression control.
+A four-model routing control makes the second experiment genuinely
+outcome-dependent: a cheap group measurement R selects L or H. Both
+branches reveal the effect with total cost 5/64, so adaptive value
+is 11/64 versus 1/8 for the best fixed sequence. L='?' after R=0
+is globally possible but impossible under the remaining posterior;
+this triggers review. These engineered controls do not establish real
+availability of diagnostics. v0.3/v0.5 front-door models are reused
+as a separate regression control.
 
 The policy can consume well-formed observations in memory. An outcome
 outside positive posterior predictive support yields MODEL_SET_REVIEW_REQUIRED

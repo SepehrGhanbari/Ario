@@ -45,3 +45,23 @@ def run_case(case,**kw):
     params=dict(threshold=F(1,2),cost_budget=F(1,16),harm_budget=2,horizon=2)
     params.update(kw)
     return plan(*case,**params)
+
+
+def routing_world(group,bit):
+    # R tells which measurement is informative, not the effect itself.
+    # L and H reveal the effect bit only in their respective groups.
+    return FiniteSCM(str(group)+str(bit),
+        {"X":(0,1),"Y":(0,1),"R":(0,1),"L":(0,1,"?"),"H":(0,1,"?")},
+        {"U":(0,1)},{(0,):F(1,2),(1,):F(1,2)},
+        {"X":Eq("X",("U",),{(0,):0,(1,):1}),
+         "Y":Eq("Y",("X",) if bit else ("U",),{(0,):0,(1,):1}),
+         "R":Eq("R",(),{():group}),
+         "L":Eq("L",(),{():bit if group==0 else "?"}),
+         "H":Eq("H",(),{():bit if group==1 else "?"})})
+
+
+def routing_case():
+    models=tuple(routing_world(g,b) for g,b in product((0,1),repeat=2))
+    designs=tuple(Design(v,(v,),cost=F(1,64) if v=="R" else F(1,16),
+                    harm=F(1),feasibility="SYNTHETIC_FEASIBLE") for v in ("R","L","H"))
+    return models,{m.model_id:F(1,4) for m in models},("X","Y"),models[0].distribution(("X","Y")),designs
