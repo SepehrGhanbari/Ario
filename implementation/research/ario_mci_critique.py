@@ -200,7 +200,7 @@ def assess(body, proposed, observation):
     if proposed is None:
         return result
     if type(proposed) is not list or len(proposed)>len(ids):
-        return dict(result,status="INVALID_ASSESSMENT")
+        return {"status":"INVALID_ASSESSMENT","items":[],"claim_truth":"UNKNOWN"}
     seen=set()
     for item in proposed:
         if (type(item) is not dict or set(item)!={"id","stance","reason","replacement","basis"}
@@ -208,18 +208,18 @@ def assess(body, proposed, observation):
                 or item["stance"] not in STANCES or not _text(item["reason"],700)
                 or (item["stance"]=="REVISE" and not _text(item["replacement"],700))
                 or (item["stance"]!="REVISE" and item["replacement"] is not None)):
-            return dict(result,status="INVALID_ASSESSMENT")
+            return {"status":"INVALID_ASSESSMENT","items":[],"claim_truth":"UNKNOWN"}
         seen.add(item["id"])
         basis=item["basis"]
         binding="ARGUMENT_ONLY"
         if basis is not None:
             if (type(basis) is not dict or set(basis)!={"path","quote"}
                     or type(basis["path"]) is not str or not _text(basis["quote"],512,8)):
-                return dict(result,status="INVALID_ASSESSMENT")
+                return {"status":"INVALID_ASSESSMENT","items":[],"claim_truth":"UNKNOWN"}
             matches=[r for r in observation.get("planning_context",[])
                      if r["path"]==basis["path"] and basis["quote"] in r["content"]]
             if len(matches)!=1:
-                return dict(result,status="INVALID_ASSESSMENT")
+                return {"status":"INVALID_ASSESSMENT","items":[],"claim_truth":"UNKNOWN"}
             binding="EXACT_SENT_QUOTE"
             basis={**basis,"context_sha256":a.sha(matches[0]["content"].encode("utf-8"))}
         result["items"].append({**item,"basis":basis,"basis_status":binding,
