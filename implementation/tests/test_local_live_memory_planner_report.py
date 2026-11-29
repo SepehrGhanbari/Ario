@@ -4,8 +4,13 @@ import json
 from pathlib import Path
 from types import SimpleNamespace
 
+import pytest
+
 from ario_workflow import run_workflow
-from core.ledger_memory_bridge import EpistemicLedgerBridge, MAX_LINE_BYTES
+from core.ledger_memory_bridge import (
+    BridgeError, EpistemicLedgerBridge, MAX_LINE_BYTES, MAX_LEDGER_BYTES, MAX_EVENTS,
+)
+from core.planner_experience import Experience
 from core.memory_consolidation import ConsolidationEngine
 from core.source_monitoring import SourceMonitoringGuard
 
@@ -13,6 +18,12 @@ _PATH = Path(__file__).resolve().parents[1] / "local_live_memory" / "ario_live_v
 _SPEC = importlib.util.spec_from_file_location("local_live_memory_v09_1", _PATH)
 live = importlib.util.module_from_spec(_SPEC)
 _SPEC.loader.exec_module(live)
+
+_OLD_SPEC = importlib.util.spec_from_file_location(
+    "local_live_memory_v09", _PATH.with_name("ario_live_v09.py")
+)
+old_live = importlib.util.module_from_spec(_OLD_SPEC)
+_OLD_SPEC.loader.exec_module(old_live)
 
 
 def test_execution_outcome_keeps_failure_and_unknowns_separate():
@@ -163,7 +174,7 @@ def test_local_chat_sends_typed_events_and_non_causal_instructions(monkeypatch):
 
 
 
-def test_large_bounded_review_line_survives_both_retained_history_readers(tmp_path):
+def test_large_bounded_review_line_survives_all_retained_history_readers(tmp_path):
     # Eight maximum-sized read_text results containing JSON-escaped control
     # bytes produce a valid WORKFLOW_STAGE_OBSERVED line well above 128 KiB.
     implementation_dir = tmp_path / "implementation"
@@ -196,8 +207,17 @@ def test_large_bounded_review_line_survives_both_retained_history_readers(tmp_pa
         }],
     }
 
-    result = run_workflow(workflow, tmp_path, ledger)
-    assert result["status"] == "COMPLETED"
+    planner_dir = tmp_path / "planner-experience"
+    goal = "Planner large review"
+    pair = list(live.PLANNER_PAIRS[0])
+    experience = Experience(planner_dir, tmp_path, ledger, goal)
+    try:
+        decision = experience.begin(workflow, {"state": "CONTINUE"}, pair)
+        result = run_workflow(workflow, tmp_path, ledger)
+        assert result["status"] == "COMPLETED"
+        outcome = experience.finish(decision, result, {})
+    finally:
+        experience.close()
 
     raw = ledger.read_bytes()
     stage_lines = [
@@ -217,12 +237,69 @@ def test_large_bounded_review_line_survives_both_retained_history_readers(tmp_pa
     assert any(event.get("event") == "WORKFLOW_STAGE_OBSERVED"
                for _, _, event in parsed)
 
-    planner_dir = tmp_path / "planner-experience"
-    planner_dir.mkdir()
-    memory = live.PlannerMemory(
-        planner_dir, ledger, ConsolidationEngine, SourceMonitoringGuard
-    )
-    assert memory.refresh() == 0
+    # Fresh Experience imports the entire native ledger and recalls the
+    # actual saved outcome; both standalone launchers must do the same.
+    original_records = {p.name: p.read_bytes()
+                        for p in planner_dir.glob("*.experience.json")}
+    restarted = Experience(planner_dir, tmp_path, ledger, goal)
+    try:
+        assert any(r["record_sha256"] == outcome and
+                   r["status"] == "COMPLETED" for r in restarted.context)
+    finally:
+        restarted.close()
+    for launcher in (old_live, live):
+        memory = launcher.PlannerMemory(
+            planner_dir, ledger, ConsolidationEngine, SourceMonitoringGuard
+        )
+        assert memory.refresh() == 1
+        recalled = memory.recall("Planner history")
+        assert len(recalled) == 1
+        assert recalled[0]["source_sha256"] == outcome
+        report = recalled[0]["planner_experience"]
+        assert report["decision_sha256"] == decision
+        assert report["outcome_status"] == "COMPLETED"
+        assert report["native_ledger_binding"] == "MATCHED_RETAINED_PREFIX_AND_FINISH"
+        assert report["cause"] == "UNKNOWN"
+    assert ledger.read_bytes() == raw
+    assert {p.name: p.read_bytes() for p in planner_dir.glob("*.experience.json")} == original_records
+
+
+def test_native_ledger_bounds_contract_and_oversize_rejection(tmp_path):
+    # Standalone launchers deliberately have no new import dependency.
+    # Contract parity tests prevent version-specific constants drifting.
+    assert MAX_LINE_BYTES == 2 * 1024 * 1024
+    for launcher in (old_live, live):
+        assert launcher.MAX_PLANNER_LEDGER_LINE_BYTES == MAX_LINE_BYTES
+        assert launcher.MAX_BYTES == MAX_LEDGER_BYTES
+        assert launcher.MAX_ROWS == MAX_EVENTS
+        assert launcher.MAX_LINE == 128 * 1024
+
+    ledger = tmp_path / "events.jsonl"
+    directory = tmp_path / "experience"
+    directory.mkdir()
+    prefix = b'{"event":"TEST_FIXTURE","padding":"'
+    suffix = b'"}\n'
+    at_limit = prefix + b"x" * (MAX_LINE_BYTES - len(prefix) - len(suffix)) + suffix
+    bridge = EpistemicLedgerBridge()
+    assert len(bridge._parse_agent_ledger(at_limit)[0]) == 1
+    ledger.write_bytes(at_limit)
+    for launcher in (old_live, live):
+        assert launcher.PlannerMemory(
+            directory, ledger, ConsolidationEngine, SourceMonitoringGuard
+        ).refresh() == 0
+
+    oversized = at_limit[:-len(suffix)] + b"x" + suffix
+    ledger.write_bytes(oversized)
+    with pytest.raises(BridgeError, match="exceeds max line bytes"):
+        bridge._parse_agent_ledger(oversized)
+    for launcher in (old_live, live):
+        memory = launcher.PlannerMemory(
+            directory, ledger, ConsolidationEngine, SourceMonitoringGuard
+        )
+        with pytest.raises(ValueError, match="planner native ledger bounds"):
+            memory.refresh()
+        assert not memory.records
+    assert ledger.read_bytes() == oversized
 
 
 def _write_planner_record(directory, payload):
