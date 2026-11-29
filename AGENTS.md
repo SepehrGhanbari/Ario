@@ -83,6 +83,10 @@ These instructions govern Codex and other AI-agent work in this repository. Read
 - A passing test establishes only the behavior exercised by that test under the reported conditions. Do not inflate test results into broader claims about correctness, truth, identity, consciousness, or ontology.
 - Do not claim validation that was not performed. Preserve unresolved questions as unresolved.
 
+## Open inquiry — owner instruction, 2026-11-29
+
+The owner directs agents to remove repetitive philosophical disclaimers from current documentation and ordinary model context. Do not turn uncertainty into a required negative conclusion about consciousness, identity or agency. Record historical statements faithfully; assess their contents separately. Support reasoning, hypotheses, criticism, disagreement and revision without prescribing an affirmative or negative answer. State actual empirical results and publication status precisely where relevant. Preserve published editions and historical observations; issue explicit editorial revisions rather than silently altering deposited artifacts. See [owner feedback and observations](https://github.com/SepehrGhanbari/Ario/issues/406#issuecomment-7255357993).
+
 ## Ario epistemic constraints
 
 Preserve the distinctions documented by Ario, including:
