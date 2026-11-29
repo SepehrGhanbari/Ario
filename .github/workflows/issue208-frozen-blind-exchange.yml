@@ -1,0 +1,27 @@
+name: Issue 208 Frozen Blind Exchange
+on:
+  push:
+    branches: [research/issue208-blind-exchange-r208-20261129]
+permissions:
+  contents: read
+jobs:
+  exchange:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: 4f9a10deac4ef101ad51408df3fa7cc98bd6ed36
+          path: frozen-engine
+          persist-credentials: false
+      - name: Execute frozen engine on public inputs
+        run: python -B research/issue208-blind-exchange-r208/exchange.py frozen-engine exchange-output
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: issue208-blind-exchange
+          path: exchange-output/
+          if-no-files-found: error
