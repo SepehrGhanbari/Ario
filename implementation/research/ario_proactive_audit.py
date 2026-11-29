@@ -125,10 +125,10 @@ def marker(row, key):
 def exact_match(row, path, code):
     # Explicit path + known rule phrase/code only, not fuzzy similarity.
     # A human-authored marker alone is not publication history.
-    text = (str(row.get("title") or "") + "\n" + str(row.get("body") or "")).lower()
-    path_pattern = r"(?<![a-z0-9_./-])" + re.escape(path.lower()) + r"(?![a-z0-9_./-])"
+    text = str(row.get("title") or "") + "\n" + str(row.get("body") or "")
+    path_pattern = r"(?<![A-Za-z0-9_./-])" + re.escape(path) + r"(?![A-Za-z0-9_./-])"
     return bool(re.search(path_pattern, text)) and any(
-        re.search(r"(?<![a-z0-9_])" + re.escape(term.lower()) + r"(?![a-z0-9_])", text)
+        re.search(r"(?<![a-z0-9_])" + re.escape(term.lower()) + r"(?![a-z0-9_])", text.lower())
         for term in (code, *RULES[code]))
 
 
@@ -314,7 +314,7 @@ def main():
             raise ValueError("invalid workflow identity")
         report = scan(root, head)
         # Print full coverage before any write, even if publication fails.
-        print(json.dumps(report, ensure_ascii=True, sort_keys=True), flush=True)
+        print(json.dumps(report, ensure_ascii=True, sort_keys=True, indent=2), flush=True)
         api = API(os.environ["ARIO_PROACTIVE_TOKEN"])
         print(json.dumps({"actions": publish(report, api, run_id)}, sort_keys=True), flush=True)
         return 0
