@@ -90,7 +90,10 @@ def posterior(prior, laws, observed):
     p={i:nonnegative(w) for i,w in prior.items()}
     if sum(p.values())!=1:
         raise ValueError("Prior not normalized")
-    joint={i:p[i]*laws[i].get(observed,F(0)) for i in p}
+    normalized={i:{row:nonnegative(w) for row,w in laws[i].items()} for i in p}
+    if any(sum(law.values())!=1 for law in normalized.values()):
+        raise ValueError("Likelihood law not normalized")
+    joint={i:p[i]*normalized[i].get(observed,F(0)) for i in p}
     mass=sum(joint.values())
     if not mass:
         return {"status":"OUTSIDE_POSITIVE_PRIOR_PREDICTIVE_SUPPORT","posterior":None}

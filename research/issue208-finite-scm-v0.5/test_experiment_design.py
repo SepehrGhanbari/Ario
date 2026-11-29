@@ -3,6 +3,7 @@ from pathlib import Path
 from fractions import Fraction as F
 from dataclasses import replace
 import unittest
+from itertools import product
 ROOT=Path(__file__).resolve().parents[1]
 sys.path.extend(str(ROOT/("issue208-finite-scm-v"+v)) for v in ("0.1","0.2","0.3"))
 from experiment_design import assess, Design, likelihoods, posterior, tv
@@ -113,6 +114,38 @@ class DesignTests(unittest.TestCase):
     def test_utility_gain_nonnegative_and_bounded(self):
         for r in self.r["designs"]:
             self.assertTrue(0<=r["evsi"]<=F(1,16))
+
+    def test_exhaustive_terminal_action_rule_oracle(self):
+        # Enumerate every deterministic policy over the sample outcomes.
+        # Direct expected utility, rather than the closed-form EVSI sum.
+        for d in (self.d[1],self.d[2],self.d[3],self.d[4]):
+            laws=likelihoods(self.m,d)
+            outcomes=tuple(set().union(*(set(l) for l in laws.values())))
+            effects={m.model_id:m.risk_difference("X","Y")-F(1,8) for m in self.m}
+            scores=[]
+            for choices in product((0,1),repeat=len(outcomes)):
+                policy=dict(zip(outcomes,choices))
+                scores.append(sum(self.p[i]*p*policy[o]*effects[i]
+                                  for i,law in laws.items() for o,p in law.items()))
+            base=max(F(0),sum(self.p[i]*effects[i] for i in self.p))
+            self.assertEqual(max(scores)-base,self.rows[d.design_id]["evsi"])
+
+    def test_three_models_decision_separation_not_identity_separation(self):
+        duplicate=replace(self.m[1],model_id="NO_EFFECT_ALIAS")
+        models=self.m+(duplicate,)
+        p={models[0].model_id:F(1,2),models[1].model_id:F(1,4),
+           duplicate.model_id:F(1,4)}
+        r=assess(models,p,V,self.o,[self.d[2]],F(1,8),1,1)["designs"][0]
+        self.assertEqual(r["min_pair_tv"],0)
+        self.assertEqual(r["min_decision_pair_tv"],F(3,16))
+        self.assertEqual(r["evsi"],self.rows["x1_y"]["evsi"])
+
+    def test_malformed_likelihoods_rejected(self):
+        l=likelihoods(self.m,self.d[2])
+        for bad in (-1,F(2),0.5):
+            malformed={**l,self.m[0].model_id:{((1,),):bad}}
+            with self.assertRaises((ValueError,TypeError)):
+                posterior(self.p,malformed,((1,),))
 
     def test_tv_is_symmetric(self):
         a,b=likelihoods(self.m,self.d[2]).values()

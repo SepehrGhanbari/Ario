@@ -19,8 +19,8 @@ sum_o max(0,sum_i p_i*L_i(o)*g_i) - baseline.
 This is the expected improvement for the declared two-action decision,
 not generic information gain. Subtract an explicitly commensurate cost.
 Total variation (TV) = 1/2 sum_o |L_i(o)-L_j(o)|.
-Report minimum pair TV, minimum TV across models with opposite strict
-preferences, and expected improvement in Bayes classification accuracy.
+Report minimum pair TV, minimum TV across models with positive versus nonpositive
+net effect, and expected improvement in Bayes classification accuracy.
 The latter is sum_o max_i p_i L_i(o)-max_i p_i.
 Pairwise TV is not a multi-model identification probability.
 The posterior is conditional on the supplied model class and prior;
@@ -52,7 +52,10 @@ Two IID samples can improve distinction but need not justify their cost.
     python -B run_design.py
 
 Expected values in results.json are predeclared, not execution receipts.
-CI reproduces all five version outputs. Same-author synthetic tests,
+CI reproduces all five version outputs. The EVSI is checked against
+enumeration of every deterministic terminal policy for four designs.
+A three-model test distinguishes model-identity separation from
+decision-relevant separation. Same-author synthetic tests,
 no independent review or external experiment.
 
 ## Limits
