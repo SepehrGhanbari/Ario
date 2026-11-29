@@ -125,8 +125,8 @@ class Repository(v1.Archive):
         the original input remains intact. A receipt is not an adoption.
         """
         if (type(plan) is not ImportPlan or type(plan.experience) is not tuple
-                or not 1 <= plan.split_bytes <= v1.MAX_SEGMENT
                 or type(plan.split_bytes) is not int
+                or not 1 <= plan.split_bytes <= v1.MAX_SEGMENT
                 or len(plan.experience) > MAX_RECORDS):
             raise ValueError("invalid import plan")
         source = _validate_pin(plan.ledger, self.root)
@@ -389,6 +389,15 @@ class Repository(v1.Archive):
         old = self.open_snapshot(old_head)
         if snapshot.segments[:len(old.segments)] != old.segments:
             raise ValueError("candidate does not extend nominated head")
+        if expected is not None:
+            prior = self._document("adoption", expected, "ARIO-MCI/ADOPTION/1")
+            old_receipt, _ = self.verify_receipt(prior["receipt"])
+            previous_files = {f["name"]: f for f in old_receipt["files"]}
+            current_files = {f["name"]: f for f in receipt["files"]}
+            if any(current_files.get(name) != row for name, row in previous_files.items()):
+                raise ValueError("candidate omits or changes retained original file")
+            if prior["receipt"] == receipt_id:
+                raise ValueError("receipt already adopted")
         return snapshot.head
 
     def prepare_adoption(self, expected, receipt_id):
