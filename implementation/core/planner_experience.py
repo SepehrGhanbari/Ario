@@ -9,8 +9,8 @@ import stat
 import tempfile
 import uuid
 
-from core.ledger_memory_bridge import EpistemicLedgerBridge, MAX_LEDGER_BYTES, MAX_EVENTS
-from ario_agent import MAX_READ_BYTES, MAX_STEPS
+from core.ledger_memory_bridge import EpistemicLedgerBridge, MAX_LEDGER_BYTES, MAX_EVENTS, MAX_LINE_BYTES
+from ario_agent import MAX_READ_BYTES, MAX_STEPS, bounded_native_append
 from core.memory_consolidation import ConsolidationEngine, NodeEpistemicStatus
 from core.source_monitoring import SourceMonitoringGuard
 from core.working_memory import WorkingMemoryBuffer
@@ -297,6 +297,21 @@ class Experience:
                             "conditions": fingerprint(self.root, paths or ()),
                             "prior": prior,
                             "recalled": [r["record_sha256"] for r in self.context]})
+
+    def execution_budget(self, decision):
+        # Recheck the exact prefix just before entering the executor. The
+        # native append guard is a second line of defense if the estimate
+        # is exceeded. An interrupted review retains its decision, not a
+        # fabricated outcome; already-written valid events remain readable.
+        d = next(r["payload"] for r in self.rows if r["sha256"] == decision)
+        raw = self._ledger_bytes()
+        if (len(raw) != d["ledger_before_bytes"] or
+                digest(raw) != d["ledger_before_sha256"]):
+            raise ValueError("native ledger changed before retained execution")
+        return bounded_native_append(
+            self.ledger, initial_bytes=len(raw), initial_events=raw.count(b"\n"),
+            max_bytes=MAX_LEDGER_BYTES, max_events=MAX_EVENTS,
+            max_line_bytes=MAX_LINE_BYTES)
 
     def finish(self, decision, outcome, feedback):
         raw = self._ledger_bytes()
