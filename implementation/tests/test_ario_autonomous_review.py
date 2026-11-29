@@ -89,3 +89,37 @@ def test_claim_card_records_supported_contradicted_unknown_and_absent():
         assert not card["independent_evidence"] and not card["merge_authorized"]
         if status=="UNKNOWN":
             assert card["observed_passed"] is None
+
+
+def test_run_retains_claim_cards_on_both_publication_paths(monkeypatch):
+    source = "b"*40
+    identity = dict(IDENTITY, repository_id=review.auto.REPOSITORY_ID,
+                    pr_id=42, draft=False)
+    class Rest:
+        def get_json(self, url):
+            return {"body": body(), "changed_files": 0}
+    class Writer:
+        calls = []
+        def list(self):
+            return []
+        def publish(self, head, message):
+            self.calls.append((head, message))
+            return 99
+    monkeypatch.setattr(review.auto, "event_target", lambda *args: (7,42,HEAD))
+    monkeypatch.setattr(review.manual, "_pr_identity", lambda *args: identity)
+    for count, status, card_status in (
+        (12, "NO_NEW_ACTIONABLE_REVIEW", "SUPPORTED_BY_SAMPLED_CI"),
+        (11, "COMMENT_PUBLISHED", "CONTRADICTED_BY_SAMPLED_CI")):
+        monkeypatch.setattr(review.auto, "assess", lambda *a, **kw:
+                            dict(evidence(count), reason="fixture"))
+        writer = Writer()
+        writer.calls = []
+        result = review.run({}, "fixture", source, 123, Rest(), None, None,
+                            lambda n: writer)
+        assert result["status"] == status
+        assert result["claim_card"]["status"] == card_status
+        assert result["free_claim_card"]["other_claims"] == "NOT_ASSESSED"
+        assert len(writer.calls) == int(count == 11)
+        if count == 11:
+            assert result["review_id"] == 99
+            assert "CLAIM_COUNT_MISMATCH" in result["findings"]
