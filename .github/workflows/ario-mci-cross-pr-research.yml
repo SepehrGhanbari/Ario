@@ -4,9 +4,12 @@ on:
   pull_request:
     paths:
       - "implementation/research/ario_mci_causal_bridge.py"
+      - "implementation/research/ario_mci_cycle.py"
+      - "implementation/research/ario_p0_native_review_slice.py"
       - "implementation/research/ario_mci_archive_v0*.py"
       - "implementation/ario_planner.py"
       - "implementation/tests/test_ario_mci_causal_bridge.py"
+      - "implementation/tests/test_ario_mci_cycle.py"
       - ".github/workflows/ario-mci-cross-pr-research.yml"
   workflow_dispatch:
 
@@ -42,4 +45,4 @@ jobs:
           ARIO_MCI_SCM_CHECKOUT: ${{ github.workspace }}/_scm_pinned
           TEMP: ${{ runner.temp }}
           TMP: ${{ runner.temp }}
-        run: python -B -m pytest -p no:cacheprovider -q tests/test_ario_mci_causal_bridge.py
+        run: python -B -m pytest -p no:cacheprovider -q tests/test_ario_mci_causal_bridge.py tests/test_ario_mci_cycle.py
