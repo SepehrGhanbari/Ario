@@ -156,7 +156,7 @@ def compose(identity, result, previous, found, clear):
         code = {"COUNT_DIFFERS_FROM_SAMPLED_CI": "FREE_CI_COUNT_DIFFERENCE",
                 "DIFF_SCOPE_DIFFERS": "FREE_DIFF_SCOPE_DIFFERENCE"}.get(item["status"])
         if code in found:
-            lines.append(f"PR body line {item[\"line\"]}: {item[\"kind\"]}; claimed={item[\"claimed\"]}; observed={item[\"observed\"]}.")
+            lines.append(f"PR body line {item['line']}: {item['kind']}; claimed={item['claimed']}; observed={item['observed']}.")
     for item in result.get("source_findings", []):
         if item["code"] in found:
             path, line = item["path"], item["line"]
