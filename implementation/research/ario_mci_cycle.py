@@ -57,7 +57,7 @@ def run_step(*, goal, workspace, ledger, experience_dir,
              original=None, original_snapshot=None, reports=None,
              report_snapshot=None, report_ref=None, prior_outcome=None,
              critique_store=None, critique_snapshot=None, critique_subject=None,
-             critique_refs=None, revise=False, model=planner.DEFAULT_MODEL,
+             critique_refs=None, prior_critique_choice=None, revise=False, model=planner.DEFAULT_MODEL,
              ollama_url=planner.DEFAULT_OLLAMA_URL, timeout=300):
     """One bounded native attempt; return explicit choice/decision/outcome IDs.
 
@@ -81,11 +81,27 @@ def run_step(*, goal, workspace, ledger, experience_dir,
     try:
         previous, previous_decision = _prior(exp, prior_outcome)
         previous_assessment = None
-        if critique_bundle is not None and previous_decision is not None:
-            prior = previous_decision.get("choice", {}).get("critique_assessment", {})
+        prior_choice_id = prior_critique_choice
+        if prior_choice_id is not None:
+            if critique_bundle is None or not p0._hex(prior_choice_id):
+                raise ValueError("invalid prior critique choice")
+            matched = [r["payload"] for r in exp.rows if r["sha256"]==prior_choice_id
+                       and r["payload"].get("scope")==exp.scope
+                       and r["payload"].get("kind") in ("CHOICE","DECISION")]
+            if len(matched)!=1:
+                raise ValueError("prior critique choice not in scope")
+            source_choice=matched[0]
+        else:
+            source_choice=previous_decision
+            if previous is not None:
+                prior_choice_id=previous["decision"]
+        if critique_bundle is not None and source_choice is not None:
+            prior = source_choice.get("choice", {}).get("critique_assessment", {})
             allowed = {o["id"] for o in critique_bundle["record"]["opinions"]}
             if prior.get("status") == "REPORTED_EVALUATION":
-                previous_assessment = [item for item in prior["items"] if item["id"] in allowed]
+                previous_assessment = critique.historical_assessment(critique_bundle["record"], [
+                    {**item,"prior_choice_sha256":prior_choice_id} for item in prior["items"]
+                    if item["id"] in allowed])
         feedback = None
         prior_claim = None
         if revise:
