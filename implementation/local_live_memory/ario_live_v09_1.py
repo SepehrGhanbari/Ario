@@ -31,6 +31,10 @@ BLOBS = {
 MAX_BYTES = 16 * 1024 * 1024
 MAX_ROWS = 10000
 MAX_LINE = 128 * 1024
+# Keep the conversational archive limit separate from the larger native
+# Planner ledger record. One bounded workflow stage can contain eight
+# read_text outputs; worst-case JSON control escaping remains below 1 MiB.
+MAX_PLANNER_LEDGER_LINE_BYTES = 2 * 1024 * 1024
 MAX_QUOTE = 900
 VERSION = '0.9'
 REMEMBER = re.compile(r'(?i)(?:^|[,.!;]\s*)\s*(?:please\s+)?remember\s+that\s+([^?\n]+)\s*$')
@@ -567,20 +571,46 @@ def planner_text(value, limit=1200):
 
 
 def planner_choice(value):
+    """Return the same bounded choice projection for raw and already-projected records."""
     if type(value) is not dict:
         return {}
     detail = value.get('deliberation')
-    detail = detail if type(detail) is dict else {}
+    # PlannerMemory.refresh already stores a sanitized projection. Accept that
+    # shape idempotently instead of stripping its correction/basis fields here.
+    detail = detail if type(detail) is dict else value
     basis = detail.get('basis')
     basis = basis if type(basis) is dict else {}
-    return {'state': planner_text(value.get('state'), 80), 'reason_code': planner_text(value.get('reason'), 100),
+    reason = value.get('reason')
+    if type(reason) is not str:
+        reason = value.get('reason_code')
+    basis_status = detail.get('status')
+    if type(basis_status) is not str:
+        basis_status = detail.get('basis_status')
+    return {'state': planner_text(value.get('state'), 80), 'reason_code': planner_text(reason, 100),
             'reported_reason': planner_text(value.get('reported_reason')),
             'response_sha256': planner_text(value.get('response_sha256'), 64),
-            'kind': planner_text(detail.get('kind'), 80), 'basis_status': planner_text(detail.get('status'), 80),
+            'kind': planner_text(detail.get('kind'), 80), 'basis_status': planner_text(basis_status, 80),
             'basis': {k: planner_text(basis.get(k), 512) for k in ('path','quote','source_id','context_sha256')},
             'prior_claim': planner_text(detail.get('prior_claim')),
             'replacement_claim': planner_text(detail.get('replacement_claim')),
             'claim_truth': 'UNKNOWN', 'benefit_verified': 'UNKNOWN', 'subjective_consent': 'UNKNOWN'}
+
+
+def planner_paths(value):
+    if type(value) is not list:
+        return []
+    return [planner_text(path, 240) for path in value[:4]
+            if type(path) is str and path.strip()]
+
+
+def planner_decision_context(report):
+    """Preserve bounded decision-time context alongside its typed outcome."""
+    return {
+        'goal': planner_text(report.get('goal')),
+        'workflow_id': planner_text(report.get('workflow_id'), 160),
+        'selected_paths': planner_paths(report.get('paths')),
+        'choice': planner_choice(report.get('choice')),
+    }
 
 
 def planner_query(text):
@@ -617,7 +647,7 @@ class PlannerMemory:
         events = []
         offset = 0
         for line in raw.splitlines(keepends=True):
-            if len(line) > MAX_LINE or len(events) >= MAX_ROWS:
+            if len(line) > MAX_PLANNER_LEDGER_LINE_BYTES or len(events) >= MAX_ROWS:
                 raise ValueError('planner native ledger bounds')
             event = planner_json(line)
             if type(event) is not dict:
@@ -728,7 +758,9 @@ class PlannerMemory:
             elif p['kind'] == 'DECISION' and key not in matched_decisions:
                 wf = p.get('workflow') if type(p.get('workflow')) is dict else {}
                 summaries.append((key,0,{'kind':'DECISION','scope':p['scope'],'goal':planner_text(wf.get('goal')),
-                    'workflow_id':planner_text(p.get('workflow_id'),160),'choice':planner_choice(p.get('choice')),
+                    'workflow_id':planner_text(p.get('workflow_id'),160),
+                    'paths':p.get('paths') if type(p.get('paths')) is list else [],
+                    'choice':planner_choice(p.get('choice')),
                     'outcome_status':'UNKNOWN','native_ledger_binding':'NO_MATCHED_OUTCOME'}))
         for key,position,summary in summaries:
             row = {'record_id':'planner:'+key,'source_line':position,'source_sha256':key,'status':'RECORDED',
@@ -780,6 +812,7 @@ def planner_event_view(report):
         "benefit_verified": "UNKNOWN",
         "current_conditions": "UNKNOWN",
     }
+    decision_context = planner_decision_context(report)
     if kind == "OUTCOME":
         status = report.get("outcome_status")
         if status not in ("STOPPED", "COMPLETED"):
@@ -816,6 +849,7 @@ def planner_event_view(report):
                     })
         return {
             **common,
+            "decision_context": decision_context,
             "event_type": "EXECUTION_OUTCOME",
             "execution_attempted": True,
             "gate_decision": "NOT_RECORDED_FOR_THIS_EXECUTION_EVENT",
@@ -835,6 +869,7 @@ def planner_event_view(report):
         refs = [x[:12] for x in refs[:4] if type(x) is str] if type(refs) is list else []
         return {
             **common,
+            "decision_context": decision_context,
             "event_type": "GATE_DECISION" if gate != "NO_EXECUTION_GATE_RECORDED" else "CHOICE_ONLY",
             "execution_attempted": False,
             "gate_decision": gate,
@@ -849,6 +884,7 @@ def planner_event_view(report):
     if kind == "DECISION":
         return {
             **common,
+            "decision_context": decision_context,
             "event_type": "DECISION_WITHOUT_LINKED_OUTCOME",
             "execution_attempted": "UNKNOWN",
             "gate_decision": "NOT_RECORDED",
