@@ -1,0 +1,11 @@
+{
+  "README.md": "a7ea15cd6d36d25b7e51aea2e16ec15052df115582b0fc0dcb29b1bdde51844c",
+  "RUN_RECEIPT.json": "09733f4ba6d1d65eede722e7309068a166cce34fbeb8531317f4926726346a2a",
+  "SOURCES.md": "4972aefa87e935af4a543d347994c7bb4a5c63f7554020a05e2f024a7b2f7526",
+  "SPEC_V0_1.md": "3806f63b367e017f3532f6532461859b6b9c28f93dd7f24aab71d86be0073355",
+  "causal_scm.py": "43d33557a4aaad328514f5106e8b8fe7975a110c96295fee9f19de1ba1f5a5aa",
+  "fixtures.py": "fb4261dbccb1be8aec6a8b3c2a06e7fd1ff9538bcdaab96f8f922d2bd9edad5a",
+  "results.json": "76e3d3eabcade0204b9d8715538195004cbdc414d8191d6d5337dd5557e50ffe",
+  "run_experiments.py": "40f4030332711b074d2907743d82a5994fe4d7434409da9866dfb9569b9e94dd",
+  "tests/test_causal_scm.py": "03cddf26eac104dc84a39735d7b54442bc3208c546124b63554a0fd247da99ac"
+}
