@@ -96,12 +96,21 @@ jobs:
         if: github.event_name == 'push' || inputs.feature_probe == true
         env:
           EVENT_NAME: ${{ github.event_name }}
-          FEATURE_REQUEST: ${{ inputs.feature_probe }}
+          BEFORE_SHA: ${{ github.event.before }}
+          AFTER_SHA: ${{ github.sha }}
         shell: bash
         run: |
-          if test "$EVENT_NAME" = push && ! git diff --name-only HEAD^ HEAD -- implementation/research/ario_feature_evaluation.py | grep -Fxq 'implementation/research/ario_feature_evaluation.py'; then
-            echo '{"status":"FEATURE_PROBE_NOT_REQUESTED"}'
-            exit 0
+          path='implementation/research/ario_feature_evaluation.py'
+          if test "$EVENT_NAME" = push; then
+            # Only skip on a verified unchanged file across the entire push.
+            # A shallow checkout may not include the previous revision.
+            if [[ "$BEFORE_SHA" =~ ^[0-9a-f]{40}$ ]] && [[ "$AFTER_SHA" =~ ^[0-9a-f]{40}$ ]] &&
+               git cat-file -e "$BEFORE_SHA^{commit}" 2>/dev/null &&
+               git cat-file -e "$AFTER_SHA^{commit}" 2>/dev/null &&
+               git diff --quiet "$BEFORE_SHA" "$AFTER_SHA" -- "$path"; then
+              echo '{"status":"FEATURE_PROBE_NOT_REQUESTED"}'
+              exit 0
+            fi
           fi
           cd implementation
           python -B -m research.ario_feature_evaluation
@@ -139,13 +148,14 @@ jobs:
       - name: Record all inference outcomes independently
         if: always()
         env:
+          FEATURE_OUTCOME: ${{ steps.feature_probe.outcome }}
           DRAFT_OUTCOME: ${{ steps.draft_review.outcome }}
           MAIN_OUTCOME: ${{ steps.critique.outcome }}
           PR_OUTCOME: ${{ steps.pr_claims.outcome }}
         shell: bash
         run: |
           printf 'Main opinion inference: %s\nPR claims inference: %s\n' "$MAIN_OUTCOME" "$PR_OUTCOME" | tee -a "$GITHUB_STEP_SUMMARY"
-          printf 'Draft second review: %s\n' "$DRAFT_OUTCOME" | tee -a "$GITHUB_STEP_SUMMARY"
+          printf 'Draft second review: %s\nFeature probe: %s\n' "$DRAFT_OUTCOME" "$FEATURE_OUTCOME" | tee -a "$GITHUB_STEP_SUMMARY"
           if test "$MAIN_OUTCOME" != success || test "$PR_OUTCOME" != success || test "$DRAFT_OUTCOME" != success; then
             echo "::warning::One or more inference paths did not succeed; consult individual step outcomes."
           fi
