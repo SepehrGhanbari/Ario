@@ -57,11 +57,19 @@ class MechanismTests(unittest.TestCase):
         self.assertIsNone(r["selected_model"])
 
     def test_laplace_prevents_weak_rival(self):
+        from predictive_revision import validate as validate_v11
         ms,ds=rare_case()
+        # Y mechanism changes cannot improve forecasts of independent D;
+        # the mass family wins training but loses to the simple learner.
         p=prepare(ms,("X","Y"),ms[0].distribution(("X","Y")),ds,
-                  events((1,1),did="read"),("read",)*4,F(1),8,targets=("D",))
-        # Structural rivals can fit deterministic D; mass-only comparison
-        # remains in the search report and cannot masquerade as a mechanism.
+                  events((1,1),did="read"),("read",)*4,F(1),8,targets=("Y",))
+        h=events((1,1,1,1),"v","read")
+        self.assertEqual(p["record"]["edit"]["family"],"mass")
+        self.assertEqual(validate_v11(p,p["sha256"],h)["status"],"PREDICTIVE_REPLACEMENT_SUPPORTED")
+        r=validate(p,p["sha256"],h)
+        self.assertFalse(r["beats_laplace"])
+        self.assertIsNone(r["selected_model"])
+        self.assertEqual(r["laplace_likelihood"],"81/256")
         self.assertIn("mass",p["record"]["mechanism_search"]["best_training_by_family"])
         self.assertIn("mechanism",p["record"]["mechanism_search"]["best_training_by_family"])
 
