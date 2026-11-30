@@ -117,11 +117,13 @@ def test_deliberation_schema_preserves_stop_and_rejects_bad_envelope(tmp_path, m
         assert set(detail["required"]) == {"kind", "basis", "replacement_claim", "decision_context"}
         assert detail["additionalProperties"] is False
         decision = detail["properties"]["decision_context"]
-        assert set(decision["required"]) == {
-            "evidence_state", "inaction_cost", "inaction_rationale", "target_reversibility",
-            "target_impact", "evidence_refs", "competing_opinion_ids", "conflict_summary",
-            "reconsideration_trigger"}
-        assert decision["additionalProperties"] is False
+        assert len(decision["anyOf"]) >= 2
+        for variant in decision["anyOf"]:
+            assert set(variant["required"]) == {
+                "evidence_state", "inaction_cost", "inaction_rationale", "target_reversibility",
+                "target_impact", "evidence_refs", "competing_opinion_ids", "conflict_summary",
+                "reconsideration_trigger"}
+            assert variant["additionalProperties"] is False
         if kind(x) in {"INITIATIVE", "DISSENT", "CORRECTION"}:
             assert props["reason"]["type"] == "string" and props["reason"]["minLength"] == 1
             assert detail["properties"]["basis"]["type"] == "object"

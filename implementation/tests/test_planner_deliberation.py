@@ -373,7 +373,7 @@ def test_compact_model_real_read_only_workflow(tmp_path,monkeypatch,capsys):
     assert invoke(tmp_path,ledger,"--model",ario_planner.COMPACT_REVIEW_MODEL,"--execute")==0
     result=json.loads(capsys.readouterr().out)
     choice=result["choice"]
-    assert result["status"]=="COMPLETED" and result["execution_started"]
+    assert result["status"]=="COMPLETED" and result["execution_result"]["status"]=="COMPLETED"
     assert ledger.exists() and transport.call_count==1
     assert choice["response_sha256"]==digest
     assert choice["compact_model_response"]==compact
