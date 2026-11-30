@@ -229,3 +229,97 @@ def test_claim_only_fingerprint_binds_real_evidence():
     other=deepcopy(snap)
     other["samples"][0]["path"]="implementation/different.py"
     assert m.render(snap,result,1)[1]!=m.render(other,result,1)[1]
+
+
+def test_model_test_cases_recomputed_on_exact_blob_and_published():
+    from research import ario_behavioral_repair as behavior
+    raw=b"def clamp(x):\n    return 0 if x <= 0 else x + 1\n"
+    blob=hashlib.sha1(b"blob "+str(len(raw)).encode()+b"\0"+raw).hexdigest()
+    class BehavioralReader(Reader):
+        def files(self):
+            return [{"filename":"implementation/sample.py","status":"added","sha":blob,
+                     "additions":2,"patch":"@@ -0,0 +1,2 @@\n+def clamp(x):\n+    return 0 if x <= 0 else x + 1"}]
+        def blob(self,sha):
+            assert sha==blob
+            return {"sha":sha,"size":len(raw),"encoding":"base64","content":base64.b64encode(raw).decode()}
+    api=API()
+    snap=m.snapshot(api,lambda n:BehavioralReader(),7,1)
+    assert snap["samples"][0]["anchor"]==2
+    review=code_review(2,"    return 0 if x <= 0 else x")
+    review["test_cases"]=[{"args":[3],"expected":3},{"args":[0],"expected":0}]
+    result=m.validate({"claims":[],"code_reviews":[review]},snap)
+    assert result["code_reviews"][0]["test_cases"]==review["test_cases"]
+    outcomes=m.assess_behavior(snap,result,BehavioralReader())
+    assert outcomes[0]["status"]=="RED_GREEN_WITH_PRESERVATION_CONTROL"
+    bundle={"snapshot":snap,"result":result}
+    assert m.publish(api,lambda n:BehavioralReader(),bundle,1)["status"]=="COMMENT_PUBLISHED"
+    assert "RED_GREEN_WITH_PRESERVATION_CONTROL" in api.history[0]["body"]
+    assert "model-supplied expectations" in api.history[0]["body"]
+    assert m.publish(api,lambda n:BehavioralReader(),bundle,2)["status"]=="ALREADY_PUBLISHED"
+
+
+def test_invalid_test_cases_do_not_erase_original_code_opinion():
+    snap=m.snapshot(API(),lambda n:Reader(),7,0)
+    anchor=snap["samples"][0]["anchor"]
+    review=code_review(anchor)
+    review["test_cases"]=[{"args":[{"unsafe":"object"}],"expected":1}]
+    result=m.validate({"claims":[],"code_reviews":[review]},snap)
+    assert len(result["code_reviews"])==1
+    assert "test_cases" not in result["code_reviews"][0]
+    assert result["code_reviews"][0]["assessment"]==review["assessment"]
+
+
+def test_behavioral_draft_recomputes_and_targets_only_origin_branch(monkeypatch):
+    raw=b"def clamp(x):\n    y = x + 1\n    if x <= 0:\n        return 0\n    return y\n"
+    blob=hashlib.sha1(b"blob "+str(len(raw)).encode()+b"\0"+raw).hexdigest()
+    path="implementation/research/behavioral_repair_probe.py"
+    class MultiReader(Reader):
+        def files(self):
+            return [{"filename":path,"status":"added","sha":blob,"additions":5,
+                     "patch":"@@ -0,0 +1,5 @@\n"+ "\n".join("+"+x for x in raw.decode().splitlines())}]
+        def blob(self,sha):
+            assert sha==blob
+            return {"sha":sha,"size":len(raw),"encoding":"base64","content":base64.b64encode(raw).decode()}
+    class DraftAPI(API):
+        base_ref="research/behavioral-probe"
+        current_head=HEAD
+        def get(self,suffix):
+            row,_=self._request(suffix)
+            row["head"]["ref"]=self.base_ref
+            return row
+        def existing_ref(self,branch):
+            assert branch==self.base_ref
+            return self.current_head
+    api=DraftAPI()
+    snap=m.snapshot(api,lambda n:MultiReader(),7,1)
+    review=code_review(2,"    y = x")
+    review["test_cases"]=[{"args":[3],"expected":3},{"args":[0],"expected":0}]
+    bundle={"snapshot":snap,"result":m.validate({"claims":[],"code_reviews":[review]},snap)}
+    monkeypatch.setattr(m,"tree_entry",lambda *a:{"sha":blob,"type":"blob","mode":"100644"})
+    calls=[]
+    def publish(api,head,base,current,branch,path,mode,data,message,title,body):
+        assert head==current()==HEAD and base=="research/behavioral-probe"
+        assert branch.startswith("ario-behavioral-fix/") and mode=="100644"
+        assert data==raw.replace(b"y = x + 1",b"y = x")
+        assert "RED_GREEN_WITH_PRESERVATION_CONTROL" in body
+        assert "DO NOT MERGE" in title
+        calls.append(branch)
+        return {"status":"DRAFT_PR_CREATED","number":99}
+    monkeypatch.setattr(m.repair,"publish_candidate",publish)
+    assert m.publish_behavioral(api,lambda n:MultiReader(),bundle,1)["number"]==99
+    api.base_ref="main"
+    assert m.publish_behavioral(api,lambda n:MultiReader(),bundle,1)["status"]=="UNSUPPORTED_REPAIR_BASE"
+    api.base_ref="research/behavioral-probe"
+    wrong=dict(review,test_cases=[{"args":[3],"expected":900},{"args":[0],"expected":0}])
+    bad={"snapshot":snap,"result":m.validate({"claims":[],"code_reviews":[wrong]},snap)}
+    assert m.publish_behavioral(api,lambda n:MultiReader(),bad,1)["status"]=="NO_ELIGIBLE_TESTED_BEHAVIORAL_PATCH"
+    assert len(calls)==1
+
+
+def test_behavioral_scope_does_not_include_engine_or_trust_code():
+    assert m.behavioral_scope("implementation/research/arg01_lineage_lab_v0_1.py")
+    for path in ("implementation/core/memory_consolidation.py",
+                 "implementation/research/ario_auto_repair.py",
+                 "implementation/research/r63_signer.py",
+                 ".github/workflows/ario-semantic-critique.yml"):
+        assert not m.behavioral_scope(path)

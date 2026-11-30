@@ -104,5 +104,77 @@ def main():
         return 1
 
 
+def behavioral_roundtrip():
+    """Exercise the real publisher with a controlled, non-model test envelope."""
+    from research import ario_pr_semantic_claims as claims
+    from research import ario_behavioral_repair as behavior
+    token=os.environ["ARIO_REPAIR_TOKEN"]
+    api=r.PatchAPI(token)
+    reader=lambda n:source.SourceReader(token,n)
+    run=int(os.environ["GITHUB_RUN_ID"])
+    origin=485
+    head="36a46bc22653f7a2890fdba9d57a5878cbcc58b7"
+    path="implementation/research/behavioral_repair_probe.py"
+    raw=b"def clamp(x):\n    y = x + 1\n    if x <= 0:\n        return 0\n    return y\n"
+    replacement="    y = x"
+    cases=[{"args":[3],"expected":3},{"args":[0],"expected":0},{"args":[-2],"expected":0}]
+    snap=claims.snapshot(api,reader,origin,1)
+    if snap["head"]!=head or snap["base"]!=BASE_SHA:
+        raise ValueError("probe source revision changed")
+    sample=next(x for x in snap["samples"] if x["path"]==path and x["anchor"]==2)
+    if source.source_bytes(reader(origin).blob(sample["blob"]),sample["blob"])!=raw:
+        raise ValueError("unexpected fixture source")
+    review={"evidence_id":sample["id"],"line":2,"category":"TECHNICAL",
+            "assessment":"Positive input is incremented rather than preserved.",
+            "counterargument":"This would be correct if the contract intended incrementing.",
+            "next_step":"Compare positive and nonpositive inputs under the stated fixture contract.",
+            "replacement":replacement,"test_cases":cases}
+    bundle={"snapshot":snap,"result":claims.validate({"claims":[],"code_reviews":[review]},snap)}
+    outcome=claims.publish_behavioral(api,reader,bundle,run)
+    print(json.dumps(outcome),flush=True)
+    if outcome["status"] not in ("DRAFT_PR_CREATED","PR_ALREADY_EXISTS"):
+        return 1
+    number=outcome["number"]
+    row=api.get(f"/pulls/{number}")
+    commit=row["head"]["sha"]
+    if (not p.bot(row) or row["base"]["ref"]!="research/behavioral-probe-v1"
+            or row["base"]["sha"]!=head or row["draft"] is not True
+            or row["head"]["repo"]["full_name"]!=p.REPO
+            or not row["head"]["ref"].startswith("ario-behavioral-fix/")
+            or row["changed_files"]!=1):
+        raise ValueError("unexpected behavioral draft identity")
+    c=api.get("/git/commits/"+commit)
+    if c["sha"]!=commit or [x["sha"] for x in c["parents"]]!=[head]:
+        raise ValueError("wrong candidate parent")
+    files=reader(number).files()
+    if (len(files)!=1 or files[0]["filename"]!=path or files[0]["status"]!="modified"
+            or files[0]["additions"]!=1 or files[0]["deletions"]!=1):
+        raise ValueError("unexpected remote patch")
+    actual=source.source_bytes(reader(number).blob(files[0]["sha"]),files[0]["sha"])
+    if actual!=behavior.patch_bytes(raw,2,replacement):
+        raise ValueError("candidate bytes differ")
+    report=behavior.evaluate(raw,2,replacement,cases)
+    if report["status"]!="RED_GREEN_WITH_PRESERVATION_CONTROL" or report["after_sha256"]!=p.sha256(actual):
+        raise ValueError("remote candidate test failed")
+    marker="<!-- ARIO-BEHAVIORAL-ROUNDTRIP-0.1 "+commit+" -->"
+    if any(p.bot(x) and (x.get("body") or "").startswith(marker) for x in api.comments(number)):
+        print(json.dumps({"status":"BEHAVIORAL_REASSESSMENT_ALREADY_PUBLISHED","number":number}),flush=True)
+        return 0
+    if row["state"]!="open":
+        return 1
+    if api.get(f"/pulls/{number}")["head"]["sha"]!=commit:
+        raise ValueError("draft moved")
+    body="\n".join([marker,"### Behavioral repair reassessment — controlled synthetic probe",
+        "Exact candidate bytes and parent re-read from GitHub. One line replaced.",
+        "Positive input: before 4, after 3. Zero and negative controls preserved.",
+        "The proposal was a trusted synthetic test envelope, not live model inference.",
+        "Bounded interpreter only; no candidate execution, independent approval or merge authority.",
+        f"Run: https://github.com/{p.REPO}/actions/runs/{run}",
+        json.dumps(report,sort_keys=True)])
+    comment=api.comment(number,body)
+    print(json.dumps({"status":"BEHAVIORAL_REASSESSMENT_PUBLISHED","number":number,"comment_id":comment}),flush=True)
+    return 0
+
+
 if __name__=="__main__":
     raise SystemExit(main())
