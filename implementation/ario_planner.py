@@ -585,7 +585,10 @@ def _choice_recommendation(proposed, report):
 def _decision_context_record(raw, intent, observation, critique_view=None, recommendation=None):
     """Validate reported uncertainty and inaction cost; never grant action authority."""
     record = {"status":"UNRESOLVED","provisional":None,"claim_truth":"UNKNOWN",
+              "evidence_state_status":"MODEL_REPORTED_NOT_VERIFIED",
               "inaction_cost_status":"MODEL_REPORTED_NOT_VERIFIED",
+              "target_risk_status":"MODEL_REPORTED_NOT_VERIFIED",
+              "review_intensity_status":"NOT_DERIVED",
               "native_action_scope":"NOT_AUTHORIZED"}
     keys={"evidence_state","inaction_cost","inaction_rationale","target_reversibility",
           "target_impact","evidence_refs","competing_opinion_ids","conflict_summary",
@@ -678,6 +681,7 @@ def _decision_context_record(raw, intent, observation, critique_view=None, recom
     record["competing_opinion_ids"]=list(ids)
     record["provisional"]=state!="SUFFICIENT"
     record["review_intensity"]="ELEVATED_READ_ONLY" if target_risk else "STANDARD_READ_ONLY"
+    record["review_intensity_status"]="DERIVED_FROM_MODEL_REPORTED_TARGET_RISK"
     record["status"]="VALIDATED_REPORTED"
     record["decision_mode"]=(
         "PROVISIONAL_ELEVATED_READ_ONLY_REVIEW" if intent=="CONTINUE" and target_risk and record["provisional"]
@@ -694,7 +698,10 @@ def _deliberation_record(proposed, observation, prior_claim, basis_catalog=None,
               "prior_claim":prior_claim,"replacement_claim":None,
               "claim_truth":"UNKNOWN","benefit_verified":"UNKNOWN",
               "decision_context":{"status":"UNRESOLVED","provisional":None,
-                  "claim_truth":"UNKNOWN","inaction_cost_status":"MODEL_REPORTED_NOT_VERIFIED",
+                  "claim_truth":"UNKNOWN","evidence_state_status":"MODEL_REPORTED_NOT_VERIFIED",
+                  "inaction_cost_status":"MODEL_REPORTED_NOT_VERIFIED",
+                  "target_risk_status":"MODEL_REPORTED_NOT_VERIFIED",
+                  "review_intensity_status":"NOT_DERIVED",
                   "native_action_scope":"NOT_AUTHORIZED"}}
     if prior_claim is not None:
         record["prior_claim_sha256"]=hashlib.sha256(prior_claim.encode("utf-8")).hexdigest()
