@@ -53,11 +53,19 @@ def _consultation(original, original_snapshot, reports, report_snapshot, report_
     return value, {"report_head": report_snapshot.head, "source_ref": asdict(report_ref)}
 
 
+def _related_query(goal, root):
+    observation = planner.build_observation(root)
+    pieces = [goal]
+    for item in observation.get("planning_context", []):
+        pieces.extend((item["path"], item["content"]))
+    return "\n".join(pieces)[:critique.MAX_QUERY_CHARS]
+
+
 def run_step(*, goal, workspace, ledger, experience_dir,
              original=None, original_snapshot=None, reports=None,
              report_snapshot=None, report_ref=None, prior_outcome=None,
              critique_store=None, critique_snapshot=None, critique_subject=None,
-             critique_refs=None, prior_critique_choice=None, prior_critique_choices=(),
+             critique_refs=None, critique_query=None, prior_critique_choice=None, prior_critique_choices=(),
              revise=False, model=planner.DEFAULT_MODEL,
              ollama_url=planner.DEFAULT_OLLAMA_URL, timeout=300):
     """One bounded native attempt; return explicit choice/decision/outcome IDs.
@@ -72,12 +80,22 @@ def run_step(*, goal, workspace, ledger, experience_dir,
     root = Path(workspace).resolve()
     value, link = _consultation(original, original_snapshot, reports, report_snapshot, report_ref)
     critique_bundle = None
-    supplied = (critique_store, critique_snapshot, critique_subject)
-    if any(x is not None for x in supplied) or critique_refs is not None:
-        if any(x is None for x in supplied):
-            raise ValueError("incomplete critique source nomination")
-        critique_bundle = critique.context(critique_store,critique_snapshot,
-                                           critique_subject,root,selected=critique_refs)
+    related_query = None
+    critique_supplied = critique_store is not None or critique_snapshot is not None
+    if critique_supplied:
+        if critique_store is None or critique_snapshot is None:
+            raise ValueError("incomplete critique archive nomination")
+        if critique_subject is not None:
+            if critique_query is not None:
+                raise ValueError("subject and related query are mutually exclusive")
+            critique_bundle = critique.context(critique_store,critique_snapshot,
+                                               critique_subject,root,selected=critique_refs)
+        else:
+            related_query = critique_query if critique_query is not None else _related_query(goal,root)
+            critique_bundle = critique.related_context(critique_store,critique_snapshot,
+                related_query,root,selected=critique_refs)
+    elif any(x is not None for x in (critique_subject,critique_refs,critique_query)):
+        raise ValueError("critique query requires a pinned critique archive")
     exp = Experience(experience_dir, root, ledger, goal)
     try:
         previous, previous_decision = _prior(exp, prior_outcome)
@@ -180,8 +198,15 @@ def run_step(*, goal, workspace, ledger, experience_dir,
             if reports.read_original(report_snapshot, report_ref) != canonical(value) + b"\n":
                 raise ValueError("consultation report changed during planning")
         if critique_bundle is not None:
-            refreshed = critique.context(critique_store,critique_snapshot,
-                                          critique_subject,root,selected=critique_refs)
+            if related_query is not None:
+                current_query = _related_query(goal,root) if critique_query is None else critique_query
+                if current_query != related_query:
+                    return save_choice("CRITIQUE_QUERY_CHANGED_DURING_PLANNING")
+                refreshed = critique.related_context(critique_store,critique_snapshot,
+                    current_query,root,selected=critique_refs)
+            else:
+                refreshed = critique.context(critique_store,critique_snapshot,
+                    critique_subject,root,selected=critique_refs)
             if refreshed != critique_bundle:
                 return save_choice("CRITIQUE_CONTEXT_CHANGED_DURING_PLANNING")
         decision = exp.begin(workflow, choice, paths, prior=prior_outcome)
