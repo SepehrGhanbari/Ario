@@ -1340,6 +1340,8 @@ def request_plan(
                 payload[name]=user_payload[name]
         if critique_retrieval is not None:
             payload["critique_retrieval"]={k:v for k,v in critique_retrieval.items() if k!="candidates"}
+            payload["critique_context"]={k:v for k,v in critique_view.items() if k!="candidates"}
+            payload["critique_context"]["projection"]="FULL_SELECTED_OPINIONS_WITHOUT_CANDIDATE_SCORE_ROWS"
         user_payload=payload
         output_format=_compact_review_schema(compact_pairs,compact_catalog,critique_aliases)
         system_prompt=(
@@ -1414,6 +1416,12 @@ def request_plan(
                 _choice_pause(report, "MALFORMED_MODEL_RESPONSE")
             raise AgentRequestError("Ollama did not return a valid JSON recommendation") from exc
         if compact:
+            # Keep the parsed report only within a bounded retention budget.
+            # Its original transport digest was recorded regardless.
+            if len(content.encode("utf-8"))>16384:
+                if type(proposed) is dict and proposed.get("choice")=="STOP":
+                    _choice_recommendation({"intent":"STOP","reason":None,"recommendation":None},report)
+                _choice_pause(report,"COMPACT_RESPONSE_EXCEEDS_RETAINED_BUDGET")
             report["compact_model_response"]=proposed
             # Keep the exact parsed model report before adapting it.
             if type(proposed) is dict:

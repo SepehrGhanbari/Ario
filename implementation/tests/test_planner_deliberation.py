@@ -404,3 +404,20 @@ def test_compact_stop_and_invalid_refs_never_execute(tmp_path,monkeypatch,capsys
     result=json.loads(capsys.readouterr().out)
     assert expected in (result["status"],result["choice"]["reason"])
     assert not ledger.exists() and transport.call_count==1
+
+
+
+def test_compact_cross_pair_evidence_does_not_authorize(tmp_path,monkeypatch,capsys):
+    ledger=prepare(tmp_path)
+    for name in ("ario_workflow.py","tests/test_workflow_runtime.py"):
+        (tmp_path/"implementation"/name).write_text("# distinct workflow fixture\n",encoding="utf-8")
+    obs=ario_planner.build_observation(tmp_path)
+    pairs,catalog=ario_planner._compact_review_context(obs,"review the planner")
+    other=next(i for i,row in catalog.items() if row["path"] in pairs["P2"])
+    response={"choice":"P1","question":"Which regression check covers the bounded source fixture?",
+              "reason":"The actual source fixture provides a concrete regression review.","evidence":[other]}
+    transport,_=reply(monkeypatch,response)
+    assert invoke(tmp_path,ledger,"--model",ario_planner.COMPACT_REVIEW_MODEL,"--execute")==1
+    result=json.loads(capsys.readouterr().out)
+    assert result["choice"]["reason"]=="COMPACT_EVIDENCE_OUTSIDE_SELECTED_PAIR"
+    assert not ledger.exists() and transport.call_count==1
