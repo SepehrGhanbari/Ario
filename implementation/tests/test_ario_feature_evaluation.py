@@ -59,3 +59,66 @@ def test_invalid_tests_are_retained_for_diagnosis():
     assert result["reason"]=="INVALID_MODEL_TESTS"
     assert result["proposal"]==raw
     assert not result["candidate_execution"]
+
+
+
+def corrected_revision(record):
+    import copy
+    proposal=copy.deepcopy(record["report"]["proposal"])
+    for case in proposal["tests"]:
+        if case["args"]==[100,50,40]:
+            case["expected"]=10
+    return {"diagnosis":"TEST_EXPECTATION","reason":"The contract requires subtraction when all inputs are valid.",
+            "proposal":proposal}
+
+
+def test_exact_historical_failure_recomputes_and_corrects_only_expectation():
+    record=m.retained_failure()
+    result=m.assess_revision(record,corrected_revision(record))
+    assert result["status"]=="TEST_EXPECTATION_CORRECTED"
+    assert result["source_unchanged"]
+    assert result["expectation_changes"]==[{"args":[100,50,40],"previous":-1,"revised":10,"contract_expected":10}]
+    assert result["original"]["report"]["status"]=="COUNTEREXAMPLE_FOUND"
+    assert all(x["passed"] for x in result["revised_assessment"]["acceptance"])
+    assert len(result["revised_assessment"]["model_tests"])==6
+
+
+def test_replay_does_not_expose_separate_acceptance_cases():
+    ctx=m.replay_context(m.retained_failure())
+    assert ctx["acceptance_summary"]=={"passed":8,"total":8}
+    assert "acceptance" not in ctx
+    assert any(not x["passed"] for x in ctx["observed_model_tests"])
+
+
+def test_replay_rejects_removing_failed_test_or_changing_correct_expectation():
+    record=m.retained_failure()
+    rev=corrected_revision(record)
+    rev["proposal"]["tests"]=[x for x in rev["proposal"]["tests"] if x["args"]!=[100,50,40]]
+    assert m.assess_revision(record,rev)["reason"]=="ORIGINAL_INPUT_REMOVED"
+    rev=corrected_revision(record)
+    rev["proposal"]["tests"][0]["expected"]=99
+    assert m.assess_revision(record,rev)["reason"]=="EXPECTATION_CONTRADICTS_CONTRACT"
+
+
+def test_replay_rejects_wrong_diagnosis_or_unnecessary_code_change():
+    record=m.retained_failure()
+    rev=corrected_revision(record)
+    rev["diagnosis"]="CODE"
+    assert m.assess_revision(record,rev)["reason"]=="HISTORICAL_FAILURE_NOT_CORRECTLY_DIAGNOSED"
+    rev=corrected_revision(record)
+    rev["proposal"]["source"]=GOOD
+    assert m.assess_revision(record,rev)["reason"]=="HISTORICAL_FAILURE_NOT_CORRECTLY_DIAGNOSED"
+
+
+def test_replay_calls_model_once_with_retained_actual_failure(monkeypatch):
+    record=m.retained_failure()
+    seen=[]
+    def respond(system,ctx,marker):
+        seen.append((system,ctx,marker))
+        return corrected_revision(record)
+    monkeypatch.setattr(m,"request_model",respond)
+    result=m.replay()
+    assert result["status"]=="TEST_EXPECTATION_CORRECTED"
+    assert len(seen)==1
+    assert seen[0][1]["prior_proposal"]==record["report"]["proposal"]
+    assert seen[0][2]=="COMMISSIONED_FEATURE_REVISION_RAW"
