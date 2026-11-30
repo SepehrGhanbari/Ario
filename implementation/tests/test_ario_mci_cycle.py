@@ -65,6 +65,8 @@ def test_cycle_failed_review_fresh_inference_and_linked_revision(tmp_path, monke
     assert first["execution_started"] and len(calls) == 1
     initial_rows = records(directory)
     initial_bytes = ledger.read_bytes()
+    assert initial_rows[first["decision"]]["choice"]["deliberation"]["decision_context"]["native_action_scope"] == "BOUNDED_READ_ONLY_SOURCE_REVIEW"
+    assert initial_rows[first["decision"]]["choice"]["deliberation"]["decision_context"]["native_action_authority"] == "EXISTING_NATIVE_EXECUTOR_GATES"
     assert initial_rows[first["outcome"]]["decision"] == first["decision"]
     assert initial_rows[first["decision"]]["choice"]["research_cycle"]["consultation_ref"]["source_ref"]["record_sha256"] == first_ref.record_sha256
     sent = json.loads(json.loads(transport.call_args.args[0].data)["messages"][1]["content"])
