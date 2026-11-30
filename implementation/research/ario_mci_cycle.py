@@ -81,6 +81,7 @@ def run_step(*, goal, workspace, ledger, experience_dir,
     critique_bundle = None
     related_query = None
     planning_observation = None
+    auto_related_query = False
     critique_supplied = critique_store is not None or critique_snapshot is not None
     if critique_supplied:
         if critique_store is None or critique_snapshot is None:
@@ -88,20 +89,24 @@ def run_step(*, goal, workspace, ledger, experience_dir,
         if critique_subject is not None:
             if critique_query is not None:
                 raise ValueError("subject and related query are mutually exclusive")
-            critique_bundle = critique.context(critique_store,critique_snapshot,
-                                               critique_subject,root,selected=critique_refs)
+        elif critique_query is None:
+            auto_related_query = True
         else:
-            if critique_query is None:
-                planning_observation = planner.build_observation(root)
-                related_query = _related_query(goal,planning_observation)
-            else:
-                related_query = critique_query
-            critique_bundle = critique.related_context(critique_store,critique_snapshot,
-                related_query,root,selected=critique_refs)
+            related_query = critique_query
     elif any(x is not None for x in (critique_subject,critique_refs,critique_query)):
         raise ValueError("critique query requires a pinned critique archive")
     exp = Experience(experience_dir, root, ledger, goal)
     try:
+        if critique_supplied:
+            if critique_subject is not None:
+                critique_bundle = critique.context(critique_store,critique_snapshot,
+                    critique_subject,root,selected=critique_refs)
+            else:
+                if auto_related_query:
+                    planning_observation = planner.build_observation(root)
+                    related_query = _related_query(goal,planning_observation)
+                critique_bundle = critique.related_context(critique_store,critique_snapshot,
+                    related_query,root,selected=critique_refs)
         previous, previous_decision = _prior(exp, prior_outcome)
         previous_assessment = None
         if (type(prior_critique_choices) is not tuple
