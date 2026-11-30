@@ -84,7 +84,7 @@ not independently verified, and never grants authority.
 
 Acceptance tests cover subject-free recall, stable ranking, explicit omitted
 candidate count, non-authoritative negative results, archive gaps, automatic
-cycle handoff, provisional continuation, high-impact refusal, conflicting
+cycle handoff, provisional continuation, high-impact read-only review, conflicting
 evidence, inaction cost, and STOP without action authority. Transport remains
 mocked; these tests establish the bounded data path and policy gate, not real
 model behavior or learning.
