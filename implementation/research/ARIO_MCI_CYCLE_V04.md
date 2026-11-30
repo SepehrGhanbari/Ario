@@ -81,7 +81,8 @@ automatically force STOP. A CONTINUE requires a reconsideration trigger and
 exact references from both selected implementation and test files; the review is marked ELEVATED_READ_ONLY. The model cannot
 execute or authorize the underlying target change. HIGH inaction cost requires
 an explicit rationale and trigger. Conflicting
-evidence requires at least two grounded references. Inaction cost is reported,
+evidence requires at least two distinct current references or two retained
+opinion IDs. Inaction cost is reported,
 not independently verified, and never grants authority.
 
 Acceptance tests cover subject-free recall, stable ranking, explicit omitted
