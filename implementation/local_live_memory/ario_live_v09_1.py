@@ -1118,9 +1118,23 @@ def load_original(path):
     return mod
 
 
+def planner_followup(text):
+    """Bounded conversational references, not a generic topic classifier."""
+    return bool(re.search(
+        r'(?i)\b(?:that|this|the same|previous|last)\s+(?:run|execution|outcome|decision|review|result)\b'
+        r'|\b(?:during|after|before)\s+(?:it|that)\b'
+        r'|\b(?:what|how)\s+(?:did|could|should|would)\s+(?:we|you)\s+'
+        r'(?:do|learn|improve|change|accomplish|try)\b.{0,100}\b(?:next time|from it|from that)\b'
+        r'|همان اجرا|اون اجرا|آن اجرا|همون اجرا|نتیجه.{0,12}قبلی|از آن تجربه|از اون تجربه',
+        text))
+
+
 def connect(mod, memory, mode, chat=local_chat, *, buffer_factory=None, prospective=None, planner_memory=None):
     """Keep the old controller and append API, fix final ask signature, add one scoped hook."""
     old_ask, old_append, old_generate = mod.ask, mod.append_event, mod.ollama_generate
+    # Session-only, source-bound focus: the previous topic is not a new memory
+    # claim. Revalidate every referenced record on the next relevant turn.
+    planner_focus = ()
     def model_chat(controller, prompt, records):
         feedback_digests = {r['source_sha256'] for r in records if 'feedback_expected' in r}
         if buffer_factory is not None:
@@ -1130,6 +1144,11 @@ def connect(mod, memory, mode, chat=local_chat, *, buffer_factory=None, prospect
         return chat(controller, prompt, records)
 
     def ask(user, history=None):
+        nonlocal planner_focus
+        explicit_planner = planner_query(user)
+        followup = bool(planner_focus and not explicit_planner and planner_followup(user))
+        if not explicit_planner and not followup:
+            planner_focus = ()
         if is_prospective_command(user):
             if mode != 'active' or prospective is None:
                 return 'Prospective memory is not active; no reminder was changed.'
@@ -1152,21 +1171,36 @@ def connect(mod, memory, mode, chat=local_chat, *, buffer_factory=None, prospect
         if mode == 'active' and statement is not None:
             print('[memory active: explicit user statement; recorded on append]', file=sys.stderr)
             return 'I will record your statement as user-provided information, not an independently verified fact.'
-        if mode == 'active' and planner_memory is not None and planner_query(user):
+        if mode == 'active' and planner_memory is not None and (explicit_planner or followup):
             try:
                 planner_memory.refresh()
-                experience_rows = planner_memory.recall(user)
+                if followup:
+                    # Do not silently replace a referenced run with a newer
+                    # run, even if a new outcome has appeared in the archive.
+                    if any(k not in planner_memory.records for k in planner_focus):
+                        planner_focus = ()
+                        return 'I cannot revalidate the Planner records from our previous turn.'
+                    experience_rows = [planner_memory.records[k] for k in planner_focus]
+                else:
+                    experience_rows = planner_memory.recall(user)
                 if buffer_factory is not None:
                     experience_rows = working_focus(planner_memory, experience_rows, buffer_factory)
             except Exception as exc:
+                planner_focus = ()
                 print('[planner memory unavailable]', type(exc).__name__, file=sys.stderr)
                 return 'Planner experience is unavailable from the configured retained records; no current execution or repair can be inferred.'
             if not experience_rows:
+                planner_focus = ()
                 return 'No matching Planner experience is available in the configured retained records.'
-            print(f'[planner memory: {len(experience_rows)} recorded report(s); independent truth=UNKNOWN]', file=sys.stderr)
-            answer = chat(mod, user, experience_rows)
+            print(f'[planner memory: {len(experience_rows)} recorded report(s); independent truth=UNKNOWN; route={"followup" if followup else "explicit"}]', file=sys.stderr)
+            prompt = ('We are continuing the preceding discussion of the supplied Planner records. '
+                      'References to that run refer to the same retained records. Answer the user naturally.\n'+user
+                      if followup else user)
+            answer = chat(mod, prompt, experience_rows)
             if not isinstance(answer, str) or not answer.strip() or is_runtime_error(answer):
+                planner_focus = ()
                 raise RuntimeError('Invalid model response; no conversation archived')
+            planner_focus = tuple(r['source_sha256'] for r in experience_rows)
             return answer
         subject = origin_subject(user)
         if mode == 'active' and subject is not None and not mod.v161_is_trajectory_query(user):

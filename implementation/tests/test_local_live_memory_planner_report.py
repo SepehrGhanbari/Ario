@@ -640,3 +640,38 @@ def test_latest_success_is_not_displaced_by_lexically_matching_choices(tmp_path)
     assert choice["compact_review"]["evidence"]==["S01"]
     assert choice["selected_evidence"][0]["quote"]=="# actual excerpt"
     assert ledger.read_bytes()==raw
+
+
+
+def test_planner_conversational_followup_reuses_validated_source_records():
+    record={"source_sha256":"a"*64,"record_id":"planner:"+"a"*64}
+    other={"source_sha256":"b"*64,"record_id":"planner:"+"b"*64}
+    class Planner:
+        records={record["source_sha256"]:record}
+        def refresh(self):
+            return len(self.records)
+        def recall(self,query):
+            return [record]
+    planner=Planner()
+    memory=SimpleNamespace(refresh=lambda:None,recall=lambda q:[])
+    mod=SimpleNamespace(ask=lambda q:"ordinary chat",append_event=lambda *a:None,
+        ollama_generate=lambda q:"ordinary chat",v161_is_trajectory_query=lambda q:False,
+        v1547_is_historical_query=lambda q:False,v1542_deterministic_history_answer=lambda q:None)
+    calls=[]
+    def chat(controller,prompt,records):
+        calls.append((prompt,records))
+        return "Model response"
+    live.connect(mod,memory,"active",chat=chat,planner_memory=planner)
+    assert mod.ask("What was your last successful Planner run?")=="Model response"
+    planner.records[other["source_sha256"]]=other
+    followup="That's right, buddy! Can you tell me a little more about what you actually did during that run?"
+    assert mod.ask(followup)=="Model response"
+    assert calls[-1][1]==[record]
+    assert "continuing the preceding discussion" in calls[-1][0]
+    assert mod.ask("What is a bicycle?")=="ordinary chat"
+    assert mod.ask(followup)=="ordinary chat"
+    assert len(calls)==2
+    assert mod.ask("What was your last successful Planner run?")=="Model response"
+    planner.records.pop(record["source_sha256"])
+    assert "cannot revalidate" in mod.ask(followup)
+    assert len(calls)==3
