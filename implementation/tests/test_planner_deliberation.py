@@ -17,8 +17,8 @@ REC = {"implementation_path": "implementation/ario_planner.py",
 
 def decision_context(intent="CONTINUE", **overrides):
     value = {"evidence_state":"SUFFICIENT","inaction_cost":"LOW","inaction_rationale":None,
-             "action_reversibility":"REVERSIBLE" if intent=="CONTINUE" else "NOT_APPLICABLE",
-             "impact":"LOW" if intent=="CONTINUE" else "UNKNOWN",
+             "target_reversibility":"REVERSIBLE" if intent=="CONTINUE" else "NOT_APPLICABLE",
+             "target_impact":"LOW" if intent=="CONTINUE" else "UNKNOWN",
              "evidence_refs":[BASIS] if intent=="CONTINUE" else [],
              "competing_opinion_ids":[],"conflict_summary":None,"reconsideration_trigger":None}
     value.update(overrides)
@@ -148,16 +148,26 @@ def test_incomplete_evidence_allows_provisional_reversible_review_and_counts_ina
     assert transport.call_count==1 and not ledger.exists()
 
 
-def test_high_impact_or_irreversible_continue_pauses(tmp_path,monkeypatch,capsys):
+def test_high_impact_irreversible_target_allows_only_read_only_review(tmp_path,monkeypatch,capsys):
     ledger=prepare(tmp_path)
-    unsafe=decision_context("CONTINUE",action_reversibility="IRREVERSIBLE",impact="HIGH")
-    transport,_=reply(monkeypatch,payload("ORDINARY",decision=unsafe))
-    assert invoke(tmp_path,ledger,"--execute")==1
+    risky=decision_context("CONTINUE",evidence_state="INCOMPLETE",inaction_cost="HIGH",
+        inaction_rationale="Leaving the target risk unreviewed may preserve a serious defect.",
+        target_reversibility="IRREVERSIBLE",target_impact="CRITICAL",
+        reconsideration_trigger="Reassess after the independent source review supplies new evidence.")
+    transport,_=reply(monkeypatch,payload("ORDINARY",decision=risky))
+    before={p:p.read_bytes() for p in (tmp_path/"implementation").rglob("*.py")}
+    assert invoke(tmp_path,ledger,"--execute")==0
     result=json.loads(capsys.readouterr().out)
-    assert result["status"]=="PAUSED_FOR_REVIEW"
-    assert result["choice"]["reason"]=="UNRESOLVED_DECISION_CONTEXT"
-    assert result["choice"]["deliberation"]["decision_context"]["diagnostic"]=="ACTION_EXCEEDS_REVERSIBLE_LOW_IMPACT_PLANNER_SCOPE"
-    assert transport.call_count==1 and not ledger.exists()
+    context=result["choice"]["deliberation"]["decision_context"]
+    assert result["status"]=="COMPLETED"
+    assert context["status"]=="VALIDATED_REPORTED"
+    assert context["decision_mode"]=="PROVISIONAL_CONTINUE"
+    assert context["target_reversibility"]=="IRREVERSIBLE"
+    assert context["target_impact"]=="CRITICAL"
+    assert context["native_action_scope"]=="BOUNDED_READ_ONLY_SOURCE_REVIEW"
+    assert context["native_action_authority"]=="EXISTING_NATIVE_EXECUTOR_GATES"
+    assert {p:p.read_bytes() for p in before}==before
+    assert transport.call_count==1 and ledger.exists()
 
 
 def test_conflicting_evidence_requires_two_current_refs_and_keeps_disagreement(tmp_path,monkeypatch,capsys):
@@ -190,7 +200,7 @@ def test_conflicting_claim_without_two_references_is_unresolved(tmp_path,monkeyp
     assert transport.call_count==1 and not ledger.exists()
 
 @pytest.mark.parametrize("field,value",[
-    ("evidence_state",[]),("inaction_cost",{}),("action_reversibility",[]),("impact",None),
+    ("evidence_state",[]),("inaction_cost",{}),("target_reversibility",[]),("target_impact",None),
 ])
 def test_malformed_uncertainty_fields_pause_without_crash(tmp_path,monkeypatch,capsys,field,value):
     ledger=prepare(tmp_path)
