@@ -16,6 +16,7 @@ on:
       - "research/issue208-finite-scm-v0.11/**"
       - "research/issue208-finite-scm-v0.12/**"
       - "research/issue208-finite-scm-v0.13/**"
+      - "research/issue208-finite-scm-v0.14/**"
       - ".github/workflows/issue208-scm-research.yml"
   push:
     branches:
@@ -34,6 +35,7 @@ on:
       - "research/issue208-finite-scm-v0.11/**"
       - "research/issue208-finite-scm-v0.12/**"
       - "research/issue208-finite-scm-v0.13/**"
+      - "research/issue208-finite-scm-v0.14/**"
       - ".github/workflows/issue208-scm-research.yml"
   workflow_dispatch:
 
@@ -184,6 +186,17 @@ jobs:
           python -B -m unittest discover -s . -p 'test_*.py' -v
           python -B run_synthesis.py > actual-results.json
           python -B run_synthesis.py > repeated-results.json
+          python -B -c 'import json,pathlib; assert json.loads(pathlib.Path("actual-results.json").read_text()) == json.loads(pathlib.Path("repeated-results.json").read_text())'
+          cat actual-results.json
+          rm actual-results.json repeated-results.json
+
+      - name: Run v0.14 hypothesis and measurement expansion
+        working-directory: research/issue208-finite-scm-v0.14
+        shell: bash
+        run: |
+          python -B -m unittest discover -s . -p 'test_*.py' -v
+          python -B run_expansion.py > actual-results.json
+          python -B run_expansion.py > repeated-results.json
           python -B -c 'import json,pathlib; assert json.loads(pathlib.Path("actual-results.json").read_text()) == json.loads(pathlib.Path("repeated-results.json").read_text())'
           cat actual-results.json
           rm actual-results.json repeated-results.json

@@ -108,8 +108,9 @@ def prepare(models,variables,observed,designs,training,holdout_designs,
             if m.endogenous_domains!=seed.endogenous_domains or m.distribution(variables)!=observed:
                 raise ValueError("Candidate changed factual law or domains")
             score=_score(m,ds,training)
+            family_rank={"mass":0,"mechanism":1,"shared_latent":2}
             simpler=(candidate_factory is not None and best is not None and score==best[0]
-                     and edit.get("family")=="mass" and best[2].get("family")!="mass")
+                     and family_rank.get(edit.get("family"),3)<family_rank.get(best[2].get("family"),3))
             if score>max(old_scores.values()) and (best is None or score>best[0] or simpler):
                 best=(score,m,edit)
     if best is None:

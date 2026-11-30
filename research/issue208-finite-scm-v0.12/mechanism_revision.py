@@ -9,7 +9,7 @@ from predictive_revision import (_candidates, _score, prepare as prepare_v11,
                                  validate as validate_v11, digest, model_record)
 
 def prepare(models,variables,observed,designs,training,holdout_designs,
-            cost_budget,harm_budget,alpha=F(1,20),targets=("Y",),*,retain_tied_models=False):
+            cost_budget,harm_budget,alpha=F(1,20),targets=("Y",),*,retain_tied_models=False,extra_factory=None):
     models,variables,designs,training,holdout_designs,targets=map(tuple,
         (models,variables,designs,training,holdout_designs,targets))
     if not targets or len(targets)>2 or len(set(targets))!=len(targets):
@@ -67,6 +67,12 @@ def prepare(models,variables,observed,designs,training,holdout_designs,
                 if m.distribution(variables)!=observed:
                     counts["factual_rejections"]+=1
                     continue
+                out=consider(m,edit)
+                if out is not None:yield out
+        if extra_factory is not None:
+            for m,edit in extra_factory(seed,variables,observed):
+                counts["attempted"]+=1
+                if counts["attempted"]>4096:raise ValueError("Search attempt budget exhausted")
                 out=consider(m,edit)
                 if out is not None:yield out
     proposal=prepare_v11(models,variables,observed,designs,training,holdout_designs,
