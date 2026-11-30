@@ -57,4 +57,7 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ github.token }}
           REVIEW_ENVELOPE: ${{ needs.review.outputs.review }}
+          GITHUB_RUN_ID: ${{ github.run_id }}
+          GITHUB_TRIGGER_COMMENT_CREATED_AT: ${{ github.event.comment.created_at }}
+          GITHUB_SERVER_URL: ${{ github.server_url }}
         run: python -B implementation/research/ario_claude_workflow_guard.py publish

@@ -7,6 +7,7 @@ import os
 import re
 import sys
 from urllib.error import HTTPError, URLError
+from urllib.parse import urlencode
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 
 AUTHORIZED_REPOSITORY = "SepehrGhanbari/Ario"
@@ -16,6 +17,27 @@ ADVISORY_PREFIX = (
     "or merge authorization.**"
 )
 FENCE_PATTERN = re.compile(r"^[ \t]{0,3}(" + chr(96) + r"{3,}|~{3,})")
+
+
+def advance_html_comment_state(line: str, inside: bool) -> bool:
+    """Process every HTML comment marker on a line, including adjacent comments."""
+    position = 0
+    while position < len(line):
+        if inside:
+            closing = line.find("-->", position)
+            if closing < 0:
+                return True
+            inside = False
+            position = closing + 3
+        else:
+            opening = line.find("<!--", position)
+            if opening < 0:
+                return False
+            closing = line.find("-->", opening + 4)
+            if closing < 0:
+                return True
+            position = closing + 3
+    return inside
 
 
 def has_standalone_trigger(body: str | None) -> bool:
@@ -28,8 +50,7 @@ def has_standalone_trigger(body: str | None) -> bool:
     in_html_comment = False
     for line in normalized.split("\n"):
         if in_html_comment:
-            if "-->" in line:
-                in_html_comment = False
+            in_html_comment = advance_html_comment_state(line, True)
             continue
 
         if fence_char is not None:
@@ -44,6 +65,7 @@ def has_standalone_trigger(body: str | None) -> bool:
                 fence_length = 0
             continue
 
+        # Fence openers take precedence over HTML markers in their info string.
         match = FENCE_PATTERN.match(line)
         if match is not None:
             fence_char = match.group(1)[0]
@@ -51,8 +73,7 @@ def has_standalone_trigger(body: str | None) -> bool:
             continue
 
         if "<!--" in line:
-            if "-->" not in line.split("<!--", 1)[1]:
-                in_html_comment = True
+            in_html_comment = advance_html_comment_state(line, False)
             continue
 
         if line.startswith(("    ", "\t")):
@@ -88,6 +109,8 @@ RESPONSE_LIMIT = 262144
 TEXT_LIMIT = 12000
 DEFAULT_MODEL = "claude-sonnet-4-6"
 SHA_PATTERN = re.compile(r"[0-9a-f]{40}")
+COMMENTS_PER_PAGE = 100
+MAX_COMMENT_PAGES = 20
 
 
 class NoRedirect(HTTPRedirectHandler):
@@ -188,25 +211,88 @@ def decode_review(encoded):
     return json.loads(base64.b64decode(encoded, validate=True))
 
 
-def publish_review(number, token, envelope, transport=request):
-    """Trusted publisher chooses the destination and adds a fixed advisory prefix."""
+def run_comment_marker(run_id):
+    return f"<!-- ario-claude-advisory-run:{run_id} -->"
+
+
+def run_comment_link(run_id, server_url):
+    url = f"{server_url.rstrip('/')}/{AUTHORIZED_REPOSITORY}/actions/runs/{run_id}"
+    return f"[View workflow run]({url})"
+
+
+def existing_run_comment(
+    number, token, run_id, trigger_comment_created_at, server_url, transport=request
+):
+    """Find this run's bot comment with bounded pagination before creating a duplicate."""
+    if not trigger_comment_created_at or not str(run_id).isdigit():
+        raise ValueError("Trigger timestamp and numeric workflow run ID are required")
+    marker = run_comment_marker(run_id)
+    link = run_comment_link(run_id, server_url)
+    matches = []
+    exhausted = False
+    for page in range(1, MAX_COMMENT_PAGES + 1):
+        query = urlencode({
+            "since": trigger_comment_created_at,
+            "per_page": str(COMMENTS_PER_PAGE),
+            "page": str(page),
+        })
+        url = (
+            f"{GITHUB_API}/repos/{AUTHORIZED_REPOSITORY}/issues/{number}/comments?{query}"
+        )
+        comments = json_response(transport("GET", url, github_headers(token)))
+        if not isinstance(comments, list):
+            raise ValueError("GitHub issue comments response was not a list")
+        for comment in comments:
+            body = comment.get("body")
+            author = (comment.get("user") or {}).get("login")
+            if (
+                author == "github-actions[bot]"
+                and isinstance(body, str)
+                and marker in body
+                and link in body
+            ):
+                matches.append(comment)
+        if len(comments) < COMMENTS_PER_PAGE:
+            exhausted = True
+            break
+    if not exhausted:
+        raise ValueError("Run-comment search limit reached; refusing duplicate publication")
+    if len(matches) > 1:
+        raise ValueError("Multiple comments match this workflow run")
+    return bool(matches)
+
+
+def publish_review(
+    number, token, envelope, run_id, trigger_comment_created_at,
+    server_url="https://github.com", transport=request
+):
+    """Trusted publisher chooses the destination and idempotently adds an advisory comment."""
     if envelope.get("number") != number:
         raise ValueError("Review destination mismatch")
     if not isinstance(envelope.get("text"), str) or not envelope["text"].strip():
         raise ValueError("Missing review text")
     if len(envelope["text"]) > TEXT_LIMIT:
         raise ValueError("Review text exceeded bound")
+    if not str(run_id).isdigit():
+        raise ValueError("Invalid workflow run ID")
     pr = json_response(transport("GET", pr_url(number), github_headers(token)))
     head, base = revision(pr)
     if (head, base) != (envelope.get("head"), envelope.get("base")):
         return "STALE_REVIEW_NOT_PUBLISHED"
+    if existing_run_comment(
+        number, token, run_id, trigger_comment_created_at, server_url, transport
+    ):
+        return "ALREADY_PUBLISHED"
     text = envelope["text"].replace("\r\n", "\n").replace("\r", "\n")
     quoted = "\n".join("    " + line for line in text.split("\n"))
     coverage = "truncated diff" if envelope.get("diff_truncated") else "bounded GitHub diff"
     completion = "; response truncated" if envelope.get("output_truncated") else ""
+    link = run_comment_link(run_id, server_url)
+    marker = run_comment_marker(run_id)
     body = (f"{ADVISORY_PREFIX}\n\nReviewed head: {head}\n\nBase: {base}"
+            f"\n\nWorkflow run: {link}"
             f"\n\nCoverage: {coverage}{completion}. No tests executed by Claude."
-            f"\n\n{quoted}")
+            f"\n\n{quoted}\n\n{marker}")
     result = json_response(transport("POST",
         f"{GITHUB_API}/repos/{AUTHORIZED_REPOSITORY}/issues/{number}/comments",
         github_headers(token), {"body": body}))
@@ -237,7 +323,12 @@ def main(argv=None):
             output.write("review=" + encode_review(result) + "\n")
         print("Claude advisory response received")
     else:
-        print(publish_review(number, token, decode_review(os.environ["REVIEW_ENVELOPE"])))
+        print(publish_review(
+            number, token, decode_review(os.environ["REVIEW_ENVELOPE"]),
+            run_id=os.environ["GITHUB_RUN_ID"],
+            trigger_comment_created_at=os.environ["GITHUB_TRIGGER_COMMENT_CREATED_AT"],
+            server_url=os.environ.get("GITHUB_SERVER_URL", "https://github.com"),
+        ))
     return 0
 
 

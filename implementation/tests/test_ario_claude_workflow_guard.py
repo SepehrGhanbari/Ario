@@ -1,4 +1,6 @@
 import json
+from urllib.parse import parse_qs, urlparse
+
 import pytest
 from research import ario_claude_workflow_guard as guard
 
@@ -45,6 +47,11 @@ def test_trigger_ignores_fenced_indented_and_html_comment_examples():
     assert guard.has_standalone_trigger(mixed_hidden_fence)
     assert not guard.has_standalone_trigger(fence_with_html_comment)
     assert not guard.has_standalone_trigger(tilde_with_html_comment)
+    multiple_html_comments = "<!--\n--> <!--\n@claude\n-->"
+    adjacent_html_comments = "<!-- start --> <!--\n@claude\n-->"
+    assert not guard.has_standalone_trigger(multiple_html_comments)
+    assert not guard.has_standalone_trigger(adjacent_html_comments)
+    assert guard.has_standalone_trigger("<!--\n-->\n@claude")
     assert guard.has_standalone_trigger(backtick_example + "\nPlease review.\n@claude")
 
 
@@ -103,26 +110,132 @@ def test_review_is_tool_free_and_never_posts_to_github():
 
 def test_publish_is_revision_bound_and_model_text_inert():
     calls = []
+    run_id = "77"
+    trigger_time = "2026-11-30T10:00:00Z"
+
     def transport(method, url, headers, payload=None):
-        calls.append((method, url))
-        if method == "GET":
+        calls.append((method, url, payload))
+        if method == "GET" and "/pulls/" in url:
             return response(pr())
+        if method == "GET" and "/issues/162/comments" in url:
+            return response([])
+        assert method == "POST"
         assert url.endswith("/issues/162/comments")
         assert payload["body"].startswith(guard.ADVISORY_PREFIX)
         assert "\n    @otherbot" in payload["body"]
         assert "\n    <img src=x>" in payload["body"]
+        assert guard.run_comment_marker(run_id) in payload["body"]
+        assert guard.run_comment_link(run_id, "https://github.com") in payload["body"]
         return response({"id": 17})
-    result = {"number": 162, "head": HEAD, "base": BASE, "text": "@otherbot\n<img src=x>"}
-    assert guard.publish_review(162, "token", result, transport) == "ADVISORY_COMMENT_PUBLISHED"
-    assert [method for method, _ in calls] == ["GET", "POST"]
+
+    result = {
+        "number": 162, "head": HEAD, "base": BASE,
+        "text": "@otherbot\n<img src=x>",
+    }
+    assert guard.publish_review(
+        162, "token", result, run_id, trigger_time, transport=transport
+    ) == "ADVISORY_COMMENT_PUBLISHED"
+    assert [method for method, _, _ in calls] == ["GET", "GET", "POST"]
+
     calls.clear()
     result["head"] = "c" * 40
-    assert guard.publish_review(162, "token", result, transport) == "STALE_REVIEW_NOT_PUBLISHED"
-    assert [method for method, _ in calls] == ["GET"]
+    assert guard.publish_review(
+        162, "token", result, run_id, trigger_time, transport=transport
+    ) == "STALE_REVIEW_NOT_PUBLISHED"
+    assert [method for method, _, _ in calls] == ["GET"]
+
     calls.clear()
     with pytest.raises(ValueError, match="destination"):
-        guard.publish_review(163, "token", result, transport)
+        guard.publish_review(
+            163, "token", result, run_id, trigger_time, transport=transport
+        )
     assert calls == []
+
+
+def test_publish_is_idempotent_and_paginates_existing_run_comment():
+    run_id = "77"
+    trigger_time = "2026-11-30T10:00:00Z"
+    marker = guard.run_comment_marker(run_id)
+    link = guard.run_comment_link(run_id, "https://github.com")
+    existing = {
+        "id": 17,
+        "user": {"login": "github-actions[bot]"},
+        "body": f"{guard.ADVISORY_PREFIX}\n\n{link}\n\n{marker}",
+    }
+    first_page = [
+        {"id": index, "user": {"login": "human"}, "body": "unrelated"}
+        for index in range(1, guard.COMMENTS_PER_PAGE + 1)
+    ]
+    calls = []
+
+    def transport(method, url, headers, payload=None):
+        calls.append((method, url))
+        if method == "GET" and "/pulls/" in url:
+            return response(pr())
+        if method == "GET" and "/issues/162/comments" in url:
+            query = parse_qs(urlparse(url).query)
+            assert query["since"] == [trigger_time]
+            page = int(query["page"][0])
+            return response(first_page if page == 1 else [existing] if page == 2 else [])
+        pytest.fail("idempotent publisher must not create a duplicate")
+
+    result = {
+        "number": 162, "head": HEAD, "base": BASE, "text": "critique",
+    }
+    assert guard.publish_review(
+        162, "token", result, run_id, trigger_time, transport=transport
+    ) == "ALREADY_PUBLISHED"
+    assert [method for method, _ in calls] == ["GET", "GET", "GET"]
+
+
+def test_publish_fails_closed_on_ambiguous_or_incomplete_comment_search():
+    run_id = "77"
+    trigger_time = "2026-11-30T10:00:00Z"
+    marker = guard.run_comment_marker(run_id)
+    link = guard.run_comment_link(run_id, "https://github.com")
+    duplicate = {
+        "user": {"login": "github-actions[bot]"},
+        "body": f"{marker}\n{link}",
+    }
+    envelope = {
+        "number": 162, "head": HEAD, "base": BASE, "text": "critique",
+    }
+    calls = []
+
+    def ambiguous_transport(method, url, headers, payload=None):
+        calls.append(method)
+        if "/pulls/" in url:
+            return response(pr())
+        if "/issues/162/comments" in url:
+            return response([dict(duplicate, id=1), dict(duplicate, id=2)])
+        pytest.fail("ambiguous lookup must not publish")
+
+    with pytest.raises(ValueError, match="Multiple comments"):
+        guard.publish_review(
+            162, "token", envelope, run_id, trigger_time,
+            transport=ambiguous_transport,
+        )
+    assert calls == ["GET", "GET"]
+
+    calls.clear()
+
+    def incomplete_transport(method, url, headers, payload=None):
+        calls.append(method)
+        if "/pulls/" in url:
+            return response(pr())
+        if "/issues/162/comments" in url:
+            return response([
+                {"id": i, "user": {"login": "human"}, "body": "unrelated"}
+                for i in range(guard.COMMENTS_PER_PAGE)
+            ])
+        pytest.fail("incomplete lookup must not publish")
+
+    with pytest.raises(ValueError, match="search limit"):
+        guard.publish_review(
+            162, "token", envelope, run_id, trigger_time,
+            transport=incomplete_transport,
+        )
+    assert calls == ["GET"] * (1 + guard.MAX_COMMENT_PAGES)
 
 
 def test_fork_rejected_before_model_call():
