@@ -236,3 +236,12 @@ def test_repair_does_not_extend_to_distinct_or_dynamic_literals():
                 b"d={\n 'x': 'a'+'b',\n 'x': 'a'+'b',\n}\n",
                 b"d={\n 'x': 1.0,\n 'x': 1.0,\n}\n"):
         assert r.repair(raw) is None
+
+
+def test_semantic_scope_includes_non_python_code_and_workflows():
+    for path in ("implementation/core/worker.go","implementation/research/bridge.js",
+                 ".github/workflows/regression.yml","website/index.html",
+                 "experiments/measurement.json","RUN_INTEGRITY_GATE.cmd"):
+        assert s.eligible_path(path) and s.supported_text_source(path)
+    for path in ("../escape.py","implementation/data.zip","releases/archive.py"):
+        assert not s.eligible_path(path)
