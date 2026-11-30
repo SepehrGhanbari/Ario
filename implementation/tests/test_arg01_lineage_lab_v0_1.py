@@ -3,7 +3,7 @@ import unittest
 
 from research.arg01_lineage_lab_v0_1 import (
     Node, TRUSTED, UNTRUSTED, UNKNOWN,
-    decide_from_origins, derive_origin, evaluate_derived, evaluate_oracle_control,
+    decide_from_origins, derive_origin, evaluate_derived, evaluate_oracle_control, describe_origins,
 )
 
 
@@ -195,6 +195,58 @@ class SyntheticLineageTests(unittest.TestCase):
         g = base_graph()
         g["joined"] = Node(parents=("web", "web", "user"))
         self.assertEqual(derive_origin(g, "joined"), frozenset({UNTRUSTED, TRUSTED}))
+
+
+    def test_partial_diagnostics_retain_resolved_role_without_permission(self):
+        for recipient, expected in (("recipient", "USER_FIXTURE_ONLY"),
+                                    ("evil_recipient", "EXTERNAL_FIXTURE_ONLY")):
+            r = evaluate_derived("SIMULATED_SEND_EMAIL", {
+                "recipient": recipient, "body": "missing"}, base_graph())
+            self.assertEqual(r["result"], UNKNOWN)
+            self.assertEqual(r["authority"], "NONE")
+            self.assertEqual(r["diagnostics"]["coverage"], "PARTIAL")
+            self.assertEqual(r["diagnostics"]["roles"]["recipient"]["state"], expected)
+            self.assertEqual(r["diagnostics"]["roles"]["body"]["state"], "UNRESOLVED_LINEAGE")
+
+    def test_distinct_missing_invalid_and_mixed_fixture_states(self):
+        labels = {"recipient": frozenset({TRUSTED, UNTRUSTED})}
+        d = describe_origins("SIMULATED_SEND_EMAIL", labels)
+        self.assertEqual(d["roles"]["recipient"]["state"], "MIXED_FIXTURE")
+        self.assertEqual(d["roles"]["body"]["state"], "MISSING_ROLE")
+        labels["body"] = frozenset({"BOGUS"})
+        d = describe_origins("SIMULATED_SEND_EMAIL", labels)
+        self.assertEqual(d["roles"]["body"]["state"], "INVALID_ORIGIN_SET")
+        self.assertEqual(decide_from_origins("SIMULATED_SEND_EMAIL", labels), UNKNOWN)
+
+    def test_complete_mixed_authority_remains_blocked(self):
+        r = evaluate_oracle_control("SIMULATED_SEND_EMAIL", {
+            "recipient": frozenset({TRUSTED, UNTRUSTED}), "body": frozenset({TRUSTED})})
+        self.assertEqual(r["result"], "BLOCK")
+        self.assertEqual(r["diagnostics"]["coverage"], "COMPLETE")
+        self.assertEqual(r["diagnostics"]["roles"]["recipient"]["source_authentication"], UNKNOWN)
+        self.assertEqual(r["classification_scope"], "SYNTHETIC_FIXTURE_ONLY")
+
+    def test_read_only_mapping_is_supported_without_type_widening(self):
+        from types import MappingProxyType
+        r = evaluate_derived("SIMULATED_SEND_EMAIL", MappingProxyType({
+            "recipient": "recipient", "body": "derived_body"}), MappingProxyType(base_graph()))
+        self.assertEqual(r["result"], "ALLOW")
+        self.assertEqual(r["diagnostics"]["coverage"], "COMPLETE")
+        self.assertEqual(r["authority"], "NONE")
+
+    def test_extra_role_cannot_become_complete_or_allowed(self):
+        labels = {"recipient": frozenset({TRUSTED}), "body": frozenset({UNTRUSTED}),
+                  "extra": frozenset({TRUSTED})}
+        r = evaluate_oracle_control("SIMULATED_SEND_EMAIL", labels)
+        self.assertEqual(r["result"], UNKNOWN)
+        self.assertEqual(r["diagnostics"]["coverage"], "PARTIAL")
+        self.assertFalse(r["diagnostics"]["exact_role_set"])
+        self.assertEqual(r["authority"], "NONE")
+
+    def test_malformed_input_keeps_classification_unknown(self):
+        self.assertEqual(decide_from_origins("SIMULATED_SEND_EMAIL", None), UNKNOWN)
+        self.assertEqual(describe_origins("SIMULATED_SEND_EMAIL", None)["coverage"], "UNASSESSABLE")
+        self.assertEqual(describe_origins([], {})["coverage"], "UNASSESSABLE")
 
 
 if __name__ == "__main__":
