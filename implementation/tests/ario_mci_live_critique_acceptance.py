@@ -108,14 +108,30 @@ def main():
                 transitions.append({"id": ident, "from": old["stance"], "to": new["stance"]})
     linked = (len(results) == 3 and all(results[j-1]["choice_id"] in results[j]["prior_refs"]
                                       for j in (1, 2)))
-    # Inspect these reports for semantic correctness; a transition alone cannot establish it.
+    # Independent fixture oracle: the code's explicit return expression determines
+    # which literal claim holds. This is not a judgement of general philosophy.
+    # REVISE remains visible, but its free-text replacement needs manual assessment.
+    expected = [("AGREE", "DISAGREE"), ("DISAGREE", "AGREE"), ("DISAGREE", "AGREE")]
+    ordered_ids = [e["payload"]["fingerprint"] for e in opinions]
+    evidence = ["return True", "return value is not None", "return value is not None"]
+    direction_checks = []
+    for j, r in enumerate(results):
+        found = by_id(r)
+        direction_checks.append(all(
+            found.get(ident, {}).get("stance") == stance
+            and found[ident].get("basis_status") == "EXACT_SENT_QUOTE"
+            and (found[ident].get("basis") or {}).get("path") == "implementation/ario_planner.py"
+            and evidence[j] in (found[ident].get("basis") or {}).get("quote", "")
+            for ident, stance in zip(ordered_ids, expected[j])))
     observed = (original_preserved and linked and bool(transitions)
+                and len(direction_checks) == 3 and all(direction_checks)
                 and all(r["both_assessed"] and r["response_sha256"]
                         and r["request_sha256"] and len(r["original_refs"]) == 2
                         and r["transport"] == "RESPONSE_BYTES_RECEIVED" for r in results))
     final = {"status": "GROUNDED_TRANSITION_REPORTED" if observed else "INCONCLUSIVE",
              "originals_preserved": original_preserved, "history_linked": linked,
-             "transitions": transitions, "semantic_correctness": "NOT_INDEPENDENTLY_ASSESSED",
+             "transitions": transitions, "fixture_direction_and_evidence_checks": direction_checks,
+             "general_semantic_correctness": "NOT_INDEPENDENTLY_ASSESSED",
              "model_learning": "NOT_ESTABLISHED", "evidence_directory": str(root)}
     (root / "result.json").write_text(json.dumps(final, indent=2), encoding="utf-8")
     print(json.dumps(final, indent=2), flush=True)
