@@ -34,17 +34,25 @@ Return JSON only: {"claims":[{"line":integer,"category":"SCIENTIFIC|PHILOSOPHICA
 "evidence_ids":[integer]}]}. An empty claims list is allowed. No commands, credentials or tool calls."""
 
 
+def supported(row):
+    """Only same-repository heads/bases are supported by this reader."""
+    return all(isinstance(row.get(side), dict)
+               and isinstance(row[side].get("repo"), dict)
+               and row[side]["repo"].get("full_name") == p.REPO
+               and isinstance(row[side].get("sha"), str)
+               and p.audit.SHA.fullmatch(row[side]["sha"])
+               for side in ("head", "base"))
+
+
 def pr(api, number):
     if type(number) is not int or not 0 < number <= 2147483647:
         raise ValueError("bad PR number")
     row, more = api._request("/pulls/" + str(number))
     if more or row.get("number") != number or row.get("state") != "open":
         raise ValueError("PR not open")
-    head, base = row["head"], row["base"]
-    if (head.get("repo", {}).get("full_name") != p.REPO
-            or base.get("repo", {}).get("full_name") != p.REPO
-            or not p.audit.SHA.fullmatch(head["sha"]) or not p.audit.SHA.fullmatch(base["sha"])):
+    if not supported(row):
         raise ValueError("unsupported repository or revision")
+    head, base = row["head"], row["base"]
     title, body = row["title"], row.get("body") or ""
     if not isinstance(title, str) or not isinstance(body, str) or len(body.encode()) > MAX_BODY:
         raise ValueError("PR text bounds")
@@ -65,6 +73,19 @@ def window(row, index):
     if current:
         chunks.append(current)
     return lines + (chunks[index % len(chunks)] if chunks else []), len(chunks) or 1
+
+
+def source_excerpt(lines, anchor):
+    """Include the anchor before spending remaining space on context.
+
+    If the anchor itself exceeds the budget, retain its prefix and explicitly
+    report truncation instead of labeling the complete line as observed.
+    """
+    start = max(1, anchor - 3)
+    while start < anchor and len("\n".join(lines[start-1:anchor])) > MAX_SAMPLE:
+        start += 1
+    text = "\n".join(lines[start-1:anchor+12])[:MAX_SAMPLE]
+    return start, text, len(lines[anchor-1]) > MAX_SAMPLE
 
 
 def evidence(reader, row, lines):
@@ -102,10 +123,11 @@ def evidence(reader, row, lines):
                 added = set()
             candidates = sorted(added) or list(range(1, min(len(src_lines), 500) + 1))
             anchor = max(candidates, key=lambda n: len(words & critic.terms(src_lines[n-1]))) if candidates else 1
-            start = max(1, anchor - 3)
-            snippet = "\n".join(src_lines[start-1:start+12])[:MAX_SAMPLE]
+            start, snippet, truncated = source_excerpt(src_lines, anchor)
             samples.append({"id": len(samples)+1, "path": path, "blob": blob,
-                            "start": start, "text": snippet, "added_anchor_verified": anchor in added})
+                            "start": start, "anchor": anchor, "text": snippet,
+                            "anchor_truncated": truncated,
+                            "added_anchor_verified": anchor in added and not truncated})
         except (ValueError, OSError, UnicodeError, KeyError, TypeError, IndexError):
             continue
     if reader.files() != files:
@@ -128,8 +150,11 @@ def snapshot(api, reader_factory, number, index):
 def select(api, index, requested=0):
     if requested:
         return requested, 0
-    rows = [x for x in api.issues() if x.get("pull_request") and x["state"] == "open"
+    inventory = api._pages("/pulls?state=open&sort=created&direction=asc&per_page=20&page=", 65)
+    rows = [x for x in inventory if x.get("state") == "open" and supported(x)
             and "DO NOT MERGE" not in str(x.get("title","")).upper()]
+    print(json.dumps({"status":"PR_SELECTION_COVERAGE", "open_inventory":len(inventory),
+                      "eligible":len(rows), "omitted":len(inventory)-len(rows)}), flush=True)
     rows.sort(key=lambda x: x["number"])
     if not rows:
         return 0, 0
@@ -194,7 +219,7 @@ def render(snap, result, run_id):
                  "Reference status: " + item["reference_status"]]
         for ident in item["evidence_ids"]:
             sample = samples[ident]
-            body.append(f"Sample: [{sample['path']}:{sample['start']}](https://github.com/{p.REPO}/blob/{snap['head']}/{sample['path']}#L{sample['start']}) (blob {sample['blob']})")
+            body.append(f"Sample: [{sample['path']}:{sample['anchor']}](https://github.com/{p.REPO}/blob/{snap['head']}/{sample['path']}#L{sample['anchor']}) (blob {sample['blob']}; complete added anchor: {sample['added_anchor_verified']}; anchor truncated: {sample['anchor_truncated']})")
     return "\n".join(body), digest
 
 
