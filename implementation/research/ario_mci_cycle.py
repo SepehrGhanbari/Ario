@@ -53,8 +53,7 @@ def _consultation(original, original_snapshot, reports, report_snapshot, report_
     return value, {"report_head": report_snapshot.head, "source_ref": asdict(report_ref)}
 
 
-def _related_query(goal, root):
-    observation = planner.build_observation(root)
+def _related_query(goal, observation):
     pieces = [goal]
     for item in observation.get("planning_context", []):
         pieces.extend((item["path"], item["content"]))
@@ -81,6 +80,7 @@ def run_step(*, goal, workspace, ledger, experience_dir,
     value, link = _consultation(original, original_snapshot, reports, report_snapshot, report_ref)
     critique_bundle = None
     related_query = None
+    planning_observation = None
     critique_supplied = critique_store is not None or critique_snapshot is not None
     if critique_supplied:
         if critique_store is None or critique_snapshot is None:
@@ -91,7 +91,11 @@ def run_step(*, goal, workspace, ledger, experience_dir,
             critique_bundle = critique.context(critique_store,critique_snapshot,
                                                critique_subject,root,selected=critique_refs)
         else:
-            related_query = critique_query if critique_query is not None else _related_query(goal,root)
+            if critique_query is None:
+                planning_observation = planner.build_observation(root)
+                related_query = _related_query(goal,planning_observation)
+            else:
+                related_query = critique_query
             critique_bundle = critique.related_context(critique_store,critique_snapshot,
                 related_query,root,selected=critique_refs)
     elif any(x is not None for x in (critique_subject,critique_refs,critique_query)):
@@ -167,7 +171,8 @@ def run_step(*, goal, workspace, ledger, experience_dir,
                 deliberate=True, choice_report=choice, prior_claim=prior_claim,
                 execution_feedback=feedback, retained_experience=exp.context,
                 p0_native_review=review, causal_consultation=value,
-                critique_context=critique_bundle, prior_critique_assessment=previous_assessment)
+                critique_context=critique_bundle, prior_critique_assessment=previous_assessment,
+                _planning_observation=planning_observation)
         except planner.PlannerChoiceEnded as exc:
             choice.update(exc.report)
             return save_choice(exc.report["state"])
@@ -199,7 +204,13 @@ def run_step(*, goal, workspace, ledger, experience_dir,
                 raise ValueError("consultation report changed during planning")
         if critique_bundle is not None:
             if related_query is not None:
-                current_query = _related_query(goal,root) if critique_query is None else critique_query
+                if planning_observation is not None:
+                    current_observation = planner.build_observation(root)
+                    if current_observation != planning_observation:
+                        return save_choice("PLANNING_CONTEXT_CHANGED_DURING_CRITIQUE_RECALL")
+                    current_query = _related_query(goal,current_observation)
+                else:
+                    current_query = critique_query
                 if current_query != related_query:
                     return save_choice("CRITIQUE_QUERY_CHANGED_DURING_PLANNING")
                 refreshed = critique.related_context(critique_store,critique_snapshot,
