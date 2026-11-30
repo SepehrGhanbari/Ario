@@ -168,3 +168,12 @@ def test_known_initial_compromise_survives_unsupported_transfer():
     r = evaluate(c)
     assert r.holders[1].status == "UNKNOWN"
     assert "DECLARED_COMPROMISED_CUSTODIAN:origin-b" in r.observed_negatives
+
+
+def test_known_shared_capture_survives_unsupported_transfer():
+    c = baseline()
+    ns = tuple(replace(n, capture_custodian="origin-a") if n.node_id == "capture-b" else n for n in c.graph.nodes)
+    es = tuple(replace(e, source="origin-a", origin=p.SELF) if e.edge_id == "transfer-b" else e for e in c.graph.edges)
+    r = evaluate(edit(c, nodes=ns, edges=es))
+    assert r.holders[1].status == "UNKNOWN"
+    assert "DECLARED_SHARED_CUSTODIAN:origin-a" in r.observed_negatives

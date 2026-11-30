@@ -118,23 +118,29 @@ def evaluate_snapshot(case, *, snapshot_sequence, complete_transfer_surface,
         negatives.extend("DECLARED_COMPROMISED_CUSTODIAN:" + a for a in affected)
     if shared:
         negatives.extend("DECLARED_SHARED_CUSTODIAN:" + a for a in shared)
-    # Preserve orthogonal negative declarations even when an endpoint is unknown.
+    # Independent supported declarations remain visible even if a full
+    # history fails. These are declared actors, not validated path members.
+    declared_actors = []
     for artifact in case.witness_artifact_refs:
-        for capture_edge in edges:
-            if (capture_edge.kind == "CAPTURED_FROM" and capture_edge.source == artifact
-                    and supported(capture_edge)):
-                capture = nodes[capture_edge.target]
+        known = set()
+        for e in edges:
+            if not supported(e):
+                continue
+            if e.kind == "CAPTURED_FROM" and e.source == artifact:
+                capture = nodes[e.target]
                 initial = capture.capture_custodian
                 if (capture.capture_sequence <= snapshot_sequence
-                        and nodes[initial].origin == legacy.LAB and initial in compromised):
-                    negatives.append("DECLARED_COMPROMISED_CUSTODIAN:" + initial)
-        for e in edges:
-            relevant = ((e.kind == "HELD_BY" and e.source == artifact)
-                        or (e.kind == "TRANSFERRED_TO" and e.subject_artifact_ref == artifact))
-            if relevant and supported(e):
-                negatives.extend("DECLARED_COMPROMISED_CUSTODIAN:" + a
-                                 for a in {e.source, e.target} & compromised
-                                 if nodes[a].kind == "CUSTODIAN")
+                        and nodes[initial].origin == legacy.LAB):
+                    known.add(initial)
+            elif e.kind == "HELD_BY" and e.source == artifact:
+                known.add(e.target)
+            elif e.kind == "TRANSFERRED_TO" and e.subject_artifact_ref == artifact:
+                known.update((e.source, e.target))
+        declared_actors.append(known)
+        negatives.extend("DECLARED_COMPROMISED_CUSTODIAN:" + a
+                         for a in known & compromised)
+    negatives.extend("DECLARED_SHARED_CUSTODIAN:" + a
+                     for a in declared_actors[0] & declared_actors[1])
     if any(h.status != "MATCH" for h in holders):
         return unknown("SNAPSHOT_HOLDER_NOT_ESTABLISHED_FOR_BOTH", holders, negatives)
 
