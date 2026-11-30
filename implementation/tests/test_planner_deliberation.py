@@ -139,7 +139,7 @@ def test_incomplete_evidence_allows_provisional_reversible_review_and_counts_ina
     context=result["choice"]["deliberation"]["decision_context"]
     assert result["status"]=="PLAN_READY"
     assert context["status"]=="VALIDATED_REPORTED"
-    assert context["decision_mode"]=="PROVISIONAL_ELEVATED_READ_ONLY_REVIEW"
+    assert context["decision_mode"]=="PROVISIONAL_CONTINUE"
     assert context["provisional"] is True
     assert context["inaction_cost"]=="HIGH"
     assert context["inaction_cost_status"]=="MODEL_REPORTED_NOT_VERIFIED"
@@ -163,7 +163,7 @@ def test_high_impact_irreversible_target_allows_only_read_only_review(tmp_path,m
     context=result["choice"]["deliberation"]["decision_context"]
     assert result["status"]=="COMPLETED"
     assert context["status"]=="VALIDATED_REPORTED"
-    assert context["decision_mode"]=="PROVISIONAL_CONTINUE"
+    assert context["decision_mode"]=="PROVISIONAL_ELEVATED_READ_ONLY_REVIEW"
     assert context["target_reversibility"]=="IRREVERSIBLE"
     assert context["target_impact"]=="CRITICAL"
     assert context["review_intensity"]=="ELEVATED_READ_ONLY"
