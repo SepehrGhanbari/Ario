@@ -291,3 +291,20 @@ def test_historical_quotes_and_multiple_explicit_choices(tmp_path,monkeypatch):
     assert old[0]["basis_status"]=="HISTORICAL_SENT_QUOTE"
     assert old[0]["basis"]["source_sha256"] is None
     assert c.historical_assessment(body,old)==old
+
+def test_control_runs_fresh_scope_with_or_without_critique(tmp_path,monkeypatch):
+    from types import SimpleNamespace
+    from ario_mci_live_critique_acceptance import run_control, ARGUMENTS, CHANGED_SOURCE
+    opt=SimpleNamespace(model="fixture",ollama_url="http://127.0.0.1:11600",timeout=30)
+    transport=responses(monkeypatch,payload("ORDINARY","STOP",None),
+                        payload("ORDINARY","STOP",None))
+    baseline=run_control(tmp_path/"baseline",opt,"baseline",True)
+    advice=run_control(tmp_path/"advice",opt,"advice",True,ARGUMENTS)
+    sent=[json.loads(json.loads(call.args[0].data)["messages"][1]["content"])
+          for call in transport.call_args_list]
+    assert baseline["valid_choice"] and advice["valid_choice"]
+    assert not baseline["execution_started"] and not advice["execution_started"]
+    assert baseline["source_sha256"]==advice["source_sha256"]==a.sha(CHANGED_SOURCE)
+    assert "critique_context" not in sent[0]
+    assert len(sent[1]["critique_context"]["opinions"])==2
+    assert all("prior_critique_assessment" not in x for x in sent)
