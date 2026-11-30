@@ -12,6 +12,11 @@ on:
         description: Exact PR source window index (0–100000; default 0)
         required: false
         type: string
+      feature_probe:
+        description: Evaluate the fixed arithmetic feature prototype (read-only)
+        required: false
+        default: false
+        type: boolean
       draft_number:
         description: Optional exact behavioral draft for second model review
         required: false
@@ -25,6 +30,7 @@ on:
       - 'implementation/research/ario_pr_semantic_claims.py'
       - 'implementation/research/ario_behavioral_repair.py'
       - 'implementation/research/ario_draft_reassessment.py'
+      - 'implementation/research/ario_feature_evaluation.py'
 permissions:
   contents: read
 concurrency:
@@ -48,7 +54,7 @@ jobs:
         with:
           ref: ${{ github.sha }}
           persist-credentials: false
-          fetch-depth: 1
+          fetch-depth: 2
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
         with:
           python-version: '3.13'
@@ -84,6 +90,21 @@ jobs:
           done
           tail -40 server.log
           exit 1
+      - name: Evaluate explicitly commissioned feature prototype
+        id: feature_probe
+        continue-on-error: true
+        if: github.event_name == 'push' || inputs.feature_probe == true
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          FEATURE_REQUEST: ${{ inputs.feature_probe }}
+        shell: bash
+        run: |
+          if test "$EVENT_NAME" = push && ! git diff --name-only HEAD^ HEAD -- implementation/research/ario_feature_evaluation.py | grep -Fxq 'implementation/research/ario_feature_evaluation.py'; then
+            echo '{"status":"FEATURE_PROBE_NOT_REQUESTED"}'
+            exit 0
+          fi
+          cd implementation
+          python -B -m research.ario_feature_evaluation
       - name: Reconsider an existing behavioral draft using the same model
         id: draft_review
         continue-on-error: true
