@@ -7,11 +7,14 @@ worker, cognitive snapshot replay, F6 or a live feedback acceptance result.
 """
 from __future__ import annotations
 
-from core.planner_experience import canonical, digest, fingerprint, native_events
+from core.planner_experience import PAIRS, canonical, digest, fingerprint, native_events
 
 LEGACY_SCHEMA = "ARIO-P0/NATIVE-REVIEW-SLICE/1"
 SCHEMA = "ARIO-P0/NATIVE-REVIEW-SLICE/2"
 MAX_ADVICE = 2
+INDUCTION_SCHEMA = "ARIO-P0/NATIVE-REVIEW-SLICE/3"
+MAX_INDUCTION_EXAMPLES = 16
+_FAILURE_KINDS = ("READ_FAILED", "READ_BOUNDARY_CHANGED")
 
 
 def _hex(value):
@@ -86,6 +89,129 @@ def _review_facts(decision, outcome, raw, validated_reports, rows):
     }
 
 
+def _induce_revision_rule(examples):
+    """Bounded rule grammar: generalize across pairs, then try to refute.
+
+    Training selects two completed disjoint corrections of different failed
+    pairs; test cases are later recorded corrections, not independent trials.
+    All matching stopped corrections (including earlier ones) are falsifiers.
+    No causal inference, statistical generalization or execution authority.
+    """
+    base = {"status": "INSUFFICIENT_DIVERSE_EXPERIENCE", "rule": None,
+            "training_outcomes": [], "later_test_outcomes": [], "counterexamples": []}
+    if len({e["prior_outcome_id"] for e in examples}) != len(examples):
+        return {**base, "status": "AMBIGUOUS_REPEATED_PRIOR"}
+    first = next((e for e in examples if e["status"] == "COMPLETED"), None)
+    if first is None:
+        return base
+    second = next((e for e in examples if e["status"] == "COMPLETED"
+                   and e["failed_pair"] != first["failed_pair"]
+                   and e["ledger_end"] > first["ledger_end"]), None)
+    if second is None:
+        return base
+    kinds = {first["failure_kind"], second["failure_kind"]}
+    antecedent = next(iter(kinds)) if len(kinds) == 1 else "ANY_RECORDED_READ_FAILURE"
+    matching = [e for e in examples if antecedent == "ANY_RECORDED_READ_FAILURE"
+                or e["failure_kind"] == antecedent]
+    later = [e for e in matching if e["ledger_end"] > second["ledger_end"]]
+    negative = [e["outcome_id"] for e in matching if e["status"] == "STOPPED"]
+    status = ("REFUTED_IN_RETAINED_HISTORY" if negative else
+              "SURVIVED_LATER_RECORDED_CASES" if later else "AWAITING_LATER_TEST")
+    return {"status": status,
+            "rule": {"after": antecedent, "when": "DISJOINT_CORRECTIVE_REVIEW",
+                     "predicts": "COMPLETED_READ_ONLY_REVIEW"},
+            "training_outcomes": [first["outcome_id"], second["outcome_id"]],
+            "later_test_outcomes": [e["outcome_id"] for e in later],
+            "counterexamples": negative}
+
+
+def _induction_projection(raw, reports, rows):
+    """Rebuild candidate episodes from already bound originals, outside top-k."""
+    pairs = {tuple(sorted(pair)): f"P{i}" for i, pair in enumerate(PAIRS, 1)}
+    links = []
+    for ident, report in reports.items():
+        outcome = rows[ident]
+        decision = rows[report["decision_sha256"]]
+        prior = decision.get("prior")
+        previous = reports.get(prior) if type(prior) is str else None
+        choice = decision.get("choice") or {}
+        if (not previous or previous["status"] != "STOPPED"
+                or previous["failure_kind"] not in _FAILURE_KINDS
+                or choice.get("deliberation", {}).get("kind") != "CORRECTION"
+                or report["status"] not in ("COMPLETED", "STOPPED")
+                or not report["paths"] or not previous["paths"]
+                or set(report["paths"]).intersection(previous["paths"])):
+            continue
+        links.append((ident, report, outcome, decision, prior, previous))
+    if not links:
+        return None
+    count = len(links)
+    common = {"scope": "VALIDATED_SAME_SCOPE_EXECUTED_DISJOINT_CORRECTIONS",
+              "authority": "NONE", "claim_truth": "UNKNOWN",
+              "interpretation": "HISTORICAL_SELECTION_BIASED_NOT_CAUSAL_OR_INDEPENDENT_TEST"}
+    if count > MAX_INDUCTION_EXAMPLES:
+        return {**common, "eligible_links": count, "unresolved_links": count,
+                "coverage": "BUDGET_EXCEEDED", "examples": [], "assessment": None}
+    examples = []
+    for ident, report, outcome, decision, prior, previous in links:
+        facts = _review_facts(decision, outcome, raw, reports, rows)
+        if (facts is None or facts["prior_link_status"] != "MATCHED_RETAINED_OUTCOME"
+                or facts["prior_outcome_id"] != prior
+                or facts["observation_coverage"] != "MATCHED_RECORDED_STEPS"
+                or (report["status"] == "STOPPED" and
+                    not any(step["status"] == "FAILED" for step in facts["read_observations"]))):
+            continue
+        examples.append({"prior_outcome_id": prior, "outcome_id": ident,
+                         "failed_pair": pairs[tuple(previous["paths"])],
+                         "correction_pair": pairs[tuple(report["paths"])],
+                         "failure_kind": previous["failure_kind"],
+                         "status": report["status"], "ledger_end": outcome["ledger_bytes"]})
+    examples.sort(key=lambda e: (e["ledger_end"], e["outcome_id"]))
+    missing = count - len(examples)
+    # Never upgrade a surviving hypothesis while known linked cases are missing.
+    return {**common, "eligible_links": count, "unresolved_links": missing,
+            "coverage": "INCOMPLETE_LINKS" if missing else "VALIDATED_LINKS_ONLY",
+            "examples": examples,
+            "assessment": _induce_revision_rule(examples) if not missing else None}
+
+
+def _validate_induction(value):
+    common = {"scope": "VALIDATED_SAME_SCOPE_EXECUTED_DISJOINT_CORRECTIONS",
+              "authority": "NONE", "claim_truth": "UNKNOWN",
+              "interpretation": "HISTORICAL_SELECTION_BIASED_NOT_CAUSAL_OR_INDEPENDENT_TEST"}
+    keys = set(common) | {"eligible_links", "unresolved_links", "coverage", "examples", "assessment"}
+    if (type(value) is not dict or set(value) != keys
+            or any(value[k] != v for k, v in common.items())
+            or type(value["eligible_links"]) is not int or type(value["unresolved_links"]) is not int
+            or not 0 <= value["unresolved_links"] <= value["eligible_links"] <= 1000
+            or type(value["examples"]) is not list or len(value["examples"]) > MAX_INDUCTION_EXAMPLES
+            or len(value["examples"]) + value["unresolved_links"] != value["eligible_links"]):
+        raise ValueError("invalid induction coverage")
+    examples = value["examples"]
+    pair_ids = {f"P{i}" for i in range(1, len(PAIRS)+1)}
+    for e in examples:
+        if (type(e) is not dict or set(e) != {"prior_outcome_id","outcome_id","failed_pair",
+                "correction_pair","failure_kind","status","ledger_end"}
+                or not _hex(e["prior_outcome_id"]) or not _hex(e["outcome_id"])
+                or e["prior_outcome_id"] == e["outcome_id"]
+                or e["failed_pair"] not in pair_ids or e["correction_pair"] not in pair_ids
+                or e["failed_pair"] == e["correction_pair"]
+                or e["failure_kind"] not in _FAILURE_KINDS or e["status"] not in ("STOPPED","COMPLETED")
+                or type(e["ledger_end"]) is not int or e["ledger_end"] <= 0):
+            raise ValueError("invalid induction example")
+    if (len({e["outcome_id"] for e in examples}) != len(examples)
+            or len({e["ledger_end"] for e in examples}) != len(examples)
+            or examples != sorted(examples, key=lambda e: (e["ledger_end"], e["outcome_id"]))):
+        raise ValueError("invalid induction example order")
+    expected = ("BUDGET_EXCEEDED" if value["eligible_links"] > MAX_INDUCTION_EXAMPLES else
+                "INCOMPLETE_LINKS" if value["unresolved_links"] else "VALIDATED_LINKS_ONLY")
+    if (value["coverage"] != expected
+            or (expected == "BUDGET_EXCEEDED" and examples)
+            or value["assessment"] != (_induce_revision_rule(examples)
+                                       if expected == "VALIDATED_LINKS_ONLY" else None)):
+        raise ValueError("invalid induction assessment")
+
+
 def build_review(experience):
     """Only already-validated, actually selected native recall reports.
 
@@ -131,6 +257,10 @@ def build_review(experience):
     body = {"schema": SCHEMA, "scope": experience.scope,
             "recall_sha256": digest(canonical(selected)), "advice": advice,
             "authority": "NONE", "cause": "UNKNOWN", "benefit": "UNKNOWN"}
+    induction = _induction_projection(experience.raw_ledger, reports, rows)
+    if induction is not None:
+        body["schema"] = INDUCTION_SCHEMA
+        body["induction"] = induction
     return {"record": body, "sha256": digest(canonical(body))}
 
 
@@ -143,8 +273,10 @@ def validate_review(review, recalled):
     if type(review) is not dict or set(review) != {"record", "sha256"}:
         raise ValueError("invalid native review envelope")
     body = review["record"]
-    if (type(body) is not dict or set(body) != {"schema","scope","recall_sha256","advice",
-            "authority","cause","benefit"} or body["schema"] not in (LEGACY_SCHEMA, SCHEMA)
+    keys = {"schema","scope","recall_sha256","advice","authority","cause","benefit"}
+    if type(body) is dict and body.get("schema") == INDUCTION_SCHEMA:
+        keys.add("induction")
+    if (type(body) is not dict or set(body) != keys or body["schema"] not in (LEGACY_SCHEMA, SCHEMA, INDUCTION_SCHEMA)
             or not _hex(body["scope"]) or body["authority"] != "NONE"
             or body["cause"] != "UNKNOWN" or body["benefit"] != "UNKNOWN"
             or digest(canonical(body)) != review["sha256"]
@@ -159,7 +291,7 @@ def validate_review(review, recalled):
     for advice, source in zip(body["advice"], recalled):
         keys = {"outcome_id","decision_id","source_report_sha256","ledger_sha256","status",
                 "same_observed_conditions","failure_kind","recommendation"}
-        if body["schema"] == SCHEMA:
+        if body["schema"] in (SCHEMA, INDUCTION_SCHEMA):
             keys.add("recorded_review")
         if (type(advice) is not dict or set(advice) != keys
                 or advice["outcome_id"] in seen
@@ -173,9 +305,11 @@ def validate_review(review, recalled):
                 or advice["failure_kind"] != source["failure_kind"]
                 or advice["recommendation"] != recommendation(source)):
             raise ValueError("native review advice mismatch")
-        if body["schema"] == SCHEMA:
+        if body["schema"] in (SCHEMA, INDUCTION_SCHEMA):
             _validate_review_facts(advice["recorded_review"], source)
         seen.add(advice["outcome_id"])
+    if body["schema"] == INDUCTION_SCHEMA:
+        _validate_induction(body["induction"])
     return body
 
 
