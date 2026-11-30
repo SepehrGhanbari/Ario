@@ -176,85 +176,116 @@ def view(envelope):
     return body
 
 
-def assessment_schema(body):
+def assessment_schema(body, observation=None):
     ids=[o["id"] for o in body["opinions"]]
     if not ids:
         return {"type":"array","maxItems":0}
     text={"type":"string","minLength":1,"maxLength":700}
     nullable={"anyOf":[{"type":"null"},text]}
     quote={"type":"string","minLength":8,"maxLength":512}
-    basis={"type":"object","properties":{"path":{"type":"string"},"quote":quote},
+    paths=sorted({r["path"] for r in (observation or {}).get("planning_context",[])})
+    path={"enum":paths} if paths else {"type":"string"}
+    basis={"type":"object","properties":{"path":path,"quote":quote},
            "required":["path","quote"],"additionalProperties":False}
+    basis_options=[{"type":"null"},basis] if observation is None or paths else [{"type":"null"}]
     properties={"id":{"enum":ids},"stance":{"enum":list(STANCES)},"reason":text,
-                "replacement":nullable,"basis":{"anyOf":[{"type":"null"},basis]}}
+                "replacement":nullable,"basis":{"anyOf":basis_options}}
     return {"type":"array","maxItems":len(ids),"items":{"type":"object","properties":properties,
         "required":list(properties),"additionalProperties":False}}
 
 
 def assess(body, proposed, observation):
-    """Reported evaluation, with optional exact current-source quotation.
-    Philosophical argument without an empirical quote is valid as argument.
-    Bad assessment does not override a native STOP or grounded choice.
-    """
+    """Retain independently valid items. Ambiguous duplicate IDs are all rejected."""
     ids={o["id"] for o in body["opinions"]}
     result={"status":"NOT_REPORTED","items":[],"claim_truth":"UNKNOWN"}
     if proposed is None:
         return result
     if type(proposed) is not list or len(proposed)>len(ids):
         return {"status":"INVALID_ASSESSMENT","items":[],"claim_truth":"UNKNOWN"}
-    seen=set()
+    counts={}
     for item in proposed:
+        if type(item) is dict and type(item.get("id")) is str:
+            counts[item["id"]]=counts.get(item["id"],0)+1
+    rejected=[]
+    for index,item in enumerate(proposed):
         if (type(item) is not dict or set(item)!={"id","stance","reason","replacement","basis"}
-                or type(item["id"]) is not str or item["id"] not in ids or item["id"] in seen
+                or type(item["id"]) is not str or item["id"] not in ids or counts[item["id"]]!=1
                 or item["stance"] not in STANCES or not _text(item["reason"],700)
                 or (item["stance"]=="REVISE" and not _text(item["replacement"],700))
                 or (item["stance"]!="REVISE" and item["replacement"] is not None)):
-            return {"status":"INVALID_ASSESSMENT","items":[],"claim_truth":"UNKNOWN"}
-        seen.add(item["id"])
+            rejected.append({"index":index,"reason":"INVALID_OR_DUPLICATE_ITEM"})
+            continue
         basis=item["basis"]
         binding="ARGUMENT_ONLY"
         if basis is not None:
             if (type(basis) is not dict or set(basis)!={"path","quote"}
                     or type(basis["path"]) is not str or not _text(basis["quote"],512,8)):
-                return {"status":"INVALID_ASSESSMENT","items":[],"claim_truth":"UNKNOWN"}
+                rejected.append({"index":index,"reason":"INVALID_BASIS"})
+                continue
             matches=[r for r in observation.get("planning_context",[])
                      if r["path"]==basis["path"] and basis["quote"] in r["content"]]
             if len(matches)!=1:
-                return {"status":"INVALID_ASSESSMENT","items":[],"claim_truth":"UNKNOWN"}
+                rejected.append({"index":index,"reason":"BASIS_NOT_IN_SENT_CONTEXT"})
+                continue
             binding="EXACT_SENT_QUOTE"
-            basis={**basis,"context_sha256":a.sha(matches[0]["content"].encode("utf-8"))}
+            digest=matches[0].get("source_sha256")
+            basis={**basis,"context_sha256":a.sha(matches[0]["content"].encode("utf-8")),
+                   "source_sha256":digest if a._digest(digest) else None}
         result["items"].append({**item,"basis":basis,"basis_status":binding,
                                 "claim_truth":"UNKNOWN"})
-    result["status"]="REPORTED_EVALUATION" if seen else "NOT_REPORTED"
-    result["unassessed_ids"]=sorted(ids-seen)
+    result["status"]=("PARTIAL_ASSESSMENT" if rejected and result["items"] else
+                      "INVALID_ASSESSMENT" if rejected else
+                      "REPORTED_EVALUATION" if result["items"] else "NOT_REPORTED")
+    result["unassessed_ids"]=sorted(ids-{item["id"] for item in result["items"]})
+    result["rejected_items"]=rejected
     return result
 
 
+MAX_PRIOR_PER_OPINION = 4
+
+
 def historical_assessment(body, items):
-    """Bound retained model reports; do not re-label old quotations as current."""
-    if type(items) is not list or len(items)>MAX_SELECTED:
+    """Validate retained reports; an old quote is never a current-context match.
+
+    Idempotent because the cycle and Planner both validate the historical view.
+    Legacy reports lack a complete-source digest; preserve that as unknown.
+    """
+    if type(items) is not list or len(items)>MAX_SELECTED*MAX_PRIOR_PER_OPINION:
         raise ValueError("invalid prior critique assessment")
     ids={o["id"] for o in body["opinions"]}
     seen=set()
+    counts={}
     clean=[]
     for item in items:
         if (type(item) is not dict or set(item)!={"id","stance","reason","replacement",
                 "basis","basis_status","claim_truth","prior_choice_sha256"}
-                or type(item["id"]) is not str or item["id"] not in ids or item["id"] in seen
+                or type(item["id"]) is not str or item["id"] not in ids
                 or item["stance"] not in STANCES or not _text(item["reason"],700)
                 or item["claim_truth"]!="UNKNOWN" or not a._digest(item["prior_choice_sha256"])
-                or item["basis_status"] not in ("ARGUMENT_ONLY","EXACT_SENT_QUOTE")
+                or item["basis_status"] not in ("ARGUMENT_ONLY","EXACT_SENT_QUOTE","HISTORICAL_SENT_QUOTE")
                 or (item["stance"]=="REVISE" and not _text(item["replacement"],700))
                 or (item["stance"]!="REVISE" and item["replacement"] is not None)):
             raise ValueError("invalid prior critique assessment item")
+        key=(item["id"],item["prior_choice_sha256"])
+        counts[item["id"]]=counts.get(item["id"],0)+1
+        if key in seen or counts[item["id"]]>MAX_PRIOR_PER_OPINION:
+            raise ValueError("duplicate or excess historical assessment")
         basis=item["basis"]
+        entry=dict(item)
         if item["basis_status"]=="ARGUMENT_ONLY":
             if basis is not None:
                 raise ValueError("invalid prior basis")
-        elif (type(basis) is not dict or set(basis)!={"path","quote","context_sha256"}
-                or not _path(basis["path"]) or not _text(basis["quote"],512,8)
-                or not a._digest(basis["context_sha256"])):
-            raise ValueError("invalid prior basis")
-        clean.append(dict(item))
-        seen.add(item["id"])
+        else:
+            if (type(basis) is not dict or set(basis) not in (
+                    {"path","quote","context_sha256"},
+                    {"path","quote","context_sha256","source_sha256"})
+                    or not _path(basis["path"]) or not _text(basis["quote"],512,8)
+                    or not a._digest(basis["context_sha256"])
+                    or (basis.get("source_sha256") is not None
+                        and not a._digest(basis["source_sha256"]))):
+                raise ValueError("invalid prior basis")
+            entry["basis"]={**basis,"source_sha256":basis.get("source_sha256")}
+            entry["basis_status"]="HISTORICAL_SENT_QUOTE"
+        clean.append(entry)
+        seen.add(key)
     return clean
