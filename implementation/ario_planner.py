@@ -1507,7 +1507,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--revise-after-result", action="store_true",
                         help="After a concrete failed read, allow one different bounded review")
     parser.add_argument("--experience-dir", help="Dedicated local directory for retained decision/outcome records")
-    parser.add_argument("--scm-max-new-steps", type=int, choices=(0,1,2), help="Limit new synthetic steps; retained steps replay without execution")
+    parser.add_argument("--scm-max-new-steps", type=int, choices=range(17), help="Limit new synthetic steps; adaptive max 2, statistical max 16; replay does not execute")
     args = parser.parse_args(argv)
     if args.scm_request is not None and (args.execute or args.deliberate or args.respect_choice or args.prior_claim is not None or args.revise_after_result or args.experience_dir):
         parser.error("--scm-request selects a research task; execution and engineering flags are unavailable")
@@ -1533,8 +1533,14 @@ def main(argv: list[str] | None = None) -> int:
         if args.scm_simulation is not None:
             from research.ario_scm_planner_bridge import read_request
             from research.ario_scm_workflow import run_study
-            result=run_study(read_request(args.scm_simulation),root,args.ledger,args.experience_dir,
-                max_new_steps=2 if args.scm_max_new_steps is None else args.scm_max_new_steps)
+            declaration=read_request(args.scm_simulation)
+            from research.ario_scm_statistical import PROFILE, run_statistical_study
+            if type(declaration) is dict and declaration.get("profile")==PROFILE:
+                result=run_statistical_study(declaration,root,args.ledger,args.experience_dir,
+                    max_new_steps=16 if args.scm_max_new_steps is None else args.scm_max_new_steps)
+            else:
+                result=run_study(declaration,root,args.ledger,args.experience_dir,
+                    max_new_steps=2 if args.scm_max_new_steps is None else args.scm_max_new_steps)
             print(json.dumps(result,ensure_ascii=False,sort_keys=True))
             return 0 if result["status"] in ("SCM_STUDY_TERMINAL","SCM_STUDY_STEP_LIMIT") else 1
         if args.scm_request is not None:

@@ -25,11 +25,14 @@ MODULES = (
 )
 
 
-def _load_lab(*, revision=False):
+def _load_lab(*, revision=False, statistical=False):
     # Only fixed code shipped with this checkout. Never use request paths or
     # sys.path lookup to select a lab implementation. Check before executing.
     loaded = {}
     selected = MODULES + (("hypothesis","0.7",advanced.PINS["hypothesis"]),) if revision else MODULES
+    if statistical:
+        selected += (("noisy_research","0.10","ffde85133ec39403fa5338f25f5d0f8114dc144b"),
+                     ("predictive_revision","0.11","4b948fc0fd99ec5227c9e1add56d9dd6be54a422"))
     for name,version,pin in selected:
         path=ROOT/"research"/("issue208-finite-scm-v"+version)/(name+".py")
         source=path.read_text(encoding="utf-8")
