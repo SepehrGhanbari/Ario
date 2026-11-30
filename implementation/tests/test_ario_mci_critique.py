@@ -387,3 +387,82 @@ def test_related_tokenizer_normalizes_persian_and_preserves_negation():
     assert "حافظه" in tokens and "آریو" in tokens and "قطعیت" in tokens
     assert "not" in tokens and "verified" in tokens
     assert "و" not in tokens and "the" not in c._tokens("the planner")
+
+def test_real_review_handoff_preserves_originals_and_distinct_decisions(tmp_path):
+    import base64
+    from collections import Counter
+    from research import ario_mci_review_handoff as h
+    from research.ario_mci_archive_v02 import ScanSession, decode
+    root=Path(__file__).resolve().parents[2]
+    archive=tmp_path/"archive"
+    archive.mkdir()
+    store=a.Archive(archive,"handoff")
+    empty=store.open_snapshot(None)
+    rows=h.build_records(root)
+    assert Counter(x["payload"]["record_type"] for x in rows)=={
+        "ORIGINAL_DOCUMENT":2,"ORIGINAL_OPINION":7,"REVIEW_DECISION":7,
+        "EXTERNAL_REPAIR_REPORT":1,"EXTERNAL_CI_OBSERVATION":2}
+    snap,n=h.intake(store,empty,root)
+    assert n==19
+    repeat,n=h.intake(store,snap,root)
+    assert repeat==snap and n==0
+    page=ScanSession(store,snap.head).page()
+    retained=[decode(raw) for _,raw in page["records"]]
+    assert retained==rows and page["done"]
+    originals={x["payload"]["path"]:base64.b64decode(x["payload"]["raw_base64"])
+               for x in rows if x["payload"]["record_type"]=="ORIGINAL_DOCUMENT"}
+    assert originals[h.HANDOFF]==(root/h.HANDOFF).read_bytes()
+    assert originals[h.OBS]==(root/h.OBS).read_bytes()
+    original_keys={x["payload"]["key"] for x in rows if x["payload"]["record_type"]=="ORIGINAL_OPINION"}
+    decisions=[x["payload"] for x in rows if x["payload"]["record_type"]=="REVIEW_DECISION"]
+    assert {x["metadata"]["related_opinion_key"] for x in decisions}==original_keys
+    assert all(x["claim_support"]=="NOT_ESTABLISHED" and x["admission"]=="NOT_EVALUATED" for x in decisions)
+    assert len({x["sha256"] for x in rows})==19
+    assert store.open_snapshot(None)==empty
+    query="duplicate literal dictionary entry normalized AST equivalence reapplying repair"
+    ctx=c.related_context(store,snap,query,root)
+    result=c.view(ctx)
+    assert result["coverage"]=="COMPLETE_DECLARED_SCAN"
+    assert any(x.get("review_handoff",{}).get("record_type")=="EXTERNAL_REPAIR_REPORT" for x in result["opinions"])
+    assert all(x["claim_truth"]=="UNKNOWN" for x in result["opinions"])
+    assert c.discover(store,snap,"a"*64)["coverage"]=="COMPLETE_DECLARED_SCAN"
+
+
+def test_real_handoff_partial_and_ci_limitations_reach_existing_planner(tmp_path,monkeypatch):
+    from research import ario_mci_review_handoff as h
+    root=Path(__file__).resolve().parents[2]
+    workspace,ledger,directory,args=environment(tmp_path)
+    for path in (h.HANDOFF,h.OBS):
+        target=workspace/path
+        target.parent.mkdir(exist_ok=True)
+        target.write_bytes((root/path).read_bytes())
+    archive=tmp_path/"archive"
+    archive.mkdir()
+    store=a.Archive(archive,"handoff")
+    snap,_=h.intake(store,store.open_snapshot(None),root)
+    query="partial evidence UNKNOWN assessable per-role diagnostic separation"
+    ctx=c.view(c.related_context(store,snap,query,workspace))
+    assert any(x.get("review_handoff",{}).get("key")=="CRIT-180-partial" for x in ctx["opinions"])
+    target=next(x for x in ctx["opinions"] if x["review_handoff"]["key"]=="CRIT-180-partial")
+    reply=payload("ORDINARY","STOP",None)
+    reply["critique_assessment"]=[item(target["id"],"DISAGREE","The earlier decision needs new evidence before applying it.")]
+    transport=responses(monkeypatch,reply)
+    first=cycle.run_step(**args,critique_store=store,critique_snapshot=snap,critique_query=query)
+    sent=json.loads(json.loads(transport.call_args.args[0].data)["messages"][1]["content"])
+    assert sent["critique_context"]==ctx
+    assert first["status"]=="STOPPED_BY_AGENT_OUTPUT"
+    assert first["choice"]["critique_assessment"]["items"][0]["stance"]=="DISAGREE"
+    previous=records(directory)[first["choice_record"]]
+    transport=responses(monkeypatch,payload("ORDINARY",basis=None))
+    later=cycle.run_step(**args,critique_store=store,critique_snapshot=snap,
+        critique_query=query,prior_critique_choice=first["choice_record"])
+    sent=json.loads(json.loads(transport.call_args.args[0].data)["messages"][1]["content"])
+    assert sent["prior_critique_assessment"][0]["stance"]=="DISAGREE"
+    assert later["status"]=="COMPLETED" and later["execution_started"]
+    assert records(directory)[first["choice_record"]]==previous
+    assert ledger.exists()
+    assert c.view(c.related_context(store,snap,query,workspace))==ctx
+    ci=c.view(c.related_context(store,snap,"PR180 3058 3037 PR_NOT_READY_OR_BASE_CHANGED",workspace))
+    obs=next(x["review_handoff"] for x in ci["opinions"] if x["review_handoff"]["key"]=="pr180-ci-20261130")
+    assert any(x["conclusion"]=="failure" and x["status"]=="UNKNOWN" for x in obs["metadata"]["observation"]["runs"])
+    assert obs["admission"]=="NOT_EVALUATED"
