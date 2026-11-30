@@ -48,15 +48,15 @@ def has_standalone_trigger(body: str | None) -> bool:
                 fence_length = 0
             continue
 
-        if "<!--" in line:
-            if "-->" not in line.split("<!--", 1)[1]:
-                in_html_comment = True
-            continue
-
         match = FENCE_PATTERN.match(line)
         if match is not None:
             fence_char = match.group(1)[0]
             fence_length = len(match.group(1))
+            continue
+
+        if "<!--" in line:
+            if "-->" not in line.split("<!--", 1)[1]:
+                in_html_comment = True
             continue
 
         if line.startswith(("    ", "\t")):

@@ -45,12 +45,16 @@ def test_trigger_ignores_fenced_indented_and_html_comment_examples():
     tilde_example = tilde + "\n@claude\n" + tilde
     html_comment = "<!--\n@claude\n-->"
     mixed_hidden_fence = "<!--\n~~~\n-->\n@claude"
+    fence_with_html_comment = fence + "html <!-- example -->\n@claude\n" + fence
+    tilde_with_html_comment = tilde + "html <!-- example -->\n@claude\n" + tilde
     assert not guard.has_standalone_trigger(backtick_example)
     assert not guard.has_standalone_trigger(tilde_example)
     assert not guard.has_standalone_trigger("    @claude")
     assert not guard.has_standalone_trigger("\t@claude")
     assert not guard.has_standalone_trigger(html_comment)
     assert guard.has_standalone_trigger(mixed_hidden_fence)
+    assert not guard.has_standalone_trigger(fence_with_html_comment)
+    assert not guard.has_standalone_trigger(tilde_with_html_comment)
     assert guard.has_standalone_trigger(backtick_example + "\nPlease review.\n@claude")
 
 
