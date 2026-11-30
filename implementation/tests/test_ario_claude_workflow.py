@@ -29,3 +29,13 @@ def test_trusted_checkout_and_no_escaped_expressions():
         "actions/checkout@11d5960a326750d5838078e36cf38b85af677262"
     ] * 2
     assert "github.event.comment.user.login == 'SepehrGhanbari'" in source
+
+
+
+def test_publisher_is_bound_to_current_workflow_run():
+    source = WORKFLOW.read_text(encoding="utf-8")
+    publish = source.split("\n  publish:\n", 1)[1]
+    assert "GITHUB_RUN_ID: ${{ github.run_id }}" in publish
+    assert "GITHUB_TRIGGER_COMMENT_CREATED_AT: ${{ github.event.comment.created_at }}" in publish
+    assert "GITHUB_SERVER_URL: ${{ github.server_url }}" in publish
+    assert "REVIEW_ENVELOPE: ${{ needs.review.outputs.review }}" in publish
