@@ -1,0 +1,114 @@
+import base64
+import hashlib
+
+from research import ario_pr_semantic_claims as m
+from research import ario_proactive_audit as p
+
+HEAD="a"*40
+BASE="b"*40
+BODY="This proves causal identification.\nMemory is not truth.\nThe mechanism prevents rollback."
+RAW=b"def result():\n    return 'simulated'\n"
+BLOB=hashlib.sha1(b"blob "+str(len(RAW)).encode()+b"\0"+RAW).hexdigest()
+
+
+class Reader:
+    def files(self):
+        return [{"filename":"implementation/sample.py","status":"added","sha":BLOB,
+                 "additions":2,"patch":"@@ -0,0 +1,2 @@\n+def result():\n+    return 'simulated'"}]
+    def blob(self,sha):
+        return {"sha":sha,"size":len(RAW),"encoding":"base64","content":base64.b64encode(RAW).decode()}
+
+
+class API:
+    def __init__(self):
+        self.body=BODY
+        self.history=[]
+    def _request(self,path):
+        assert path=="/pulls/7"
+        return {"number":7,"state":"open","title":"Research proposal","body":self.body,
+                "head":{"sha":HEAD,"repo":{"full_name":p.REPO}},
+                "base":{"sha":BASE,"repo":{"full_name":p.REPO}},"changed_files":1},False
+    def comments(self,n):
+        assert n==7
+        return self.history
+    def comment(self,n,body):
+        assert n==7
+        self.history.append({"body":body,"user":{"id":p.BOT_ID,"login":"github-actions[bot]"}})
+        return 22
+
+
+def item(line=1,category="SCIENTIFIC",refs=None):
+    return {"line":line,"category":category,"assessment":"Simulation alone does not establish external validity.",
+            "counterargument":"A restricted model can still establish a conditional result.",
+            "next_step":"State assumptions and test a counterexample.","evidence_ids":[1] if refs is None else refs}
+
+
+def test_snapshot_binds_body_head_base_and_real_blob():
+    snap=m.snapshot(API(),lambda n:Reader(),7,0)
+    assert snap["head"]==HEAD and snap["base"]==BASE
+    assert snap["samples"][0]["blob"]==BLOB and snap["samples"][0]["added_anchor_verified"]
+    assert snap["inventory"]["count"]==1
+
+
+def test_categories_and_unknown_references_preserve_reasoning():
+    snap=m.snapshot(API(),lambda n:Reader(),7,0)
+    result=m.validate({"claims":[item(),item(2,"PHILOSOPHICAL",[]),item(3,"SECURITY",[999])]},snap)
+    assert len(result["claims"])==3
+    assert result["claims"][0]["reference_status"]=="SUPPLIED_REFERENCES"
+    assert result["claims"][2]["reference_status"]=="NO_VERIFIED_REFERENCE"
+    assert result["claims"][2]["assessment"]==item()["assessment"]
+    body,_=m.render(snap,result,1)
+    assert "SECURITY" in body and "Memory is not truth." in body and BLOB in body
+
+
+def test_bad_item_does_not_discard_other_opinions():
+    snap=m.snapshot(API(),lambda n:Reader(),7,0)
+    result=m.validate({"claims":[item(999),item(2,"ETHICAL"),item(3,[])]},snap)
+    assert result["rejected"]==2 and len(result["claims"])==1
+
+
+def test_real_publisher_contract_and_dedup_and_stale_body():
+    api=API()
+    snap=m.snapshot(api,lambda n:Reader(),7,0)
+    bundle={"snapshot":snap,"result":m.validate({"claims":[item(refs=[999])]},snap)}
+    assert m.publish(api,lambda n:Reader(),bundle,1)["status"]=="COMMENT_PUBLISHED"
+    assert m.publish(api,lambda n:Reader(),bundle,2)["status"]=="ALREADY_PUBLISHED"
+    api.body="changed"
+    assert m.publish(api,lambda n:Reader(),bundle,3)["status"]=="STALE_PR_SAMPLE"
+    assert len(api.history)==1
+
+
+def test_source_unavailable_does_not_fabricate_evidence():
+    class Bad(Reader):
+        def blob(self,sha): raise ValueError("unavailable")
+    snap=m.snapshot(API(),lambda n:Bad(),7,0)
+    assert snap["samples"]==[]
+    result=m.validate({"claims":[item()]},snap)
+    assert result["claims"][0]["evidence_ids"]==[]
+    assert "NO_VERIFIED_REFERENCE" in m.render(snap,result,1)[0]
+
+
+
+def test_open_pr_rotation_excludes_carriers_forks_and_deleted_heads():
+    class Inventory:
+        def _pages(self, prefix, cap):
+            assert prefix.startswith("/pulls?state=open") and cap==65
+            common={"state":"open","head":{"sha":HEAD,"repo":{"full_name":p.REPO}},
+                    "base":{"sha":BASE,"repo":{"full_name":p.REPO}}}
+            return [dict(common,number=2,title="fork",head={"sha":HEAD,"repo":{"full_name":"other/fork"}}),
+                    dict(common,number=3,title="[DO NOT MERGE] probe"),
+                    dict(common,number=4,title="research"),
+                    dict(common,number=5,title="deleted head",head={"sha":HEAD,"repo":None})]
+    assert m.select(Inventory(),0)==(4,0)
+    assert m.select(Inventory(),2,7)==(7,0)
+
+
+def test_changed_anchor_survives_long_preceding_lines():
+    start,text,truncated=m.source_excerpt(["x"*1500,"y"*1000,"actual changed line","later"],3)
+    assert start==3 and text.startswith("actual changed line") and not truncated
+    assert len(text)<=m.MAX_SAMPLE
+
+
+def test_long_anchor_is_explicitly_truncated():
+    start,text,truncated=m.source_excerpt(["prefix","z"*1500],2)
+    assert start==2 and len(text)==m.MAX_SAMPLE and truncated
