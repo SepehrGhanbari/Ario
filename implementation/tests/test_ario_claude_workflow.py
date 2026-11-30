@@ -1,0 +1,92 @@
+from pathlib import Path
+import re
+
+
+ROOT = Path(__file__).resolve().parents[2]
+WORKFLOW = ROOT / ".github" / "workflows" / "claude.yml"
+
+
+def source():
+    return WORKFLOW.read_text(encoding="utf-8")
+
+
+def test_only_owner_pr_conversation_comments_can_trigger():
+    text = source()
+    assert re.search(r"(?m)^  issue_comment:\\s*$", text)
+    assert "pull_request_review_comment:" not in text
+    assert "pull_request_target:" not in text
+    assert re.search(r"(?m)^      github\\.event\\.comment\\.user\\.login == 'SepehrGhanbari' &&$", text)
+    assert "github.event.issue.pull_request != null" in text
+    assert "contains(github.event.comment.body, '@claude')" in text
+    assert "ario_claude_workflow_guard.py check-trigger" in text
+    assert "if: steps.trigger.outputs.allowed == 'true'" in text
+
+
+def test_permissions_are_limited_to_reading_pr_and_commenting():
+    text = source()
+    assert re.search(
+        r"(?ms)^    permissions:\\n      contents: read\\n      issues: write\\n      pull-requests: read\\n",
+        text,
+    )
+    for forbidden in (
+        "contents: write",
+        "pull-requests: write",
+        "actions: read",
+        "checks: read",
+        "checks: write",
+        "statuses: write",
+        "workflows: write",
+        "deployments: write",
+        "discussions: write",
+        "additional_permissions:",
+    ):
+        assert forbidden not in text
+
+
+def test_actions_are_pinned_to_reviewed_full_commit_shas():
+    uses = re.findall(r"(?m)^        uses: ([^\\s#]+)", source())
+    assert uses == [
+        "actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+        "anthropics/claude-code-action@4411a9e9b0283becf4b924f7bce360fd7756c78c",
+    ]
+    for action in uses:
+        assert re.fullmatch(r"[^@]+@[0-9a-f]{40}", action)
+
+
+def test_model_has_only_the_tracking_comment_write_tool():
+    text = source()
+    assert '--permission-mode plan' in text
+    assert '--allowedTools "Read,Glob,Grep,mcp__github_comment__update_claude_comment"' in text
+    assert "--disallowedTools" in text
+    for denied in (
+        "Bash",
+        "Edit",
+        "MultiEdit",
+        "Write",
+        "NotebookEdit",
+        "Task",
+        "mcp__github_inline_comment__create_inline_comment",
+        "mcp__github_file_ops__commit_files",
+        "mcp__github_file_ops__delete_files",
+    ):
+        assert denied in text
+    assert "mcp__github__" not in text
+    assert "mcp__github_ci__" not in text
+    assert re.search(r"(?m)^\\s+prompt:", text) is None
+
+
+def test_checkout_uses_trusted_default_branch_without_persisted_credentials():
+    text = source()
+    assert "ref: ${{ github.event.repository.default_branch }}" in text
+    assert "persist-credentials: false" in text
+    assert "fetch-depth: 1" in text
+    assert "github.event.pull_request.head" not in text
+    assert "pull_request_target" not in text
+
+
+def test_advisory_disclaimer_is_enforced_after_model_execution():
+    text = source()
+    assert "Enforce a fixed advisory disclaimer on this run's comment" in text
+    assert "if: always() && steps.trigger.outputs.allowed == 'true'" in text
+    assert "ario_claude_workflow_guard.py enforce-disclaimer" in text
+    assert "GITHUB_TOKEN: ${{ github.token }}" in text
