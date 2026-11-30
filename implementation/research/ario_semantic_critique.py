@@ -53,12 +53,27 @@ def topic_domain(path):
     return "IMPLEMENTATION"
 
 
+TEXT_SOURCE_SUFFIXES = (".py", ".go", ".js", ".ts", ".tsx", ".jsx",
+                        ".sh", ".ps1", ".cmd", ".bat", ".yaml", ".yml",
+                        ".toml", ".json", ".html", ".css", ".sql", ".rs",
+                        ".c", ".cpp", ".h", ".ini", ".cfg", ".md", ".rst", ".txt")
+
+
+def supported_text_source(path):
+    return source.safe_path(path) and path.lower().endswith(TEXT_SOURCE_SUFFIXES)
+
+
 def eligible_path(path):
-    return source.safe_path(path) and (
-        (path.endswith(".md") and path.split("/")[0] in
-         ("principles", "architecture", "docs", "papers", "implementation", "research"))
-        or (path.endswith(".py") and p.publishable(path))
-        or path in ("README.md", "AGENTS.md"))
+    if not supported_text_source(path):
+        return False
+    if path.endswith(".md") and path.split("/")[0] in (
+            "principles", "architecture", "docs", "papers", "implementation", "research"):
+        return True
+    if path in ("README.md", "AGENTS.md"):
+        return True
+    return (p.publishable(path)
+            or path.startswith((".github/workflows/", "website/", "experiments/"))
+            or ("/" not in path and path.lower().endswith((".cmd", ".bat", ".yaml", ".yml"))))
 
 
 def choose(root, head, index, initial=False):
