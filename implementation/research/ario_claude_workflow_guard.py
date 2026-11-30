@@ -23,10 +23,11 @@ COMMENTS_PER_PAGE = 100
 
 
 def has_standalone_trigger(body: str) -> bool:
-    """Accept an exact @claude line only outside fenced or indented code blocks."""
+    """Accept an exact @claude line only outside code blocks and HTML comments."""
     normalized = (body or "").replace("\r\n", "\n").replace("\r", "\n")
     fence_char = None
     fence_length = 0
+    in_html_comment = False
     for line in normalized.split("\n"):
         if fence_char is not None:
             match = FENCE_PATTERN.match(line)
@@ -44,6 +45,15 @@ def has_standalone_trigger(body: str) -> bool:
         if match is not None:
             fence_char = match.group(1)[0]
             fence_length = len(match.group(1))
+            continue
+
+        if in_html_comment:
+            if "-->" in line:
+                in_html_comment = False
+            continue
+        if "<!--" in line:
+            if "-->" not in line.split("<!--", 1)[1]:
+                in_html_comment = True
             continue
 
         # Four-space and tab-indented Markdown code blocks are not triggers.

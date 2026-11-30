@@ -24,15 +24,17 @@ def test_trigger_requires_an_exact_standalone_line():
     assert not guard.has_standalone_trigger("@claude-bot")
 
 
-def test_trigger_ignores_fenced_and_indented_code_examples():
+def test_trigger_ignores_fenced_indented_and_html_comment_examples():
     fence = chr(96) * 3
     backtick_example = fence + "text\n@claude\n" + fence
     tilde = "~" * 3
     tilde_example = tilde + "\n@claude\n" + tilde
+    html_comment = "<!--\n@claude\n-->"
     assert not guard.has_standalone_trigger(backtick_example)
     assert not guard.has_standalone_trigger(tilde_example)
     assert not guard.has_standalone_trigger("    @claude")
     assert not guard.has_standalone_trigger("\t@claude")
+    assert not guard.has_standalone_trigger(html_comment)
     assert guard.has_standalone_trigger(backtick_example + "\nPlease review.\n@claude")
 
 
