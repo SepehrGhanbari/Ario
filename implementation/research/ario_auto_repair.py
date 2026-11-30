@@ -126,6 +126,26 @@ def publish(root,head,api,run_id,*,base="main"):
         return {"status":"RELATED_PR_EXISTS","number":target["number"]}
     identifier=p.sha256((path+"\0"+patch["new_sha256"]).encode())
     branch=("ario-repair-probe/fix-" if probe else "ario-auto-fix/")+head[:12]+"-"+identifier[:16]
+    link=f"https://github.com/{p.REPO}/blob/{head}/{path}#L{patch['line']}"
+    body=("\n".join(["Automated Ario repair candidate (draft; no merge authority).",
+        "SYNTHETIC PROBE ONLY — never merge into main." if probe else "Production source repair candidate.",
+        f"Source: [{path}:{patch['line']}]({link})",f"Base: {head}",
+        f"Before SHA-256: {patch['old_sha256']}",f"After SHA-256: {patch['new_sha256']}",
+        "One identical adjacent dictionary entry removed; simple string key and immutable literal value (None, bool, int, or restricted string) only.",
+        "Validation: whole-module normalized AST equivalence after removing exactly the redundant pair; syntax compilation succeeded.",
+        "Full runtime regression not asserted. Review and normal CI remain required.",
+        f"Run: https://github.com/{p.REPO}/actions/runs/{run_id}"])
+        + (f"\nRelated: #{target['number']}" if target is not None else ""))
+    return publish_candidate(api, head, base, current, branch, path,
+        next(x.split()[0] for x in p.git(root,"ls-tree",head,"--",path).decode().splitlines()),
+        patch["bytes"], "Ario: remove redundant identical dictionary entry",
+        "[DO NOT MERGE] [Ario auto-fix] Synthetic roundtrip" if probe else "[Ario auto-fix] Remove redundant dictionary entry", body)
+
+
+def publish_candidate(api, head, base, current, branch, path, mode, data, message, title, body):
+    """Shared exact-parent, single-file, idempotent draft publication."""
+    if mode not in ("100644","100755") or not source.safe_path(path) or current()!=head:
+        return {"status":"STALE_OR_INVALID_BASE"}
     query=urllib.parse.urlencode({"head":"SepehrGhanbari:"+branch,"state":"all","per_page":10})
     prior=api.get("/pulls?"+query)
     if not isinstance(prior,list):
@@ -137,8 +157,7 @@ def publish(root,head,api,run_id,*,base="main"):
     if parent["sha"]!=head or not p.audit.SHA.fullmatch(base_tree):
         raise ValueError("wrong parent")
     tree=api.post("/git/trees",{"base_tree":base_tree,"tree":[
-        {"path":path,"mode":next(x.split()[0] for x in p.git(root,"ls-tree",head,"--",path).decode().splitlines()),
-         "type":"blob","content":patch["bytes"].decode("utf-8")}]})
+        {"path":path,"mode":mode,"type":"blob","content":data.decode("utf-8")}]})
     tree_sha=tree["sha"]
     if not p.audit.SHA.fullmatch(tree_sha) or tree_sha==base_tree:
         raise ValueError("invalid tree")
@@ -146,7 +165,7 @@ def publish(root,head,api,run_id,*,base="main"):
     if current()!=head:
         return {"status":"STALE_MAIN"}
     if old is None:
-        commit=api.post("/git/commits",{"message":"Ario: remove redundant identical dictionary entry",
+        commit=api.post("/git/commits",{"message":message,
                                         "tree":tree_sha,"parents":[head]})
         old=commit["sha"]
         if not p.audit.SHA.fullmatch(old):
@@ -159,17 +178,7 @@ def publish(root,head,api,run_id,*,base="main"):
         raise ValueError("existing branch is not the exact candidate")
     if current()!=head:
         return {"status":"STALE_MAIN_BRANCH_RETAINED"}
-    link=f"https://github.com/{p.REPO}/blob/{head}/{path}#L{patch['line']}"
-    body=("\n".join(["Automated Ario repair candidate (draft; no merge authority).",
-        "SYNTHETIC PROBE ONLY — never merge into main." if probe else "Production source repair candidate.",
-        f"Source: [{path}:{patch['line']}]({link})",f"Base: {head}",
-        f"Before SHA-256: {patch['old_sha256']}",f"After SHA-256: {patch['new_sha256']}",
-        "One identical adjacent dictionary entry removed; simple string key and immutable literal value (None, bool, int, or restricted string) only.",
-        "Validation: whole-module normalized AST equivalence after removing exactly the redundant pair; syntax compilation succeeded.",
-        "Full runtime regression not asserted. Review and normal CI remain required.",
-        f"Run: https://github.com/{p.REPO}/actions/runs/{run_id}"])
-        + (f"\nRelated: #{target['number']}" if target is not None else ""))
-    pr=api.post("/pulls",{"title":("[DO NOT MERGE] [Ario auto-fix] Synthetic roundtrip" if probe else "[Ario auto-fix] Remove redundant dictionary entry"),
+    pr=api.post("/pulls",{"title":title,
                           "head":branch,"base":base,"draft":True,"body":body})
     if (pr.get("draft") is not True or pr["head"]["sha"]!=old
             or pr["base"]["ref"]!=base or type(pr.get("number")) is not int):
