@@ -13,6 +13,9 @@ from research import ario_proactive_audit as p
 from research import ario_review_source as source
 
 RULE = "PY_DUPLICATE_DICT_KEY"
+PROBE_BASE = "ario-repair-probe/base-v1"
+PROBE_PATH = "implementation/research/ario_repair_live_probe.py"
+PROBE_SOURCE = b"\x23 Synthetic repair probe; never deployed.\nPROBE = {\n    'ario_probe': 42,\n    'ario_probe': 42,\n}\n"
 LINE = re.compile(rb"""[ \t]+(?:"[A-Za-z0-9_-]+"|'[A-Za-z0-9_-]+'):[ \t]*(?:None|True|False|[0-9]+|"[A-Za-z0-9 _.-]*"|'[A-Za-z0-9 _.-]*'),[ \t]*\r?\n\Z""")
 
 
@@ -61,9 +64,11 @@ def repair(raw):
     return None
 
 
-def choose(root,head):
+def choose(root,head,only_path=None):
     report = p.scan(root,head)
     for row in report["files"]:
+        if only_path is not None and row["path"] != only_path:
+            continue
         if not row["publishable"] or row["status"]!="SCANNED":
             continue
         if not any(x["code"]==RULE for x in row["findings"]):
@@ -97,10 +102,18 @@ class PatchAPI(p.API):
             raise
 
 
-def publish(root,head,api,run_id):
-    if api.head()!=head:
-        return {"status":"STALE_MAIN"}
-    patch=choose(root,head)
+def publish(root,head,api,run_id,*,base="main"):
+    if base not in ("main", PROBE_BASE):
+        raise ValueError("unsupported repair base")
+    probe = base == PROBE_BASE
+    def current():
+        return api.existing_ref(PROBE_BASE) if probe else api.head()
+    if current()!=head:
+        return {"status":"STALE_BASE" if probe else "STALE_MAIN"}
+    if probe:
+        if p.git(root,"show",head+":"+PROBE_PATH)!=PROBE_SOURCE:
+            raise ValueError("unexpected probe source")
+    patch=choose(root,head,PROBE_PATH) if probe else choose(root,head)
     if patch is None:
         return {"status":"NO_MECHANICALLY_JUSTIFIED_PATCH"}
     path=patch["path"]
@@ -112,7 +125,7 @@ def publish(root,head,api,run_id):
     if target is not None and target.get("pull_request") and target["state"]=="open":
         return {"status":"RELATED_PR_EXISTS","number":target["number"]}
     identifier=p.sha256((path+"\0"+patch["new_sha256"]).encode())
-    branch="ario-auto-fix/"+head[:12]+"-"+identifier[:16]
+    branch=("ario-repair-probe/fix-" if probe else "ario-auto-fix/")+head[:12]+"-"+identifier[:16]
     query=urllib.parse.urlencode({"head":"SepehrGhanbari:"+branch,"state":"all","per_page":10})
     prior=api.get("/pulls?"+query)
     if not isinstance(prior,list):
@@ -130,7 +143,7 @@ def publish(root,head,api,run_id):
     if not p.audit.SHA.fullmatch(tree_sha) or tree_sha==base_tree:
         raise ValueError("invalid tree")
     old=api.existing_ref(branch)
-    if api.head()!=head:
+    if current()!=head:
         return {"status":"STALE_MAIN"}
     if old is None:
         commit=api.post("/git/commits",{"message":"Ario: remove redundant identical dictionary entry",
@@ -144,10 +157,11 @@ def publish(root,head,api,run_id):
     check=api.get("/git/commits/"+old)
     if check["tree"]["sha"]!=tree_sha or [x["sha"] for x in check["parents"]]!=[head]:
         raise ValueError("existing branch is not the exact candidate")
-    if api.head()!=head:
+    if current()!=head:
         return {"status":"STALE_MAIN_BRANCH_RETAINED"}
     link=f"https://github.com/{p.REPO}/blob/{head}/{path}#L{patch['line']}"
     body=("\n".join(["Automated Ario repair candidate (draft; no merge authority).",
+        "SYNTHETIC PROBE ONLY — never merge into main." if probe else "Production source repair candidate.",
         f"Source: [{path}:{patch['line']}]({link})",f"Base: {head}",
         f"Before SHA-256: {patch['old_sha256']}",f"After SHA-256: {patch['new_sha256']}",
         "One identical adjacent dictionary entry removed; simple string key and immutable literal value (None, bool, int, or restricted string) only.",
@@ -155,10 +169,10 @@ def publish(root,head,api,run_id):
         "Full runtime regression not asserted. Review and normal CI remain required.",
         f"Run: https://github.com/{p.REPO}/actions/runs/{run_id}"])
         + (f"\nRelated: #{target['number']}" if target is not None else ""))
-    pr=api.post("/pulls",{"title":"[Ario auto-fix] Remove redundant dictionary entry",
-                          "head":branch,"base":"main","draft":True,"body":body})
+    pr=api.post("/pulls",{"title":("[DO NOT MERGE] [Ario auto-fix] Synthetic roundtrip" if probe else "[Ario auto-fix] Remove redundant dictionary entry"),
+                          "head":branch,"base":base,"draft":True,"body":body})
     if (pr.get("draft") is not True or pr["head"]["sha"]!=old
-            or pr["base"]["ref"]!="main" or type(pr.get("number")) is not int):
+            or pr["base"]["ref"]!=base or type(pr.get("number")) is not int):
         raise ValueError("PR creation unconfirmed")
     return {"status":"DRAFT_PR_CREATED","number":pr["number"],"head":old}
 
