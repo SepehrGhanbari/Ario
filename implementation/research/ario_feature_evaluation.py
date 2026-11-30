@@ -86,11 +86,11 @@ def assess(raw):
     if (type(raw) is not dict or set(raw)!={"design","source","limitations","tests"}
             or not all(critic.valid_text(raw[k],12) for k in ("design","limitations"))):
         return report
+    report["proposal"]=raw
     tests=behavior.normalize_cases(raw["tests"])
     if not tests or any(len(c["args"])!=3 or any(type(x) is not int or abs(x)>1000000 for x in c["args"])
                         or type(c["expected"]) is not int for c in tests):
         return dict(report,reason="INVALID_MODEL_TESTS")
-    report["proposal"]=raw
     try:
         fn=parse_function(raw["source"])
     except (ValueError,SyntaxError,TypeError,RecursionError,OverflowError):
@@ -113,7 +113,11 @@ def infer():
     opener=urllib.request.build_opener(urllib.request.ProxyHandler({}),p.audit._NoRedirect())
     with opener.open(req,timeout=2400) as response:
         result=guard.strict_json(read_bounded_body(response,100000))
-    return assess(guard.strict_json(result["choices"][0]["message"]["content"].encode()))
+    content=result["choices"][0]["message"]["content"]
+    # The HTTP body is already bounded. Escape model text as one log record,
+    # including malformed JSON, without treating it as workflow commands.
+    print("COMMISSIONED_FEATURE_RAW "+json.dumps(content,ensure_ascii=True),flush=True)
+    return assess(guard.strict_json(content.encode()))
 
 
 def main():
