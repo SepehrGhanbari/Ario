@@ -99,6 +99,8 @@ def test_review_is_tool_free_and_never_posts_to_github():
         assert "Authorization" not in headers
         assert "tools" not in payload
         assert "github-test-token" not in json.dumps(payload)
+    assert "scientific, philosophical, ethical and architectural claims" in payload["system"]
+    assert "Never reproduce credentials, tokens, private keys" in payload["system"]
         assert "api-test-key" not in json.dumps(payload)
         return response({"stop_reason": "end_turn", "content": [{"type": "text", "text": "critique"}]})
     result = guard.create_review(162, "github-test-token", "api-test-key", transport=transport)
