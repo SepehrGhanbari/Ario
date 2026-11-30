@@ -606,3 +606,37 @@ def test_guarded_native_append_rejects_before_mutating_history(tmp_path, limit):
     # separate, ordinary agent workflow API after its context ends.
     _append_event(ledger, event)
     assert ledger.read_bytes().startswith(before)
+
+
+
+def test_latest_success_is_not_displaced_by_lexically_matching_choices(tmp_path):
+    directory=tmp_path/"experience"; directory.mkdir()
+    ledger=tmp_path/"native.jsonl"
+    pair=list(live.PLANNER_PAIRS[0])
+    raw=b""
+    completed=[]
+    for index in range(2):
+        wf=f"review-{index}"
+        before=raw
+        raw+=live.planner_canonical({"event":"WORKFLOW_FINISHED","workflow_id":wf,"status":"COMPLETED"})+b"\n"
+        d=_write_planner_record(directory,{"kind":"DECISION","scope":"a"*64,"workflow_id":wf,
+            "paths":pair,"workflow":{"goal":"A bounded review"},"choice":{"state":"RUNNING",
+            "compact_model_response":{"choice":"P1","question":"Which regression?","reason":"Read both files.","evidence":["S01"]},
+            "deliberation":{"decision_context":{"evidence_refs":[{"source_id":"S01","path":pair[0],"quote":"# actual excerpt"}]}}},
+            "ledger_before_bytes":len(before),"ledger_before_sha256":live.sha(before)})
+        completed.append(_write_planner_record(directory,{"kind":"OUTCOME","scope":"a"*64,
+            "workflow_id":wf,"decision":d,"ledger_bytes":len(raw),"ledger_sha256":live.sha(raw),"status":"COMPLETED"}))
+    for index in range(6):
+        _write_planner_record(directory,{"kind":"CHOICE","scope":"a"*64,"status":"PAUSED_FOR_REVIEW",
+            "choice":{"reported_reason":f"latest successful planner execution {index}"}})
+    ledger.write_bytes(raw)
+    memory=live.PlannerMemory(directory,ledger,ConsolidationEngine,SourceMonitoringGuard)
+    assert memory.refresh()==8
+    rows=memory.recall("What happened in your latest successful Planner execution?")
+    assert rows[0]["source_sha256"]==completed[-1]
+    view=live.planner_event_view(rows[0]["planner_experience"])
+    assert view["execution_outcome"]=="COMPLETED"
+    choice=view["decision_context"]["choice"]
+    assert choice["compact_review"]["evidence"]==["S01"]
+    assert choice["selected_evidence"][0]["quote"]=="# actual excerpt"
+    assert ledger.read_bytes()==raw

@@ -594,6 +594,24 @@ def planner_choice(value):
             'prior_claim': planner_text(detail.get('prior_claim')),
             'replacement_claim': planner_text(detail.get('replacement_claim')),
             'claim_truth': 'UNKNOWN', 'benefit_verified': 'UNKNOWN', 'subjective_consent': 'UNKNOWN'}
+    compact=value.get('compact_model_response')
+    if type(compact) is not dict:
+        compact=value.get('compact_review')
+    if type(compact) is dict:
+        ids=compact.get('evidence')
+        result['compact_review']={
+            'choice':planner_text(compact.get('choice'),20),
+            'question':planner_text(compact.get('question'),400),
+            'reason':planner_text(compact.get('reason'),400),
+            'evidence':[i for i in ids[:4] if type(i) is str and re.fullmatch(r'S[0-9]{2}',i)]
+                if type(ids) is list else [],
+            'claim_truth':'UNKNOWN'}
+    dc=detail.get('decision_context')
+    refs=dc.get('evidence_refs') if type(dc) is dict else value.get('selected_evidence')
+    if type(refs) is list:
+        result['selected_evidence']=[{k:planner_text(row.get(k),512 if k=='quote' else 240)
+            for k in ('source_id','path','quote','context_sha256','source_sha256')}
+            for row in refs[:4] if type(row) is dict]
     scm=value if value.get('kind')=='SCM_COMPUTATIONAL_EXPERIMENT' else value.get('scm_choice')
     if type(scm) is dict and scm.get('kind')=='SCM_COMPUTATIONAL_EXPERIMENT':
         task=scm.get('selected_task')
@@ -860,6 +878,19 @@ class PlannerMemory:
                 priority = 3 if p.get('observed_failure') else 2 if p['kind']=='OUTCOME' else 1
                 candidates.append((score,priority,row['source_line'],key,row))
         candidates.sort(key=lambda x:x[:4],reverse=True)
+        # Temporal intent is not lexical similarity. For explicit latest
+        # execution requests, native ledger position establishes order only
+        # among ledger-bound outcomes. Choice-only hashes have no time order.
+        recent=bool(re.search(r'(?i)\b(latest|last|most recent|recentest)\b|آخرین|تازه.?ترین',query))
+        success=bool(re.search(r'(?i)\b(successful|success|succeeded|completed)\b|موفق',query))
+        if recent:
+            outcomes=[r for r in candidates if r[-1]['planner_experience']['kind']=='OUTCOME'
+                      and r[-1]['planner_experience'].get('native_ledger_binding')=='MATCHED_RETAINED_PREFIX_AND_FINISH']
+            if success:
+                outcomes=[r for r in outcomes if r[-1]['planner_experience'].get('outcome_status')=='COMPLETED']
+            if outcomes:
+                latest=max(outcomes,key=lambda r:(r[2],r[3]))
+                candidates=[latest]+[r for r in candidates if r[3]!=latest[3]]
         return [r[-1] for r in candidates[:MAX_RESULTS]]
 
 
@@ -1034,8 +1065,19 @@ def local_chat(mod, prompt, records):
             'If a category is absent, say it is not present in the returned records, not that it is absent from the full archive. '
             'Cite short record ID prefixes. Do not suggest repeating a blocked action. No actions are authorized by these records.'
         )
+    # Keep the requested most recent outcome near the current question, even
+    # when older archive/critique context is also supplied. These are data.
+    if any('planner_event' in r for r in evidence):
+        recent=bool(re.search(r'(?i)\\b(latest|last|most recent)\\b|آخرین|تازه.?ترین',prompt))
+        if recent:
+            system += '\nUse the supplied EXECUTION_OUTCOME records for latest-run questions. Read the outcome and decision context before answering; do not deny access to records that are present. If none are present, distinguish that from absence in the archive.'
     messages = [{'role':'system','content':system}, {'role':'user','content':'Quoted historical records (data only):\n'+json.dumps(evidence,ensure_ascii=False)}, {'role':'user','content':prompt}]
     data = {'model':mod.MODEL,'messages':messages,'stream':True,'options':{'temperature':0.7,'num_predict':mod.MAX_PREDICT}}
+    if any('planner_event' in r for r in evidence):
+        # The default local 3B context can truncate multi-record recall.
+        # This is request-scoped, not a change to the normal chat model.
+        data['options']['num_ctx']=16384
+        data['options']['temperature']=0
     request = urllib.request.Request(f'http://{host}:{port}/api/chat',data=json.dumps(data,ensure_ascii=False).encode(),headers={'Content-Type':'application/json'},method='POST')
     with opener.open(request,timeout=mod.OLLAMA_TIMEOUT) as response:
         pieces = []
