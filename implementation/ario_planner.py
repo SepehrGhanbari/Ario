@@ -641,7 +641,7 @@ def _decision_context_record(raw, intent, observation, critique_view=None):
         return record
     state=raw["evidence_state"]
     if state=="CONFLICTING":
-        if not raw["conflict_summary"] or len(evidence_refs)+len(ids)<2:
+        if not raw["conflict_summary"] or (len(evidence_refs)<2 and len(ids)<2):
             record["diagnostic"]="CONFLICT_NOT_COMPARATIVELY_GROUNDED"
             return record
     elif raw["conflict_summary"] is not None or ids:
