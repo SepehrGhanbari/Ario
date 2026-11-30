@@ -25,8 +25,8 @@ def oracle(kind,n=4):
         for a,b in zip(flips,flips[1:]):
             q=F(1,4) if kind=="baseline" else F(a) if kind=="persistent" else F(0) if a else F(1,3)
             p*=q if b else 1-q
-        if p:mass[bits]=p
-    if kind=="outside":mass={tuple(0 for _ in range(n)):F(1)}
+        mass[bits]=p
+    if kind=="outside":mass={bits:F(int(not any(bits))) for bits in mass}
     eq={"K":Eq("K",(),{():0})}
     for i in range(n):eq["R"+str(i)]=Eq("R"+str(i),("U"+str(i),),{(b,):b for b in (0,1)})
     return FiniteSCM("fresh-"+kind,{k:(0,1) for k in eq},noise,mass,eq)
