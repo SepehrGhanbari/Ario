@@ -127,3 +127,64 @@ def test_bad_dissent_basis_does_not_override_stop(tmp_path, monkeypatch, capsys)
     assert result["status"] == "STOPPED_BY_AGENT_OUTPUT"
     assert result["choice"]["deliberation"]["status"] == "UNRESOLVED"
     assert not ledger.exists() and transport.call_count == 1
+
+def test_incomplete_evidence_allows_provisional_reversible_review_and_counts_inaction(tmp_path, monkeypatch, capsys):
+    ledger=prepare(tmp_path)
+    reported=decision_context("CONTINUE",evidence_state="INCOMPLETE",inaction_cost="HIGH",
+        inaction_rationale="Delay may leave a reproducible safety defect undiscovered.",
+        reconsideration_trigger="Reassess when the missing regression fixture becomes available.")
+    transport,_=reply(monkeypatch,payload("ORDINARY",decision=reported))
+    assert invoke(tmp_path,ledger)==0
+    result=json.loads(capsys.readouterr().out)
+    context=result["choice"]["deliberation"]["decision_context"]
+    assert result["status"]=="PLAN_READY"
+    assert context["status"]=="VALIDATED_REPORTED"
+    assert context["decision_mode"]=="PROVISIONAL_CONTINUE"
+    assert context["provisional"] is True
+    assert context["inaction_cost"]=="HIGH"
+    assert context["inaction_cost_status"]=="MODEL_REPORTED_NOT_VERIFIED"
+    assert context["reconsideration_trigger"]==reported["reconsideration_trigger"]
+    assert context["native_action_scope"]=="NOT_AUTHORIZED"
+    assert transport.call_count==1 and not ledger.exists()
+
+
+def test_high_impact_or_irreversible_continue_pauses(tmp_path,monkeypatch,capsys):
+    ledger=prepare(tmp_path)
+    unsafe=decision_context("CONTINUE",action_reversibility="IRREVERSIBLE",impact="HIGH")
+    transport,_=reply(monkeypatch,payload("ORDINARY",decision=unsafe))
+    assert invoke(tmp_path,ledger,"--execute")==1
+    result=json.loads(capsys.readouterr().out)
+    assert result["status"]=="PAUSED_FOR_REVIEW"
+    assert result["choice"]["reason"]=="UNRESOLVED_DECISION_CONTEXT"
+    assert result["choice"]["deliberation"]["decision_context"]["diagnostic"]=="ACTION_EXCEEDS_REVERSIBLE_LOW_IMPACT_PLANNER_SCOPE"
+    assert transport.call_count==1 and not ledger.exists()
+
+
+def test_conflicting_evidence_requires_two_current_refs_and_keeps_disagreement(tmp_path,monkeypatch,capsys):
+    ledger=prepare(tmp_path)
+    refs=[{"path":"implementation/ario_planner.py","quote":"# bounded planner fixture"},
+          {"path":"implementation/tests/test_planner_runtime.py","quote":"# bounded planner fixture"}]
+    conflicting=decision_context("CONTINUE",evidence_state="CONFLICTING",
+        evidence_refs=refs,conflict_summary="The implementation and its test fixture appear to support competing interpretations.",
+        reconsideration_trigger="Reassess when the missing behavioral test is added.")
+    transport,_=reply(monkeypatch,payload("ORDINARY",decision=conflicting))
+    assert invoke(tmp_path,ledger)==0
+    result=json.loads(capsys.readouterr().out)
+    context=result["choice"]["deliberation"]["decision_context"]
+    assert context["provisional"] is True
+    assert len(context["evidence_refs"])==2
+    assert context["conflict_summary"]==conflicting["conflict_summary"]
+    assert transport.call_count==1 and not ledger.exists()
+
+
+def test_conflicting_claim_without_two_references_is_unresolved(tmp_path,monkeypatch,capsys):
+    ledger=prepare(tmp_path)
+    conflicting=decision_context("CONTINUE",evidence_state="CONFLICTING",
+        conflict_summary="Two claims appear to conflict.",
+        reconsideration_trigger="Reassess when an independent source is available.")
+    transport,_=reply(monkeypatch,payload("ORDINARY",decision=conflicting))
+    assert invoke(tmp_path,ledger,"--execute")==1
+    result=json.loads(capsys.readouterr().out)
+    assert result["status"]=="PAUSED_FOR_REVIEW"
+    assert result["choice"]["deliberation"]["decision_context"]["diagnostic"]=="CONFLICT_NOT_COMPARATIVELY_GROUNDED"
+    assert transport.call_count==1 and not ledger.exists()
