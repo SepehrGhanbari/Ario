@@ -230,3 +230,64 @@ def test_live_probe_rejects_assessed_invalid_choice(tmp_path, monkeypatch):
     for status in ("PLANNING_UNAVAILABLE", "RETAINED_FAILURE_SAME_CONDITIONS",
                    "EXECUTION_OR_RETENTION_UNRESOLVED", "STOPPED"):
         assert not valid_phase_choice({**completed, "status": status})
+
+def test_partial_assessment_keeps_valid_sibling_and_path_schema(tmp_path):
+    workspace,_,_,_,store,_,snap,first,second=prepare(tmp_path)
+    body=c.context(store,snap,first["payload"]["subject"],workspace)["record"]
+    one,two=first["payload"]["fingerprint"],second["payload"]["fingerprint"]
+    observation={"planning_context":[{"path":"actual.py","content":"return True",
+                                      "source_sha256":"a"*64}]}
+    schema=c.assessment_schema(body,observation)
+    assert schema["items"]["properties"]["basis"]["anyOf"][1]["properties"]["path"]=={"enum":["actual.py"]}
+    assert c.assessment_schema(body,{"planning_context":[]})["items"]["properties"]["basis"]["anyOf"]==[{"type":"null"}]
+    good=item(one,"AGREE","Grounded reason",basis={"path":"actual.py","quote":"return True"})
+    bad=item(two,"DISAGREE","Wrong path",basis={"path":"other.py","quote":"return True"})
+    for batch in ([good,bad],[bad,good]):
+        report=c.assess(body,batch,observation)
+        assert report["status"]=="PARTIAL_ASSESSMENT"
+        assert [x["id"] for x in report["items"]]==[one]
+        assert report["items"][0]["basis"]["source_sha256"]=="a"*64
+        assert report["unassessed_ids"]==[two]
+        assert report["rejected_items"][0]["reason"]=="BASIS_NOT_IN_SENT_CONTEXT"
+
+
+def test_historical_quotes_and_multiple_explicit_choices(tmp_path,monkeypatch):
+    workspace,ledger,directory,args,store,_,snap,first,second=prepare(tmp_path)
+    one=first["payload"]["fingerprint"]
+    kwargs=dict(critique_store=store,critique_snapshot=snap,
+                critique_subject=first["payload"]["subject"])
+    source=workspace/"implementation/ario_planner.py"
+    digest=a.sha(source.read_bytes())
+    first_reply=payload("ORDINARY","STOP",None)
+    first_reply["critique_assessment"]=[item(one,"AGREE","Original evidence",
+        basis={"path":"implementation/ario_planner.py","quote":"# bounded planner fixture"})]
+    responses(monkeypatch,first_reply)
+    first_result=cycle.run_step(**args,**kwargs)
+    first_id=first_result["choice_record"]
+    original=records(directory)[first_id]
+    source.write_text("# modified planner fixture\n",encoding="utf-8")
+    second_reply=payload("ORDINARY","STOP",None)
+    second_reply["critique_assessment"]=[item(one,"REVISE","Source changed","A new interpretation",
+        {"path":"implementation/ario_planner.py","quote":"# modified planner fixture"})]
+    responses(monkeypatch,second_reply)
+    second_result=cycle.run_step(**args,**kwargs,prior_critique_choice=first_id)
+    second_id=second_result["choice_record"]
+    transport=responses(monkeypatch,payload("ORDINARY","STOP",None))
+    cycle.run_step(**args,**kwargs,prior_critique_choices=(first_id,second_id))
+    sent=json.loads(json.loads(transport.call_args.args[0].data)["messages"][1]["content"])
+    history=sent["prior_critique_assessment"]
+    assert [x["stance"] for x in history]==["AGREE","REVISE"]
+    assert [x["prior_choice_sha256"] for x in history]==[first_id,second_id]
+    assert all(x["basis_status"]=="HISTORICAL_SENT_QUOTE" for x in history)
+    assert history[0]["basis"]["source_sha256"]==digest
+    assert history[1]["basis"]["source_sha256"]==a.sha(source.read_bytes())
+    assert records(directory)[first_id]==original
+    assert original["choice"]["critique_assessment"]["items"][0]["basis_status"]=="EXACT_SENT_QUOTE"
+    assert not ledger.exists()
+    legacy={**history[0],"basis_status":"EXACT_SENT_QUOTE"}
+    legacy["basis"]={k:v for k,v in legacy["basis"].items() if k!="source_sha256"}
+    body=c.context(store,snap,first["payload"]["subject"],workspace)["record"]
+    old=c.historical_assessment(body,[legacy])
+    assert old[0]["basis_status"]=="HISTORICAL_SENT_QUOTE"
+    assert old[0]["basis"]["source_sha256"] is None
+    assert c.historical_assessment(body,old)==old
