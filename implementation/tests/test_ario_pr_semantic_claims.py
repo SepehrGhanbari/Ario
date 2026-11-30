@@ -88,12 +88,27 @@ def test_source_unavailable_does_not_fabricate_evidence():
     assert "NO_VERIFIED_REFERENCE" in m.render(snap,result,1)[0]
 
 
-def test_open_pr_rotation_excludes_explicit_review_carriers():
+
+def test_open_pr_rotation_excludes_carriers_forks_and_deleted_heads():
     class Inventory:
-        def issues(self):
-            return [{"number":2,"state":"open","pull_request":{},"title":"ordinary"},
-                    {"number":3,"state":"open","pull_request":{"url":"x"},"title":"[DO NOT MERGE] probe"},
-                    {"number":4,"state":"open","pull_request":{"url":"x"},"title":"research"}]
-    # API PR marker is a nonempty object in live inventory.
+        def _pages(self, prefix, cap):
+            assert prefix.startswith("/pulls?state=open") and cap==65
+            common={"state":"open","head":{"sha":HEAD,"repo":{"full_name":p.REPO}},
+                    "base":{"sha":BASE,"repo":{"full_name":p.REPO}}}
+            return [dict(common,number=2,title="fork",head={"sha":HEAD,"repo":{"full_name":"other/fork"}}),
+                    dict(common,number=3,title="[DO NOT MERGE] probe"),
+                    dict(common,number=4,title="research"),
+                    dict(common,number=5,title="deleted head",head={"sha":HEAD,"repo":None})]
     assert m.select(Inventory(),0)==(4,0)
     assert m.select(Inventory(),2,7)==(7,0)
+
+
+def test_changed_anchor_survives_long_preceding_lines():
+    start,text,truncated=m.source_excerpt(["x"*1500,"y"*1000,"actual changed line","later"],3)
+    assert start==3 and text.startswith("actual changed line") and not truncated
+    assert len(text)<=m.MAX_SAMPLE
+
+
+def test_long_anchor_is_explicitly_truncated():
+    start,text,truncated=m.source_excerpt(["prefix","z"*1500],2)
+    assert start==2 and len(text)==m.MAX_SAMPLE and truncated
