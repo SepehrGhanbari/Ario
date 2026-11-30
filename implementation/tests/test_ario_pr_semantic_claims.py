@@ -229,3 +229,41 @@ def test_claim_only_fingerprint_binds_real_evidence():
     other=deepcopy(snap)
     other["samples"][0]["path"]="implementation/different.py"
     assert m.render(snap,result,1)[1]!=m.render(other,result,1)[1]
+
+
+def test_model_test_cases_recomputed_on_exact_blob_and_published():
+    from research import ario_behavioral_repair as behavior
+    raw=b"def clamp(x):\n    return 0 if x <= 0 else x + 1\n"
+    blob=hashlib.sha1(b"blob "+str(len(raw)).encode()+b"\0"+raw).hexdigest()
+    class BehavioralReader(Reader):
+        def files(self):
+            return [{"filename":"implementation/sample.py","status":"added","sha":blob,
+                     "additions":2,"patch":"@@ -0,0 +1,2 @@\n+def clamp(x):\n+    return 0 if x <= 0 else x + 1"}]
+        def blob(self,sha):
+            assert sha==blob
+            return {"sha":sha,"size":len(raw),"encoding":"base64","content":base64.b64encode(raw).decode()}
+    api=API()
+    snap=m.snapshot(api,lambda n:BehavioralReader(),7,1)
+    assert snap["samples"][0]["anchor"]==2
+    review=code_review(2,"    return 0 if x <= 0 else x")
+    review["test_cases"]=[{"args":[3],"expected":3},{"args":[0],"expected":0}]
+    result=m.validate({"claims":[],"code_reviews":[review]},snap)
+    assert result["code_reviews"][0]["test_cases"]==review["test_cases"]
+    outcomes=m.assess_behavior(snap,result,BehavioralReader())
+    assert outcomes[0]["status"]=="RED_GREEN_WITH_PRESERVATION_CONTROL"
+    bundle={"snapshot":snap,"result":result}
+    assert m.publish(api,lambda n:BehavioralReader(),bundle,1)["status"]=="COMMENT_PUBLISHED"
+    assert "RED_GREEN_WITH_PRESERVATION_CONTROL" in api.history[0]["body"]
+    assert "model-supplied expectations" in api.history[0]["body"]
+    assert m.publish(api,lambda n:BehavioralReader(),bundle,2)["status"]=="ALREADY_PUBLISHED"
+
+
+def test_invalid_test_cases_do_not_erase_original_code_opinion():
+    snap=m.snapshot(API(),lambda n:Reader(),7,0)
+    anchor=snap["samples"][0]["anchor"]
+    review=code_review(anchor)
+    review["test_cases"]=[{"args":[{"unsafe":"object"}],"expected":1}]
+    result=m.validate({"claims":[],"code_reviews":[review]},snap)
+    assert len(result["code_reviews"])==1
+    assert "test_cases" not in result["code_reviews"][0]
+    assert result["code_reviews"][0]["assessment"]==review["assessment"]
