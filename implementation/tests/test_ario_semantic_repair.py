@@ -185,3 +185,37 @@ def test_legacy_marker_remains_a_thread_not_a_permanent_rejection():
          "user":{"id":p.BOT_ID,"login":"github-actions[bot]"}}
     assert s.record_marker(row,s.marker_key(CONTEXT))==("LEGACY",None)
     assert s.history_threads([row],[],CONTEXT)==([row],[9])
+
+
+def test_topic_rotation_covers_six_domains_even_on_push(monkeypatch):
+    paths=["architecture/README.md","implementation/core/working_memory.py",
+           "papers/creation-without-sovereignty/paper.md","docs/research/causal.md",
+           "principles/README.md","implementation/ario_planner.py"]
+    def git(root,*args):
+        if args[0]=="ls-tree":
+            return ("\0".join(paths)+"\0").encode()
+        return b"Substantive source text.\n"
+    monkeypatch.setattr(s.p,"git",git)
+    chosen=[s.choose(None,HEAD,i,True)["path"] for i in range(6)]
+    assert [s.topic_domain(path) for path in chosen]==list(s.DOMAINS)
+    assert len(set(chosen))==6
+    assert s.choose(None,HEAD,0,True)==s.choose(None,HEAD,0,False)
+
+
+def test_rotation_skips_blank_file_and_preserves_later_windows(monkeypatch):
+    paths=["architecture/a.md","architecture/b.md"]
+    def git(root,*args):
+        if args[0]=="ls-tree":
+            return ("\0".join(paths)+"\0").encode()
+        return b"\n" if args[-1].endswith("a.md") else b"content\n"*130
+    monkeypatch.setattr(s.p,"git",git)
+    assert s.choose(None,HEAD,0,True)["path"]=="architecture/b.md"
+    assert s.choose(None,HEAD,2)["start"]==66
+
+
+def test_pr_claim_publisher_has_pr_write_only():
+    from pathlib import Path
+    workflow=(Path(__file__).resolve().parents[2]/".github/workflows/ario-semantic-critique.yml").read_text()
+    section=workflow.split("  publish-pr-claims:\n",1)[1].split("    steps:\n",1)[0]
+    assert "pull-requests: write" in section and "contents: read" in section
+    assert "issues: write" not in section and "contents: write" not in section

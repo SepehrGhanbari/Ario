@@ -29,29 +29,73 @@ line (integer source line), argument (concrete objection or suggestion), counter
 proposal (specific clarification, experiment, revision or open question), related (number from candidates or 0),
 relation (explain substantive relationship, or why no candidate), related_quote (verbatim substring from the selected
 candidate text or empty if related=0). Routing is optional: if unsure, use related=0 and an empty related_quote.
-If previous opinions are supplied, consider their arguments independently. You may revise, disagree with, or defend them with new reasoning. Do not repeat them merely to fill a report.
+If previous opinions are supplied, consider their arguments independently. You may revise, disagree with, or defend them with new reasoning. Do not repeat them merely to fill a report. A useful new criticism should address the actual supplied passage, not a generic concern carried over from other subjects. If the previous argument remains sufficient, NO_FINDING is acceptable.
 Do not sacrifice a useful opinion just because no topic can be confirmed. All values except line/related are strings. Do not output code or commands.
 No tools, no credentials, no publication or merge instructions. Output JSON only."""
 
 
+DOMAINS = ("ARCHITECTURE", "MEMORY", "ETHICS", "RESEARCH", "PHILOSOPHY", "IMPLEMENTATION")
+
+
+def topic_domain(path):
+    low = path.lower()
+    if low.startswith("architecture/"):
+        return "ARCHITECTURE"
+    if (low.startswith("implementation/core/") and any(x in low for x in ("memory", "source_monitoring", "ledger"))
+            or low.startswith(("docs/", "implementation/research/", "research/")) and "memory" in low):
+        return "MEMORY"
+    if ("creation-without-sovereignty" in low or "ethic" in low or "human_revision" in low):
+        return "ETHICS"
+    if low.startswith(("principles/", "papers/being-with-the-other/")):
+        return "PHILOSOPHY"
+    if low.startswith(("papers/", "docs/research/", "implementation/research/", "research/")):
+        return "RESEARCH"
+    return "IMPLEMENTATION"
+
+
+def eligible_path(path):
+    return source.safe_path(path) and (
+        (path.endswith(".md") and path.split("/")[0] in
+         ("principles", "architecture", "docs", "papers", "implementation", "research"))
+        or (path.endswith(".py") and p.publishable(path))
+        or path in ("README.md", "AGENTS.md"))
+
+
 def choose(root, head, index, initial=False):
+    # The same run index drives push, schedule and manual dispatch. A push
+    # must never reset the sequence to the first principles page.
     paths = p.git(root, "ls-tree", "-r", "--name-only", "-z", head).decode("utf-8", "surrogateescape").split("\0")
-    paths = sorted(x for x in paths if source.safe_path(x) and
-                   ((x.endswith(".md") and x.split("/")[0] in
-                     ("principles", "architecture", "docs", "papers", "implementation"))
-                    or (x.endswith(".py") and p.publishable(x))
-                    or x in ("README.md", "AGENTS.md")))
-    if not paths:
+    groups = {domain: [] for domain in DOMAINS}
+    for path in sorted(set(paths)):
+        if eligible_path(path):
+            groups[topic_domain(path)].append(path)
+    available = [domain for domain in DOMAINS if groups[domain]]
+    if not available:
         raise ValueError("empty source scope")
-    path = "principles/README.md" if initial else paths[index % len(paths)]
-    if path not in paths:
-        raise ValueError("source missing")
-    raw = p.git(root, "show", head + ":" + path)
-    if len(raw) > 512_000:
-        raise ValueError("source too large")
-    lines = raw.decode("utf-8").splitlines()
-    start = 1 if initial else 1 + ((index // len(paths)) % max(1, (len(lines)+WINDOW-1)//WINDOW))*WINDOW
-    return excerpt(root, head, path, start)
+    domain = available[index % len(available)]
+    turn = index // len(available)
+    pool = groups[domain]
+    for offset in range(len(pool)):
+        path = pool[(turn + offset) % len(pool)]
+        try:
+            raw = p.git(root, "show", head + ":" + path)
+            if len(raw) > 512_000:
+                continue
+            lines = raw.decode("utf-8").splitlines()
+            starts = list(range(1, len(lines)+1, WINDOW))
+            if not starts:
+                continue
+            for shift in range(len(starts)):
+                start = starts[(turn // len(pool) + shift) % len(starts)]
+                try:
+                    context = excerpt(root, head, path, start)
+                except ValueError:
+                    continue
+                if any(x["text"].strip() for x in context["lines"]):
+                    return context
+        except (UnicodeError, OSError):
+            continue
+    raise ValueError("no readable nonempty excerpt in selected domain")
 
 
 def excerpt(root, head, path, start):
@@ -226,6 +270,7 @@ def render(context, result, run_id, routing=None):
     return "\n".join([f"<!-- ARIO-SEMANTIC-CRITIQUE-0.3 {key} {fingerprint(context, result)} -->",
         "### Ario model-backed critical opinion (research v0.3)",
         f"Model: {MODEL}; kind: {result['kind']}.",
+        f"Topic domain: {topic_domain(context['path'])}",
         f"Source: [{context['path']}:{result['line']}]({link})",
         f"Source SHA-256: {context['source_hash']}",
         f"Run: https://github.com/{p.REPO}/actions/runs/{run_id}",
@@ -296,7 +341,7 @@ def main():
     mode = os.environ["ARIO_SEMANTIC_MODE"]
     if mode == "prepare":
         bundle = prepare(root, head, api, int(os.environ["GITHUB_RUN_NUMBER"]),
-                         os.environ.get("GITHUB_EVENT_NAME") == "push")
+                         False)
         # Retain validated opinion separately from route and publication outcome.
         # JSON is single-line escaped data, never model-controlled workflow commands.
         result = bundle["result"]
@@ -313,7 +358,7 @@ def main():
         with open(os.environ["GITHUB_OUTPUT"],"a",encoding="utf-8") as out:
             out.write("bundle=" + base64.b64encode(raw).decode("ascii") + "\n")
         print(json.dumps({"status":"MODEL_RESPONSE_VALIDATED","decision":bundle["result"]["decision"],
-                          "context":bundle["context"]}))
+                          "context":bundle["context"], "domain":topic_domain(bundle["context"]["path"])}))
     elif mode == "publish":
         raw = base64.b64decode(os.environ["ARIO_CRITIQUE_BUNDLE"],validate=True)
         if len(raw) > 40_000:
