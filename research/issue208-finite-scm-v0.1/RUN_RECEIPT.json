@@ -1,0 +1,15 @@
+{
+  "candidate_set_completeness": "UNVERIFIED",
+  "package": "ario_issue208_finite_scm_v0_1",
+  "positive_control_status": "IDENTIFIED_WITHIN_DECLARED_MODEL_SET",
+  "primary_effect_values": [
+    "0",
+    "1"
+  ],
+  "primary_status": "NOT_IDENTIFIABLE_WITHIN_DECLARED_MODEL_SET",
+  "pythonic_runtime": "3.13.5",
+  "result_command": "python -B run_experiments.py",
+  "test_command": "python -B -m unittest discover -s tests -v",
+  "test_count": 15,
+  "test_exit_code": 0
+}

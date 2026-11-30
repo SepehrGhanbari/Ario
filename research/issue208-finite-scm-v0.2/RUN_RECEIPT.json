@@ -1,0 +1,41 @@
+{
+  "expected_hidden_confounded_ate_bounds": [
+    "0",
+    "1"
+  ],
+  "expected_iv_first_stage": "1/2",
+  "expected_iv_reduced_form": "1/2",
+  "expected_iv_wald_ratio": "1",
+  "expected_measured_confounder_adjustment": "BACKDOOR_ADJUSTMENT_AVAILABLE",
+  "expected_synthetic_ate": "1/2",
+  "expected_synthetic_late": "1",
+  "experiment": "ARIO_ISSUE_208_SCM_V0_2",
+  "github_ci_matrix": {
+    "operating_systems": [
+      "ubuntu-latest",
+      "windows-2022"
+    ],
+    "python_versions": [
+      "3.11",
+      "3.12",
+      "3.13",
+      "3.14"
+    ],
+    "status": "PASS",
+    "run_id": 46295962760,
+    "head_sha": "2ca37e94df256bcaf8dd052e118397bc17eca1fc",
+    "jobs_passed": 8,
+    "jobs_total": 8,
+    "v0_1_tests_per_job": 15,
+    "v0_2_tests_per_job": 19,
+    "committed_result_reproduction": "PASS"
+  },
+  "local_harness_note": "The local container used an API-compatible test harness for the v0.1 FiniteSCM interface. The added GitHub Actions matrix is the authoritative check against the exact committed v0.1 source.",
+  "local_runtime": "CPython 3.13.5",
+  "local_test_count": 19,
+  "local_test_exit_code": 0,
+  "package": "ario_issue208_finite_scm_v0_2",
+  "result_assertions": 7,
+  "result_assertions_exit_code": 0,
+  "status": "GITHUB_CI_PASS"
+}

@@ -1460,6 +1460,7 @@ def main(argv: list[str] | None = None) -> int:
     mode = parser.add_mutually_exclusive_group(required=True)
     mode.add_argument("--goal", help="The outcome to pursue with local Ollama")
     mode.add_argument("--inspection-request", help="Data-only JSON with explicit pinned inspection inputs; no Ollama")
+    mode.add_argument("--scm-request", help="Replay and select an SCM research task; no Ollama")
     parser.add_argument("--workspace", required=True, help="Existing workspace root")
     parser.add_argument("--ledger", required=True, help="Append-only JSONL execution ledger")
     parser.add_argument("--model", default=DEFAULT_MODEL, help="Local Ollama model name")
@@ -1475,6 +1476,8 @@ def main(argv: list[str] | None = None) -> int:
                         help="After a concrete failed read, allow one different bounded review")
     parser.add_argument("--experience-dir", help="Dedicated local directory for retained decision/outcome records")
     args = parser.parse_args(argv)
+    if args.scm_request is not None and (args.execute or args.deliberate or args.respect_choice or args.prior_claim is not None or args.revise_after_result or args.experience_dir):
+        parser.error("--scm-request selects a research task; execution and engineering flags are unavailable")
     if args.experience_dir and not (args.goal is not None and args.deliberate and args.execute):
         parser.error("--experience-dir requires --goal, --deliberate and --execute")
     if args.revise_after_result and not (args.deliberate and args.execute and args.goal is not None):
@@ -1489,6 +1492,10 @@ def main(argv: list[str] | None = None) -> int:
     experience = None
     try:
         root = Path(args.workspace).resolve()
+        if args.scm_request is not None:
+            from research.ario_scm_planner_bridge import read_request, select_task
+            print(json.dumps(select_task(read_request(args.scm_request)), ensure_ascii=False, sort_keys=True))
+            return 0
         if args.experience_dir:
             from core.planner_experience import Experience
             experience = Experience(args.experience_dir, root, args.ledger, args.goal)
