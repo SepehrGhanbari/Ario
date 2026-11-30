@@ -8,6 +8,10 @@ on:
         description: Optional exact PR number for semantic claim analysis
         required: false
         type: string
+      pr_window:
+        description: Exact PR source window index (0–100000; default 0)
+        required: false
+        type: string
       draft_number:
         description: Optional exact behavioral draft for second model review
         required: false
@@ -30,7 +34,7 @@ jobs:
   infer:
     if: github.repository == 'SepehrGhanbari/Ario' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 240
     permissions:
       contents: read
       issues: read
@@ -107,6 +111,7 @@ jobs:
           ARIO_SEMANTIC_TOKEN: ${{ github.token }}
           ARIO_SEMANTIC_MODE: prepare
           ARIO_PR_NUMBER: ${{ inputs.pr_number }}
+          ARIO_PR_WINDOW: ${{ inputs.pr_window }}
         run: |
           cd implementation
           /usr/bin/time -v python -B -m research.ario_pr_semantic_claims
