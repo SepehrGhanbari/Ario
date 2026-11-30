@@ -587,8 +587,8 @@ def _decision_context_record(raw, intent, observation, critique_view=None):
     record = {"status":"UNRESOLVED","provisional":None,"claim_truth":"UNKNOWN",
               "inaction_cost_status":"MODEL_REPORTED_NOT_VERIFIED",
               "native_action_scope":"NOT_AUTHORIZED"}
-    keys={"evidence_state","inaction_cost","inaction_rationale","action_reversibility",
-          "impact","evidence_refs","competing_opinion_ids","conflict_summary",
+    keys={"evidence_state","inaction_cost","inaction_rationale","target_reversibility",
+          "target_impact","evidence_refs","competing_opinion_ids","conflict_summary",
           "reconsideration_trigger"}
     if type(raw) is not dict or set(raw)!=keys:
         record["diagnostic"]="DECISION_CONTEXT_SHAPE_INVALID"
@@ -596,8 +596,8 @@ def _decision_context_record(raw, intent, observation, critique_view=None):
     enums={
         "evidence_state":{"SUFFICIENT","INCOMPLETE","CONFLICTING","UNKNOWN"},
         "inaction_cost":{"LOW","MATERIAL","HIGH","UNKNOWN"},
-        "action_reversibility":{"REVERSIBLE","COSTLY_TO_REVERSE","IRREVERSIBLE","NOT_APPLICABLE"},
-        "impact":{"LOW","MODERATE","HIGH","CRITICAL","UNKNOWN"},
+        "target_reversibility":{"REVERSIBLE","COSTLY_TO_REVERSE","IRREVERSIBLE","NOT_APPLICABLE"},
+        "target_impact":{"LOW","MODERATE","HIGH","CRITICAL","UNKNOWN"},
     }
     for key,allowed in enums.items():
         if type(raw[key]) is not str or raw[key] not in allowed:
@@ -657,13 +657,9 @@ def _decision_context_record(raw, intent, observation, critique_view=None):
     elif raw["inaction_rationale"] is not None and raw["inaction_cost"]=="UNKNOWN":
         record["diagnostic"]="UNKNOWN_INACTION_COST_CANNOT_CLAIM_RATIONALE"
         return record
-    if intent=="CONTINUE":
-        if raw["action_reversibility"]!="REVERSIBLE" or raw["impact"]!="LOW":
-            record["diagnostic"]="ACTION_EXCEEDS_REVERSIBLE_LOW_IMPACT_PLANNER_SCOPE"
-            return record
-        if not evidence_refs:
-            record["diagnostic"]="CONTINUE_REQUIRES_CURRENT_EVIDENCE_REFERENCE"
-            return record
+    if intent=="CONTINUE" and not evidence_refs:
+        record["diagnostic"]="CONTINUE_REQUIRES_CURRENT_EVIDENCE_REFERENCE"
+        return record
     record.update({k:raw[k] for k in keys if k not in ("evidence_refs","competing_opinion_ids")})
     record["evidence_refs"]=evidence_refs
     record["competing_opinion_ids"]=list(ids)
@@ -798,8 +794,8 @@ def _deliberation_output_schema(observation, prior_claim, execution_feedback=Non
         "evidence_state":enum("SUFFICIENT","INCOMPLETE","CONFLICTING","UNKNOWN"),
         "inaction_cost":enum("LOW","MATERIAL","HIGH","UNKNOWN"),
         "inaction_rationale":nullable_text,
-        "action_reversibility":enum("REVERSIBLE","COSTLY_TO_REVERSE","IRREVERSIBLE","NOT_APPLICABLE"),
-        "impact":enum("LOW","MODERATE","HIGH","CRITICAL","UNKNOWN"),
+        "target_reversibility":enum("REVERSIBLE","COSTLY_TO_REVERSE","IRREVERSIBLE","NOT_APPLICABLE"),
+        "target_impact":enum("LOW","MODERATE","HIGH","CRITICAL","UNKNOWN"),
         "evidence_refs":{"type":"array","maxItems":4,"items":decision_basis},
         "competing_opinion_ids":{"type":"array","maxItems":4,
             "items":{"type":"string","pattern":"^[0-9a-f]{64}$"}},
@@ -978,18 +974,21 @@ def request_plan(
         system_prompt += (
             "\nDeliberation has exactly kind, basis, replacement_claim, decision_context. "
             "decision_context reports evidence_state (SUFFICIENT, INCOMPLETE, CONFLICTING, UNKNOWN), "
-            "inaction_cost (LOW, MATERIAL, HIGH, UNKNOWN), inaction_rationale, action_reversibility "
-            "(REVERSIBLE, COSTLY_TO_REVERSE, IRREVERSIBLE, NOT_APPLICABLE), impact "
+            "inaction_cost (LOW, MATERIAL, HIGH, UNKNOWN), inaction_rationale, target_reversibility "
+            "(REVERSIBLE, COSTLY_TO_REVERSE, IRREVERSIBLE, NOT_APPLICABLE), target_impact "
             "(LOW, MODERATE, HIGH, CRITICAL, UNKNOWN), evidence_refs, competing_opinion_ids, "
             "conflict_summary and reconsideration_trigger. "
+            "target_reversibility and target_impact describe the underlying requested change, not this Planner's "
+            "bounded read-only review. A high-impact or irreversible target may justify more evidence-gathering; "
+            "it does not automatically require STOP and never authorizes the target change. "
             "Uncertainty does not automatically require STOP: INCOMPLETE or UNKNOWN evidence may support "
-            "a provisional CONTINUE only for a reversible LOW-impact read-only source review, with an explicit "
+            "a provisional CONTINUE for the existing reversible read-only source review, with an explicit "
             "reconsideration_trigger. HIGH inaction cost requires a reason and reconsideration trigger. "
             "CONFLICTING evidence requires a comparison summary and at least two distinct current evidence "
             "references or two retained opinion IDs. Preserve disagreement; do not collapse it into consensus. "
             "Evidence references must be exact quotes from current planning_context. "
-            "The only executable action remains the existing bounded read-only source review; high-impact, "
-            "costly-to-reverse or irreversible actions are outside this Planner's authority and must STOP. "
+            "The only executable action remains the existing bounded read-only source review. "
+            "Never execute or authorize the underlying high-impact or irreversible target change. "
             "Report inaction cost as an estimate, never as verified fact. "
             "You may disagree with the requested goal or propose a different useful bounded source review. "
             "Do not agree merely to please the requester; do not invent a defect or claim a benefit was achieved. "
