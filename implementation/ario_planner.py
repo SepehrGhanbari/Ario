@@ -670,8 +670,8 @@ def _decision_context_record(raw, intent, observation, critique_view=None, recom
             return record
         pair={recommendation["implementation_path"],recommendation["test_path"]}
         referenced={item["path"] for item in evidence_refs}
-        if not pair<=referenced and len(ids)<2:
-            record["diagnostic"]="PROPORTIONATE_REVIEW_REQUIRES_BOTH_SOURCES_OR_TWO_OPINIONS"
+        if not pair<=referenced:
+            record["diagnostic"]="PROPORTIONATE_REVIEW_REQUIRES_BOTH_SOURCES"
             return record
     record.update({k:raw[k] for k in keys if k not in ("evidence_refs","competing_opinion_ids")})
     record["evidence_refs"]=evidence_refs
@@ -998,6 +998,8 @@ def request_plan(
             "target_reversibility and target_impact describe the underlying requested change, not this Planner's "
             "bounded read-only review. A high-impact or irreversible target may justify more evidence-gathering; "
             "it does not automatically require STOP and never authorizes the target change. "
+            "For a high-risk CONTINUE, ground an elevated read-only review with exact evidence "
+            "references from both selected implementation and test files. "
             "Uncertainty does not automatically require STOP: INCOMPLETE or UNKNOWN evidence may support "
             "a provisional CONTINUE for the existing reversible read-only source review, with an explicit "
             "reconsideration_trigger. HIGH inaction cost requires a reason and reconsideration trigger. "
