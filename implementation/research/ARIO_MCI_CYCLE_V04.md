@@ -82,8 +82,10 @@ exact references from both selected implementation and test files; the review is
 execute or authorize the underlying target change. HIGH inaction cost requires
 an explicit rationale and trigger. Conflicting
 evidence requires at least two distinct current references or two retained
-opinion IDs. Inaction cost is reported,
-not independently verified, and never grants authority.
+opinion IDs. Evidence sufficiency, target risk and inaction cost are model-reported,
+not independently verified; exact quotes bind to sent context but do not
+prove claims. Elevated review intensity derives from reported target risk,
+not verified risk. None grants authority.
 
 Acceptance tests cover subject-free recall, stable ranking, explicit omitted
 candidate count, non-authoritative negative results, archive gaps, automatic
