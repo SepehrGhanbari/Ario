@@ -119,3 +119,31 @@ def test_statistical_native_cli_branches_freeze_and_replay(tmp_path):
         "USE_CONDITIONALLY_SUPPORTED_MODEL","REVIEW_MODEL_SET_USE_BOUNDS","USE_SIMPLE_BOUNDS"]
     assert finals[1]["planner"]["not_promoted_ids"]
     assert all(f["planner"]["claim_truth"]=="UNKNOWN" for f in finals)
+
+
+
+def test_method_choice_requires_positive_remaining_budget_advantage(tmp_path):
+    engine,modules=bridge._load_lab(statistical=True)
+    sys.path.insert(0,str(ROOT/"research/issue208-finite-scm-v0.6"))
+    try:
+        from adaptive_fixtures import routing_case
+        ms,prior,variables,law,ds=routing_case()
+    finally:
+        sys.path.pop(0)
+    d=modules["experiment_design"].Design("common",("X",),cost=F(1,128),harm=F(0),
+                                           feasibility="SYNTHETIC_FEASIBLE")
+    study={"profile":statistical.PROFILE,"models":[adaptive._model(engine,m) for m in ms],
+        "prior":{i:str(p) for i,p in prior.items()},"variables":list(variables),
+        "observed":[[list(row),str(p)] for row,p in sorted(law.items()) if p],
+        "designs":[adaptive._design(modules["experiment_design"],x) for x in (*ds,d)],
+        "training_designs":["common"],"holdout_designs":["common"],
+        "cost_budget":"1/8","harm_budget":"2","alpha_total":"1/20","threshold":"1/2",
+        "adaptive_overhead":"0","assumptions":["declared synthetic fresh units"],
+        "evidence_refs":["synthetic population"],"world":adaptive._model(engine,ms[0]),
+        "quantiles":["0","0"]}
+    preferred=run(tmp_path/"benefit",study)["planner"]
+    assert preferred["task"]["kind"]=="PROPOSE_ADAPTIVE_RESEARCH"
+    assert F(preferred["remaining_method_comparison"]["advantage_after_overhead"])>0
+    costly=run(tmp_path/"overhead",{**study,"adaptive_overhead":"1"})["planner"]
+    assert costly["task"]["kind"]=="USE_SIMPLE_BOUNDS"
+    assert costly["remaining_method_comparison"]["selected"]=="fixed"

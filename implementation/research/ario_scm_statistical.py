@@ -18,6 +18,12 @@ from research import ario_scm_simulation as sim
 from research import ario_scm_workflow as native
 
 PROFILE="ARIO-SCM-STATISTICAL-STUDY-0.1"
+BASELINE={"roster":"EXT_28","engine":"4f9a10deac4ef101ad51408df3fa7cc98bd6ed36",
+          "integrated_and_bounds_only":{"strict_correct":22,"strict_wrong":0,"unresolved":6,
+                                        "queries":27,"mean_net_regret":"773/13440"},
+          "conclusion":"NO_DEMONSTRATED_ADVANTAGE_OVER_BOUNDS_ON_THIS_ROSTER",
+          "source":"https://github.com/SepehrGhanbari/Ario/pull/460#issuecomment-7283517100",
+          "scope":"REPORTED_FROZEN_ENGINE_INTERFACE_BLIND_NOT_OPERATOR_INDEPENDENT"}
 
 
 def rational(x):
@@ -125,7 +131,7 @@ def run_statistical_study(declaration,workspace,ledger,experience_dir,*,max_new_
     exp=Experience(experience_dir,Path(workspace).resolve(),ledger,"SCM statistical study "+study)
     training=[]; holdout=[]; traces=[]; proposal=None; validation=None; monitor=None
     prior=None; executed=0; phase="TRAINING"; terminal=None; error=None
-    rejected=[]; nonpromoted=[]
+    rejected=[]; nonpromoted=[]; remaining_method=None
     def next_task():
         if terminal is not None:
             return terminal
@@ -138,7 +144,7 @@ def run_statistical_study(declaration,workspace,ledger,experience_dir,*,max_new_
                 "training":advanced._result(engine,training),"holdout":advanced._result(engine,holdout),
                 "monitor":advanced._result(engine,monitor),"proposal":proposal,"validation":validation,
                 "method_comparison":method,"method_scope":"DECLARED_UTILITY_NOT_EMPIRICAL_SUPERIORITY",
-                "baseline":"V09_BLIND_28_CASES_NO_DEMONSTRATED_ADVANTAGE_OVER_BOUNDS",
+                "baseline":BASELINE,"remaining_method_comparison":remaining_method,
                 "remaining_cost":str(cb-sum(d.cost for d in used)),
                 "remaining_harm":str(hb-sum(d.harm for d in used)),
                 "alpha_monitor":str(alpha),"alpha_validation":str(alpha),
@@ -152,7 +158,7 @@ def run_statistical_study(declaration,workspace,ledger,experience_dir,*,max_new_
                 "observation_kind":"SYNTHETIC_COMPUTATIONAL_SAMPLE",
                 "real_world_causal_truth":"NOT_ESTABLISHED","action_authorization":"NONE"}
     def advance(workflow,step,status):
-        nonlocal phase,terminal,proposal,validation,monitor,error,rejected
+        nonlocal phase,terminal,proposal,validation,monitor,error,rejected,remaining_method
         obs=step["observation"]
         if status=="STOPPED":
             if step["status"]!="FAILED" or obs.get("ok") is not False:
@@ -172,20 +178,43 @@ def run_statistical_study(declaration,workspace,ledger,experience_dir,*,max_new_
             monitor=noisy.monitor(ms,tuple(ds.values()),[(d,o) for _,d,o in training],alpha,cb,hb)
             rejected=list(monitor["excluded_models"])
             if monitor["status"]=="MODEL_CLASS_REVIEW_REQUIRED":
-                proposal=revision.prepare(ms,variables,observed,tuple(ds.values()),training,
-                                          hold_schedule,cb,hb,alpha)
-                if proposal["status"]=="CANDIDATE_FROZEN_AWAITING_FRESH_EVIDENCE":
+                try:
+                    proposal=revision.prepare(ms,variables,observed,tuple(ds.values()),training,
+                                              hold_schedule,cb,hb,alpha)
                     if len(base.canonical(proposal))>64*1024:
                         raise ValueError("Frozen proposal exceeds retained budget")
+                except (ValueError,ArithmeticError) as exc:
+                    proposal={"status":"REVISION_UNAVAILABLE","diagnostic":str(exc)[:512],
+                              "action_authorized":False}
+                if proposal["status"]=="CANDIDATE_FROZEN_AWAITING_FRESH_EVIDENCE":
                     phase="HOLDOUT"
                 else:
                     terminal={"kind":"REVIEW_MODEL_SET_USE_BOUNDS","reason":proposal["status"],
                               "selected_model":None}
             elif len(training)==len(train_schedule):
-                # No demonstrated empirical advantage for complexity; preserve
-                # the finite utility comparison without automatically acting on it.
-                terminal={"kind":"USE_SIMPLE_BOUNDS","reason":"CLASS_NOT_REJECTED",
-                          "selected_model":None,"declared_policy":method.get("selected")}
+                # Only consider a new adaptive policy if no incumbent was
+                # excluded and the exact remaining-budget utility beats fixed.
+                # Do not use the original pre-observation utility as evidence.
+                if not rejected:
+                    likelihood=monitor["steps"][-1]["null_likelihoods"]
+                    weights={i:rational(p)*likelihood[i] for i,p in declaration["prior"].items()}
+                    mass=sum(weights.values())
+                    if mass>0:
+                        posterior={i:v/mass for i,v in weights.items()}
+                        r=noisy.choose_policy(ms,posterior,variables,observed,tuple(ds.values()),
+                            rational(declaration["threshold"]),monitor["remaining_cost"],
+                            monitor["remaining_harm"],rational(declaration["adaptive_overhead"]),horizon=2)
+                        remaining_method={k:advanced._result(engine,v) for k,v in r.items() if k!="plan"}
+                        remaining_method["posterior"]={i:str(v) for i,v in posterior.items()}
+                if remaining_method and remaining_method.get("selected")=="adaptive" and F(remaining_method["advantage_after_overhead"])>0:
+                    terminal={"kind":"PROPOSE_ADAPTIVE_RESEARCH","selected_model":None,
+                              "reason":"STRICT_DECLARED_NET_UTILITY_ADVANTAGE",
+                              "remaining_cost":str(monitor["remaining_cost"]),
+                              "remaining_harm":str(monitor["remaining_harm"]),
+                              "scope":"PROPOSAL_ONLY_NEW_STUDY_REQUIRES_FRESH_ERROR_BUDGET"}
+                else:
+                    terminal={"kind":"USE_SIMPLE_BOUNDS","reason":"CLASS_NOT_REJECTED",
+                              "selected_model":None,"declared_policy":(remaining_method or method).get("selected")}
         else:
             holdout.append(event)
             if len(holdout)==len(hold_schedule):
@@ -209,7 +238,7 @@ def run_statistical_study(declaration,workspace,ledger,experience_dir,*,max_new_
                   "validation_status":validation.get("status") if validation else None,
                   "selected_model":validation.get("selected_model") if validation else None,
                   "alpha_total":str(alpha*2),"remaining_cost":st["remaining_cost"],
-                  "declared_policy":method.get("selected"),
+                  "declared_policy":(remaining_method or method).get("selected"),
                   "remaining_harm":st["remaining_harm"]},
                 "claim_truth":"UNKNOWN"}
     try:
