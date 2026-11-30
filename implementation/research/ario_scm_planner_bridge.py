@@ -135,12 +135,18 @@ def _preflight(record):
 def select_task(request):
     """Planner route selection, not an assertion of causal truth or permission."""
     try:
-        if type(request) is not dict or set(request) not in ({"record"},{"record","observation"}):
-            raise ValueError("SCM request requires record and optional observation")
+        if type(request) is not dict or "record" not in request or set(request)-{"record","observation","revision_history"}:
+            raise ValueError("SCM request requires record and optional observation or revision history")
         parent=request["record"]
         _preflight(parent)
         engine,modules=_load_lab()
-        if "observation" in request:
+        continuation="revision_history" in request
+        if continuation:
+            history=_seq(request["revision_history"],2)
+            record=adaptive.replay(engine,modules,parent)
+            if record["next_task"]["kind"]!="REVIEW_MODEL_SET":
+                raise ValueError("Revision history requires a replayed adaptive mismatch")
+        elif "observation" in request:
             observation=request["observation"]
             if type(observation) is not dict or set(observation)!={"design_id","outcome","evidence_ref"}:
                 raise ValueError("Invalid observation envelope")
@@ -160,6 +166,10 @@ def select_task(request):
             from research.ario_scm_planner_revision import revise_route
             engine,modules=_load_lab(revision=True)
             revision_result,task=revise_route(engine,modules,record)
+            if continuation:
+                from research.ario_scm_planner_revision import continue_route
+                revision_result,task=continue_route(engine,modules,record,revision_result,
+                    history+([request["observation"]] if "observation" in request else []))
         elif kind=="STOP_RESEARCH":
             task={"kind":kind,"terminal_preference":decision["terminal_preference"]}
         else:
@@ -168,6 +178,8 @@ def select_task(request):
                 "record_sha256":record["record_sha256"],"execution_requested":False,
                 "execution_started":False,"workflow":None,
                 "action_authorization":"NONE","observation_authentication":"NOT_ESTABLISHED",
-                **({"revision":revision_result} if revision_result is not None else {})}
+                **({"revision":revision_result} if revision_result is not None else {}),
+                **({"revision_history":history+([request["observation"]] if "observation" in request else [])}
+                   if continuation else {})}
     except (KeyError,IndexError,TypeError,ValueError,ArithmeticError,StopIteration,OSError) as exc:
         raise AgentRequestError("SCM planning rejected: "+str(exc)) from exc
