@@ -877,6 +877,7 @@ def request_plan(
     p0_native_review: dict | None = None,
     critique_context: dict | None = None,
     prior_critique_assessment: list[dict] | None = None,
+    _planning_observation: dict | None = None,
 ) -> dict:
     if causal_consultation is not None and not deliberate:
         raise AgentRequestError("causal consultation requires deliberation")
@@ -920,7 +921,13 @@ def request_plan(
         raise AgentRequestError("model must be a non-empty string of at most 200 characters")
     endpoint = _local_ollama_endpoint(ollama_url)
     root = Path(workspace).resolve()
-    observation = build_observation(root)
+    current_observation = build_observation(root)
+    if _planning_observation is None:
+        observation = current_observation
+    elif type(_planning_observation) is not dict or _planning_observation != current_observation:
+        raise AgentRequestError("planning observation changed before request")
+    else:
+        observation = _planning_observation
     user_payload = {
         "goal": goal,
         "workspace_observation": observation,
