@@ -89,7 +89,7 @@ def test_revised_expectations_cannot_overwrite_original_cases(api):
 def test_new_counterexample_and_alternative_are_measured_not_applied(api):
     ctx=m.context(api,lambda n:Reader(),8)
     result=m.validate(review(decision="REVISE",extra_cases=[{"args":[4],"expected":5}],
-                             alternative="    y = x + 1"),ctx)
+                             alternative="    y = x + 2"),ctx)
     assert result["combined_assessment"]["status"]=="CANDIDATE_FAILS_PROPOSED_CASES"
     assert result["alternative_assessment"]["status"]=="CANDIDATE_FAILS_PROPOSED_CASES"
     assert not api.history
