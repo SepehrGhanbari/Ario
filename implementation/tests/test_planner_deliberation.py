@@ -361,3 +361,46 @@ def test_conflict_schema_rejects_observed_local_model_inconsistency():
     good=decision_context("CONTINUE",evidence_state="INCOMPLETE",
         reconsideration_trigger="Inspect the regression test.")
     assert ario_planner._decision_context_record(good,"CONTINUE",obs,view)["status"]=="VALIDATED_REPORTED"
+
+
+
+def test_compact_model_real_read_only_workflow(tmp_path,monkeypatch,capsys):
+    ledger=prepare(tmp_path)
+    compact={"choice":"P1","question":"Which regression check covers the bounded source fixture?",
+             "reason":"The actual source fixture provides a concrete regression review.",
+             "evidence":["S01"]}
+    transport,digest=reply(monkeypatch,compact,extra={"done":True,"done_reason":"stop"})
+    assert invoke(tmp_path,ledger,"--model",ario_planner.COMPACT_REVIEW_MODEL,"--execute")==0
+    result=json.loads(capsys.readouterr().out)
+    choice=result["choice"]
+    assert result["status"]=="COMPLETED" and result["execution_started"]
+    assert ledger.exists() and transport.call_count==1
+    assert choice["response_sha256"]==digest
+    assert choice["compact_model_response"]==compact
+    dc=choice["deliberation"]["decision_context"]
+    assert dc["provisional"] and dc["inaction_cost"]=="UNKNOWN"
+    assert dc["target_risk_status"]=="NOT_REPORTED_COMPACT_PROFILE"
+    assert dc["reconsideration_trigger_source"]=="NATIVE_READ_ONLY_REVIEW_BOUNDARY"
+    assert dc["evidence_refs"][0]["quote"]==BASIS["quote"]
+    sent=json.loads(transport.call_args.args[0].data)
+    assert "decision_context" not in json.dumps(sent["format"])
+    assert "planning_context" in json.loads(sent["messages"][1]["content"])
+    assert "workspace_observation" not in json.loads(sent["messages"][1]["content"])
+
+
+@pytest.mark.parametrize("choice,refs,reason,expected",[
+    ("STOP",[],None,"STOPPED_BY_AGENT_OUTPUT"),
+    ("P9",["S01"],"A sufficiently long reason for review.","INVALID_COMPACT_REVIEW_PAIR"),
+    ("P1",["S99"],"A sufficiently long reason for review.","INVALID_COMPACT_EVIDENCE_REFS"),
+    ("P1",[],"A sufficiently long reason for review.","INVALID_COMPACT_EVIDENCE_REFS"),
+    ("P1",["S01","S01"],"A sufficiently long reason for review.","INVALID_COMPACT_EVIDENCE_REFS"),
+])
+def test_compact_stop_and_invalid_refs_never_execute(tmp_path,monkeypatch,capsys,choice,refs,reason,expected):
+    ledger=prepare(tmp_path)
+    response={"choice":choice,"question":None if choice=="STOP" else "Which regression check covers this fixture?",
+              "reason":reason,"evidence":refs}
+    transport,_=reply(monkeypatch,response)
+    assert invoke(tmp_path,ledger,"--model",ario_planner.COMPACT_REVIEW_MODEL,"--execute")==1
+    result=json.loads(capsys.readouterr().out)
+    assert expected in (result["status"],result["choice"]["reason"])
+    assert not ledger.exists() and transport.call_count==1
