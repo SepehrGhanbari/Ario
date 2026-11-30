@@ -98,7 +98,7 @@ def discover(store, snapshot, subject, *, max_records=MAX_SCAN):
                     raise ValueError("record too large")
                 envelope = decode(raw)
                 p = validate(envelope)
-            except (ValueError,UnicodeError,TypeError,RecursionError):
+            except (ValueError,UnicodeError,TypeError,KeyError,AttributeError,RecursionError):
                 errors += 1
                 continue
             if p["subject"] == subject and p["fingerprint"] not in seen:
