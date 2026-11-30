@@ -174,3 +174,12 @@ def test_exact_replacement_rendering_preserves_whitespace_and_backticks():
     import json
     literal=json.dumps(replacement,ensure_ascii=True).replace(chr(96),"\\u0060")
     assert literal in body and json.loads(literal)==replacement
+
+
+def test_independent_envelopes_preserve_valid_sibling():
+    snap=m.snapshot(API(),lambda n:Reader(),7,0)
+    anchor=snap["samples"][0]["anchor"]
+    result=m.validate({"claims":[item()],"code_reviews":"malformed"},snap)
+    assert len(result["claims"])==1 and result["code_rejected"]==1
+    result=m.validate({"claims":None,"code_reviews":[code_review(anchor)]},snap)
+    assert result["rejected"]==1 and len(result["code_reviews"])==1
