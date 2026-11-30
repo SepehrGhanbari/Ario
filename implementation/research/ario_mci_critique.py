@@ -16,6 +16,7 @@ MAX_SCAN = 10000
 MAX_QUERY_CHARS = 20000
 MAX_QUERY_TERMS = 256
 MAX_RELATED_SUMMARIES = 8
+MAX_RELATED_SCAN_BYTES = 64 * 1024 * 1024
 KINDS = ("PHILOSOPHICAL", "TECHNICAL", "RESEARCH")
 STANCES = ("AGREE", "DISAGREE", "REVISE", "UNRESOLVED")
 
@@ -148,11 +149,16 @@ def discover_related(store, snapshot, query, *, max_records=MAX_SCAN, limit=MAX_
     if store.open_snapshot(snapshot.head) != snapshot:
         raise ValueError("snapshot mismatch")
     scan = ScanSession(store,snapshot.head)
-    documents, seen = {}, set()
-    count = errors = gaps = 0
+    documents = {}
+    count = errors = gaps = total_bytes = 0
     page = {"done":False}
-    while count < max_records:
-        page = scan.page(max_records=min(256,max_records-count))
+    while count < max_records and total_bytes < MAX_RELATED_SCAN_BYTES:
+        remaining = MAX_RELATED_SCAN_BYTES-total_bytes
+        if remaining < MAX_RECORD+1:
+            break
+        page = scan.page(max_records=min(256,max_records-count),
+                         max_bytes=min(16*1024*1024,remaining))
+        total_bytes += page["returned_bytes"]
         gaps += len(page["gaps"])
         for ref,raw in page["records"]:
             count += 1
@@ -162,24 +168,31 @@ def discover_related(store, snapshot, query, *, max_records=MAX_SCAN, limit=MAX_
                 p = validate(decode(raw))
                 tokens = Counter(_tokens(" ".join((p["kind"],p["source"]["path"],
                     p["source"]["anchor"],p["argument"],p["counterargument"],p["proposal"]))))
-                if p["fingerprint"] in seen:
-                    continue
-                seen.add(p["fingerprint"])
                 if tokens:
-                    documents[p["fingerprint"]] = {
-                        "id":p["fingerprint"],"ref":ref,"payload":p,"tokens":tokens,
-                        "length":sum(tokens.values())}
+                    candidate={"id":p["fingerprint"],"ref":ref,"kind":p["kind"],
+                        "source_path":p["source"]["path"],"source":p["source"],
+                        "tokens":tokens,"length":sum(tokens.values())}
+                    old=documents.get(p["fingerprint"])
+                    key=(candidate["source_path"],candidate["source"]["start"],
+                         candidate["source"]["source_hash"],ref.record_sha256)
+                    old_key=((old["source_path"],old["source"]["start"],
+                              old["source"]["source_hash"],old["ref"].record_sha256)
+                             if old is not None else None)
+                    if old is None or key<old_key:
+                        documents[p["fingerprint"]]=candidate
             except (ValueError,UnicodeError,TypeError,RecursionError):
                 errors += 1
         if page["done"]:
             break
     if not documents:
-        complete = bool(page["done"] and not errors and not gaps)
+        complete = bool(page["done"] and not errors and not gaps
+                        and count < max_records+1 and total_bytes < MAX_RELATED_SCAN_BYTES)
         return {"query_sha256":a.sha(query.encode("utf-8")),
             "method":"BM25_LEXICAL_CANDIDATES_ONLY",
             "status":"SEARCHED_NO_LEXICAL_MATCH" if complete else "SEARCH_INCOMPLETE",
             "coverage":"COMPLETE_DECLARED_SCAN" if complete else "INCOMPLETE",
-            "records_checked":count,"parse_errors":errors,"gaps":gaps,
+            "records_checked":count,"scan_bytes":total_bytes,
+            "parse_errors":errors,"gaps":gaps,
             "candidate_count":0,"candidates":[],"negative_authoritative":False}
     df = Counter()
     for doc in documents.values():
@@ -199,7 +212,7 @@ def discover_related(store, snapshot, query, *, max_records=MAX_SCAN, limit=MAX_
             score += value
             contributions.append((value,term))
         if score > 0:
-            ranked.append({k:doc[k] for k in ("id","ref","payload")}
+            ranked.append({k:doc[k] for k in ("id","ref","kind","source_path","source")}
                 | {"score":round(score,6),
                    "matched_terms":[term for _,term in sorted(contributions,key=lambda x:(-x[0],x[1]))[:16]]})
     ranked.sort(key=lambda item:(-item["score"],item["id"]))
@@ -208,7 +221,8 @@ def discover_related(store, snapshot, query, *, max_records=MAX_SCAN, limit=MAX_
         "method":"BM25_LEXICAL_CANDIDATES_ONLY",
         "status":"CANDIDATES_FOUND" if complete else "SEARCH_INCOMPLETE",
         "coverage":"COMPLETE_DECLARED_SCAN" if complete else "INCOMPLETE",
-        "records_checked":count,"parse_errors":errors,"gaps":gaps,
+        "records_checked":count,"scan_bytes":total_bytes,
+        "parse_errors":errors,"gaps":gaps,
         "candidate_count":len(ranked),"candidates":ranked,
         "negative_authoritative":False}
 
@@ -229,7 +243,7 @@ def related_context(store, snapshot, query, workspace, *, selected=None):
     opinions = []
     for ident in selected_ids:
         item = by_id[ident]
-        p = item["payload"]
+        p = validate(decode(store.read_original(snapshot,item["ref"])))
         opinions.append({"id":ident,"source_ref":asdict(item["ref"]),
             "source":p["source"],"source_status":_current_source(workspace,p["source"]),
             "kind":p["kind"],"argument":p["argument"],
@@ -241,12 +255,13 @@ def related_context(store, snapshot, query, workspace, *, selected=None):
         "source_id":snapshot.source_id,"head":snapshot.head,
         "query_sha256":result["query_sha256"],"retrieval_method":result["method"],
         "retrieval_status":result["status"],"coverage":result["coverage"],
-        "records_checked":result["records_checked"],"parse_errors":result["parse_errors"],
-        "gaps":result["gaps"],"candidate_count":result["candidate_count"],
+        "records_checked":result["records_checked"],"scan_bytes":result["scan_bytes"],
+        "parse_errors":result["parse_errors"],"gaps":result["gaps"],
+        "candidate_count":result["candidate_count"],
         "omitted_count":max(0,result["candidate_count"]-len(opinions)),
         "negative_authoritative":False,
-        "candidates":[{"id":item["id"],"kind":item["payload"]["kind"],
-            "source_path":item["payload"]["source"]["path"],"score":item["score"],
+        "candidates":[{"id":item["id"],"kind":item["kind"],
+            "source_path":item["source_path"],"score":item["score"],
             "matched_terms":item["matched_terms"]} for item in candidates[:MAX_RELATED_SUMMARIES]],
         "opinions":opinions,"authority":"NONE"}
     return {"record":body,"sha256":a.sha(a.canonical(body))}
@@ -309,8 +324,8 @@ def view(envelope):
     legacy=body.get("schema")=="ARIO-MCI/CRITIQUE-CONTEXT/1"
     related=body.get("schema")=="ARIO-MCI/CRITIQUE-RELATED-CONTEXT/1"
     expected=(common|{"schema","subject","matched_count"} if legacy else
-        common|{"schema","query_sha256","retrieval_method","retrieval_status","parse_errors",
-                "gaps","candidate_count","negative_authoritative","candidates"} if related else set())
+        common|{"schema","query_sha256","retrieval_method","retrieval_status","scan_bytes",
+                "parse_errors","gaps","candidate_count","negative_authoritative","candidates"} if related else set())
     if (not expected or set(body)!=expected or body["authority"]!="NONE"
             or body["coverage"] not in ("COMPLETE_DECLARED_SCAN","INCOMPLETE")
             or (legacy and not a._digest(body["subject"]))
@@ -319,7 +334,7 @@ def view(envelope):
                 or body["retrieval_status"] not in ("CANDIDATES_FOUND","SEARCHED_NO_LEXICAL_MATCH","SEARCH_INCOMPLETE")
                 or body["negative_authoritative"] is not False
                 or any(type(body[k]) is not int or body[k]<0 for k in
-                       ("parse_errors","gaps","candidate_count"))
+                       ("scan_bytes","parse_errors","gaps","candidate_count"))
                 or type(body["candidates"]) is not list or len(body["candidates"])>MAX_RELATED_SUMMARIES))
             or (body["head"] is not None and not a._digest(body["head"]))
             or type(body["source_id"]) is not str or not a.SOURCE.fullmatch(body["source_id"])
@@ -351,8 +366,9 @@ def view(envelope):
                 raise ValueError("invalid lexical retrieval metadata")
         ids.add(opinion["id"])
     if related:
-        if body["candidate_count"] < len(body["opinions"]):
-            raise ValueError("related candidate count underflow")
+        if (body["candidate_count"] < len(body["opinions"])
+                or body["omitted_count"] != body["candidate_count"]-len(body["opinions"])):
+            raise ValueError("related candidate count mismatch")
         for item in body["candidates"]:
             if (type(item) is not dict or set(item)!={"id","kind","source_path","score","matched_terms"}
                     or not a._digest(item["id"]) or item["kind"] not in KINDS
