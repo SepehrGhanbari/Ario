@@ -308,3 +308,75 @@ def test_control_runs_fresh_scope_with_or_without_critique(tmp_path,monkeypatch)
     assert "critique_context" not in sent[0]
     assert len(sent[1]["critique_context"]["opinions"])==2
     assert all("prior_critique_assessment" not in x for x in sent)
+
+def test_subject_free_related_retrieval_ranks_original_opinions_without_recency(tmp_path):
+    workspace,_,_,_,store,_,snap,first,second=prepare(tmp_path)
+    third=fixture(workspace,"Crash consistency requires atomic writes and recovery after interruption.",3)
+    snap=c.retain(store,snap,third)
+    query="atomic writes crash recovery after interruption"
+    found=c.discover_related(store,snap,query)
+    assert found["status"]=="CANDIDATES_FOUND"
+    assert found["coverage"]=="COMPLETE_DECLARED_SCAN"
+    assert found["negative_authoritative"] is False
+    assert found["candidates"][0]["id"]==third["payload"]["fingerprint"]
+    assert "atomic" in found["candidates"][0]["matched_terms"]
+    again=c.discover_related(store,snap,query)
+    assert [(x["id"],x["score"]) for x in found["candidates"]]==[
+        (x["id"],x["score"]) for x in again["candidates"]]
+    related=c.related_context(store,snap,query,workspace)
+    body=c.view(related)
+    assert body["schema"]=="ARIO-MCI/CRITIQUE-RELATED-CONTEXT/1"
+    assert body["candidate_count"]==1 and body["omitted_count"]==0
+    assert body["opinions"][0]["id"]==third["payload"]["fingerprint"]
+    assert body["opinions"][0]["retrieval_method"]=="BM25_LEXICAL_CANDIDATES_ONLY"
+    assert "subject" not in body
+
+
+def test_subject_free_retrieval_reports_omissions_and_non_authoritative_negative(tmp_path):
+    workspace,_,_,_,store,_,snap,first,second=prepare(tmp_path)
+    third=fixture(workspace,"Planner should compare conflicting evidence and preserve dissent.",3)
+    snap=c.retain(store,snap,third)
+    related=c.related_context(store,snap,"memory evidence belief verification",workspace)
+    body=c.view(related)
+    assert body["candidate_count"]>=2
+    assert len(body["opinions"])==2
+    assert body["omitted_count"]==body["candidate_count"]-2
+    assert body["negative_authoritative"] is False
+    no_match=c.discover_related(store,snap,"quasars nucleosynthesis")
+    assert no_match["status"]=="SEARCHED_NO_LEXICAL_MATCH"
+    assert no_match["candidate_count"]==0
+    assert no_match["negative_authoritative"] is False
+
+
+def test_subject_free_retrieval_never_claims_complete_coverage_with_archive_gap(tmp_path):
+    workspace,_,_,_,store,_,snap,first,second=prepare(tmp_path)
+    store._path("segment",snap.segments[0].segment_sha256).unlink()
+    result=c.discover_related(store,snap,"memory evidence belief")
+    assert result["status"]=="SEARCH_INCOMPLETE"
+    assert result["coverage"]=="INCOMPLETE"
+    assert result["gaps"]>0
+    assert result["negative_authoritative"] is False
+
+
+def test_cycle_automatically_recalls_related_critiques_without_subject_id(tmp_path,monkeypatch):
+    workspace,ledger,directory,args=environment(tmp_path)
+    root=tmp_path/"critique-archive"
+    root.mkdir()
+    store=a.Archive(root.resolve(),"critique-archive")
+    first=fixture(workspace,"The Planner should compare evidence and preserve conflicting critiques.",1)
+    second=fixture(workspace,"The Planner should consider uncertainty before selecting a reversible review.",2)
+    snap=c.retain(store,store.open_snapshot(None),first)
+    snap=c.retain(store,snap,second)
+    transport=responses(monkeypatch,payload("ORDINARY","STOP",None))
+    result=cycle.run_step(**args,critique_store=store,critique_snapshot=snap)
+    assert result["choice_record"] and not result["execution_started"]
+    sent=json.loads(json.loads(transport.call_args.args[0].data)["messages"][1]["content"])
+    context=sent["critique_context"]
+    assert context["schema"]=="ARIO-MCI/CRITIQUE-RELATED-CONTEXT/1"
+    assert context["query_sha256"]
+    assert len(context["opinions"])==2
+    assert context["candidate_count"]==2
+    assert "subject" not in context
+    assert result["choice"]["critique_retrieval"]["retrieval_method"]=="BM25_LEXICAL_CANDIDATES_ONLY"
+    assert result["choice"]["critique_retrieval"]["negative_authoritative"] is False
+    assert not ledger.exists()
