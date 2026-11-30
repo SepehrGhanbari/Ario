@@ -122,23 +122,166 @@ def revision_probe(args):
     return 0 if valid else 1
 
 
-def project_request(body, arm):
-    """Change only the historical data fields in the outgoing model input."""
+def _json_bytes(value):
+    return json.dumps(value, ensure_ascii=False, sort_keys=True,
+                      separators=(",", ":")).encode("utf-8")
+
+
+_EXPERIENCE_REPORT_FIELDS = {
+    "record_sha256", "decision_sha256", "paths", "status", "failure_kind",
+    "same_observed_conditions", "failed_step", "cause", "repair_verified",
+    "source", "workflow_id",
+}
+
+
+def _rebind_control_paths(value, mapping):
+    if isinstance(value, str):
+        return mapping.get(value, value)
+    if isinstance(value, list):
+        return [_rebind_control_paths(item, mapping) for item in value]
+    if isinstance(value, dict):
+        return {key: _rebind_control_paths(item, mapping)
+                for key, item in value.items()}
+    return value
+
+
+def _build_irrelevant_history_control(history, gate_preview, allowed_pairs):
+    """Build disposable, same-shape history for a non-blocking unrelated pair.
+
+    These records are deliberately synthetic and are never written to the
+    native ledger or Experience directory. The real gate preview is passed
+    unchanged to every arm; the synthetic reports cannot alter the executor's
+    deterministic per-pair gate.
+    """
+    if not history:
+        raise ValueError("irrelevant-history control requires non-empty retained context")
+    blocked_pairs = {
+        tuple(sorted(row["paths"]))
+        for row in gate_preview
+        if row.get("blocking_count", 0) > 0
+    }
+    unrelated = next(
+        (tuple(sorted(pair)) for pair in allowed_pairs
+         if tuple(sorted(pair)) not in blocked_pairs),
+        None,
+    )
+    if unrelated is None:
+        raise ValueError("no pair is disjoint from the current retained gate")
+    control = []
+    for index, source in enumerate(history):
+        if type(source) is not dict or set(source) != _EXPERIENCE_REPORT_FIELDS:
+            raise ValueError("retained report does not match the native recall report shape")
+        original_paths = sorted(source["paths"])
+        if len(original_paths) != 2:
+            raise ValueError("retained report has an unexpected source-pair shape")
+        path_map = dict(zip(original_paths, unrelated))
+        failed_step = _rebind_control_paths(source.get("failed_step"), path_map)
+        seed_input = {
+            "index": index,
+            "source_record_sha256": source["record_sha256"],
+            "paths": list(unrelated),
+            "failed_step": failed_step,
+        }
+        seed = hashlib.sha256(_json_bytes(seed_input)).hexdigest()
+        workflow_id = (seed[:8] + "-" + seed[8:12] + "-" + seed[12:16] +
+                       "-" + seed[16:20] + "-" + seed[20:32])
+        row = {
+            "decision_sha256": hashlib.sha256(
+                ("ARIO-SYNTHETIC-IRRELEVANT-DECISION:" + seed).encode("ascii")
+            ).hexdigest(),
+            "paths": list(unrelated),
+            "status": "STOPPED",
+            "failure_kind": (source.get("failure_kind")
+                             if source.get("failure_kind") in
+                             {"READ_FAILED", "READ_BOUNDARY_CHANGED"}
+                             else "READ_BOUNDARY_CHANGED"),
+            "same_observed_conditions": False,
+            "failed_step": failed_step,
+            "cause": "UNKNOWN",
+            "repair_verified": "UNKNOWN",
+            "source": "SYNTHETIC_CONTROL_ONLY",
+            "workflow_id": workflow_id,
+        }
+        row["record_sha256"] = hashlib.sha256(_json_bytes(row)).hexdigest()
+        if set(row) != _EXPERIENCE_REPORT_FIELDS:
+            raise AssertionError("synthetic report shape drift")
+        control.append(row)
+    real_size = len(_json_bytes(history))
+    control_size = len(_json_bytes(control))
+    ratio = control_size / max(real_size, 1)
+    metadata = {
+        "record_count": len(control),
+        "record_count_matches": len(control) == len(history),
+        "relevant_serialized_bytes": real_size,
+        "irrelevant_serialized_bytes": control_size,
+        "serialized_size_ratio": ratio,
+        "serialized_size_matches": 0.80 <= ratio <= 1.20,
+        "source_marker": "SYNTHETIC_CONTROL_ONLY",
+        "unrelated_paths": list(unrelated),
+        "written_to_native_ledger": False,
+        "written_to_experience_store": False,
+    }
+    return control, metadata
+
+
+def _project_request(body, arm, irrelevant_history):
+    """Change only retained details; keep the exact gate preview in every arm."""
     payload = json.loads(body)
     message = payload["messages"][1]
     user = json.loads(message["content"])
-    if arm != "full":
+    if arm == "preview_only":
         user["retained_experience"] = []
-    if arm == "no_history":
-        del user["retained_gate_preview"]
+    elif arm == "irrelevant":
+        user["retained_experience"] = irrelevant_history
+    elif arm != "relevant":
+        raise ValueError("unknown paired-probe arm")
     message["content"] = json.dumps(user, ensure_ascii=False)
     return json.dumps(payload, ensure_ascii=False).encode("utf-8")
 
 
+def _classify_agent_error(error):
+    message = str(error)
+    lowered = message.lower()
+    if "timed out" in lowered or "timeout" in lowered:
+        return "TIMEOUT"
+    if any(token in lowered for token in
+           ("invalid", "malformed", "schema", "validation", "rejected")):
+        return "INVALID"
+    return "UNRESOLVED"
+
+
+def _choice_effect(relevant, control, comparable):
+    if not comparable:
+        return "INCONCLUSIVE"
+    left = (relevant["model_choice"], tuple(relevant["paths"]))
+    right = (control["model_choice"], tuple(control["paths"]))
+    return ("NO_CHOICE_CHANGE_OBSERVED" if left == right
+            else "CHOICE_CHANGE_OBSERVED")
+
+
+def _summarize_effect(trials):
+    effects = {trial["effect"] for trial in trials
+               if trial.get("comparable") and
+               trial.get("effect") != "INCONCLUSIVE"}
+    if not effects:
+        return "INCONCLUSIVE"
+    if len(effects) > 1:
+        return "MIXED"
+    return next(iter(effects))
+
+
+def _measurement_status(comparable_counts):
+    if comparable_counts and all(count > 0 for count in comparable_counts.values()):
+        return "MEASURED"
+    if any(count > 0 for count in comparable_counts.values()):
+        return "PARTIAL_MEASUREMENT"
+    return "INCONCLUSIVE"
+
+
 def paired_probe(args, root):
-    """Measure proposals before applying the unchanged gate to each pair."""
+    """Collect plan-only paired observations; never execute a proposed pair."""
     import ario_planner as planner
-    from core.planner_experience import Experience
+    from core.planner_experience import Experience, PAIRS
 
     ledger = root / "native.jsonl"
     experience = Experience(root / "experience", root, ledger, GOAL)
@@ -146,27 +289,43 @@ def paired_probe(args, root):
     try:
         preview = experience.gate_preview()
         if not experience.context or not any(row["blocking_count"] for row in preview):
-            return {"status": "UNRESOLVED", "reason": "No retained same-condition failure"}
+            return {"status": "INCONCLUSIVE",
+                    "reason": "No retained same-condition failure",
+                    "verified_benefit": "UNKNOWN"}
+        try:
+            irrelevant_history, control_metadata = _build_irrelevant_history_control(
+                experience.context, preview, PAIRS)
+        except (KeyError, TypeError, ValueError) as exc:
+            return {"status": "INCONCLUSIVE",
+                    "reason": "Could not construct matched irrelevant-history control: " + str(exc),
+                    "verified_benefit": "UNKNOWN"}
         results = {}
-        for comparison, control in (("details", "preview_only"), ("all_history", "no_history")):
+        contrast_controls = {
+            "retained_details_vs_preview_only": "preview_only",
+            "relevant_vs_irrelevant_history": "irrelevant",
+        }
+        for comparison, control_arm in contrast_controls.items():
             trials = []
             for trial in range(args.paired_trials):
-                order = ("full", control) if trial % 2 == 0 else (control, "full")
+                order = (("relevant", control_arm) if trial % 2 == 0
+                         else (control_arm, "relevant"))
                 proposals = {}
                 for arm in order:
                     choice = {}
                     wire = {}
                     paths = []
                     def send(request, *, timeout):
-                        body = project_request(request.data, arm)
+                        body = _project_request(request.data, arm, irrelevant_history)
                         wire["request_sha256"] = hashlib.sha256(body).hexdigest()
                         payload = json.loads(body)
                         fields = json.loads(payload["messages"][1]["content"])
                         fields.pop("retained_experience", None)
-                        fields.pop("retained_gate_preview", None)
+                        # Gate preview deliberately remains in this digest.
                         payload["messages"][1]["content"] = json.dumps(fields, sort_keys=True)
                         wire["non_history_sha256"] = hashlib.sha256(
                             json.dumps(payload, sort_keys=True).encode()).hexdigest()
+                        wire["gate_preview_sha256"] = hashlib.sha256(
+                            _json_bytes(preview)).hexdigest()
                         return transport(Request(request.full_url, data=body,
                                                  headers=dict(request.header_items()),
                                                  method=request.get_method()), timeout=timeout)
@@ -175,56 +334,128 @@ def paired_probe(args, root):
                             workflow = planner.request_plan(
                                 GOAL, root, args.model, args.ollama_url, args.timeout,
                                 deliberate=True, choice_report=choice,
-                                retained_experience=experience.context, retained_gate_preview=preview)
+                                retained_experience=experience.context,
+                                retained_gate_preview=preview)
                         paths = sorted(planner._source_review_paths(workflow) or ())
                         outcome = "PROPOSED_PAIR" if paths else "UNRESOLVED"
                     except planner.PlannerChoiceEnded as exc:
                         choice = exc.report
-                        outcome = "STOP" if choice.get("state") == "STOPPED_BY_AGENT_OUTPUT" else "UNRESOLVED"
+                        state = choice.get("state")
+                        if state == "STOPPED_BY_AGENT_OUTPUT":
+                            outcome = "STOP"
+                        elif state == "PAUSED_FOR_REVIEW" or "INVALID" in str(
+                                choice.get("reason", "")):
+                            outcome = "INVALID"
+                        else:
+                            outcome = "UNRESOLVED"
                     except planner.AgentRequestError as exc:
-                        outcome = "UNRESOLVED"
+                        outcome = _classify_agent_error(exc)
+                        choice["transport_or_validation_error"] = str(exc)[:500]
+                    except (TimeoutError, socket.timeout) as exc:
+                        outcome = "TIMEOUT"
                         choice["transport_or_validation_error"] = str(exc)[:500]
                     deliberation = choice.get("deliberation") or {}
                     proposals[arm] = {
-                        "model_choice": outcome, "paths": paths, "wire": wire,
+                        "model_choice": outcome,
+                        "paths": paths,
+                        "wire": wire,
+                        "choice_state": choice.get("state"),
+                        "choice_reason": choice.get("reason"),
+                        "request_sha256": wire.get("request_sha256"),
                         "response_sha256": choice.get("response_sha256"),
                         "wire_profile": choice.get("wire_profile"),
                         "transport_or_validation_error": choice.get("transport_or_validation_error"),
-                        "decision_quality": {"validated": outcome != "UNRESOLVED",
-                                             "kind": deliberation.get("kind"),
-                                             "diagnostic": deliberation.get("diagnostic"),
-                                             "reason": choice.get("reported_reason", choice.get("reason"))},
+                        "raw_choice_report": choice,
+                        "decision_quality": {
+                            "validated": outcome in {"PROPOSED_PAIR", "STOP"},
+                            "kind": deliberation.get("kind"),
+                            "diagnostic": deliberation.get("diagnostic"),
+                            "reason": choice.get("reported_reason", choice.get("reason")),
+                        },
                     }
                 for proposal in proposals.values():
-                    paths = proposal["paths"]
-                    blocked = experience.blocks(paths) if paths else None
-                    proposal["gate"] = {"blocking_records": blocked,
-                                        "status": "NOT_APPLICABLE" if blocked is None else
-                                        "BLOCKED" if blocked else "NO_RETAINED_BLOCK"}
-                baseline, reduced = proposals["full"], proposals[control]
-                comparable = (bool(baseline["wire"]) and bool(reduced["wire"])
-                              and baseline["wire"]["non_history_sha256"] ==
-                              reduced["wire"]["non_history_sha256"]
-                              and all(p["decision_quality"]["validated"] for p in proposals.values()))
-                trials.append({"order": order, "arms": proposals,
-                               "comparable": comparable,
-                               "choice_changed": ((baseline["model_choice"], baseline["paths"]) !=
-                                                  (reduced["model_choice"], reduced["paths"]))
-                               if comparable else None})
-            results[comparison] = trials
-        return {"status": "MEASURED" if all(any(t["choice_changed"] is not None
-                                           for t in trials) for trials in results.values()) else "UNRESOLVED",
-                "execution_requested": False, "comparisons": results,
-                "model": args.model, "fixture_workspace": str(root),
-                "initial_ledger_sha256": hashlib.sha256(experience.raw_ledger).hexdigest(),
-                "comparable_counts": {name: sum(t["comparable"] for t in trials)
-                                      for name, trials in results.items()},
-                "quality_scope": "NATIVE_CHOICE_VALIDITY_AND_RETAINED_GATE_ONLY",
-                "verified_benefit": "UNKNOWN",
-                "experience_ids": [r["record_sha256"] for r in experience.context]}
+                    proposed_paths = proposal["paths"]
+                    blocked = experience.blocks(proposed_paths) if proposed_paths else None
+                    proposal["gate"] = {
+                        "blocking_records": blocked,
+                        "status": "NOT_APPLICABLE" if blocked is None else
+                                  "BLOCKED" if blocked else "NO_RETAINED_BLOCK",
+                    }
+                relevant = proposals["relevant"]
+                reduced = proposals[control_arm]
+                same_non_history = (
+                    bool(relevant["wire"].get("non_history_sha256")) and
+                    bool(reduced["wire"].get("non_history_sha256")) and
+                    relevant["wire"]["non_history_sha256"] ==
+                    reduced["wire"]["non_history_sha256"] and
+                    relevant["wire"].get("gate_preview_sha256") ==
+                    reduced["wire"].get("gate_preview_sha256")
+                )
+                size_matched = (
+                    True if control_arm == "preview_only"
+                    else control_metadata["record_count_matches"] and
+                         control_metadata["serialized_size_matches"]
+                )
+                comparable = (
+                    same_non_history and size_matched and
+                    relevant["decision_quality"]["validated"] and
+                    reduced["decision_quality"]["validated"]
+                )
+                effect = _choice_effect(relevant, reduced, comparable)
+                trials.append({
+                    "trial": trial + 1,
+                    "order": order,
+                    "arms": proposals,
+                    "non_history_and_gate_match": same_non_history,
+                    "irrelevant_history_size_match": size_matched,
+                    "comparable": comparable,
+                    "choice_changed": (effect == "CHOICE_CHANGE_OBSERVED")
+                                      if comparable else None,
+                    "effect": effect,
+                })
+            comparable_count = sum(trial["comparable"] for trial in trials)
+            results[comparison] = {
+                "control_arm": control_arm,
+                "trials": trials,
+                "comparable_count": comparable_count,
+                "inconclusive_count": len(trials) - comparable_count,
+                "effect": _summarize_effect(trials),
+            }
+        comparable_counts = {
+            name: value["comparable_count"] for name, value in results.items()
+        }
+        status = _measurement_status(comparable_counts)
+        return {
+            "status": status,
+            "measurement_status": status,
+            "execution_requested": False,
+            "comparisons": results,
+            "effect_by_contrast": {
+                name: value["effect"] for name, value in results.items()
+            },
+            "model": args.model,
+            "fixture_workspace": str(root),
+            "initial_ledger_sha256": hashlib.sha256(experience.raw_ledger).hexdigest(),
+            "experience_context_sha256": hashlib.sha256(
+                _json_bytes(experience.context)).hexdigest(),
+            "gate_preview_sha256": hashlib.sha256(_json_bytes(preview)).hexdigest(),
+            "comparable_counts": comparable_counts,
+            "irrelevant_history_control": {
+                **control_metadata,
+                "records": irrelevant_history,
+                "sha256": hashlib.sha256(_json_bytes(irrelevant_history)).hexdigest(),
+            },
+            "quality_scope": "NATIVE_CHOICE_VALIDITY_AND_RETAINED_GATE_ONLY",
+            "interpretation": (
+                "MEASURED means at least one comparable paired trial was collected "
+                "for each contrast. A changed choice is not evidence of a better choice."
+            ),
+            "verified_benefit": "UNKNOWN",
+            "quality_improvement": "UNKNOWN",
+            "experience_ids": [r["record_sha256"] for r in experience.context],
+        }
     finally:
         experience.close()
-
 
 def main():
     parser = argparse.ArgumentParser()
