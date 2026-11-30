@@ -183,3 +183,49 @@ def test_independent_envelopes_preserve_valid_sibling():
     assert len(result["claims"])==1 and result["code_rejected"]==1
     result=m.validate({"claims":None,"code_reviews":[code_review(anchor)]},snap)
     assert result["rejected"]==1 and len(result["code_reviews"])==1
+
+
+def test_file_group_rotation_covers_both_added_lines_for_each_file():
+    class Six(Reader):
+        def files(self):
+            return [dict(super(Six,self).files()[0], filename=f"implementation/f{i}.py")
+                    for i in range(6)]
+    observed={}
+    for visit in range(4):
+        _, samples=m.evidence(Six(),{"changed_files":6},[{"text":str(visit)}],visit)
+        assert len(samples)==3
+        for sample in samples:
+            assert sample["added_anchor_verified"]
+            observed.setdefault(sample["path"],set()).add(sample["anchor"])
+    assert len(observed)==6 and all(lines=={1,2} for lines in observed.values())
+
+
+def test_fingerprint_distinguishes_files_even_when_local_ids_match():
+    from copy import deepcopy
+    snap=m.snapshot(API(),lambda n:Reader(),7,0)
+    anchor=snap["samples"][0]["anchor"]
+    result=m.validate({"claims":[item()],"code_reviews":[code_review(anchor)]},snap)
+    _,a=m.render(snap,result,1)
+    other=deepcopy(snap)
+    other["samples"][0]["path"]="implementation/another.py"
+    _,b=m.render(other,result,1)
+    assert a!=b
+    other=deepcopy(snap)
+    other["samples"][0]["blob"]="f"*40
+    assert m.render(other,result,1)[1]!=a
+    # Same source, different sample ID: not a new opinion.
+    other=deepcopy(snap)
+    other["samples"][0]["id"]=2
+    renamed=deepcopy(result)
+    renamed["claims"][0]["evidence_ids"]=[2]
+    renamed["code_reviews"][0]["evidence_id"]=2
+    assert m.render(other,renamed,2)[1]==a
+
+
+def test_claim_only_fingerprint_binds_real_evidence():
+    from copy import deepcopy
+    snap=m.snapshot(API(),lambda n:Reader(),7,0)
+    result=m.validate({"claims":[item()]},snap)
+    other=deepcopy(snap)
+    other["samples"][0]["path"]="implementation/different.py"
+    assert m.render(snap,result,1)[1]!=m.render(other,result,1)[1]
