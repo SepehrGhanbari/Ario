@@ -368,9 +368,10 @@ def view(envelope):
                     "ANCHOR_MISMATCH","CURRENT_BYTES_AND_ANCHOR_MATCH")
                 or any(not _text(opinion[k],1200,12) for k in ("argument","counterargument","proposal"))):
             raise ValueError("invalid opinion view")
+        if set(opinion)&optional and not optional<=set(opinion):
+            raise ValueError("partial lexical retrieval metadata")
         if "retrieval_score" in opinion:
-            if (not {"retrieval_score","matched_terms","retrieval_method"}<=set(opinion)
-                    or type(opinion["retrieval_score"]) not in (int,float)
+            if (type(opinion["retrieval_score"]) not in (int,float)
                     or not 0 < opinion["retrieval_score"] < 1000
                     or opinion["retrieval_method"]!="BM25_LEXICAL_CANDIDATES_ONLY"
                     or type(opinion["matched_terms"]) is not list
@@ -389,7 +390,8 @@ def view(envelope):
                     or not a._digest(item["id"]) or item["kind"] not in KINDS
                     or not _path(item["source_path"])
                     or type(item["score"]) not in (int,float) or not 0 < item["score"] < 1000
-                    or type(item["matched_terms"]) is not list or len(item["matched_terms"])>16
+                    or type(item["matched_terms"]) is not list
+                    or not 1<=len(item["matched_terms"])<=16
                     or any(not _text(t,80) for t in item["matched_terms"])):
                 raise ValueError("invalid related critique candidate")
             if item["id"] in candidate_ids:
@@ -399,6 +401,8 @@ def view(envelope):
             if previous_key is not None and key<previous_key:
                 raise ValueError("related candidates are not stably ranked")
             previous_key=key
+        if not ids<=candidate_ids:
+            raise ValueError("selected opinions missing from candidate summaries")
     return body
 
 
