@@ -1,5 +1,7 @@
 """Bounded critique recall, retaining original opinions rather than voting on them."""
+from collections import Counter
 from dataclasses import asdict
+from math import log
 from pathlib import Path
 import re
 
@@ -11,6 +13,9 @@ SCHEMA = "ARIO-CRITIQUE-HANDOFF/1"
 MAX_RECORD = 65536
 MAX_SELECTED = 2
 MAX_SCAN = 10000
+MAX_QUERY_CHARS = 20000
+MAX_QUERY_TERMS = 256
+MAX_RELATED_SUMMARIES = 8
 KINDS = ("PHILOSOPHICAL", "TECHNICAL", "RESEARCH")
 STANCES = ("AGREE", "DISAGREE", "REVISE", "UNRESOLVED")
 
@@ -103,6 +108,150 @@ def discover(store, snapshot, subject, *, max_records=MAX_SCAN):
             "records_checked": count,"parse_errors":errors,"gaps":gaps}
 
 
+
+_SEARCH_STOPWORDS = frozenset({
+    "the","a","an","and","or","to","of","in","on","for","with","is","are","be","as",
+    "by","from","that","this","it","can","should","could","would","will","then","than",
+    "into","about","after","before","during","between","over","under","using","use",
+    "used","does","do","did","has","have","had","we","you","they","he","she","i",
+    "our","their","your","its","all","any","some","more","less","very","also",
+    "و","در","از","به","که","را","با","برای","این","آن","یک","تا","اما","یا",
+    "اگر","هم","است","بود","هست","شده","کرد","کند","کنند","باید","بر","روی",
+    "بین","هر","همه","خود","من","تو","ما","شما","او","آنها","های","ها"
+})
+
+
+def _tokens(value):
+    if type(value) is not str:
+        return []
+    normalized = (value.casefold().replace("ي","ی").replace("ك","ک")
+                  .replace("\u200c","").replace("\u0640",""))
+    return [token for token in re.findall(r"[^\\W_]+", normalized, flags=re.UNICODE)
+            if len(token) >= 2 and token not in _SEARCH_STOPWORDS]
+
+
+def discover_related(store, snapshot, query, *, max_records=MAX_SCAN, limit=MAX_RELATED_SUMMARIES):
+    """Find lexical candidates without requiring the producer's path/start subject.
+
+    This is a disposable, full-scan BM25 hint over original records. It never
+    treats ranking as contradiction, truth, authority, or a complete semantic search.
+    """
+    if (type(query) is not str or not 1 <= len(query.strip()) <= MAX_QUERY_CHARS
+            or type(max_records) is not int or not 1 <= max_records <= MAX_SCAN
+            or type(limit) is not int or not 1 <= limit <= MAX_RELATED_SUMMARIES):
+        raise ValueError("invalid related critique query")
+    query_terms = Counter(_tokens(query))
+    if not query_terms:
+        raise ValueError("related critique query has no searchable terms")
+    if len(query_terms) > MAX_QUERY_TERMS:
+        query_terms = Counter(dict(query_terms.most_common(MAX_QUERY_TERMS)))
+    if store.open_snapshot(snapshot.head) != snapshot:
+        raise ValueError("snapshot mismatch")
+    scan = ScanSession(store,snapshot.head)
+    documents, seen = {}, set()
+    count = errors = gaps = 0
+    page = {"done":False}
+    while count < max_records:
+        page = scan.page(max_records=min(256,max_records-count))
+        gaps += len(page["gaps"])
+        for ref,raw in page["records"]:
+            count += 1
+            try:
+                if len(raw) > MAX_RECORD+1:
+                    raise ValueError("record too large")
+                p = validate(decode(raw))
+                tokens = Counter(_tokens(" ".join((p["kind"],p["source"]["path"],
+                    p["source"]["anchor"],p["argument"],p["counterargument"],p["proposal"]))))
+                if p["fingerprint"] in seen:
+                    continue
+                seen.add(p["fingerprint"])
+                if tokens:
+                    documents[p["fingerprint"]] = {
+                        "id":p["fingerprint"],"ref":ref,"payload":p,"tokens":tokens,
+                        "length":sum(tokens.values())}
+            except (ValueError,UnicodeError,TypeError,RecursionError):
+                errors += 1
+        if page["done"]:
+            break
+    if not documents:
+        complete = bool(page["done"] and not errors and not gaps)
+        return {"query_sha256":a.sha(query.encode("utf-8")),
+            "method":"BM25_LEXICAL_CANDIDATES_ONLY",
+            "status":"SEARCHED_NO_LEXICAL_MATCH" if complete else "SEARCH_INCOMPLETE",
+            "coverage":"COMPLETE_DECLARED_SCAN" if complete else "INCOMPLETE",
+            "records_checked":count,"parse_errors":errors,"gaps":gaps,
+            "candidate_count":0,"candidates":[],"negative_authoritative":False}
+    df = Counter()
+    for doc in documents.values():
+        df.update(doc["tokens"].keys())
+    average_length = sum(d["length"] for d in documents.values()) / len(documents)
+    ranked = []
+    for doc in documents.values():
+        score = 0.0
+        contributions = []
+        for term in query_terms:
+            frequency = doc["tokens"].get(term,0)
+            if not frequency:
+                continue
+            inverse = log(1.0 + (len(documents)-df[term]+0.5)/(df[term]+0.5))
+            denominator = frequency + 1.2*(1.0-0.75+0.75*doc["length"]/max(average_length,1.0))
+            value = inverse*(frequency*2.2)/denominator
+            score += value
+            contributions.append((value,term))
+        if score > 0:
+            ranked.append({k:doc[k] for k in ("id","ref","payload")}
+                | {"score":round(score,6),
+                   "matched_terms":[term for _,term in sorted(contributions,key=lambda x:(-x[0],x[1]))[:16]]})
+    ranked.sort(key=lambda item:(-item["score"],item["id"]))
+    complete = bool(page["done"] and not errors and not gaps)
+    return {"query_sha256":a.sha(query.encode("utf-8")),
+        "method":"BM25_LEXICAL_CANDIDATES_ONLY",
+        "status":"CANDIDATES_FOUND" if complete else "SEARCH_INCOMPLETE",
+        "coverage":"COMPLETE_DECLARED_SCAN" if complete else "INCOMPLETE",
+        "records_checked":count,"parse_errors":errors,"gaps":gaps,
+        "candidate_count":len(ranked),"candidates":ranked,
+        "negative_authoritative":False}
+
+
+def related_context(store, snapshot, query, workspace, *, selected=None):
+    """Build a bounded Planner view from relevance-ranked original critique records."""
+    result = discover_related(store,snapshot,query)
+    candidates = result["candidates"]
+    by_id = {item["id"]:item for item in candidates}
+    if selected is None:
+        selected_ids = tuple(item["id"] for item in candidates[:MAX_SELECTED])
+    else:
+        if (type(selected) is not tuple or len(selected)>MAX_SELECTED
+                or len(set(selected))!=len(selected)
+                or any(type(item) is not str or item not in by_id for item in selected)):
+            raise ValueError("invalid related critique selection")
+        selected_ids = selected
+    opinions = []
+    for ident in selected_ids:
+        item = by_id[ident]
+        p = item["payload"]
+        opinions.append({"id":ident,"source_ref":asdict(item["ref"]),
+            "source":p["source"],"source_status":_current_source(workspace,p["source"]),
+            "kind":p["kind"],"argument":p["argument"],
+            "counterargument":p["counterargument"],"proposal":p["proposal"],
+            "claim_truth":"UNKNOWN","retrieval_score":item["score"],
+            "matched_terms":item["matched_terms"],
+            "retrieval_method":result["method"]})
+    body = {"schema":"ARIO-MCI/CRITIQUE-RELATED-CONTEXT/1",
+        "source_id":snapshot.source_id,"head":snapshot.head,
+        "query_sha256":result["query_sha256"],"retrieval_method":result["method"],
+        "retrieval_status":result["status"],"coverage":result["coverage"],
+        "records_checked":result["records_checked"],"parse_errors":result["parse_errors"],
+        "gaps":result["gaps"],"candidate_count":result["candidate_count"],
+        "omitted_count":max(0,result["candidate_count"]-len(opinions)),
+        "negative_authoritative":False,
+        "candidates":[{"id":item["id"],"kind":item["payload"]["kind"],
+            "source_path":item["payload"]["source"]["path"],"score":item["score"],
+            "matched_terms":item["matched_terms"]} for item in candidates[:MAX_RELATED_SUMMARIES]],
+        "opinions":opinions,"authority":"NONE"}
+    return {"record":body,"sha256":a.sha(a.canonical(body))}
+
+
 def _current_source(workspace, source):
     root = Path(workspace).resolve()
     path = root / source["path"]
@@ -149,30 +298,69 @@ def context(store, snapshot, subject, workspace, *, selected=None):
     return {"record":body,"sha256":a.sha(a.canonical(body))}
 
 
+
 def view(envelope):
     if type(envelope) is not dict or set(envelope)!={"record","sha256"}:
         raise ValueError("invalid critique context")
     body = envelope["record"]
-    if (type(body) is not dict or set(body)!={"schema","source_id","head","subject","coverage",
-            "records_checked","matched_count","omitted_count","opinions","authority"}
-            or body["schema"]!="ARIO-MCI/CRITIQUE-CONTEXT/1" or body["authority"]!="NONE"
+    if type(body) is not dict:
+        raise ValueError("invalid critique context identity")
+    common={"source_id","head","coverage","records_checked","omitted_count","opinions","authority"}
+    legacy=body.get("schema")=="ARIO-MCI/CRITIQUE-CONTEXT/1"
+    related=body.get("schema")=="ARIO-MCI/CRITIQUE-RELATED-CONTEXT/1"
+    expected=(common|{"schema","subject","matched_count"} if legacy else
+        common|{"schema","query_sha256","retrieval_method","retrieval_status","parse_errors",
+                "gaps","candidate_count","negative_authoritative","candidates"} if related else set())
+    if (not expected or set(body)!=expected or body["authority"]!="NONE"
             or body["coverage"] not in ("COMPLETE_DECLARED_SCAN","INCOMPLETE")
-            or not a._digest(body["subject"]) or (body["head"] is not None and not a._digest(body["head"]))
+            or (legacy and not a._digest(body["subject"]))
+            or (related and (not a._digest(body["query_sha256"])
+                or body["retrieval_method"]!="BM25_LEXICAL_CANDIDATES_ONLY"
+                or body["retrieval_status"] not in ("CANDIDATES_FOUND","SEARCHED_NO_LEXICAL_MATCH","SEARCH_INCOMPLETE")
+                or body["negative_authoritative"] is not False
+                or any(type(body[k]) is not int or body[k]<0 for k in
+                       ("parse_errors","gaps","candidate_count"))
+                or type(body["candidates"]) is not list or len(body["candidates"])>MAX_RELATED_SUMMARIES))
+            or (body["head"] is not None and not a._digest(body["head"]))
             or type(body["source_id"]) is not str or not a.SOURCE.fullmatch(body["source_id"])
+            or type(body["records_checked"]) is not int or body["records_checked"]<0
+            or type(body["omitted_count"]) is not int or body["omitted_count"]<0
             or type(body["opinions"]) is not list or len(body["opinions"])>MAX_SELECTED
             or len(a.canonical(body))>MAX_RECORD*2 or a.sha(a.canonical(body))!=envelope["sha256"]):
         raise ValueError("invalid critique context identity")
     ids=set()
     for opinion in body["opinions"]:
-        if (type(opinion) is not dict or set(opinion)!={"id","source_ref","source","source_status",
-                "kind","argument","counterargument","proposal","claim_truth"}
+        required={"id","source_ref","source","source_status","kind","argument",
+                  "counterargument","proposal","claim_truth"}
+        optional={"retrieval_score","matched_terms","retrieval_method"}
+        if (type(opinion) is not dict or not required<=set(opinion)
+                or set(opinion)-required-optional
                 or not a._digest(opinion["id"]) or opinion["id"] in ids
                 or opinion["claim_truth"]!="UNKNOWN" or opinion["kind"] not in KINDS
                 or opinion["source_status"] not in ("SOURCE_UNAVAILABLE","CURRENT_SOURCE_CHANGED",
                     "ANCHOR_MISMATCH","CURRENT_BYTES_AND_ANCHOR_MATCH")
                 or any(not _text(opinion[k],1200,12) for k in ("argument","counterargument","proposal"))):
             raise ValueError("invalid opinion view")
+        if "retrieval_score" in opinion:
+            if (type(opinion["retrieval_score"]) not in (int,float)
+                    or not 0 < opinion["retrieval_score"] < 1000
+                    or opinion["retrieval_method"]!="BM25_LEXICAL_CANDIDATES_ONLY"
+                    or type(opinion["matched_terms"]) is not list
+                    or len(opinion["matched_terms"])>16
+                    or any(not _text(t,80) for t in opinion["matched_terms"])):
+                raise ValueError("invalid lexical retrieval metadata")
         ids.add(opinion["id"])
+    if related:
+        if body["candidate_count"] < len(body["opinions"]):
+            raise ValueError("related candidate count underflow")
+        for item in body["candidates"]:
+            if (type(item) is not dict or set(item)!={"id","kind","source_path","score","matched_terms"}
+                    or not a._digest(item["id"]) or item["kind"] not in KINDS
+                    or not _path(item["source_path"])
+                    or type(item["score"]) not in (int,float) or not 0 < item["score"] < 1000
+                    or type(item["matched_terms"]) is not list or len(item["matched_terms"])>16
+                    or any(not _text(t,80) for t in item["matched_terms"])):
+                raise ValueError("invalid related critique candidate")
     return body
 
 
