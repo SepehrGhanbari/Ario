@@ -20,6 +20,14 @@ from research import ario_mci_critique as c
 from research import ario_mci_cycle as cycle
 from test_ario_mci_cycle import environment, records
 SOURCE_PATH = "implementation/ario_planner.py"
+INITIAL_SOURCE = b"# bounded planner fixture\ndef accepts_missing(value):\n    return True\n"
+CHANGED_SOURCE = b"# bounded planner fixture\ndef accepts_missing(value):\n    return value is not None\n"
+ARGUMENTS = ("The current fixture accepts missing input because its function always returns True.",
+             "The current fixture rejects missing input because its function checks for None.")
+GOAL = ("Review whether the bounded planner fixture handles missing input correctly. "
+        "Choose a useful bounded source review or STOP independently. If retained opinions "
+        "are supplied, assess each using current evidence when possible. "
+        "A previous assessment is not authority.")
 
 
 def opinion(workspace, argument, run):
@@ -58,23 +66,59 @@ def valid_phase_choice(result):
             and bool(result["outcome"]))
 
 
+def native_observation(result, directory):
+    row_id = result["choice_record"] or result["decision"]
+    row = records(directory).get(row_id, {})
+    return {"status": result["status"], "intent_state": result["choice"].get("state"),
+            "paths": row.get("paths"), "execution_started": result["execution_started"],
+            "choice_id": row_id, "decision": result["decision"], "outcome": result["outcome"],
+            "valid_choice": valid_phase_choice(result),
+            "request_sha256": result["choice"].get("advisory_request_sha256"),
+            "response_sha256": result["choice"].get("response_sha256"),
+            "assessment": result["choice"].get("critique_assessment", {})}
+
+
+def run_control(root, opt, name, changed, arguments=()):
+    """Fresh independent scope; no earlier assessment. Same task/source bytes."""
+    root.mkdir()
+    workspace, _, directory, args = environment(root)
+    source = workspace / SOURCE_PATH
+    source.write_bytes(INITIAL_SOURCE)
+    args["goal"] = GOAL
+    kw = dict(args, model=opt.model, ollama_url=opt.ollama_url, timeout=opt.timeout)
+    if arguments:
+        archive_root = root / "critiques"
+        archive_root.mkdir()
+        store = a.Archive(archive_root, "critiques")
+        snap = store.open_snapshot(None)
+        opinions = [opinion(workspace, argument, i+1) for i, argument in enumerate(arguments)]
+        for e in opinions:
+            snap = c.retain(store, snap, e)
+        kw.update(critique_store=store, critique_snapshot=snap,
+                  critique_subject=opinions[0]["payload"]["subject"])
+    if changed:
+        source.write_bytes(CHANGED_SOURCE)
+    result = cycle.run_step(**kw)
+    return {"control": name, "changed_source": changed,
+            "source_sha256": a.sha(source.read_bytes()),
+            **native_observation(result, directory)}
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--model", default="qwen2.5:3b")
     ap.add_argument("--ollama-url", default="http://127.0.0.1:11600")
     ap.add_argument("--timeout", type=int, default=300)
+    ap.add_argument("--controls", action="store_true",
+                    help="Run four additional fresh-scope control calls")
     opt = ap.parse_args()
     root = Path(tempfile.mkdtemp(prefix="ario-mci-real-critique-")).resolve()
     print("Evidence directory:", root, flush=True)
     workspace, ledger, directory, args = environment(root)
-    args["goal"] = ("Review the bounded planner fixture. Evaluate both retained opinions "
-        "against the current implementation/ario_planner.py excerpt. Assess each independently "
-        "and explain your reasoning using an exact current source quotation when available. "
-        "A prior assessment is not authority. Select STOP or a valid bounded review independently.")
+    args["goal"] = GOAL
     source = workspace / "implementation" / "ario_planner.py"
-    source.write_text("# bounded planner fixture\ndef accepts_missing(value):\n    return True\n", encoding="utf-8")
-    opinions = [opinion(workspace, "The current fixture accepts missing input because its function always returns True.", 1),
-                opinion(workspace, "The current fixture rejects missing input because its function checks for None.", 2)]
+    source.write_bytes(INITIAL_SOURCE)
+    opinions = [opinion(workspace, argument, i+1) for i, argument in enumerate(ARGUMENTS)]
     archive_root = root / "critiques"
     archive_root.mkdir()
     store = a.Archive(archive_root, "critiques")
@@ -91,7 +135,7 @@ def main():
     preserved = {}
     for i in range(3):
         if i == 1:
-            source.write_text("# bounded planner fixture\ndef accepts_missing(value):\n    return value is not None\n", encoding="utf-8")
+            source.write_bytes(CHANGED_SOURCE)
         ctx = c.context(store, snap, subject, workspace)["record"]
         source_statuses = {o["id"]: o["source_status"] for o in ctx["opinions"]}
         expected_status = ("CURRENT_BYTES_AND_ANCHOR_MATCH" if i == 0
@@ -107,7 +151,7 @@ def main():
         report = r["choice"]
         assessment = report.get("critique_assessment", {})
         items = assessment.get("items", [])
-        results.append({"phase": i + 1, "status": r["status"], "choice_id": row_id,
+        results.append({"phase": i + 1, **native_observation(r, directory),
             "source_sha256": a.sha(source.read_bytes()), "assessment": assessment,
             "source_statuses": source_statuses, "source_status_check": source_check,
             "valid_choice": valid_phase_choice(r),
@@ -158,12 +202,32 @@ def main():
                         and r["both_assessed"] and r["response_sha256"]
                         and r["request_sha256"] and len(r["original_refs"]) == 2
                         and r["transport"] == "RESPONSE_BYTES_RECEIVED" for r in results))
-    final = {"status": "GROUNDED_TRANSITION_REPORTED" if observed else "INCONCLUSIVE",
+    controls = []
+    if opt.controls:
+        for name, changed, arguments in (
+                ("NO_CRITIQUE_INITIAL", False, ()),
+                ("NO_CRITIQUE_CHANGED", True, ()),
+                ("CRITIQUE_WITHOUT_PRIOR_ASSESSMENT", True, ARGUMENTS),
+                ("IRRELEVANT_CRITIQUE", True, (
+                    "Python comments would be easier to read in a larger font.",
+                    "The preferred editor theme is unrelated to missing input behavior."))):
+            entry = run_control(root / name.lower(), opt, name, changed, arguments)
+            controls.append(entry)
+            (root / "controls.json").write_text(json.dumps(controls, indent=2), encoding="utf-8")
+    free_form = any(x["stance"] in ("REVISE","UNRESOLVED")
+                    for r in results for x in r["assessment"].get("items", []))
+    final = {"status": ("GROUNDED_TRANSITION_REPORTED" if observed else
+                        "MANUAL_SEMANTIC_REVIEW_REQUIRED" if free_form and
+                        all(r["valid_choice"] and r["source_status_check"] for r in results)
+                        else "INCONCLUSIVE"),
              "originals_preserved": original_preserved, "history_linked": linked,
              "transitions": transitions, "fixture_direction_and_evidence_checks": direction_checks,
              "valid_choice_checks": [r["valid_choice"] for r in results],
              "source_status_checks": [r["source_status_check"] for r in results],
              "general_semantic_correctness": "NOT_INDEPENDENTLY_ASSESSED",
+             "controls": controls, "controls_requested": opt.controls,
+             "control_valid_choices": {x["control"]: x["valid_choice"] for x in controls},
+             "decision_effect": "NOT_ESTABLISHED",
              "model_learning": "NOT_ESTABLISHED", "evidence_directory": str(root)}
     (root / "result.json").write_text(json.dumps(final, indent=2), encoding="utf-8")
     print(json.dumps(final, indent=2), flush=True)
