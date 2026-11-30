@@ -51,7 +51,12 @@ def verify(api, number, base, patch, run):
             return {"status":"REASSESSMENT_ALREADY_PUBLISHED","number":number,"head":head}
     if row["state"] != "open":
         return {"status":"VERIFIED_CLOSED_PROBE","number":number,"head":head}
-    if api.get(f"/pulls/{number}") != row:
+    current = api.get(f"/pulls/{number}")
+    def identity(value):
+        return (value["number"], value["state"], value["draft"], value["head"]["sha"],
+                value["head"]["ref"], value["head"]["repo"]["full_name"],
+                value["base"]["sha"], value["base"]["ref"], value["changed_files"])
+    if identity(current) != identity(row):
         return {"status":"STALE_PROBE"}
     body = "\n".join([marker, "### Ario repair reassessment — synthetic probe",
         "Automated advisory only; not an independent review or merge approval.",
