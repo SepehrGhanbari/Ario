@@ -170,3 +170,63 @@ print(json.dumps(s.export_opinion(context,opinion,[],1),ensure_ascii=True))
     store=a.Archive(tmp_path.resolve(),"critic")
     snap=c.retain(store,store.open_snapshot(None),record)
     assert c.context(store,snap,record["payload"]["subject"],tmp_path)["record"]["matched_count"]==1
+
+def test_live_probe_opinion_tracks_actual_changed_source(tmp_path):
+    from ario_mci_live_critique_acceptance import opinion, SOURCE_PATH
+
+    workspace, _, _, _ = environment(tmp_path)
+    source = workspace / SOURCE_PATH
+    source.write_bytes(b"# bounded planner fixture\ndef accepts_missing(value):\n    return True\n")
+    e = opinion(workspace, "The fixture always accepts missing input.", 1)
+    p = c.validate(e)
+    assert p["source"]["path"] == SOURCE_PATH
+    assert p["source"]["anchor"] == "    return True"
+    assert p["source"]["source_hash"] == a.sha(source.read_bytes())
+    assert not (workspace / "principles/README.md").exists()
+    archive_root = tmp_path / "live-critique"
+    archive_root.mkdir()
+    store = a.Archive(archive_root.resolve(), "live-critique")
+    snap = c.retain(store, store.open_snapshot(None), e)
+    def status():
+        return c.context(store, snap, p["subject"], workspace)["record"]["opinions"][0]["source_status"]
+    assert status() == "CURRENT_BYTES_AND_ANCHOR_MATCH"
+    source.write_bytes(b"# bounded planner fixture\ndef accepts_missing(value):\n    return value is not None\n")
+    assert status() == "CURRENT_SOURCE_CHANGED"
+    assert status() == "CURRENT_SOURCE_CHANGED"
+
+
+@pytest.mark.parametrize("length, accepted", [(7, False), (8, True), (512, True), (513, False)])
+def test_assessment_quote_schema_agrees_with_validator(length, accepted):
+    body = {"opinions": [{"id": "opinion"}]}
+    schema = c.assessment_schema(body)["items"]["properties"]["basis"]["anyOf"][1]["properties"]["quote"]
+    assert (schema["minLength"] <= length <= schema["maxLength"]) is accepted
+    quote = "x" * length
+    result = c.assess(body, [item("opinion", "AGREE", "A reason", basis={"path": "x", "quote": quote})],
+                      {"planning_context": [{"path": "x", "content": quote}]})
+    assert (result["status"] == "REPORTED_EVALUATION") is accepted
+
+
+def test_live_probe_rejects_assessed_invalid_choice(tmp_path, monkeypatch):
+    from ario_mci_live_critique_acceptance import valid_phase_choice
+
+    workspace, ledger, _, args, store, _, snap, first, second = prepare(tmp_path)
+    kwargs = dict(critique_store=store, critique_snapshot=snap,
+                  critique_subject=first["payload"]["subject"])
+    proposed = payload("ORDINARY", basis=None)
+    proposed["recommendation"] = {}
+    proposed["critique_assessment"] = [item(first["payload"]["fingerprint"], "AGREE", "A reason")]
+    responses(monkeypatch, proposed)
+    invalid = cycle.run_step(**args, **kwargs)
+    assert invalid["status"] == "PAUSED_FOR_REVIEW"
+    assert invalid["choice"]["critique_assessment"]["status"] == "REPORTED_EVALUATION"
+    assert not valid_phase_choice(invalid)
+    assert not ledger.exists()
+    responses(monkeypatch, payload("ORDINARY", "STOP", None))
+    stopped = cycle.run_step(**args, **kwargs)
+    assert valid_phase_choice(stopped)
+    responses(monkeypatch, payload("ORDINARY", basis=None))
+    completed = cycle.run_step(**args, **kwargs)
+    assert valid_phase_choice(completed)
+    for status in ("PLANNING_UNAVAILABLE", "RETAINED_FAILURE_SAME_CONDITIONS",
+                   "EXECUTION_OR_RETENTION_UNRESOLVED", "STOPPED"):
+        assert not valid_phase_choice({**completed, "status": status})
