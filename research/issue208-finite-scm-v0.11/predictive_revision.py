@@ -64,7 +64,7 @@ def _candidates(seed,variables,observed):
             yield m,edit
 
 def prepare(models,variables,observed,designs,training,holdout_designs,
-            cost_budget,harm_budget,alpha=F(1,20)):
+            cost_budget,harm_budget,alpha=F(1,20),*,candidate_factory=None):
     """Freeze ONE candidate and validation schedule before holdout outcomes.
 
     Model class, training start and monitor alpha must have been declared in
@@ -101,11 +101,16 @@ def prepare(models,variables,observed,designs,training,holdout_designs,
     old_scores={m.model_id:_score(m,ds,training) for m in models}
     best=None;n=0
     for seed in sorted(models,key=lambda m:m.model_id):
-        for m,edit in _candidates(seed,variables,observed):
+        for m,edit in (candidate_factory or _candidates)(seed,variables,observed):
             n+=1
             if n>4096:raise ValueError("Search budget exhausted")
+            m.validate()
+            if m.endogenous_domains!=seed.endogenous_domains or m.distribution(variables)!=observed:
+                raise ValueError("Candidate changed factual law or domains")
             score=_score(m,ds,training)
-            if score>max(old_scores.values()) and (best is None or score>best[0]):
+            simpler=(candidate_factory is not None and best is not None and score==best[0]
+                     and edit.get("family")=="mass" and best[2].get("family")!="mass")
+            if score>max(old_scores.values()) and (best is None or score>best[0] or simpler):
                 best=(score,m,edit)
     if best is None:
         return {"status":"NO_TRAINING_IMPROVEMENT_RETAIN_INCUMBENTS",
