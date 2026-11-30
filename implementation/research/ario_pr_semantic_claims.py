@@ -135,6 +135,7 @@ def evidence(reader, row, lines, index=0):
             samples.append({"id": len(samples)+1, "path": path, "blob": blob,
                             "start": start, "anchor": anchor, "text": snippet,
                             "anchor_truncated": truncated,
+                            "last_line_complete": snippet.split("\n")[-1] == src_lines[start + len(snippet.split("\n")) - 2],
                             "added_anchor_verified": anchor in added and not truncated})
         except (ValueError, OSError, UnicodeError, KeyError, TypeError, IndexError):
             continue
@@ -213,7 +214,8 @@ def validate_code_reviews(rows, snap):
         # proposal. Other visible lines may receive advisory observations.
         visible = sample["text"].split("\n")
         offset = item["line"] - sample["start"]
-        if not 0 <= offset < len(visible) or not visible[offset].strip():
+        if (not 0 <= offset < len(visible) or not visible[offset].strip()
+                or (offset == len(visible)-1 and not sample.get("last_line_complete", False))):
             rejected += 1
             continue
         replacement = item.get("replacement", "")
@@ -243,9 +245,11 @@ def infer(snap):
 
 
 def render(snap, result, run_id):
-    digest = guard.digest({"number": snap["number"], "body_hash": snap["body_hash"],
-                           "head":snap["head"],"base":snap["base"],"claims":result["claims"],
-                           "code_reviews":result.get("code_reviews",[])})
+    identity = {"number": snap["number"], "body_hash": snap["body_hash"],
+                "head":snap["head"],"base":snap["base"],"claims":result["claims"]}
+    if result.get("code_reviews"):
+        identity["code_reviews"] = result["code_reviews"]
+    digest = guard.digest(identity)
     lines = {x["line"]:x["text"] for x in snap["lines"]}
     samples = {x["id"]:x for x in snap["samples"]}
     body = [f"<!-- ARIO-PR-SEMANTIC-CLAIMS-0.1 {digest} -->",
@@ -268,13 +272,14 @@ def render(snap, result, run_id):
     for item in result.get("code_reviews", []):
         sample = samples[item["evidence_id"]]
         link = f"https://github.com/{p.REPO}/blob/{snap['head']}/{sample['path']}#L{item['line']}"
-        body += ["", f"**Independent code review / {item['category']}**",
+        body += ["", f"**Direct model-backed code review / {item['category']}**",
                  f"Source: [{sample['path']}:{item['line']}]({link}) (blob {sample['blob']})",
                  "Assessment: " + critic.plain(item["assessment"]),
                  "Counterargument: " + critic.plain(item["counterargument"]),
                  "Next step: " + critic.plain(item["next_step"])]
         if item["replacement_status"] == "ADVISORY_ONLY":
-            body += ["Proposed replacement (unexecuted, not applied): " + critic.plain(item["replacement"])]
+            literal = json.dumps(item["replacement"], ensure_ascii=True).replace("`", "\\u0060")
+            body += ["Proposed replacement (unexecuted, not applied; exact JSON string): `" + literal + "`"]
     return "\n".join(body), digest
 
 
