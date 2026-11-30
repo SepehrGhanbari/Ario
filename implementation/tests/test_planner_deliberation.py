@@ -234,16 +234,38 @@ def test_high_inaction_cost_requires_rationale_even_with_reconsideration_trigger
     assert transport.call_count==1 and not ledger.exists()
 
 
-def test_provisional_decision_without_reconsideration_trigger_pauses(tmp_path,monkeypatch,capsys):
+def test_provisional_decision_without_trigger_runs_only_native_read_only_review(tmp_path,monkeypatch,capsys):
     ledger=prepare(tmp_path)
     context=decision_context("CONTINUE",evidence_state="INCOMPLETE")
     context["reconsideration_trigger"]=None
     transport,_=reply(monkeypatch,payload("ORDINARY",basis=None,decision=context))
-    assert invoke(tmp_path,ledger,"--execute")==1
+    assert invoke(tmp_path,ledger,"--execute")==0
     result=json.loads(capsys.readouterr().out)
-    assert result["status"]=="PAUSED_FOR_REVIEW"
-    assert result["choice"]["deliberation"]["decision_context"]["diagnostic"]=="PROVISIONAL_OR_HIGH_RISK_DECISION_REQUIRES_RECONSIDERATION_TRIGGER"
-    assert transport.call_count==1 and not ledger.exists()
+    assert result["status"]=="COMPLETED"
+    detail=result["choice"]["deliberation"]["decision_context"]
+    assert detail["status"]=="VALIDATED_REPORTED"
+    assert detail["provisional"] is True
+    assert detail["model_reconsideration_trigger"] is None
+    assert detail["reconsideration_trigger_source"]=="NATIVE_READ_ONLY_REVIEW_BOUNDARY"
+    assert detail["native_action_scope"]=="BOUNDED_READ_ONLY_SOURCE_REVIEW"
+    assert detail["claim_truth"]=="UNKNOWN"
+    assert transport.call_count==1 and ledger.exists()
+
+
+def test_native_trigger_does_not_relax_evidence_or_risk_gates():
+    observation={"planning_context":[{"path":BASIS["path"],"content":BASIS["quote"]}]}
+    def validate(**kw):
+        return ario_planner._decision_context_record(
+            decision_context("CONTINUE",evidence_state="INCOMPLETE",**kw),
+            "CONTINUE",observation,recommendation=REC)
+    assert validate(evidence_refs=[])["diagnostic"]=="CONTINUE_REQUIRES_CURRENT_EVIDENCE_REFERENCE"
+    assert validate(inaction_cost="HIGH")["diagnostic"]=="HIGH_INACTION_COST_REQUIRES_RATIONALE_AND_TRIGGER"
+    assert validate(target_impact="CRITICAL")["diagnostic"]=="PROPORTIONATE_REVIEW_REQUIRES_BOTH_SOURCES"
+    assert validate(inaction_cost="HIGH",inaction_rationale="Missing test may delay diagnosis.")["reconsideration_trigger_source"]=="NATIVE_READ_ONLY_REVIEW_BOUNDARY"
+    assert validate(reconsideration_trigger="After reading both files.")["reconsideration_trigger_source"]=="MODEL_REPORTED"
+    stopped=ario_planner._decision_context_record(decision_context("STOP",evidence_state="UNKNOWN"),"STOP",observation)
+    assert stopped["status"]=="UNRESOLVED"
+    assert stopped["native_action_scope"]=="NOT_AUTHORIZED"
 
 
 def test_stop_remains_available_even_when_uncertainty_record_is_missing(tmp_path,monkeypatch,capsys):

@@ -668,11 +668,20 @@ def _decision_context_record(raw, intent, observation, critique_view=None, recom
         return record
     target_risk=(raw["target_impact"] in ("HIGH","CRITICAL")
                  or raw["target_reversibility"] in ("COSTLY_TO_REVERSE","IRREVERSIBLE"))
-    if (state!="SUFFICIENT" or target_risk) and not raw["reconsideration_trigger"]:
-        record["diagnostic"]="PROVISIONAL_OR_HIGH_RISK_DECISION_REQUIRES_RECONSIDERATION_TRIGGER"
-        return record
+    trigger=raw["reconsideration_trigger"]
+    trigger_source="MODEL_REPORTED" if trigger is not None else "NOT_REPORTED"
+    if (state!="SUFFICIENT" or target_risk or raw["inaction_cost"]=="HIGH") and trigger is None:
+        # A native read-only review itself gathers the next evidence. The
+        # controller can schedule reassessment of its outcome without claiming
+        # the model supplied a trigger. Never authorize the underlying change.
+        # For a STOP there is no review outcome to use as a native trigger.
+        if intent!="CONTINUE":
+            record["diagnostic"]="PROVISIONAL_OR_HIGH_RISK_DECISION_REQUIRES_RECONSIDERATION_TRIGGER"
+            return record
+        trigger="Reassess the reported evidence and risk after this bounded source review returns an outcome or fails."
+        trigger_source="NATIVE_READ_ONLY_REVIEW_BOUNDARY"
     if raw["inaction_cost"]=="HIGH":
-        if not raw["inaction_rationale"] or not raw["reconsideration_trigger"]:
+        if not raw["inaction_rationale"] or not trigger:
             record["diagnostic"]="HIGH_INACTION_COST_REQUIRES_RATIONALE_AND_TRIGGER"
             return record
     elif raw["inaction_rationale"] is not None and raw["inaction_cost"]=="UNKNOWN":
@@ -695,6 +704,9 @@ def _decision_context_record(raw, intent, observation, critique_view=None, recom
     record.update({k:raw[k] for k in keys if k not in ("evidence_refs","competing_opinion_ids")})
     record["evidence_refs"]=evidence_refs
     record["competing_opinion_ids"]=list(ids)
+    record["model_reconsideration_trigger"]=raw["reconsideration_trigger"]
+    record["reconsideration_trigger"]=trigger
+    record["reconsideration_trigger_source"]=trigger_source
     record["provisional"]=state!="SUFFICIENT"
     record["review_intensity"]="ELEVATED_READ_ONLY" if target_risk else "STANDARD_READ_ONLY"
     record["review_intensity_status"]="DERIVED_FROM_MODEL_REPORTED_TARGET_RISK"
@@ -1043,7 +1055,9 @@ def request_plan(
             "references from both selected implementation and test files. "
             "Uncertainty does not automatically require STOP: INCOMPLETE or UNKNOWN evidence may support "
             "a provisional CONTINUE for the existing reversible read-only source review, with an explicit "
-            "reconsideration_trigger. HIGH inaction cost requires a reason and reconsideration trigger. "
+            "reconsideration_trigger. If a CONTINUE omits only the trigger, the native read-only review outcome "
+            "is the default reassessment boundary, explicitly attributed to the controller, not you. "
+            "HIGH inaction cost still requires a reason. No trigger authorizes a target change. "
             "CONFLICTING evidence requires a comparison summary and at least two distinct current evidence "
             "references or two retained opinion IDs. Otherwise report competing_opinion_ids=[] and conflict_summary=null. "
             "Merely considering two critiques does not imply conflicting evidence. Preserve disagreement; do not collapse it into consensus. "
