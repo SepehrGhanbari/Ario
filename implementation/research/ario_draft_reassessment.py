@@ -34,7 +34,7 @@ Return exactly one JSON object:
 "counterargument":"strongest competing explanation",
 "extra_cases":[{"args":[scalar],"expected":scalar}],
 "alternative":"optional exact replacement of the SAME source line, or empty"}.
-extra_cases may be empty; otherwise supply 1–4 distinct new primitive cases. Keep alternative
+extra_cases may be empty; otherwise supply 1–4 distinct new primitive cases, with at most eight total including prior_cases. Keep alternative
 empty unless REVISE; an alternative is advisory, never applied. KEEP is not approval.
 Prefer an honest uncertainty over unsupported claims."""
 
@@ -107,6 +107,7 @@ def context(api, reader_factory, number):
             "before":before.decode(),"after":after.decode(),"replacement":new[line-1],
             "prior_cases":cases,"prior_result":observed,"origin":origin_number,
             "origin_title":original["title"],"origin_body":original_body,
+            "draft_reasoning":"\n".join(body.splitlines()[:5]),
             "draft_body_hash":p.sha256(body.encode())}
 
 
