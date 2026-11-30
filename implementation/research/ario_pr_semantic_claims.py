@@ -115,7 +115,7 @@ def evidence(reader, row, lines, index=0):
         path, blob = file["filename"], file.get("sha")
         if (not source.safe_path(path) or file.get("status") == "removed"
                 or not isinstance(blob, str) or not p.audit.SHA.fullmatch(blob)
-                or not path.endswith((".py", ".md", ".txt", ".rst", ".yml", ".yaml", ".json"))):
+                or not critic.supported_text_source(path)):
             continue
         try:
             raw = source.source_bytes(reader.blob(blob), blob)
