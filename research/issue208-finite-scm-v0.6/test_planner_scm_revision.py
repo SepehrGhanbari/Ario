@@ -14,7 +14,7 @@ import experiment_design as d
 import adaptive_design
 from research import ario_scm_adaptive_record as adaptive
 from research import ario_scm_advanced_record as advanced
-from test_planner_scm_route import PlannerSCMTests as CLI
+import test_planner_scm_route as cli_harness
 from adaptive_fixtures import marker_case
 
 MODULES={m.__name__:m for m in (engine,hypothesis,scm_extensions,d,adaptive_design)}
@@ -44,7 +44,7 @@ def record(horizon=2,cost=F(1,64)):
 class RevisionTests(unittest.TestCase):
     def setUp(self):
         # Reuse the real CLI test harness without inheriting its test cases.
-        self.harness=CLI()
+        self.harness=cli_harness.PlannerSCMTests()
         self.harness.setUp()
         self.addCleanup(self.harness.doCleanups)
 
@@ -92,6 +92,22 @@ class RevisionTests(unittest.TestCase):
         self.assertEqual(result["revision"]["status"],"OUTSIDE_V07_GRAMMAR")
         self.assertIsNone(result["revision"]["revision_record"])
         self.assertEqual(result["record"]["history"][0]["outcome"],[["new"]])
+
+    def test_second_step_mismatch_preserves_earlier_sample(self):
+        parent=record()
+        first=self.harness.cli({"record":parent,"observation":{
+            "design_id":"joint","outcome":[[0,0]],"evidence_ref":"first-sample"}})
+        self.assertEqual(first["task"]["kind"],"PROPOSE_EXPERIMENT")
+        result=self.mismatch(first["record"])
+        rev=result["revision"]
+        self.assertEqual(rev["remaining_steps"],0)
+        self.assertEqual(rev["remaining_cost"],"0")
+        self.assertEqual(rev["remaining_harm"],"0")
+        training=rev["revision_record"]["inputs"]["training"]
+        self.assertEqual([e["event"] for e in training],[None,[0,0],[1,0]])
+        self.assertEqual([e["evidence_ref"] for e in rev["evidence_lineage"][1:]],
+                         ["first-sample","contrary-sample"])
+        self.assertEqual(result["task"]["kind"],"REVIEW_MODEL_SET")
 
     def test_ordinary_observation_does_not_trigger_revision(self):
         r=record()
