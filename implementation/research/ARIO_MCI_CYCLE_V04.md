@@ -73,11 +73,13 @@ Every deliberate choice now carries a validated decision_context. It records
 evidence sufficiency/conflict, estimated inaction cost, reversibility, impact,
 current evidence references, competing opinion identities and a trigger for
 reconsideration. Incomplete evidence can support a provisional read-only
-review when impact is LOW and the action is reversible; the trigger is retained
-for a later reassessment. HIGH inaction cost requires an explicit rationale
-and trigger. Conflicting evidence requires at least two grounded references.
-High-impact or irreversible CONTINUE choices pause; the model cannot expand
-the existing native read-only executor scope. Inaction cost is reported,
+review when the native review itself is reversible; the trigger is retained
+for a later reassessment. target_impact and target_reversibility describe the
+underlying requested change, not the read-only review. High-impact or
+irreversible target changes may justify more evidence-gathering and do not
+automatically force STOP, but the model cannot execute or authorize them.
+HIGH inaction cost requires an explicit rationale and trigger. Conflicting
+evidence requires at least two grounded references. Inaction cost is reported,
 not independently verified, and never grants authority.
 
 Acceptance tests cover subject-free recall, stable ranking, explicit omitted
