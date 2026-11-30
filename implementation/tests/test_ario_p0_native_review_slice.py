@@ -37,6 +37,24 @@ def test_native_review_reaches_next_choice_and_is_retained(tmp_path, monkeypatch
         assert review["record"]["advice"][0]["outcome_id"] == key
         assert review["record"]["advice"][0]["recommendation"] == "REVIEW_NEW_VALUE_BEFORE_REPEAT"
         assert review["record"]["authority"] == "NONE"
+        facts = review["record"]["advice"][0]["recorded_review"]
+        assert facts["task_goal_excerpt"] == workflow["stages"][0]["task"]["goal"][:512]
+        assert facts["ledger_range"] == [0, len(original)]
+        assert facts["observation_coverage"] == "MATCHED_RECORDED_STEPS"
+        assert {row["path"] for row in facts["read_observations"]} == set(paths)
+        assert all(row["status"] == "SUCCEEDED" for row in facts["read_observations"])
+        assert facts["answer_verified"] == facts["lesson_verified"] == facts["repair_verified"] == "UNKNOWN"
+        legacy = copy.deepcopy(review)
+        legacy["record"]["schema"] = p.LEGACY_SCHEMA
+        for item in legacy["record"]["advice"]:
+            del item["recorded_review"]
+        legacy["sha256"] = digest(canonical(legacy["record"]))
+        assert p.validate_review(legacy, second.context) == legacy["record"]
+        forged = copy.deepcopy(review)
+        forged["record"]["advice"][0]["recorded_review"]["lesson_verified"] = "VERIFIED"
+        forged["sha256"] = digest(canonical(forged["record"]))
+        with pytest.raises(ValueError, match="recorded review bounds"):
+            p.validate_review(forged, second.context)
         transport = responses(monkeypatch, payload("ORDINARY", basis=None))
         next_choice = {}
         later = p.request_with_review(second, goal, tmp_path, choice_report=next_choice)
@@ -63,3 +81,36 @@ def test_native_review_reaches_next_choice_and_is_retained(tmp_path, monkeypatch
     finally:
         second.close()
     assert ledger.read_bytes() == original
+
+
+def test_native_review_records_corrective_trajectory_without_claiming_repair(tmp_path, monkeypatch):
+    from research import ario_mci_cycle as cycle
+    from test_planner_result_revision import changed_source_once, corrected
+    ledger = prepare_both(tmp_path)
+    directory = tmp_path / "experience"
+    goal = "Review the planner"
+    args = dict(goal=goal, workspace=tmp_path, ledger=ledger, experience_dir=directory)
+    changed_source_once(monkeypatch, tmp_path)
+    responses(monkeypatch, payload("ORDINARY", basis=None))
+    first = cycle.run_step(**args)
+    assert first["status"] == "STOPPED"
+    responses(monkeypatch, corrected())
+    revision = cycle.run_step(**args, prior_outcome=first["outcome"], revise=True)
+    assert revision["status"] == "COMPLETED"
+    before = ledger.read_bytes()
+    old = {f.name: f.read_bytes() for f in directory.glob("*.experience.json")}
+    exp = Experience(directory, tmp_path, ledger, goal)
+    try:
+        review = p.build_review(exp)
+        facts = next(a["recorded_review"] for a in review["record"]["advice"]
+                     if a["outcome_id"] == revision["outcome"])
+        assert facts["prior_outcome_id"] == first["outcome"]
+        assert facts["prior_execution_status"] == "STOPPED"
+        assert facts["prior_link_status"] == "MATCHED_RETAINED_OUTCOME"
+        assert facts["observation_coverage"] == "MATCHED_RECORDED_STEPS"
+        assert facts["answer_verified"] == facts["lesson_verified"] == facts["repair_verified"] == "UNKNOWN"
+        assert p.validate_review(review, exp.context) == review["record"]
+    finally:
+        exp.close()
+    assert ledger.read_bytes() == before
+    assert {f.name: f.read_bytes() for f in directory.glob("*.experience.json")} == old
