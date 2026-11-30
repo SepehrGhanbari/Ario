@@ -112,3 +112,54 @@ def test_changed_anchor_survives_long_preceding_lines():
 def test_long_anchor_is_explicitly_truncated():
     start,text,truncated=m.source_excerpt(["prefix","z"*1500],2)
     assert start==2 and len(text)==m.MAX_SAMPLE and truncated
+
+
+def code_review(line=1, replacement="def result() -> str:"):
+    return {"evidence_id":1,"line":line,"category":"TECHNICAL",
+            "assessment":"A return annotation would document the expected result.",
+            "counterargument":"A type annotation does not enforce the value at runtime.",
+            "next_step":"Add an annotation and a regression for the intended contract.",
+            "replacement":replacement}
+
+
+def test_code_only_review_can_be_published_without_body_claims():
+    api=API()
+    api.body=""
+    snap=m.snapshot(api,lambda n:Reader(),7,0)
+    anchor=snap["samples"][0]["anchor"]
+    result=m.validate({"claims":[],"code_reviews":[code_review(anchor)]},snap)
+    assert len(result["code_reviews"])==1
+    assert result["code_reviews"][0]["replacement_status"]=="ADVISORY_ONLY"
+    bundle={"snapshot":snap,"result":result}
+    assert m.publish(api,lambda n:Reader(),bundle,1)["code_reviews"]==1
+    assert "Independent code review" in api.history[0]["body"]
+    assert "unexecuted, not applied" in api.history[0]["body"]
+    assert m.publish(api,lambda n:Reader(),bundle,2)["status"]=="ALREADY_PUBLISHED"
+
+
+def test_invalid_edit_preserves_review_and_invalid_anchor_is_rejected():
+    snap=m.snapshot(API(),lambda n:Reader(),7,0)
+    anchor=snap["samples"][0]["anchor"]
+    raw={"claims":[],"code_reviews":[code_review(anchor,"two\nlines"),code_review(999)]}
+    result=m.validate(raw,snap)
+    assert result["code_rejected"]==1
+    assert result["code_reviews"][0]["replacement"]==""
+    assert result["code_reviews"][0]["replacement_status"]=="NO_VALID_REPLACEMENT"
+    assert result["code_reviews"][0]["assessment"]==raw["code_reviews"][0]["assessment"]
+
+
+def test_code_sample_rotates_added_lines_on_later_visits():
+    a=m.snapshot(API(),lambda n:Reader(),7,0)["samples"][0]
+    b=m.snapshot(API(),lambda n:Reader(),7,1)["samples"][0]
+    assert a["anchor"] != b["anchor"]
+    assert a["added_anchor_verified"] and b["added_anchor_verified"]
+
+
+def test_code_edit_only_on_verified_complete_added_anchor():
+    snap=m.snapshot(API(),lambda n:Reader(),7,0)
+    sample=snap["samples"][0]
+    anchor=sample["anchor"]
+    sample["added_anchor_verified"]=False
+    result=m.validate({"claims":[],"code_reviews":[code_review(anchor)]},snap)
+    assert len(result["code_reviews"])==1
+    assert result["code_reviews"][0]["replacement_status"]=="NO_VALID_REPLACEMENT"
