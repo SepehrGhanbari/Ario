@@ -74,6 +74,8 @@ def test_cycle_failed_review_fresh_inference_and_linked_revision(tmp_path, monke
     assert first["choice"]["advisory_request_sha256"] == archive.sha(transport.call_args.args[0].data)
     assert first["choice"]["advisory_transport_status"] == "RESPONSE_BYTES_RECEIVED"
     assert "p0_native_review" not in sent
+    assert all(row["blocking_count"] == 0 for row in sent["retained_gate_preview"])
+    assert first["choice"]["retained_gate_preview"] == sent["retained_gate_preview"]
     assert transport.call_count == 1
 
     # Same original source conditions: the existing failure gate still applies.
@@ -84,6 +86,13 @@ def test_cycle_failed_review_fresh_inference_and_linked_revision(tmp_path, monke
     assert not blocked["execution_started"] and blocked["choice_record"]
     assert ledger.read_bytes() == initial_bytes and len(calls) == 1
     assert first["outcome"] in records(directory)[blocked["choice_record"]]["blocked_by"]
+    blocked_sent = json.loads(json.loads(transport.call_args.args[0].data)["messages"][1]["content"])
+    row = next(r for r in blocked_sent["retained_gate_preview"]
+               if r["paths"] == sorted(planner._source_review_paths(calls[0])))
+    assert row["blocking_count"] == 1
+    assert row["example_record_sha256"] == first["outcome"]
+    assert row["blocking_reports_omitted_from_context"] == 0
+    assert blocked["choice"]["retained_gate_preview"] == blocked_sent["retained_gate_preview"]
     assert transport.call_count == 1
 
     # Explicit new synthetic measurements are separate from workflow observations.
@@ -160,3 +169,55 @@ def test_cycle_interrupted_execution_keeps_decision_no_fabricated_outcome(tmp_pa
     assert not ledger.exists()
     with pytest.raises(ValueError,match="prior outcome not bound"):
         cycle.run_step(**args,prior_outcome=result["decision"],revise=True)
+
+
+def test_cycle_preview_exposes_validated_failure_outside_selected_focus(tmp_path, monkeypatch):
+    from core.planner_experience import Experience
+    workspace, ledger, directory, args = environment(tmp_path)
+    data = payload("ORDINARY", basis=None)
+    source = workspace / data["recommendation"]["implementation_path"]
+    original = source.read_bytes()
+    calls = changed_source_once(monkeypatch, workspace)
+    responses(monkeypatch, data)
+    first = cycle.run_step(**args)
+    assert first["status"] == "STOPPED" and first["outcome"]
+    source.write_bytes(original)
+    before = ledger.read_bytes()
+    old = {p.name: p.read_bytes() for p in directory.glob("*.experience.json")}
+
+    # Exercise the cycle's integration with a bounded focus that omits a
+    # real, validated blocker. The core >4-report regression separately
+    # tests counts and omissions; here only the focus selection is simulated.
+    recall = Experience._recall
+    def omit_selected_focus(self):
+        reports = recall(self)
+        self.context = []
+        return reports
+    monkeypatch.setattr(Experience, "_recall", omit_selected_focus)
+    transport = responses(monkeypatch, data)
+    blocked = cycle.run_step(**args)
+    sent = json.loads(json.loads(transport.call_args.args[0].data)["messages"][1]["content"])
+    assert sent["retained_experience"] == []
+    assert "p0_native_review" not in sent
+    row = next(r for r in sent["retained_gate_preview"] if r["blocking_count"])
+    assert row["outcome_scope"] == "SESSION_START_VALIDATED_OUTCOMES"
+    assert row["blocking_count"] == row["blocking_reports_omitted_from_context"] == 1
+    assert row["example_record_sha256"] == first["outcome"]
+    assert blocked["choice"]["retained_gate_preview"] == sent["retained_gate_preview"]
+    assert blocked["status"] == "RETAINED_FAILURE_SAME_CONDITIONS"
+    assert not blocked["execution_started"]
+    assert records(directory)[blocked["choice_record"]]["blocked_by"] == [first["outcome"]]
+    assert ledger.read_bytes() == before and len(calls) == 1
+
+    responses(monkeypatch, payload("ORDINARY", "STOP", None))
+    stopped = cycle.run_step(**args)
+    assert stopped["status"] == "STOPPED_BY_AGENT_OUTPUT"
+    assert not stopped["execution_started"] and ledger.read_bytes() == before
+
+    source.write_bytes(original + b"# different stable fixture\n")
+    responses(monkeypatch, data)
+    changed = cycle.run_step(**args)
+    assert changed["status"] == "COMPLETED" and changed["execution_started"]
+    assert all(r["blocking_count"] == 0 for r in changed["choice"]["retained_gate_preview"])
+    assert ledger.read_bytes().startswith(before) and len(calls) == 2
+    assert all((directory / name).read_bytes() == raw for name, raw in old.items())

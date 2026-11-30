@@ -153,6 +153,7 @@ def run_step(*, goal, workspace, ledger, experience_dir,
                 raise ValueError("revision already recorded for this outcome")
             prior_claim = previous_decision["workflow"]["stages"][0]["task"]["goal"]
         review = p0.build_review(exp)
+        gate_preview = exp.gate_preview()
         choice = {}
         result = {"status": "UNKNOWN", "choice": choice, "decision": None,
                   "outcome": None, "choice_record": None, "prior_outcome": prior_outcome,
@@ -175,6 +176,7 @@ def run_step(*, goal, workspace, ledger, experience_dir,
             workflow = planner.request_plan(goal, root, model, ollama_url, timeout,
                 deliberate=True, choice_report=choice, prior_claim=prior_claim,
                 execution_feedback=feedback, retained_experience=exp.context,
+                retained_gate_preview=gate_preview,
                 p0_native_review=review, causal_consultation=value,
                 critique_context=critique_bundle, prior_critique_assessment=previous_assessment,
                 _planning_observation=planning_observation)
@@ -192,6 +194,8 @@ def run_step(*, goal, workspace, ledger, experience_dir,
                 return save_choice(rejection)
         if not paths:
             return save_choice("NO_BOUNDED_SOURCE_REVIEW")
+        # The session-start preview is advisory; the live per-pair gate
+        # supersedes it if observable conditions changed during planning.
         blocked = exp.blocks(paths)
         if blocked:
             return save_choice("RETAINED_FAILURE_SAME_CONDITIONS", paths, blocked)
