@@ -13,6 +13,7 @@ OBS = "Resources/2026-11-30_ARIO_CRITIQUE_CI_OBSERVATION.json"
 HANDOFF_BLOB = "8e2ff3b68e3f1e50499c6139c92abf24309fc864"
 HANDOFF_REV = "aed2b3b2d39df12331fe4f2f8aeb11555c7b0a79"
 OBS_REV = "66e6f32cdcc5bf23ba3f6f2f0cd90c57826e9567"
+OBS_BLOB = "fea72291bf5c80c93681366a3edc509cb9b00494"
 SCHEMA = "ARIO-MCI/REVIEW-HANDOFF-RECORD/1"
 MAX_BYTES = 65536
 
@@ -36,6 +37,8 @@ def build_records(root):
     if blob!=HANDOFF_BLOB:
         raise ValueError("handoff differs from pinned main blob")
     observed=read_bounded_regular(root/OBS,MAX_BYTES)
+    if hashlib.sha1(b"blob "+str(len(observed)).encode()+b"\0"+observed).hexdigest()!=OBS_BLOB:
+        raise ValueError("CI observation differs from pinned blob")
     obj=decode(raw)
     ci=decode(observed)
     if obj["schema"]!="ARIO-CRITIQUE-REVIEW-HANDOFF-0.1" or ci["schema"]!="ARIO-EXTERNAL-REVIEW-OBSERVATION/1":
