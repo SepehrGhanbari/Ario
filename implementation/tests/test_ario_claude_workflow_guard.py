@@ -1,16 +1,6 @@
-from urllib.parse import parse_qs, urlparse
-
+import json
+import pytest
 from research import ario_claude_workflow_guard as guard
-
-
-def run_comment(comment_id=3, run_id=77, repository="owner/repo"):
-    url = f"https://github.com/{repository}/actions/runs/{run_id}"
-    return {
-        "id": comment_id,
-        "user": {"login": "github-actions[bot]"},
-        "body": f"Claude output\n\n[View job run]({url})",
-    }
-
 
 def event(body="@claude", author="SepehrGhanbari", is_pr=True, repository="SepehrGhanbari/Ario"):
     return {
@@ -73,158 +63,97 @@ def test_authorized_trigger_requires_owner_pr_comment_event():
     assert not guard.authorized_trigger(non_created, "issue_comment")
 
 
-def test_advisory_prefix_is_fixed_and_idempotent():
-    body = "The model's review text."
-    labeled = guard.ensure_advisory_prefix(body)
-    assert labeled.startswith(guard.ADVISORY_PREFIX + "\n\n")
-    assert guard.ensure_advisory_prefix(labeled) == labeled
-    assert guard.ensure_advisory_prefix("") == guard.ADVISORY_PREFIX + "\n\n"
+
+HEAD, BASE = "a" * 40, "b" * 40
 
 
-def test_select_run_comment_binds_author_repo_and_exact_run_url():
-    comments = [
-        {
-            "id": 1,
-            "user": {"login": "human"},
-            "body": "[View job run](https://github.com/owner/repo/actions/runs/77)",
-        },
-        {
-            "id": 2,
-            "user": {"login": "github-actions[bot]"},
-            "body": "[View job run](https://github.com/owner/repo/actions/runs/76)",
-        },
-        {
-            "id": 3,
-            "user": {"login": "github-actions[bot]"},
-            "body": "[View job run](https://github.com/owner/repo/actions/runs/770)",
-        },
-        run_comment(comment_id=4),
-    ]
-    selected = guard.select_run_comment(comments, 77, "owner/repo")
-    assert selected["id"] == 4
-    assert guard.select_run_comment(comments, 78, "owner/repo") is None
+def pr(head=HEAD):
+    return {"state": "open",
+            "head": {"sha": head, "repo": {"full_name": guard.AUTHORIZED_REPOSITORY}},
+            "base": {"sha": BASE, "repo": {"full_name": guard.AUTHORIZED_REPOSITORY}}}
 
 
-def test_select_run_comment_rejects_multiple_exact_matches():
-    comments = [run_comment(comment_id=4), run_comment(comment_id=5)]
-    try:
-        guard.select_run_comment(comments, 77, "owner/repo")
-    except ValueError as exc:
-        assert "multiple" in str(exc)
-    else:
-        raise AssertionError("ambiguous exact run comments must be rejected")
+def response(obj):
+    return json.dumps(obj).encode(), False
 
 
-def test_publisher_paginates_since_trigger_and_patches_exact_run_comment():
+def test_review_is_tool_free_and_never_posts_to_github():
     calls = []
-    first_page = [
-        {
-            "id": index,
-            "user": {"login": "github-actions[bot]"},
-            "body": f"[View job run](https://github.com/owner/repo/actions/runs/{1000 + index})",
-        }
-        for index in range(1, guard.COMMENTS_PER_PAGE + 1)
-    ]
-    target = run_comment(comment_id=222, run_id=77)
+    def transport(method, url, headers, payload=None, limit=guard.RESPONSE_LIMIT):
+        calls.append((method, url))
+        if "/pulls/" in url:
+            return response(pr())
+        if "/compare/" in url:
+            assert f"{BASE}...{HEAD}" in url
+            assert limit == guard.DIFF_LIMIT
+            return b"untrusted diff", True
+        assert url == guard.ANTHROPIC_API
+        assert headers["x-api-key"] == "api-test-key"
+        assert "Authorization" not in headers
+        assert "tools" not in payload
+        assert "github-test-token" not in json.dumps(payload)
+        assert "api-test-key" not in json.dumps(payload)
+        return response({"stop_reason": "end_turn", "content": [{"type": "text", "text": "critique"}]})
+    result = guard.create_review(162, "github-test-token", "api-test-key", transport=transport)
+    assert result["diff_truncated"] is True
+    assert result["text"] == "critique"
+    assert [method for method, _ in calls] == ["GET", "GET", "POST"]
+    assert guard.decode_review(guard.encode_review(result)) == result
 
-    def fake_request(method, url, token, payload=None):
-        calls.append((method, url, token, payload))
+
+def test_publish_is_revision_bound_and_model_text_inert():
+    calls = []
+    def transport(method, url, headers, payload=None):
+        calls.append((method, url))
         if method == "GET":
-            page = int(parse_qs(urlparse(url).query)["page"][0])
-            assert parse_qs(urlparse(url).query)["since"] == ["2026-11-30T10:00:00Z"]
-            assert "sort" not in parse_qs(urlparse(url).query)
-            return first_page if page == 1 else [target] if page == 2 else []
-        return {"id": 222}
-
-    result = guard.enforce_run_comment_disclaimer(
-        "test-token",
-        "https://api.github.com",
-        "owner/repo",
-        42,
-        77,
-        "2026-11-30T10:00:00Z",
-        request_fn=fake_request,
-    )
-    assert result == "ADVISORY_PREFIX_ENFORCED"
-    assert [call[0] for call in calls] == ["GET", "GET", "PATCH"]
-    assert calls[-1][1].endswith("/repos/owner/repo/issues/comments/222")
-    assert calls[-1][3]["body"].startswith(guard.ADVISORY_PREFIX + "\n\n")
+            return response(pr())
+        assert url.endswith("/issues/162/comments")
+        assert payload["body"].startswith(guard.ADVISORY_PREFIX)
+        assert "\n    @otherbot" in payload["body"]
+        assert "\n    <img src=x>" in payload["body"]
+        return response({"id": 17})
+    result = {"number": 162, "head": HEAD, "base": BASE, "text": "@otherbot\n<img src=x>"}
+    assert guard.publish_review(162, "token", result, transport) == "ADVISORY_COMMENT_PUBLISHED"
+    assert [method for method, _ in calls] == ["GET", "POST"]
+    calls.clear()
+    result["head"] = "c" * 40
+    assert guard.publish_review(162, "token", result, transport) == "STALE_REVIEW_NOT_PUBLISHED"
+    assert [method for method, _ in calls] == ["GET"]
+    calls.clear()
+    with pytest.raises(ValueError, match="destination"):
+        guard.publish_review(163, "token", result, transport)
+    assert calls == []
 
 
-def test_publisher_is_idempotent_and_never_creates_a_comment():
-    already = run_comment(comment_id=15, run_id=15)
-    already["body"] = guard.ADVISORY_PREFIX + "\n\n" + already["body"]
+def test_fork_rejected_before_model_call():
+    item = pr()
+    item["head"]["repo"]["full_name"] = "other/fork"
     calls = []
-
-    def fake_request(method, url, token, payload=None):
-        calls.append((method, url, payload))
-        return [already] if method == "GET" else None
-
-    result = guard.enforce_run_comment_disclaimer(
-        "token", "https://api.github.com", "owner/repo", 7, 15,
-        "2026-11-30T10:00:00Z", request_fn=fake_request,
-    )
-    assert result == "ALREADY_ENFORCED"
-    assert [call[0] for call in calls] == ["GET"]
-
-
-def test_missing_current_run_comment_is_a_noop():
-    calls = []
-
-    def fake_request(method, url, token, payload=None):
+    def transport(method, url, headers):
         calls.append(method)
-        return [] if method == "GET" else None
-
-    result = guard.enforce_run_comment_disclaimer(
-        "token", "https://api.github.com", "owner/repo", 7, 20,
-        "2026-11-30T10:00:00Z", request_fn=fake_request,
-    )
-    assert result == "NO_RUN_COMMENT"
+        return response(item)
+    with pytest.raises(ValueError, match="same-repository"):
+        guard.create_review(162, "token", "key", transport=transport)
     assert calls == ["GET"]
 
 
-def test_ambiguous_run_comments_fail_closed_without_patch():
-    calls = []
-
-    def fake_request(method, url, token, payload=None):
-        calls.append(method)
-        return [run_comment(comment_id=10), run_comment(comment_id=11)] if method == "GET" else None
-
-    result = guard.enforce_run_comment_disclaimer(
-        "token", "https://api.github.com", "owner/repo", 7, 77,
-        "2026-11-30T10:00:00Z", request_fn=fake_request,
-    )
-    assert result == "AMBIGUOUS_RUN_COMMENT"
-    assert calls == ["GET"]
-
-
-def test_search_limit_fails_closed_without_patch():
-    calls = []
-
-    def fake_request(method, url, token, payload=None):
-        calls.append(method)
-        return [
-            {"id": index, "user": {"login": "human"}, "body": "unrelated"}
-            for index in range(guard.COMMENTS_PER_PAGE)
-        ]
-
-    result = guard.enforce_run_comment_disclaimer(
-        "token", "https://api.github.com", "owner/repo", 7, 77,
-        "2026-11-30T10:00:00Z", request_fn=fake_request,
-    )
-    assert result == "SEARCH_LIMIT_REACHED"
-    assert calls == ["GET"] * guard.MAX_COMMENT_PAGES
+def test_missing_key_never_calls_model_or_emits_output(monkeypatch, tmp_path):
+    payload = event()
+    payload["issue"]["number"] = 162
+    path = tmp_path / "event.json"
+    path.write_text(json.dumps(payload), encoding="utf-8")
+    output = tmp_path / "output"
+    monkeypatch.setenv("GITHUB_EVENT_PATH", str(path))
+    monkeypatch.setenv("GITHUB_EVENT_NAME", "issue_comment")
+    monkeypatch.setenv("GITHUB_TOKEN", "test-token")
+    monkeypatch.setenv("GITHUB_OUTPUT", str(output))
+    monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
+    def forbidden(*args):
+        pytest.fail("model must not be called")
+    monkeypatch.setattr(guard, "create_review", forbidden)
+    assert guard.main(["review"]) == 0
+    assert not output.exists()
 
 
-def test_main_fails_workflow_when_disclaimer_cannot_be_applied(monkeypatch, capsys):
-    monkeypatch.setenv("GITHUB_TOKEN", "dummy")
-    monkeypatch.setenv("GITHUB_API_URL", "https://api.github.com")
-    monkeypatch.setenv("GITHUB_REPOSITORY", "owner/repo")
-    monkeypatch.setenv("GITHUB_ISSUE_NUMBER", "7")
-    monkeypatch.setenv("GITHUB_RUN_ID", "77")
-    monkeypatch.setenv("GITHUB_TRIGGER_COMMENT_CREATED_AT", "2026-11-30T10:00:00Z")
-    monkeypatch.setattr(
-        guard, "enforce_run_comment_disclaimer", lambda **kwargs: "NO_RUN_COMMENT"
-    )
-    assert guard.main(["enforce-disclaimer"]) == 1
-    assert "NO_RUN_COMMENT" in capsys.readouterr().out
+def test_no_redirect():
+    assert guard.NoRedirect().redirect_request(None, None, 302, "", {}, "https://example.com") is None
