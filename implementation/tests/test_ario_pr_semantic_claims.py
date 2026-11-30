@@ -267,3 +267,59 @@ def test_invalid_test_cases_do_not_erase_original_code_opinion():
     assert len(result["code_reviews"])==1
     assert "test_cases" not in result["code_reviews"][0]
     assert result["code_reviews"][0]["assessment"]==review["assessment"]
+
+
+def test_behavioral_draft_recomputes_and_targets_only_origin_branch(monkeypatch):
+    raw=b"def clamp(x):\n    y = x + 1\n    if x <= 0:\n        return 0\n    return y\n"
+    blob=hashlib.sha1(b"blob "+str(len(raw)).encode()+b"\0"+raw).hexdigest()
+    path="implementation/research/behavioral_repair_probe.py"
+    class MultiReader(Reader):
+        def files(self):
+            return [{"filename":path,"status":"added","sha":blob,"additions":5,
+                     "patch":"@@ -0,0 +1,5 @@\n"+ "\n".join("+"+x for x in raw.decode().splitlines())}]
+        def blob(self,sha):
+            assert sha==blob
+            return {"sha":sha,"size":len(raw),"encoding":"base64","content":base64.b64encode(raw).decode()}
+    class DraftAPI(API):
+        base_ref="research/behavioral-probe"
+        current_head=HEAD
+        def get(self,suffix):
+            row,_=self._request(suffix)
+            row["head"]["ref"]=self.base_ref
+            return row
+        def existing_ref(self,branch):
+            assert branch==self.base_ref
+            return self.current_head
+    api=DraftAPI()
+    snap=m.snapshot(api,lambda n:MultiReader(),7,1)
+    review=code_review(2,"    y = x")
+    review["test_cases"]=[{"args":[3],"expected":3},{"args":[0],"expected":0}]
+    bundle={"snapshot":snap,"result":m.validate({"claims":[],"code_reviews":[review]},snap)}
+    monkeypatch.setattr(m,"tree_entry",lambda *a:{"sha":blob,"type":"blob","mode":"100644"})
+    calls=[]
+    def publish(api,head,base,current,branch,path,mode,data,message,title,body):
+        assert head==current()==HEAD and base=="research/behavioral-probe"
+        assert branch.startswith("ario-behavioral-fix/") and mode=="100644"
+        assert data==raw.replace(b"y = x + 1",b"y = x")
+        assert "RED_GREEN_WITH_PRESERVATION_CONTROL" in body
+        assert "DO NOT MERGE" in title
+        calls.append(branch)
+        return {"status":"DRAFT_PR_CREATED","number":99}
+    monkeypatch.setattr(m.repair,"publish_candidate",publish)
+    assert m.publish_behavioral(api,lambda n:MultiReader(),bundle,1)["number"]==99
+    api.base_ref="main"
+    assert m.publish_behavioral(api,lambda n:MultiReader(),bundle,1)["status"]=="UNSUPPORTED_REPAIR_BASE"
+    api.base_ref="research/behavioral-probe"
+    wrong=dict(review,test_cases=[{"args":[3],"expected":900},{"args":[0],"expected":0}])
+    bad={"snapshot":snap,"result":m.validate({"claims":[],"code_reviews":[wrong]},snap)}
+    assert m.publish_behavioral(api,lambda n:MultiReader(),bad,1)["status"]=="NO_ELIGIBLE_TESTED_BEHAVIORAL_PATCH"
+    assert len(calls)==1
+
+
+def test_behavioral_scope_does_not_include_engine_or_trust_code():
+    assert m.behavioral_scope("implementation/research/arg01_lineage_lab_v0_1.py")
+    for path in ("implementation/core/memory_consolidation.py",
+                 "implementation/research/ario_auto_repair.py",
+                 "implementation/research/r63_signer.py",
+                 ".github/workflows/ario-semantic-critique.yml"):
+        assert not m.behavioral_scope(path)

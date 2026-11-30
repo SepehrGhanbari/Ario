@@ -12,6 +12,7 @@ from research import ario_review_source as source
 from research import ario_semantic_critique as critic
 from research import ario_free_claims as free
 from research import ario_behavioral_repair as behavior
+from research import ario_auto_repair as repair
 from research import guard_v2_pr_scope as guard
 from pr_ci_github_evidence import read_bounded_body
 
@@ -36,7 +37,7 @@ Return JSON only: {"claims":[{"line":integer,"category":"SCIENTIFIC|PHILOSOPHICA
 "assessment":"concrete code observation and reasoning","counterargument":"strongest alternative explanation",
 "next_step":"specific fix or test","replacement":"optional proposed replacement for exactly that one complete changed line, or empty",
 "test_cases":[{"args":[scalar],"expected":scalar}]}]}.
-Up to three code_reviews. Prefer fewer substantive findings over filling the quota; use concise reasoning. A replacement is advisory source text, never applied or executed; provide it only if an exact single-line substitution is useful. For a changed return expression in a simple top-level single-return Python function, optionally propose 2–8 distinct test_cases using positional primitive arguments (null, boolean, bounded integer, string) and expected primitive results. Include at least one case the current implementation should fail and one existing behavior to preserve. Expectations are hypotheses, not proof. Omit cases for other edits. Either list may be empty. Use the supplied sample start to calculate absolute line numbers. Never invent a source line. No commands, credentials or tool calls."""
+Up to three code_reviews. Prefer fewer substantive findings over filling the quota; use concise reasoning. A replacement is advisory source text, never applied or executed; provide it only if an exact single-line substitution is useful. For a changed assignment value, condition or return expression in a top-level Python function containing only scalar assignments, if statements and returns, optionally propose 2–8 distinct test_cases using positional primitive arguments (null, boolean, bounded integer, string) and expected primitive results. Include at least one case the current implementation should fail and one existing behavior to preserve. Expectations are hypotheses, not proof. Omit cases for other edits. Either list may be empty. Use the supplied sample start to calculate absolute line numbers. Never invent a source line. No commands, credentials or tool calls."""
 
 
 def supported(row):
@@ -362,6 +363,100 @@ def publish(api, reader_factory, bundle, run_id):
             "code_reviews":len(raw.get("code_reviews", []))}
 
 
+def behavioral_scope(path):
+    # Explicit initial allowlist of non-authoritative research modules.
+    # Expanding to additional source requires a reviewed code change.
+    return path in {
+        "implementation/research/arg01_lineage_lab_v0_1.py",
+        "implementation/research/behavioral_repair_probe.py",
+    }
+
+
+def tree_entry(api, head, path):
+    commit=api.get("/git/commits/"+head)
+    if commit["sha"]!=head:
+        raise ValueError("wrong commit")
+    sha=commit["tree"]["sha"]
+    parts=path.split("/")
+    for i,part in enumerate(parts):
+        if not p.audit.SHA.fullmatch(sha):
+            raise ValueError("invalid tree")
+        row=api.get("/git/trees/"+sha)
+        if row["sha"]!=sha or row.get("truncated") is not False:
+            raise ValueError("incomplete tree")
+        matches=[x for x in row["tree"] if x["path"]==part]
+        if len(matches)!=1:
+            raise ValueError("missing path")
+        entry=matches[0]
+        if i<len(parts)-1 and entry["type"]!="tree":
+            raise ValueError("not a directory")
+        sha=entry["sha"]
+    return entry
+
+
+def publish_behavioral(api, reader_factory, bundle, run_id):
+    """One tested draft against the originating PR head, never against main."""
+    snap,raw=bundle["snapshot"],bundle["result"]
+    if snapshot(api,reader_factory,snap["number"],snap["window_index"])!=snap:
+        return {"status":"STALE_PR_SAMPLE"}
+    projected=[{k:v for k,v in item.items() if k!="replacement_status"} for item in raw.get("code_reviews",[])]
+    checked,rejected=validate_code_reviews(projected,snap)
+    if rejected or checked!=raw.get("code_reviews",[]):
+        raise ValueError("invalid retained proposal")
+    row=api.get("/pulls/"+str(snap["number"]))
+    if not supported(row) or row["state"]!="open" or row["head"]["sha"]!=snap["head"]:
+        return {"status":"STALE_PR_SAMPLE"}
+    base=row["head"]["ref"]
+    if not re.fullmatch(r"(?:research|integration)/[A-Za-z0-9._/-]+",base) or ".." in base:
+        return {"status":"UNSUPPORTED_REPAIR_BASE"}
+    if "DO NOT MERGE" in row["title"].upper():
+        return {"status":"EXCLUDED_CARRIER"}
+    def current():
+        row=api.get("/pulls/"+str(snap["number"]))
+        if (not supported(row) or row["state"]!="open" or row["head"]["ref"]!=base
+                or row["base"]["sha"]!=snap["base"]
+                or p.sha256(guard.canonical([row["title"],row.get("body") or ""]))!=snap["body_hash"]):
+            return None
+        sha=api.existing_ref(base)
+        return sha if sha==row["head"]["sha"] else None
+    reader=reader_factory(snap["number"])
+    samples={x["id"]:x for x in snap["samples"]}
+    for item in checked:
+        if not item.get("test_cases"):
+            continue
+        sample=samples[item["evidence_id"]]
+        path=sample["path"]
+        if not behavioral_scope(path):
+            continue
+        original=source.source_bytes(reader.blob(sample["blob"]),sample["blob"])
+        result=behavior.evaluate(original,item["line"],item["replacement"],item["test_cases"])
+        if result["status"]!="RED_GREEN_WITH_PRESERVATION_CONTROL":
+            continue
+        entry=tree_entry(api,snap["head"],path)
+        if entry["type"]!="blob" or entry["sha"]!=sample["blob"] or entry["mode"]!="100644":
+            return {"status":"SOURCE_ENTRY_MISMATCH"}
+        patched=behavior.patch_bytes(original,item["line"],item["replacement"])
+        if p.sha256(patched)!=result["after_sha256"]:
+            raise ValueError("patch mismatch")
+        key=p.sha256((path+"\0"+result["after_sha256"]).encode())
+        branch="ario-behavioral-fix/"+snap["head"][:12]+"-"+key[:16]
+        evidence=json.dumps(result,ensure_ascii=True,sort_keys=True).replace(chr(96),"\\u0060")
+        body="\n".join(["[DO NOT MERGE] Model-proposed behavioral repair; draft only.",
+            f"Originating PR: #{snap['number']}; exact head: {snap['head']}",
+            f"Source: [{path}:{item['line']}](https://github.com/{p.REPO}/blob/{snap['head']}/{path}#L{item['line']})",
+            "Assessment: "+critic.plain(item["assessment"]),
+            "Counterargument: "+critic.plain(item["counterargument"]),
+            "Proposed tests and recomputed interpreter outputs (model expectations, not independent oracle):",
+            chr(96)+evidence+chr(96),
+            "This draft targets the originating working branch, not main. Original HOLD/research status remains unchanged.",
+            "No full Python runtime execution, independent approval or merge authority.",
+            f"Run: https://github.com/{p.REPO}/actions/runs/{run_id}"])
+        return repair.publish_candidate(api,snap["head"],base,current,branch,path,entry["mode"],patched,
+            "Ario: proposed behavioral repair with interpreted tests",
+            "[DO NOT MERGE] [Ario behavioral fix] "+path.rsplit("/",1)[-1],body)
+    return {"status":"NO_ELIGIBLE_TESTED_BEHAVIORAL_PATCH"}
+
+
 def main():
     token = os.environ["ARIO_SEMANTIC_TOKEN"]
     api = p.API(token)
@@ -384,6 +479,11 @@ def main():
         if len(raw)>80_000:
             raise ValueError("bundle cap")
         print(json.dumps(publish(api,reader,guard.strict_json(raw),int(os.environ["GITHUB_RUN_ID"]))))
+    elif os.environ["ARIO_SEMANTIC_MODE"] == "behavioral-draft":
+        raw=base64.b64decode(os.environ["ARIO_PR_CLAIM_BUNDLE"],validate=True)
+        if len(raw)>80_000:
+            raise ValueError("bundle cap")
+        print(json.dumps(publish_behavioral(repair.PatchAPI(token),reader,guard.strict_json(raw),int(os.environ["GITHUB_RUN_ID"]))))
     else:
         raise ValueError("invalid mode")
 

@@ -2,10 +2,11 @@
 from __future__ import annotations
 
 import ast
+import copy
 import hashlib
 import operator
 
-SCHEMA = "ARIO-BEHAVIORAL-REPAIR-0.1"
+SCHEMA = "ARIO-BEHAVIORAL-REPAIR-0.2"
 MAX_CASES = 8
 MAX_INTEGER = 10**9
 
@@ -69,6 +70,8 @@ def interpret(n, env):
     if isinstance(n, ast.Constant):
         v = n.value
     elif isinstance(n, ast.Name):
+        if n.id not in env:
+            raise ValueError("unbound local")
         v = env[n.id]
     elif isinstance(n, ast.IfExp):
         v = interpret(n.body if interpret(n.test,env) else n.orelse,env)
@@ -106,79 +109,142 @@ def interpret(n, env):
     return v
 
 
-def evaluate(raw, line, replacement, cases):
-    """Compare exactly one top-level function's single return expression.
+def function_body(fn):
+    return fn.body[1:] if ast.get_docstring(fn) is not None else fn.body
 
-    Model-generated examples and expected results are hypotheses, not an
-    independent specification. A demonstrated difference is not proof of a fix.
+
+def validate_function(fn):
+    """Bounded acyclic scalar subset; validate even unvisited branches."""
+    if (fn.decorator_list or fn.args.posonlyargs or fn.args.kwonlyargs
+            or fn.args.vararg or fn.args.kwarg or fn.args.defaults
+            or len(fn.args.args)>6 or sum(1 for _ in ast.walk(fn))>300):
+        raise ValueError("unsupported function")
+    body = function_body(fn)
+    names = {a.arg for a in fn.args.args}
+    for node in ast.walk(fn):
+        if isinstance(node,ast.Assign) and len(node.targets)==1 and isinstance(node.targets[0],ast.Name):
+            names.add(node.targets[0].id)
+    def check(stmts, depth=0):
+        if depth>8:
+            raise ValueError("statement nesting")
+        for stmt in stmts:
+            if isinstance(stmt,ast.Assign) and len(stmt.targets)==1 and isinstance(stmt.targets[0],ast.Name):
+                validate_expr(stmt.value,names)
+            elif isinstance(stmt,ast.Return) and stmt.value is not None:
+                validate_expr(stmt.value,names)
+            elif isinstance(stmt,ast.If):
+                validate_expr(stmt.test,names)
+                check(stmt.body,depth+1)
+                check(stmt.orelse,depth+1)
+            else:
+                raise ValueError("unsupported statement")
+    check(body)
+    return [a.arg for a in fn.args.args]
+
+
+def interpret_function(fn, env):
+    trace=[]
+    def block(stmts):
+        for stmt in stmts:
+            trace.append(stmt.lineno)
+            if isinstance(stmt,ast.Assign):
+                env[stmt.targets[0].id]=interpret(stmt.value,env)
+            elif isinstance(stmt,ast.Return):
+                return True,interpret(stmt.value,env)
+            elif isinstance(stmt,ast.If):
+                take=bool(interpret(stmt.test,env))
+                trace.append(f"{stmt.lineno}:{'T' if take else 'F'}")
+                returned,v=block(stmt.body if take else stmt.orelse)
+                if returned:
+                    return True,v
+        return False,None
+    returned,v=block(function_body(fn))
+    if not returned:
+        raise ValueError("implicit return unsupported")
+    return v,trace
+
+
+def patch_bytes(raw, line, replacement):
+    if (type(raw) is not bytes or len(raw)>128000 or type(line) is not int
+            or type(replacement) is not str or not 1<=len(replacement)<=500
+            or any(ord(c)<32 and c!="\t" or ord(c)==127 for c in replacement)
+            or any(c in replacement for c in "\n\r\v\f\x1c\x1d\x1e\x85\u2028\u2029")):
+        raise ValueError("input bounds")
+    text=raw.decode("utf-8")
+    if "\r" in text.replace("\r\n","") or "\x00" in text:
+        raise ValueError("unsupported source framing")
+    lines=text.splitlines(keepends=True)
+    if not 1<=line<=len(lines) or len(lines)!=len(text.split("\n"))-int(text.endswith("\n")):
+        raise ValueError("source line framing")
+    prev=lines[line-1]
+    if replacement.strip()==prev.strip():
+        raise ValueError("no change")
+    ending="\r\n" if prev.endswith("\r\n") else "\n" if prev.endswith("\n") else ""
+    return "".join(lines[:line-1]+[replacement+ending]+lines[line:]).encode("utf-8")
+
+
+def selected(tree,line):
+    matches=[]
+    for fn in tree.body:
+        if not isinstance(fn,ast.FunctionDef):
+            continue
+        for stmt in ast.walk(fn):
+            if not isinstance(stmt,(ast.Assign,ast.Return,ast.If)) or stmt.lineno!=line:
+                continue
+            field="test" if isinstance(stmt,ast.If) else "value"
+            expr=getattr(stmt,field)
+            if expr is not None and expr.end_lineno==line and (
+                    isinstance(stmt,ast.If) or stmt.end_lineno==line):
+                matches.append((fn,stmt,field))
+    if len(matches)!=1:
+        raise ValueError("not one supported expression site")
+    return matches[0]
+
+
+def evaluate(raw, line, replacement, cases):
+    """Compare an exact expression edit in an acyclic scalar function.
+
+    Model-supplied expectations are hypotheses, not an independent specification.
     """
     report = {"schema":SCHEMA,"status":"NOT_EVALUATED",
               "merge_authorized":False,"independent_oracle":False,
               "runtime_execution":False,"cases":[]}
-    cases = normalize_cases(cases)
+    cases=normalize_cases(cases)
     if not cases:
         return dict(report,reason="NO_VALID_CASES")
     try:
-        if (type(raw) is not bytes or len(raw)>128000 or type(line) is not int
-                or type(replacement) is not str or not 1<=len(replacement)<=500
-                or "\n" in replacement or "\r" in replacement):
-            raise ValueError("input bounds")
-        text = raw.decode("utf-8")
-        lines = text.splitlines(keepends=True)
-        if not 1 <= line <= len(lines):
-            raise ValueError("line")
-        old = ast.parse(text)
-        matches = []
-        for f in old.body:
-            if not isinstance(f,ast.FunctionDef) or f.decorator_list:
-                continue
-            args = f.args
-            if args.posonlyargs or args.kwonlyargs or args.vararg or args.kwarg or args.defaults:
-                continue
-            body = f.body
-            if ast.get_docstring(f) is not None:
-                body = body[1:]
-            if (len(body)==1 and isinstance(body[0],ast.Return)
-                    and body[0].lineno==body[0].end_lineno==line and body[0].value is not None):
-                matches.append((f,body[0]))
-        if len(matches)!=1:
-            raise ValueError("not a single-return function")
-        fn, ret = matches[0]
-        names = [a.arg for a in fn.args.args]
-        if any(len(c["args"])!=len(names) for c in cases):
+        patched=patch_bytes(raw,line,replacement)
+        old,new=ast.parse(raw),ast.parse(patched)
+        compile(raw,"<ario-before>","exec")
+        compile(patched,"<ario-after>","exec")
+        fn,stmt,field=selected(old,line)
+        candidate,new_stmt,new_field=selected(new,line)
+        if fn.name!=candidate.name or type(stmt) is not type(new_stmt) or field!=new_field:
+            raise ValueError("statement identity")
+        names=validate_function(fn)
+        if names!=validate_function(candidate) or any(len(c["args"])!=len(names) for c in cases):
             raise ValueError("argument count")
-        prev = lines[line-1]
-        if replacement.strip()==prev.strip():
-            raise ValueError("no change")
-        # Preserve exact line ending and verify that the only AST change is
-        # the selected return value, not a signature or neighboring statement.
-        ending = "\r\n" if prev.endswith("\r\n") else "\n" if prev.endswith("\n") else ""
-        patched = "".join(lines[:line-1]+[replacement+ending]+lines[line:])
-        new = ast.parse(patched)
-        proposed = ast.parse(replacement.strip()).body
-        if len(proposed)!=1 or not isinstance(proposed[0],ast.Return) or proposed[0].value is None:
-            # ast.parse permits a return statement structurally at module level.
-            raise ValueError("replacement must be a return expression")
-        before,after=ret.value,proposed[0].value
-        validate_expr(before,names)
-        validate_expr(after,names)
-        ret.value=after
-        if ast.dump(old)!=ast.dump(new):
+        check=copy.deepcopy(old)
+        _,site,_=selected(check,line)
+        setattr(site,field,getattr(new_stmt,field))
+        if ast.dump(check)!=ast.dump(new):
             raise ValueError("unexpected AST change")
-        report.update(function=fn.name, line=line,
+        report.update(function=fn.name,line=line,edit_kind=type(stmt).__name__,
             before_sha256=hashlib.sha256(raw).hexdigest(),
-            after_sha256=hashlib.sha256(patched.encode("utf-8")).hexdigest())
-        def outcome(expr, env):
+            after_sha256=hashlib.sha256(patched).hexdigest())
+        def outcome(function, env):
             try:
-                return {"value":interpret(expr,env)}
+                value,trace=interpret_function(function,dict(env))
+                return {"value":value,"trace":trace}
             except (ValueError,TypeError,ArithmeticError):
                 return {"status":"UNSUPPORTED_OR_ERROR"}
         def matches_expected(o,expected):
             return "value" in o and type(o["value"]) is type(expected) and o["value"]==expected
         for case in cases:
             env=dict(zip(names,case["args"]))
-            b,a=outcome(before,env),outcome(after,env)
-            report["cases"].append(dict(case,before=b,after=a,
+            b,a=outcome(fn,env),outcome(candidate,env)
+            report["cases"].append(dict(case,before={k:v for k,v in b.items() if k!="trace"},after={k:v for k,v in a.items() if k!="trace"},
+                before_trace=b.get("trace",[]),after_trace=a.get("trace",[]),
                 before_matches=matches_expected(b,case["expected"]),
                 after_matches=matches_expected(a,case["expected"])))
         rows=report["cases"]
