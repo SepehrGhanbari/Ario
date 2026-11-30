@@ -15,10 +15,21 @@ REC = {"implementation_path": "implementation/ario_planner.py",
        "rationale": "The bounded planner fixture is present in both source and test excerpts."}
 
 
-def payload(kind, intent="CONTINUE", basis=BASIS, replacement=None):
+def decision_context(intent="CONTINUE", **overrides):
+    value = {"evidence_state":"SUFFICIENT","inaction_cost":"LOW","inaction_rationale":None,
+             "action_reversibility":"REVERSIBLE" if intent=="CONTINUE" else "NOT_APPLICABLE",
+             "impact":"LOW" if intent=="CONTINUE" else "UNKNOWN",
+             "evidence_refs":[BASIS] if intent=="CONTINUE" else [],
+             "competing_opinion_ids":[],"conflict_summary":None,"reconsideration_trigger":None}
+    value.update(overrides)
+    return value
+
+
+def payload(kind, intent="CONTINUE", basis=BASIS, replacement=None, decision=None):
     return {"intent": intent, "reason": "The actual source excerpt warrants this review.",
             "recommendation": REC if intent == "CONTINUE" else None,
-            "deliberation": {"kind": kind, "basis": basis, "replacement_claim": replacement}}
+            "deliberation": {"kind": kind, "basis": basis, "replacement_claim": replacement,
+                             "decision_context": decision or decision_context(intent)}}
 
 
 def invoke(root, ledger, *extra):
