@@ -832,18 +832,33 @@ def _deliberation_output_schema(observation, prior_claim, execution_feedback=Non
                         "quote":{"type":"string","minLength":8,"maxLength":512}})
     opinion_refs = ({"type":"array","maxItems":min(4,len(critique_aliases or {})),
                      **({"items":enum(*critique_aliases)} if critique_aliases else {})})
-    decision_context=obj({
-        "evidence_state":enum("SUFFICIENT","INCOMPLETE","CONFLICTING","UNKNOWN"),
+    common_context={
+        "evidence_state":enum("SUFFICIENT","INCOMPLETE","UNKNOWN"),
         "inaction_cost":enum("LOW","MATERIAL","HIGH","UNKNOWN"),
         "inaction_rationale":nullable_text,
         "target_reversibility":enum("REVERSIBLE","COSTLY_TO_REVERSE","IRREVERSIBLE","NOT_APPLICABLE"),
         "target_impact":enum("LOW","MODERATE","HIGH","CRITICAL","UNKNOWN"),
         "evidence_refs":{"type":"array","maxItems":4,"items":decision_basis},
-        "competing_opinion_ids":opinion_refs,
-        "conflict_summary":nullable_text,
+        "competing_opinion_ids":{"type":"array","items":{"type":"string"},"maxItems":0},
+        "conflict_summary":null,
         "reconsideration_trigger":nullable_text,
-    })
+    }
     def shape(intent,kind,reason,rec,support,replacement):
+        fields=dict(common_context)
+        if intent=="CONTINUE":
+            fields["evidence_refs"]={**fields["evidence_refs"],"minItems":1}
+        # Disjoint shapes: a non-conflicting report cannot carry conflict
+        # annotations, and a conflict must declare a comparison and a trigger.
+        conflict_fields={**fields,"evidence_state":enum("CONFLICTING"),
+            "competing_opinion_ids":opinion_refs,
+            "conflict_summary":short,"reconsideration_trigger":short}
+        current_conflict={**conflict_fields,
+            "evidence_refs":{**fields["evidence_refs"],"minItems":2}}
+        contexts=[obj(fields),obj(current_conflict)]
+        if len(critique_aliases or {})>=2:
+            contexts.append(obj({**conflict_fields,
+                "competing_opinion_ids":{**opinion_refs,"minItems":2}}))
+        decision_context={"anyOf":contexts}
         return obj({"intent":enum(intent),"reason":reason,"recommendation":rec,
             "deliberation":obj({"kind":enum(kind),"basis":support,
                 "replacement_claim":replacement,"decision_context":decision_context})})
@@ -1030,7 +1045,8 @@ def request_plan(
             "a provisional CONTINUE for the existing reversible read-only source review, with an explicit "
             "reconsideration_trigger. HIGH inaction cost requires a reason and reconsideration trigger. "
             "CONFLICTING evidence requires a comparison summary and at least two distinct current evidence "
-            "references or two retained opinion IDs. Preserve disagreement; do not collapse it into consensus. "
+            "references or two retained opinion IDs. Otherwise report competing_opinion_ids=[] and conflict_summary=null. "
+            "Merely considering two critiques does not imply conflicting evidence. Preserve disagreement; do not collapse it into consensus. "
             "Evidence references must be exact quotes from current planning_context. "
             "The only executable action remains the existing bounded read-only source review. "
             "Never execute or authorize the underlying high-impact or irreversible target change. "
@@ -1045,6 +1061,7 @@ def request_plan(
             "otherwise replacement_claim is null. A prior claim is attributed input, not proven history. "
             "INITIATIVE requires CONTINUE and a useful bounded recommendation, not a new tool or write. "
             "NO_USEFUL_WORK requires STOP and no basis; ORDINARY also uses null basis. "
+            "For an ordinary low-impact read-only review, use ORDINARY, a brief concrete question, and one exact current evidence reference. "
             "You may STOP without justification using ORDINARY. "
             "When using prior retained experience, check whether its reconsideration_trigger is now met; "
             "a trigger prompts reassessment, not automatic execution. "

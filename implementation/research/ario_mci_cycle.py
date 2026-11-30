@@ -181,7 +181,8 @@ def run_step(*, goal, workspace, ledger, experience_dir,
         except planner.PlannerChoiceEnded as exc:
             choice.update(exc.report)
             return save_choice(exc.report["state"])
-        except (planner.AgentRequestError, OSError, UnicodeError, ValueError):
+        except (planner.AgentRequestError, OSError, UnicodeError, ValueError) as exc:
+            choice["planning_error"]={"type":type(exc).__name__,"message":str(exc)[:512]}
             return save_choice("PLANNING_UNAVAILABLE")
         bind_choice()
         paths = planner._source_review_paths(workflow)

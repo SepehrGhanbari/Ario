@@ -303,9 +303,39 @@ def test_short_critique_references_resolve_to_original_ids_without_weakening_val
         assert bad["diagnostic"]=="DECISION_CONTEXT_OPINION_REFS_INVALID"
     schema=ario_planner._deliberation_output_schema(obs,None,critique_aliases=aliases)
     for shape in schema["anyOf"]:
-        field=shape["properties"]["deliberation"]["properties"]["decision_context"]["properties"]["competing_opinion_ids"]
-        assert field["items"]["enum"]==["C1","C2"]
+        branches=shape["properties"]["deliberation"]["properties"]["decision_context"]["anyOf"]
+        ordinary=branches[0]["properties"]
+        assert ordinary["competing_opinion_ids"]["maxItems"]==0
+        assert ordinary["conflict_summary"]=={"type":"null"}
+        for branch in branches[1:]:
+            assert branch["properties"]["competing_opinion_ids"]["items"]["enum"]==["C1","C2"]
     resolved=ario_planner._resolve_critique_assessment([{"id":"C1"},{"id":first},{"id":"C9"}],aliases)
     assert resolved==[{"id":first},{"id":first},{"id":"C9"}]
     no_refs=ario_planner._deliberation_output_schema(obs,None)
-    assert no_refs["anyOf"][0]["properties"]["deliberation"]["properties"]["decision_context"]["properties"]["competing_opinion_ids"]["maxItems"]==0
+    branches=no_refs["anyOf"][0]["properties"]["deliberation"]["properties"]["decision_context"]["anyOf"]
+    assert len(branches)==2
+    assert branches[0]["properties"]["competing_opinion_ids"]["maxItems"]==0
+    assert branches[1]["properties"]["evidence_refs"]["minItems"]==2
+
+
+
+def test_conflict_schema_rejects_observed_local_model_inconsistency():
+    view={"opinions":[{"id":"a"*64},{"id":"b"*64}]}
+    obs={"planning_context":[{"path":BASIS["path"],"content":BASIS["quote"]}]}
+    aliases=ario_planner._critique_aliases(view)
+    branches=ario_planner._deliberation_output_schema(obs,None,critique_aliases=aliases)["anyOf"][0]["properties"]["deliberation"]["properties"]["decision_context"]["anyOf"]
+    ordinary,current,retained=[b["properties"] for b in branches]
+    assert "CONFLICTING" not in ordinary["evidence_state"]["enum"]
+    assert ordinary["competing_opinion_ids"]["maxItems"]==0
+    assert ordinary["conflict_summary"]=={"type":"null"}
+    assert ordinary["evidence_refs"]["minItems"]==1
+    assert current["evidence_state"]["enum"]==retained["evidence_state"]["enum"]==["CONFLICTING"]
+    assert current["evidence_refs"]["minItems"]==2
+    assert retained["competing_opinion_ids"]["minItems"]==2
+    assert current["conflict_summary"]["type"]==retained["conflict_summary"]["type"]=="string"
+    bad=decision_context("CONTINUE",competing_opinion_ids=["C1","C2"],
+        conflict_summary="Compared two reports.")
+    assert ario_planner._decision_context_record(bad,"CONTINUE",obs,view)["diagnostic"]=="CONFLICT_FIELDS_WITHOUT_CONFLICTING_EVIDENCE"
+    good=decision_context("CONTINUE",evidence_state="INCOMPLETE",
+        reconsideration_trigger="Inspect the regression test.")
+    assert ario_planner._decision_context_record(good,"CONTINUE",obs,view)["status"]=="VALIDATED_REPORTED"
