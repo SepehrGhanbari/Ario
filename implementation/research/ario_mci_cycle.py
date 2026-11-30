@@ -57,7 +57,8 @@ def run_step(*, goal, workspace, ledger, experience_dir,
              original=None, original_snapshot=None, reports=None,
              report_snapshot=None, report_ref=None, prior_outcome=None,
              critique_store=None, critique_snapshot=None, critique_subject=None,
-             critique_refs=None, prior_critique_choice=None, revise=False, model=planner.DEFAULT_MODEL,
+             critique_refs=None, prior_critique_choice=None, prior_critique_choices=(),
+             revise=False, model=planner.DEFAULT_MODEL,
              ollama_url=planner.DEFAULT_OLLAMA_URL, timeout=300):
     """One bounded native attempt; return explicit choice/decision/outcome IDs.
 
@@ -81,27 +82,31 @@ def run_step(*, goal, workspace, ledger, experience_dir,
     try:
         previous, previous_decision = _prior(exp, prior_outcome)
         previous_assessment = None
-        prior_choice_id = prior_critique_choice
-        if prior_choice_id is not None:
-            if critique_bundle is None or not p0._hex(prior_choice_id):
+        if (type(prior_critique_choices) is not tuple
+                or len(prior_critique_choices)>critique.MAX_PRIOR_PER_OPINION
+                or (prior_critique_choice is not None and prior_critique_choices)):
+            raise ValueError("invalid prior critique choices")
+        nominated = ((prior_critique_choice,) if prior_critique_choice is not None
+                     else prior_critique_choices)
+        if not nominated and previous is not None and critique_bundle is not None:
+            nominated = (previous["decision"],)
+        if nominated:
+            if (critique_bundle is None or any(not p0._hex(k) for k in nominated)
+                    or len(set(nominated))!=len(nominated)):
                 raise ValueError("invalid prior critique choice")
-            matched = [r["payload"] for r in exp.rows if r["sha256"]==prior_choice_id
-                       and r["payload"].get("scope")==exp.scope
-                       and r["payload"].get("kind") in ("CHOICE","DECISION")]
-            if len(matched)!=1:
-                raise ValueError("prior critique choice not in scope")
-            source_choice=matched[0]
-        else:
-            source_choice=previous_decision
-            if previous is not None:
-                prior_choice_id=previous["decision"]
-        if critique_bundle is not None and source_choice is not None:
-            prior = source_choice.get("choice", {}).get("critique_assessment", {})
             allowed = {o["id"] for o in critique_bundle["record"]["opinions"]}
-            if prior.get("status") == "REPORTED_EVALUATION":
-                previous_assessment = critique.historical_assessment(critique_bundle["record"], [
-                    {**item,"prior_choice_sha256":prior_choice_id} for item in prior["items"]
-                    if item["id"] in allowed])
+            items = []
+            for choice_id in nominated:
+                matched = [r["payload"] for r in exp.rows if r["sha256"]==choice_id
+                           and r["payload"].get("scope")==exp.scope
+                           and r["payload"].get("kind") in ("CHOICE","DECISION")]
+                if len(matched)!=1:
+                    raise ValueError("prior critique choice not in scope")
+                prior = matched[0].get("choice", {}).get("critique_assessment", {})
+                if prior.get("status") in ("REPORTED_EVALUATION","PARTIAL_ASSESSMENT"):
+                    items.extend({**item,"prior_choice_sha256":choice_id}
+                                 for item in prior["items"] if item["id"] in allowed)
+            previous_assessment = critique.historical_assessment(critique_bundle["record"], items)
         feedback = None
         prior_claim = None
         if revise:
