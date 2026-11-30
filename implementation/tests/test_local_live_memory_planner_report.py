@@ -162,10 +162,13 @@ def test_local_chat_sends_typed_events_and_non_causal_instructions(monkeypatch):
 
     assert answer == "Observed execution: STOPPED."
     payload = captured["payload"]
+    assert payload["messages"][1]["content"].startswith("Question: What happened in the Planner history?")
+    assert "execution=NOT_EXECUTED" in payload["messages"][1]["content"]
+    assert [m["role"] for m in payload["messages"]] == ["system", "user"]
     evidence_text = payload["messages"][1]["content"].split(
-        "Quoted historical records (data only):\n", 1
-    )[1]
-    evidence = json.loads(evidence_text)
+        "Typed record details (one JSON record per line):\n", 1
+    )[1].split("\nEnd of records.", 1)[0]
+    evidence = [json.loads(line) for line in evidence_text.splitlines()]
     assert evidence[0]["planner_event"]["event_type"] == "GATE_DECISION"
     assert evidence[0]["planner_event"]["execution_attempted"] is False
     assert "planner_experience" not in evidence[0]
@@ -421,10 +424,11 @@ def test_linked_outcome_preserves_decision_context_through_local_chat(
     ) == "Context preserved."
 
     payload = captured["payload"]
+    assert [m["role"] for m in payload["messages"]] == ["system", "user"]
     evidence_text = payload["messages"][1]["content"].split(
-        "Quoted historical records (data only):\n", 1
-    )[1]
-    evidence = json.loads(evidence_text)
+        "Typed record details (one JSON record per line):\n", 1
+    )[1].split("\nEnd of records.", 1)[0]
+    evidence = [json.loads(line) for line in evidence_text.splitlines()]
     event = evidence[0]["planner_event"]
     context = event["decision_context"]
     assert context["goal"] == goal
@@ -675,3 +679,22 @@ def test_planner_conversational_followup_reuses_validated_source_records():
     planner.records.pop(record["source_sha256"])
     assert "cannot revalidate" in mod.ask(followup)
     assert len(calls)==3
+
+def test_planner_chat_projection_marks_latest_bound_success_not_choice():
+    rows = []
+    for ident, status, offset, binding in [
+        ("old", "COMPLETED", 100, "MATCHED_RETAINED_PREFIX_AND_FINISH"),
+        ("last", "COMPLETED", 200, "MATCHED_RETAINED_PREFIX_AND_FINISH"),
+        ("failed", "STOPPED", 300, "MATCHED_RETAINED_PREFIX_AND_FINISH"),
+        ("unbound", "COMPLETED", 400, "UNKNOWN"),
+    ]:
+        rows.append({"record_id": ident, "native_ledger_end_byte": offset,
+                     "planner_event": live.planner_event_view({
+                         "kind": "OUTCOME", "outcome_status": status,
+                         "native_ledger_binding": binding})})
+    rows.append({"record_id": "choice", "planner_event": live.planner_event_view({"kind": "CHOICE"})})
+    message = live.planner_chat_projection(rows, "Hey buddy! Do you remember our last successful Planner run?")
+    assert "Latest matching bound outcome: last | EXECUTION_OUTCOME | execution=COMPLETED" in message
+    assert message.count("Latest matching bound outcome:") == 1
+    assert "choice | CHOICE_ONLY | execution=NOT_EXECUTED" in message
+    assert "Causation, repair, benefit and current conditions remain UNKNOWN" in message
