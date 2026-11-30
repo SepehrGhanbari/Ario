@@ -21,6 +21,14 @@ def world(task,names,mode,noise=F(1,2)):
         elif mode=="reversal":
             eq[y]=Eq(y,(a,b,"U"),{(x,z,u):u if rival or not x*z else 1-u
                                         for x,z,u in product((0,1),repeat=3)})
+        elif mode=="novel":
+            # New mechanism: two hidden bits and a nuisance role affecting
+            # the output in BOTH models. The nuisance is irrelevant only
+            # to discrimination, not to the causal outcome.
+            xd["V"]=(0,1)
+            mass={r:F(1,4) for r in product((0,1),repeat=2)}
+            eq[y]=Eq(y,(a,b,c,"U","V"),{(x,z,w,u,v):w if rival else w^(x*z*int(u or v))
+                         for x,z,w,u,v in product((0,1),repeat=5)})
         elif mode=="negative":
             eq[y]=Eq(y,(a,b),{(x,z):0 if rival else x^z for x,z in product((0,1),repeat=2)})
         else:raise ValueError("Unknown fixture")
@@ -39,7 +47,7 @@ def target(negative=False,budget=3):
     # No target SCM is passed to propose; only role and resource metadata.
     task,models,mapping,y=world("test-xor" if negative else "test-novel",
        ("stimulus","permissive","decoy","readout"),
-       "negative" if negative else "reversal",F(1,8))
+       "negative" if negative else "novel",F(1,8))
     c=concept()
     p=propose(c,c["sha256"],task,mapping,y,{"driver":(1,0),"context":(1,0),"other":(1,0)},
               cost_budget=budget,harm_budget=0)

@@ -24,8 +24,9 @@ two rival laws, not identification of a particular ATE.
 
 Same-author synthetic training: direct gate, stochastic cascade, noisy
 reversal. Rule discovered from exact SCM contrasts, not set as a target
-in the induction routine. Held-out different variable names and response
-probability; deliberate XOR counterexample with the same declared roles
+in the induction routine. Held-out different variable names, two latent bits, a new outcome
+mechanism and a nuisance role that affects the outcome in both rivals but
+not their distinguishability; deliberate XOR counterexample with the same declared roles
 must expose failure, not be dropped or refitted. Resource/permission,
 ambiguity, contradictory training and integrity controls. A negative
 transfer invalidates generalization for that task; no automatic scope

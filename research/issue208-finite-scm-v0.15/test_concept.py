@@ -25,6 +25,13 @@ class ConceptTests(unittest.TestCase):
         self.assertEqual(r["exhaustive_readback_designs"],8)
         self.assertFalse(r["action_authorized"])
 
+    def test_irrelevance_is_task_relative(self):
+        _,models,b,y=world("test-novel",("stimulus","permissive","decoy","readout"),"novel")
+        for m in models:
+            self.assertEqual(m.event_probability(y,1,{b["other"]:0}),0)
+            self.assertEqual(m.event_probability(y,1,{b["other"]:1}),1)
+        self.assertEqual(target()[1]["selected"]["tv"],"3/4")
+
     def test_counterexample_preserved(self):
         p,r=target(True)
         self.assertEqual(r["status"],"TRANSFER_COUNTEREXAMPLE")
@@ -71,7 +78,7 @@ class ConceptTests(unittest.TestCase):
 
     def test_frozen_prediction_tamper(self):
         p,_=target();q=deepcopy(p);q["record"]["selected"]["cost"]="0"
-        t,m,b,y=world("test-novel",("stimulus","permissive","decoy","readout"),"reversal",F(1,8))
+        t,m,b,y=world("test-novel",("stimulus","permissive","decoy","readout"),"novel",F(1,8))
         with self.assertRaises(ValueError):evaluate(q,p["sha256"],m)
 
     def test_concept_tamper(self):
