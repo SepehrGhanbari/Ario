@@ -51,3 +51,11 @@ def test_reject_bad_or_duplicate_tests_and_preserve_counterexample():
     assert r["status"]=="COUNTEREXAMPLE_FOUND"
     assert all(x["passed"] for x in r["acceptance"])
     assert not r["model_tests"][0]["passed"]
+
+
+def test_invalid_tests_are_retained_for_diagnosis():
+    raw=proposal(tests=[{"args":[1,0,0],"expected":1}]*2)
+    result=m.assess(raw)
+    assert result["reason"]=="INVALID_MODEL_TESTS"
+    assert result["proposal"]==raw
+    assert not result["candidate_execution"]
