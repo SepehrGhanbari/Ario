@@ -76,3 +76,33 @@ def recheck(cached, latest_events, *, subject_ref, scope, requested_ref,
                     reason="DECLARED_LATEST_CURRENT_REF_REVIEWABLE")
     except (ValueError, TypeError, KeyError, OverflowError):
         return dict(result, reason="INVALID_PREVIEW_INPUT")
+
+
+def recheck_since(cached, latest_events, *, retained_preview, subject_ref, scope,
+                  requested_ref, declared_latest_history_sha256, complete_stream):
+    """Require continuity with a caller-retained previously observed preview.
+
+    No independent retention or freshness authority: the floor must itself be
+    preserved by the caller. A shorter or divergent history cannot grant use.
+    """
+    result = recheck(cached, latest_events, subject_ref=subject_ref, scope=scope,
+                     requested_ref=requested_ref,
+                     declared_latest_history_sha256=declared_latest_history_sha256,
+                     complete_stream=complete_stream)
+    try:
+        if type(retained_preview) is not dict or type(latest_events) is not list:
+            raise ValueError("Missing retained preview or stream")
+        count = retained_preview["event_count"]
+        if type(count) is not int or not 0 <= count <= len(latest_events):
+            raise ValueError("History shorter than retained floor")
+        prefix = preview(latest_events[:count], subject_ref=subject_ref, scope=scope)
+        if prefix != retained_preview:
+            raise ValueError("History conflicts with retained floor")
+    except (ValueError, TypeError, KeyError, OverflowError):
+        result["retained_floor"] = "NOT_ESTABLISHED"
+        if result["future_use"] != "DENY":
+            result["future_use"] = "WITHHOLD"
+            result["reason"] = "RETAINED_HISTORY_NOT_ESTABLISHED"
+        return result
+    result["retained_floor"] = "MATCHED_DECLARED_PREFIX"
+    return result

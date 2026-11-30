@@ -9,4 +9,4 @@ def test_hr220_preview_suite():
     result = subprocess.run([sys.executable, "-B", "-m", "unittest", "-v", "test_preview.py"],
                             cwd=directory, capture_output=True, text=True, timeout=60)
     assert result.returncode == 0, result.stdout + result.stderr
-    assert "Ran 8 tests" in result.stderr
+    assert "Ran 12 tests" in result.stderr

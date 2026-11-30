@@ -2,7 +2,7 @@ import copy
 import json
 from pathlib import Path
 import unittest
-from preview import preview, recheck, digest
+from preview import preview, recheck, recheck_since, digest
 
 CASES = json.loads((Path(__file__).parent / "synthetic_cases.json").read_text(encoding="utf-8"))
 SUBJECT = {"subject_ref":"SUBJECT-A", "scope":"PERSONALIZATION"}
@@ -77,6 +77,44 @@ class PreviewTests(unittest.TestCase):
         self.assertEqual(result["identity_authentication"],"NOT_PERFORMED")
         self.assertEqual(result["memory_mutation"],"NONE")
         self.assertEqual(result["retention_decision"],"NOT_PERFORMED")
+
+
+class RetainedFloorTests(unittest.TestCase):
+    def setUp(self):
+        self.old = copy.deepcopy(CASES[0]["events"])
+        self.revoked = self.old + [copy.deepcopy(CASES[3]["events"][-1])]
+        self.floor = preview(self.revoked, **SUBJECT)
+
+    def check(self, events, floor=None):
+        return recheck_since(preview(events, **SUBJECT), events,
+                             retained_preview=self.floor if floor is None else floor,
+                             **SUBJECT, requested_ref="CORR-T2",
+                             declared_latest_history_sha256=digest(events),
+                             complete_stream=True)
+
+    def test_matching_old_digest_cannot_cross_retained_withdrawal(self):
+        r = self.check(self.old)
+        self.assertEqual(r["future_use"], "WITHHOLD")
+        self.assertEqual(r["retained_floor"], "NOT_ESTABLISHED")
+
+    def test_same_length_divergent_history_cannot_cross_floor(self):
+        alternative = self.old + [dict(self.old[3], event_id="P2")]
+        self.assertEqual(self.check(alternative)["future_use"], "WITHHOLD")
+
+    def test_current_withdrawal_and_explicit_fresh_grant(self):
+        self.assertEqual(self.check(self.revoked)["future_use"], "DENY")
+        new = self.revoked + [dict(self.old[3], event_id="P2")]
+        r = self.check(new)
+        self.assertEqual(r["future_use"], "CURRENT_REF_ONLY")
+        self.assertEqual(r["retained_floor"], "MATCHED_DECLARED_PREFIX")
+
+    def test_modified_floor_and_other_scope_withhold(self):
+        modified = copy.deepcopy(self.floor)
+        modified["view"]["permission"] = "GRANTED_FOR_CURRENT_ONLY"
+        new = self.revoked + [dict(self.old[3], event_id="P2")]
+        self.assertEqual(self.check(new, modified)["future_use"], "WITHHOLD")
+        other = preview(self.revoked, subject_ref="SUBJECT-A", scope="OTHER")
+        self.assertEqual(self.check(new, other)["future_use"], "WITHHOLD")
 
 
 if __name__ == "__main__":
