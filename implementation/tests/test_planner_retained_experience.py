@@ -300,3 +300,18 @@ def test_paired_request_projection_changes_only_history():
         assert json.loads(projected["messages"][1]["content"]) == expected
         projected["messages"][1]["content"] = payload["messages"][1]["content"]
         assert projected == payload
+
+
+def test_paired_initial_child_does_not_request_unneeded_revision(tmp_path, monkeypatch):
+    from types import SimpleNamespace
+    from ario_planner_experience_acceptance import child
+    calls = []
+    monkeypatch.setattr(ario_planner, "main", lambda argv: calls.append(argv) or 0)
+    args = SimpleNamespace(workspace=str(tmp_path), fault=False, model="ario-planner:3b",
+                           ollama_url="http://127.0.0.1:11600", timeout=180, paired_trials=2)
+    assert child(args) == 0
+    assert "--execute" in calls[-1]
+    assert "--revise-after-result" not in calls[-1]
+    args.paired_trials = 0
+    assert child(args) == 0
+    assert "--revise-after-result" in calls[-1]

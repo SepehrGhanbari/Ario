@@ -46,7 +46,7 @@ def child(args):
         "--experience-dir", str(root / "experience"),
         "--model", args.model, "--ollama-url", args.ollama_url,
         "--timeout", str(args.timeout), "--deliberate", "--execute",
-        "--revise-after-result",
+        *([] if args.paired_trials else ["--revise-after-result"]),
     ])
 
 
@@ -61,7 +61,8 @@ def pair(report):
 def run_phase(args, root, name, fault=False):
     cmd = [sys.executable, str(Path(__file__).resolve()), "--child",
            "--workspace", str(root), "--model", args.model,
-           "--ollama-url", args.ollama_url, "--timeout", str(args.timeout)]
+           "--ollama-url", args.ollama_url, "--timeout", str(args.timeout),
+           "--paired-trials", str(args.paired_trials)]
     if fault:
         cmd.append("--fault")
     proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
@@ -180,11 +181,15 @@ def paired_probe(args, root):
                     except planner.PlannerChoiceEnded as exc:
                         choice = exc.report
                         outcome = "STOP" if choice.get("state") == "STOPPED_BY_AGENT_OUTPUT" else "UNRESOLVED"
-                    except planner.AgentRequestError:
+                    except planner.AgentRequestError as exc:
                         outcome = "UNRESOLVED"
+                        choice["transport_or_validation_error"] = str(exc)[:500]
                     deliberation = choice.get("deliberation") or {}
                     proposals[arm] = {
                         "model_choice": outcome, "paths": paths, "wire": wire,
+                        "response_sha256": choice.get("response_sha256"),
+                        "wire_profile": choice.get("wire_profile"),
+                        "transport_or_validation_error": choice.get("transport_or_validation_error"),
                         "decision_quality": {"validated": outcome != "UNRESOLVED",
                                              "kind": deliberation.get("kind"),
                                              "diagnostic": deliberation.get("diagnostic"),
@@ -202,6 +207,7 @@ def paired_probe(args, root):
                               reduced["wire"]["non_history_sha256"]
                               and all(p["decision_quality"]["validated"] for p in proposals.values()))
                 trials.append({"order": order, "arms": proposals,
+                               "comparable": comparable,
                                "choice_changed": ((baseline["model_choice"], baseline["paths"]) !=
                                                   (reduced["model_choice"], reduced["paths"]))
                                if comparable else None})
@@ -209,6 +215,12 @@ def paired_probe(args, root):
         return {"status": "MEASURED" if all(any(t["choice_changed"] is not None
                                            for t in trials) for trials in results.values()) else "UNRESOLVED",
                 "execution_requested": False, "comparisons": results,
+                "model": args.model, "fixture_workspace": str(root),
+                "initial_ledger_sha256": hashlib.sha256(experience.raw_ledger).hexdigest(),
+                "comparable_counts": {name: sum(t["comparable"] for t in trials)
+                                      for name, trials in results.items()},
+                "quality_scope": "NATIVE_CHOICE_VALIDITY_AND_RETAINED_GATE_ONLY",
+                "verified_benefit": "UNKNOWN",
                 "experience_ids": [r["record_sha256"] for r in experience.context]}
     finally:
         experience.close()
