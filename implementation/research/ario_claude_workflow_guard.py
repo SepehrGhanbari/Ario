@@ -176,11 +176,14 @@ def create_review(number, token, api_key, model=DEFAULT_MODEL, transport=request
 
 
 def encode_review(envelope):
-    return base64.b64encode(json.dumps(envelope, ensure_ascii=True).encode()).decode("ascii")
+    encoded = base64.b64encode(json.dumps(envelope, ensure_ascii=False).encode("utf-8")).decode("ascii")
+    if len(encoded) > 100000:
+        raise ValueError("Review envelope exceeded transport bound")
+    return encoded
 
 
 def decode_review(encoded):
-    if not encoded or len(encoded) > 220000:
+    if not encoded or len(encoded) > 100000:
         raise ValueError("Invalid review envelope size")
     return json.loads(base64.b64decode(encoded, validate=True))
 

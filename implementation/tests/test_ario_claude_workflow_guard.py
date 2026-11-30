@@ -157,3 +157,10 @@ def test_missing_key_never_calls_model_or_emits_output(monkeypatch, tmp_path):
 
 def test_no_redirect():
     assert guard.NoRedirect().redirect_request(None, None, 302, "", {}, "https://example.com") is None
+
+
+def test_unicode_review_envelope_fits_environment_limit():
+    envelope = {"text": "\U0001f600" * guard.TEXT_LIMIT}
+    encoded = guard.encode_review(envelope)
+    assert len(encoded) < 100000
+    assert guard.decode_review(encoded) == envelope
