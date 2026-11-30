@@ -742,6 +742,12 @@ class PlannerMemory:
                         receipt_sha256=receipt,reported_next_task=planner_text(next_task.get('kind'),80),
                         reported_next_design=planner_text(design.get('id'),120),
                         next_task_status='RECORDED_NOT_INDEPENDENTLY_REPLAYED')
+                    statistical=fb.get('statistical_summary')
+                    if type(statistical) is dict:
+                        report['statistical_summary']={k:planner_text(statistical.get(k),160)
+                            for k in ('phase','monitor_status','proposal_sha256','validation_status',
+                                      'selected_model','alpha_total','remaining_cost','remaining_harm','declared_policy')}
+                        report['statistical_summary']['status']='REPORTED_NOT_INDEPENDENTLY_REPLAYED'
                 else:
                     if steps[0].get('status')!='FAILED' or obs.get('ok') is not False:
                         continue

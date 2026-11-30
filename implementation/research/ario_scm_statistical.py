@@ -38,7 +38,7 @@ def read_study(declaration):
         raise ValueError("Statistical declaration exceeds byte budget")
     engine,modules=bridge._load_lab(statistical=True)
     ms=[]
-    for spec in bridge._seq(declaration["models"],4,1):
+    for spec in bridge._seq(declaration["models"],4,2):
         bridge.preflight_model(spec)
         if len(spec["noise"])>16:
             raise ValueError("v0.11 incumbent state limit")
@@ -67,7 +67,7 @@ def read_study(declaration):
         if len(set(d.query))!=len(d.query) or len(dict(d.intervention))!=len(d.intervention):
             raise ValueError("Duplicate measurement or intervention")
         for m in ms:
-            if prod(len(m.endogenous_domains[v]) for v in d.query)>256:
+            if prod(len(m.endogenous_domains[v]) for v in d.query)>8:
                 raise ValueError("Measurement domain exceeds bound")
         ds[d.design_id]=d
     train=bridge._seq(declaration["training_designs"],8,1)
@@ -125,7 +125,7 @@ def run_statistical_study(declaration,workspace,ledger,experience_dir,*,max_new_
     exp=Experience(experience_dir,Path(workspace).resolve(),ledger,"SCM statistical study "+study)
     training=[]; holdout=[]; traces=[]; proposal=None; validation=None; monitor=None
     prior=None; executed=0; phase="TRAINING"; terminal=None; error=None
-    rejected=[]
+    rejected=[]; nonpromoted=[]
     def next_task():
         if terminal is not None:
             return terminal
@@ -143,7 +143,7 @@ def run_statistical_study(declaration,workspace,ledger,experience_dir,*,max_new_
                 "remaining_harm":str(hb-sum(d.harm for d in used)),
                 "alpha_monitor":str(alpha),"alpha_validation":str(alpha),
                 "alpha_total":str(alpha*2),"validation_attempt_limit":1,
-                "rejected_or_excluded_ids":rejected,"phase":phase,"task":next_task(),
+                "statistically_excluded_ids":rejected,"not_promoted_ids":nonpromoted,"phase":phase,"task":next_task(),
                 "claim_truth":"UNKNOWN","independence":"DECLARED_NOT_AUTHENTICATED","authority":"NONE"}
     def report(status):
         st=state()
@@ -195,7 +195,9 @@ def run_statistical_study(declaration,workspace,ledger,experience_dir,*,max_new_
                               "selected_model":validation["selected_model"],
                               "reason":validation["status"],"scope":"PREDICTIVE_PREFERENCE_ONLY"}
                 else:
-                    rejected=list(dict.fromkeys(rejected+[proposal["record"]["candidate"]["id"]]))
+                    nonpromoted.append(proposal["record"]["candidate"]["id"])
+                    if validation["candidate_rejected"]:
+                        rejected=list(dict.fromkeys(rejected+nonpromoted))
                     terminal={"kind":"REVIEW_MODEL_SET_USE_BOUNDS","selected_model":None,
                               "reason":validation["status"]}
         st=state()
@@ -207,6 +209,7 @@ def run_statistical_study(declaration,workspace,ledger,experience_dir,*,max_new_
                   "validation_status":validation.get("status") if validation else None,
                   "selected_model":validation.get("selected_model") if validation else None,
                   "alpha_total":str(alpha*2),"remaining_cost":st["remaining_cost"],
+                  "declared_policy":method.get("selected"),
                   "remaining_harm":st["remaining_harm"]},
                 "claim_truth":"UNKNOWN"}
     try:

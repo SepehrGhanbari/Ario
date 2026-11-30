@@ -227,6 +227,8 @@ class Experience:
                      "planner_record_sha256":fb.get("planner_record_sha256"),
                      "observation_kind":"SYNTHETIC_COMPUTATIONAL_SAMPLE",
                      "claim_truth":"UNKNOWN","authority":"NONE"}
+                if type(fb.get("statistical_summary")) is dict:
+                    scm["statistical_summary"]=fb["statistical_summary"]
             failure = (fb.get("failure_kind") if type(fb) is dict else None)
             if failure not in ("READ_FAILED", "READ_BOUNDARY_CHANGED") or p["status"] != "STOPPED":
                 failure = None
