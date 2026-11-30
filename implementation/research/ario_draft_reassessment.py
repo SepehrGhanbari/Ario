@@ -158,7 +158,7 @@ def infer(ctx):
             "temperature":0.2,"max_tokens":750,"response_format":{"type":"json_object"},"stream":False}).encode(),
         headers={"Content-Type":"application/json"},method="POST")
     opener=urllib.request.build_opener(urllib.request.ProxyHandler({}),p.audit._NoRedirect())
-    with opener.open(request,timeout=1200) as response:
+    with opener.open(request, timeout=2400) as response:
         result=guard.strict_json(read_bounded_body(response,100000))
     return validate(guard.strict_json(result["choices"][0]["message"]["content"].encode()),ctx)
 
