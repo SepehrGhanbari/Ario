@@ -61,9 +61,12 @@ def valid_phase_choice(result):
         return (state == "STOPPED_BY_AGENT_OUTPUT" and bool(result["choice_record"])
                 and not result["execution_started"] and not result["decision"]
                 and not result["outcome"])
+    decision_context = result["choice"].get("deliberation", {}).get("decision_context", {})
     return (result["status"] == "COMPLETED" and state == "RUNNING"
             and result["execution_started"] is True and bool(result["decision"])
-            and bool(result["outcome"]))
+            and bool(result["outcome"])
+            and decision_context.get("status") == "VALIDATED_REPORTED"
+            and decision_context.get("native_action_scope") == "BOUNDED_READ_ONLY_SOURCE_REVIEW")
 
 
 def native_observation(result, directory):
