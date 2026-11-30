@@ -600,7 +600,7 @@ def _decision_context_record(raw, intent, observation, critique_view=None):
         "impact":{"LOW","MODERATE","HIGH","CRITICAL","UNKNOWN"},
     }
     for key,allowed in enums.items():
-        if raw[key] not in allowed:
+        if type(raw[key]) is not str or raw[key] not in allowed:
             record["diagnostic"]="DECISION_CONTEXT_ENUM_INVALID"
             return record
     for key in ("inaction_rationale","conflict_summary","reconsideration_trigger"):
