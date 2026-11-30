@@ -25,11 +25,12 @@ MODULES = (
 )
 
 
-def _load_lab():
+def _load_lab(*, revision=False):
     # Only fixed code shipped with this checkout. Never use request paths or
     # sys.path lookup to select a lab implementation. Check before executing.
     loaded = {}
-    for name,version,pin in MODULES:
+    selected = MODULES + (("hypothesis","0.7",advanced.PINS["hypothesis"]),) if revision else MODULES
+    for name,version,pin in selected:
         path=ROOT/"research"/("issue208-finite-scm-v"+version)/(name+".py")
         source=path.read_text(encoding="utf-8")
         data=source.encode("utf-8")
@@ -149,15 +150,16 @@ def select_task(request):
                                     observation["outcome"],evidence_ref=observation["evidence_ref"])
         else:
             record=adaptive.replay(engine,modules,parent)
+        revision_result=None
         decision=record["next_task"]
         kind=decision["kind"]
         if kind=="PROPOSE_EXPERIMENT":
             design=next(d for d in record["inputs"]["designs"] if d["id"]==decision["design_id"])
             task={"kind":kind,"design":design}
         elif kind=="REVIEW_MODEL_SET":
-            task={"kind":kind,"reason":decision["reason"],
-                  "retained_history":record["history"],
-                  "next_goal":"Review measurement and develop testable rival hypotheses"}
+            from research.ario_scm_planner_revision import revise_route
+            engine,modules=_load_lab(revision=True)
+            revision_result,task=revise_route(engine,modules,record)
         elif kind=="STOP_RESEARCH":
             task={"kind":kind,"terminal_preference":decision["terminal_preference"]}
         else:
@@ -165,6 +167,7 @@ def select_task(request):
         return {"status":"SCM_NEXT_TASK_SELECTED","task":task,"record":record,
                 "record_sha256":record["record_sha256"],"execution_requested":False,
                 "execution_started":False,"workflow":None,
-                "action_authorization":"NONE","observation_authentication":"NOT_ESTABLISHED"}
+                "action_authorization":"NONE","observation_authentication":"NOT_ESTABLISHED",
+                **({"revision":revision_result} if revision_result is not None else {})}
     except (KeyError,IndexError,TypeError,ValueError,ArithmeticError,StopIteration,OSError) as exc:
         raise AgentRequestError("SCM planning rejected: "+str(exc)) from exc
