@@ -379,4 +379,5 @@ def test_cycle_automatically_recalls_related_critiques_without_subject_id(tmp_pa
     assert "subject" not in context
     assert result["choice"]["critique_retrieval"]["retrieval_method"]=="BM25_LEXICAL_CANDIDATES_ONLY"
     assert result["choice"]["critique_retrieval"]["negative_authoritative"] is False
+    assert result["choice"]["deliberation"]["decision_context"]["native_action_scope"] == "NOT_AUTHORIZED"
     assert not ledger.exists()
