@@ -3,11 +3,11 @@ from research import ario_claude_workflow_guard as guard
 
 def test_trigger_requires_a_standalone_line():
     assert guard.has_standalone_trigger("@claude")
-    assert guard.has_standalone_trigger("Please review this.\\n@claude\\nThanks.")
-    assert guard.has_standalone_trigger("  @claude  \\r\\n")
+    assert guard.has_standalone_trigger("Please review this.\n@claude\nThanks.")
+    assert guard.has_standalone_trigger("  @claude  \r\n")
     assert not guard.has_standalone_trigger("Please review @claude")
     assert not guard.has_standalone_trigger("> @claude")
-    assert not guard.has_standalone_trigger("`@claude`")
+    assert not guard.has_standalone_trigger(chr(96) + "@claude" + chr(96))
     assert not guard.has_standalone_trigger("@claude please review")
     assert not guard.has_standalone_trigger("@claude-bot")
 
@@ -15,9 +15,9 @@ def test_trigger_requires_a_standalone_line():
 def test_advisory_prefix_is_fixed_and_idempotent():
     body = "The model's review text."
     labeled = guard.ensure_advisory_prefix(body)
-    assert labeled.startswith(guard.ADVISORY_PREFIX + "\\n\\n")
+    assert labeled.startswith(guard.ADVISORY_PREFIX + "\n\n")
     assert guard.ensure_advisory_prefix(labeled) == labeled
-    assert guard.ensure_advisory_prefix("") == guard.ADVISORY_PREFIX + "\\n\\n"
+    assert guard.ensure_advisory_prefix("") == guard.ADVISORY_PREFIX + "\n\n"
 
 
 def test_select_run_comment_binds_author_and_exact_run():
@@ -34,7 +34,7 @@ def test_publisher_patches_only_the_current_run_comment():
     calls = []
     comments = [
         {"id": 10, "user": {"login": "github-actions[bot]"}, "body": "[View job](.../actions/runs/9)"},
-        {"id": 11, "user": {"login": "github-actions[bot]"}, "body": "Claude output\\n\\n[View job](.../actions/runs/10)"},
+        {"id": 11, "user": {"login": "github-actions[bot]"}, "body": "Claude output\n\n[View job](.../actions/runs/10)"},
         {"id": 12, "user": {"login": "human"}, "body": "[View job](.../actions/runs/10)"},
     ]
 
@@ -54,7 +54,7 @@ def test_publisher_patches_only_the_current_run_comment():
     assert calls[1][0] == "PATCH"
     assert calls[1][1].endswith("/repos/owner/repo/issues/comments/11")
     assert calls[1][2] == "test-token"
-    assert calls[1][3]["body"].startswith(guard.ADVISORY_PREFIX + "\\n\\n")
+    assert calls[1][3]["body"].startswith(guard.ADVISORY_PREFIX + "\n\n")
     assert len(calls) == 2
 
 
@@ -62,7 +62,7 @@ def test_publisher_is_idempotent_and_never_creates_a_comment():
     already = {
         "id": 15,
         "user": {"login": "github-actions[bot]"},
-        "body": guard.ADVISORY_PREFIX + "\\n\\nreview\\n[View job](.../actions/runs/15)",
+        "body": guard.ADVISORY_PREFIX + "\n\nreview\n[View job](.../actions/runs/15)",
     }
     calls = []
 

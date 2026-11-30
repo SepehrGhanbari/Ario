@@ -17,7 +17,7 @@ ADVISORY_PREFIX = (
     "**ADVISORY — NON-BINDING AI REVIEW. Not an approval, required check, "
     "or merge authorization.**"
 )
-TRIGGER_PATTERN = re.compile(r"(?m)^[ \\t]*@claude[ \\t]*$")
+TRIGGER_PATTERN = re.compile(r"(?m)^[ \t]*@claude[ \t]*$")
 
 
 def has_standalone_trigger(body: str) -> bool:
@@ -30,7 +30,7 @@ def ensure_advisory_prefix(body: str) -> str:
     content = body or ""
     if content.lstrip().startswith(ADVISORY_PREFIX):
         return content
-    return f"{ADVISORY_PREFIX}\\n\\n{content}"
+    return f"{ADVISORY_PREFIX}\n\n{content}"
 
 
 def select_run_comment(
@@ -116,7 +116,7 @@ def write_output(name: str, value: str) -> None:
     output_path = os.environ.get("GITHUB_OUTPUT")
     if output_path:
         with open(output_path, "a", encoding="utf-8") as output:
-            output.write(f"{name}={value}\\n")
+            output.write(f"{name}={value}\n")
 
 
 def main(argv: list[str] | None = None) -> int:

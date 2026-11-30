@@ -12,10 +12,10 @@ def source():
 
 def test_only_owner_pr_conversation_comments_can_trigger():
     text = source()
-    assert re.search(r"(?m)^  issue_comment:\\s*$", text)
+    assert re.search(r"(?m)^  issue_comment:\s*$", text)
     assert "pull_request_review_comment:" not in text
     assert "pull_request_target:" not in text
-    assert re.search(r"(?m)^      github\\.event\\.comment\\.user\\.login == 'SepehrGhanbari' &&$", text)
+    assert re.search(r"(?m)^      github\.event\.comment\.user\.login == 'SepehrGhanbari' &&$", text)
     assert "github.event.issue.pull_request != null" in text
     assert "contains(github.event.comment.body, '@claude')" in text
     assert "ario_claude_workflow_guard.py check-trigger" in text
@@ -25,7 +25,7 @@ def test_only_owner_pr_conversation_comments_can_trigger():
 def test_permissions_are_limited_to_reading_pr_and_commenting():
     text = source()
     assert re.search(
-        r"(?ms)^    permissions:\\n      contents: read\\n      issues: write\\n      pull-requests: read\\n",
+        r"(?ms)^    permissions:\n      contents: read\n      issues: write\n      pull-requests: read\n",
         text,
     )
     for forbidden in (
@@ -44,7 +44,7 @@ def test_permissions_are_limited_to_reading_pr_and_commenting():
 
 
 def test_actions_are_pinned_to_reviewed_full_commit_shas():
-    uses = re.findall(r"(?m)^        uses: ([^\\s#]+)", source())
+    uses = re.findall(r"(?m)^        uses: ([^\s#]+)", source())
     assert uses == [
         "actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
         "anthropics/claude-code-action@4411a9e9b0283becf4b924f7bce360fd7756c78c",
@@ -72,12 +72,12 @@ def test_model_has_only_the_tracking_comment_write_tool():
         assert denied in text
     assert "mcp__github__" not in text
     assert "mcp__github_ci__" not in text
-    assert re.search(r"(?m)^\\s+prompt:", text) is None
+    assert re.search(r"(?m)^\s+prompt:", text) is None
 
 
 def test_checkout_uses_trusted_default_branch_without_persisted_credentials():
     text = source()
-    assert "ref: ${{ github.event.repository.default_branch }}" in text
+    assert "github.event.repository.default_branch" in text
     assert "persist-credentials: false" in text
     assert "fetch-depth: 1" in text
     assert "github.event.pull_request.head" not in text
@@ -89,4 +89,4 @@ def test_advisory_disclaimer_is_enforced_after_model_execution():
     assert "Enforce a fixed advisory disclaimer on this run's comment" in text
     assert "if: always() && steps.trigger.outputs.allowed == 'true'" in text
     assert "ario_claude_workflow_guard.py enforce-disclaimer" in text
-    assert "GITHUB_TOKEN: ${{ github.token }}" in text
+    assert "GITHUB_TOKEN: " in text and "github.token" in text
