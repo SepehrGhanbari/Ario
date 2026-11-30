@@ -586,7 +586,7 @@ def planner_choice(value):
     basis_status = detail.get('status')
     if type(basis_status) is not str:
         basis_status = detail.get('basis_status')
-    return {'state': planner_text(value.get('state'), 80), 'reason_code': planner_text(reason, 100),
+    result = {'state': planner_text(value.get('state'), 80), 'reason_code': planner_text(reason, 100),
             'reported_reason': planner_text(value.get('reported_reason')),
             'response_sha256': planner_text(value.get('response_sha256'), 64),
             'kind': planner_text(detail.get('kind'), 80), 'basis_status': planner_text(basis_status, 80),
@@ -594,6 +594,19 @@ def planner_choice(value):
             'prior_claim': planner_text(detail.get('prior_claim')),
             'replacement_claim': planner_text(detail.get('replacement_claim')),
             'claim_truth': 'UNKNOWN', 'benefit_verified': 'UNKNOWN', 'subjective_consent': 'UNKNOWN'}
+    scm=value if value.get('kind')=='SCM_COMPUTATIONAL_EXPERIMENT' else value.get('scm_choice')
+    if type(scm) is dict and scm.get('kind')=='SCM_COMPUTATIONAL_EXPERIMENT':
+        task=scm.get('selected_task')
+        task=task if type(task) is dict else {}
+        design=task.get('design')
+        design=design if type(design) is dict else {}
+        result['scm_choice']={'kind':'SCM_COMPUTATIONAL_EXPERIMENT',
+            'study_sha256':planner_text(scm.get('study_sha256'),64),
+            'planner_record_sha256':planner_text(scm.get('planner_record_sha256'),64),
+            'selected_task':{'kind':planner_text(task.get('kind'),80),
+                             'design':{'id':planner_text(design.get('id'),120)}},
+            'claim_truth':'UNKNOWN','authority':'NONE'}
+    return result
 
 
 def planner_paths(value):
@@ -618,7 +631,7 @@ def planner_decision_context(report):
 
 
 def planner_query(text):
-    return bool(re.search(r'(?i)\b(planner|workflow|planner-experience|READ_BOUNDARY_CHANGED|RETAINED_FAILURE_SAME_CONDITIONS)\b|برنامه.?ریز|پلنر|ورک.?فلو|تجربه.{0,15}(اجرا|تصمیم)', text))
+    return bool(re.search(r'(?i)\b(planner|workflow|planner-experience|READ_BOUNDARY_CHANGED|RETAINED_FAILURE_SAME_CONDITIONS|SCM|causal|hypotheses|hypothesis)\b|برنامه.?ریز|پلنر|ورک.?فلو|تجربه.{0,15}(اجرا|تصمیم)|استنتاج عل|فرضیه', text))
 
 
 class PlannerMemory:
@@ -679,6 +692,7 @@ class PlannerMemory:
             raise ValueError('planner directory changed during read')
         # A decision may have no outcome (e.g. process interrupted); report it as such.
         linked = {}
+        scm_reports = {}
         for key, p in rows.items():
             if p['kind'] != 'OUTCOME':
                 continue
@@ -698,10 +712,41 @@ class PlannerMemory:
             if (last.get('event'),last.get('workflow_id'),last.get('status')) != ('WORKFLOW_FINISHED',p.get('workflow_id'),p.get('status')):
                 continue
             paths_ = d.get('paths')
-            if type(paths_) is not list or tuple(paths_) not in tuple(tuple(sorted(x)) for x in PLANNER_PAIRS):
+            choice=d.get('choice')
+            is_scm=(paths_==[] and type(choice) is dict and choice.get('kind')=='SCM_COMPUTATIONAL_EXPERIMENT')
+            if not is_scm and (type(paths_) is not list or tuple(paths_) not in tuple(tuple(sorted(x)) for x in PLANNER_PAIRS)):
                 continue
             failure = None
             fb = p.get('feedback')
+            if is_scm:
+                stages=[e for e in segment if e.get('event')=='WORKFLOW_STAGE_OBSERVED' and e.get('workflow_id')==p['workflow_id']]
+                steps=stages[0].get('task_result',{}).get('steps',[]) if len(stages)==1 else []
+                if len(steps)!=1 or steps[0].get('tool')!='scm_simulate' or type(fb) is not dict:
+                    continue
+                obs=steps[0].get('observation',{})
+                report={'observation_kind':'SYNTHETIC_COMPUTATIONAL_SAMPLE','claim_truth':'UNKNOWN',
+                        'authority':'NONE','admission':'NOT_EVALUATED','execution_status':p['status']}
+                if p['status']=='COMPLETED':
+                    receipt=obs.get('receipt_sha256')
+                    if (steps[0].get('status')!='SUCCEEDED' or obs.get('ok') is not True
+                            or obs.get('observation_kind')!='SYNTHETIC_COMPUTATIONAL_SAMPLE'
+                            or type(receipt) is not str or not HEX64.fullmatch(receipt)
+                            or receipt!=fb.get('receipt_sha256')
+                            or receipt!=sha(planner_canonical({k:v for k,v in obs.items() if k!='receipt_sha256'}))):
+                        continue
+                    next_task=fb.get('next_task')
+                    next_task=next_task if type(next_task) is dict else {}
+                    design=next_task.get('design')
+                    design=design if type(design) is dict else {}
+                    report.update(design_id=planner_text(obs.get('design_id'),120),outcome=obs.get('outcome'),
+                        receipt_sha256=receipt,reported_next_task=planner_text(next_task.get('kind'),80),
+                        reported_next_design=planner_text(design.get('id'),120),
+                        next_task_status='RECORDED_NOT_INDEPENDENTLY_REPLAYED')
+                else:
+                    if steps[0].get('status')!='FAILED' or obs.get('ok') is not False:
+                        continue
+                    report['execution_error']=planner_text(obs.get('error'))
+                scm_reports[key]=report
             if p['status'] == 'STOPPED' and type(fb) is dict and fb.get('failure_kind') in ('READ_FAILED','READ_BOUNDARY_CHANGED'):
                 stages = [e for e in segment if e.get('event') == 'WORKFLOW_STAGE_OBSERVED' and e.get('workflow_id') == p['workflow_id']]
                 steps = stages[-1].get('task_result',{}).get('steps',[]) if stages else []
@@ -733,6 +778,8 @@ class PlannerMemory:
                 'prior_outcome_sha256':prior if type(prior) is str and prior in linked and linked[prior][2]['scope'] == p['scope'] else None,
                 'native_ledger_binding':'MATCHED_RETAINED_PREFIX_AND_FINISH','conditions_at_decision_sha256':planner_text(d.get('conditions'),64),
                 'current_conditions':'UNKNOWN','cause':'UNKNOWN','repair_verified':'UNKNOWN','benefit_verified':'UNKNOWN'}))
+            if key in scm_reports:
+                summaries[-1][2]['scm_observation']=scm_reports[key]
         # Compare only historical recorded fingerprints, not today's filesystem.
         for _, _, summary in summaries:
             d = rows[summary['decision_sha256']]
@@ -874,6 +921,8 @@ def planner_event_view(report):
             "decision_ref": str(report.get("decision_sha256", ""))[:12] or None,
             "prior_outcome_ref": str(report.get("prior_outcome_sha256", ""))[:12] or None,
             "native_ledger_binding": report.get("native_ledger_binding", "UNKNOWN"),
+            **({"scm_observation":report["scm_observation"]}
+               if type(report.get("scm_observation")) is dict else {}),
         }
     if kind == "CHOICE":
         gate = report.get("execution_gate")

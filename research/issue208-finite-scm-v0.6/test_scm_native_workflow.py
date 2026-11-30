@@ -78,6 +78,19 @@ class NativeSCMWorkflowTests(unittest.TestCase):
                 self.assertEqual(len(exp.relevant),2)
                 self.assertTrue(all(x["scm"]["observation_kind"]=="SYNTHETIC_COMPUTATIONAL_SAMPLE" for x in exp.relevant))
             finally:exp.close()
+            import importlib.util
+            from core.memory_consolidation import ConsolidationEngine
+            from core.source_monitoring import SourceMonitoringGuard
+            spec=importlib.util.spec_from_file_location("scm_live_projection",ROOT/"implementation/local_live_memory/ario_live_v09_1.py")
+            live=importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(live)
+            memory=live.PlannerMemory(root/"experience",ledger,ConsolidationEngine,SourceMonitoringGuard)
+            self.assertEqual(memory.refresh(),2)
+            recalled_rows=memory.recall("SCM causal hypotheses")
+            self.assertEqual(len(recalled_rows),2)
+            events=[live.planner_event_view(r["planner_experience"]) for r in recalled_rows]
+            self.assertEqual({e["scm_observation"]["design_id"] for e in events},{"R",second})
+            self.assertTrue(all(e["scm_observation"]["claim_truth"]=="UNKNOWN" for e in events))
         self.assertEqual(plans[0],plans[1])
 
     def test_native_samples_trigger_revision_then_assess_new_hypotheses(self):
