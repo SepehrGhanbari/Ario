@@ -1,0 +1,112 @@
+{
+  "source": "owner backup; locally verified commitment; requested means only",
+  "source_run": 46416884425,
+  "requests_digest": "e9f7d3e3e329b390afd18556e47def894faaabcc10d929c2aed8f46360ae1ded",
+  "measurements": [
+    {
+      "case_id": "ext-01-pos-strong",
+      "query": "x1",
+      "p_y1": "1"
+    },
+    {
+      "case_id": "ext-02-neg-strong",
+      "query": "x1",
+      "p_y1": "1/4"
+    },
+    {
+      "case_id": "ext-03-zero-confound",
+      "query": "x1",
+      "p_y1": "1/2"
+    },
+    {
+      "case_id": "ext-04-weak-pos",
+      "query": "x1",
+      "p_y1": "5/8"
+    },
+    {
+      "case_id": "ext-05-tie-3-8",
+      "query": "x1",
+      "p_y1": "11/16"
+    },
+    {
+      "case_id": "ext-09-weak-neg",
+      "query": "x1",
+      "p_y1": "3/8"
+    },
+    {
+      "case_id": "ext-10-defiers",
+      "query": "x1",
+      "p_y1": "1/10"
+    },
+    {
+      "case_id": "ext-11-always",
+      "query": "x1",
+      "p_y1": "1"
+    },
+    {
+      "case_id": "ext-13-sparse-pos",
+      "query": "x1",
+      "p_y1": "5/6"
+    },
+    {
+      "case_id": "ext-14-complex-mix",
+      "query": "x1",
+      "p_y1": "1/2"
+    },
+    {
+      "case_id": "ext-15-barely-above",
+      "query": "x1",
+      "p_y1": "45/64"
+    },
+    {
+      "case_id": "ext-16-barely-below",
+      "query": "x1",
+      "p_y1": "43/64"
+    },
+    {
+      "case_id": "ext-17-simpson",
+      "query": "x1",
+      "p_y1": "0"
+    },
+    {
+      "case_id": "ext-18-rev-simpson",
+      "query": "x1",
+      "p_y1": "1"
+    },
+    {
+      "case_id": "ext-20-obs-rd-large-zero",
+      "query": "x1",
+      "p_y1": "1/2"
+    },
+    {
+      "case_id": "ext-21-nonid",
+      "query": "x1",
+      "p_y1": "1/2"
+    },
+    {
+      "case_id": "ext-24-tie-unbal",
+      "query": "x1",
+      "p_y1": "3/4"
+    },
+    {
+      "case_id": "ext-25-extreme-pos",
+      "query": "x1",
+      "p_y1": "7/8"
+    },
+    {
+      "case_id": "ext-26-extreme-neg",
+      "query": "x1",
+      "p_y1": "3/4"
+    },
+    {
+      "case_id": "ext-27-near-zero",
+      "query": "x1",
+      "p_y1": "1/3"
+    },
+    {
+      "case_id": "ext-28-wide-bounds",
+      "query": "x1",
+      "p_y1": "1/2"
+    }
+  ]
+}
