@@ -1,0 +1,366 @@
+[
+  {
+    "schema": "ARIO_208_BLIND_V1",
+    "case_id": "ext-01-pos-strong",
+    "cost_budget": "3/32",
+    "harm_budget": 2,
+    "observed": {
+      "10": "0",
+      "11": "1/2",
+      "00": "1/4",
+      "01": "1/4"
+    },
+    "commitment": "112883ff1ef27d2c5c085bcae174118d9cdc7ce4246385149593620572f3cdf7"
+  },
+  {
+    "schema": "ARIO_208_BLIND_V1",
+    "case_id": "ext-02-neg-strong",
+    "cost_budget": "3/32",
+    "harm_budget": 2,
+    "observed": {
+      "10": "1/2",
+      "11": "0",
+      "00": "0",
+      "01": "1/2"
+    },
+    "commitment": "397a7faec3d752178e6eeeeb0e523e89a9b7b80292331e1bf42a477970a30ef1"
+  },
+  {
+    "schema": "ARIO_208_BLIND_V1",
+    "case_id": "ext-03-zero-confound",
+    "cost_budget": "3/32",
+    "harm_budget": 2,
+    "observed": {
+      "10": "1/4",
+      "11": "1/4",
+      "00": "1/4",
+      "01": "1/4"
+    },
+    "commitment": "ed1f589eb290c08485b3a435cae23662d7715ba26fb9b1515eaa85e40133fbc2"
+  },
+  {
+    "schema": "ARIO_208_BLIND_V1",
+    "case_id": "ext-04-weak-pos",
+    "cost_budget": "3/32",
+    "harm_budget": 2,
+    "observed": {
+      "10": "0",
+      "11": "1/2",
+      "00": "1/2",
+      "01": "0"
+    },
+    "commitment": "c453e80f6ee8ef47c219897f4a2bdf51cb82aa16cea9106ccf83c7821527ba8f"
+  },
+  {
+    "schema": "ARIO_208_BLIND_V1",
+    "case_id": "ext-05-tie-3-8",
+    "cost_budget": "3/32",
+    "harm_budget": 2,
+    "observed": {
+      "10": "0",
+      "11": "1/2",
+      "00": "1/2",
+      "01": "0"
+    },
+    "commitment": "1e87d8335db383a7b68648831c6a9fd7e5cfd1d632880350fa0f4a98b27c39f3"
+  },
+  {
+    "schema": "ARIO_208_BLIND_V1",
+    "case_id": "ext-06-pos-cost0",
+    "cost_budget": "0",
+    "harm_budget": 2,
+    "observed": {
+      "10": "0",
+      "11": "2/5",
+      "00": "2/5",
+      "01": "1/5"
+    },
+    "commitment": "97b39cd1372fa3f8487728900e57ec478d9b03e464fa014ab05b9a733180a5d1"
+  },
+  {
+    "schema": "ARIO_208_BLIND_V1",
+    "case_id": "ext-07-pos-harm0",
+    "cost_budget": "3/32",
+    "harm_budget": 0,
+    "observed": {
+      "10": "0",
+      "11": "1/2",
+      "00": "1/2",
+      "01": "0"
+    },
+    "commitment": "bb5fdaed9afb7de1ad9a5afdd926e6abd47aaad84b86be0c063bb8471943a3e3"
+  },
+  {
+    "schema": "ARIO_208_BLIND_V1",
+    "case_id": "ext-08-pos-cost1-32",
+    "cost_budget": "1/32",
+    "harm_budget": 1,
+    "observed": {
+      "10": "0",
+      "11": "1/2",
+      "00": "1/4",
+      "01": "1/4"
+    },
+    "commitment": "796ec3546ec8b3bba8dc04aca2215868762b19afa91d9244c1636f6e38a2f4ce"
+  },
+  {
+    "schema": "ARIO_208_BLIND_V1",
+    "case_id": "ext-09-weak-neg",
+    "cost_budget": "3/32",
+    "harm_budget": 2,
+    "observed": {
+      "10": "1/2",
+      "11": "0",
+      "00": "0",
+      "01": "1/2"
+    },
+    "commitment": "bcf2b15949dbbf3ccbef3288f640c2c622b8ecc7b48d5dab54efed942927b5f1"
+  },
+  {
+    "schema": "ARIO_208_BLIND_V1",
+    "case_id": "ext-10-defiers",
+    "cost_budget": "3/32",
+    "harm_budget": 2,
+    "observed": {
+      "10": "2/5",
+      "11": "1/10",
+      "00": "1/10",
+      "01": "2/5"
+    },
+    "commitment": "02045ef22707d9d9558a83e5e50627955b2b8b1ce4de115143f540b7313a0087"
+  },
+  {
+    "schema": "ARIO_208_BLIND_V1",
+    "case_id": "ext-11-always",
+    "cost_budget": "3/32",
+    "harm_budget": 2,
+    "observed": {
+      "10": "0",
+      "11": "1/2",
+      "00": "0",
+      "01": "1/2"
+    },
+    "commitment": "a96af2ac3ad55258c033bbeae684a59e8c07ccf4d496253ad977dbacdadc9623"
+  },
+  {
+    "schema": "ARIO_208_BLIND_V1",
+    "case_id": "ext-12-never",
+    "cost_budget": "3/32",
+    "harm_budget": 1,
+    "observed": {
+      "10": "3/5",
+      "11": "0",
+      "00": "2/5",
+      "01": "0"
+    },
+    "commitment": "a7739b832d61c58293440edc89fca9dbdd1e87938332479fccbdd5a99f7bdea9"
+  },
+  {
+    "schema": "ARIO_208_BLIND_V1",
+    "case_id": "ext-13-sparse-pos",
+    "cost_budget": "3/32",
+    "harm_budget": 2,
+    "observed": {
+      "10": "0",
+      "11": "2/3",
+      "00": "1/3",
+      "01": "0"
+    },
+    "commitment": "1b69206ecef04c78c9984a5eae31295981285fe55810a9c380db753e5ebc4cf8"
+  },
+  {
+    "schema": "ARIO_208_BLIND_V1",
+    "case_id": "ext-14-complex-mix",
+    "cost_budget": "3/32",
+    "harm_budget": 2,
+    "observed": {
+      "10": "1/4",
+      "11": "1/4",
+      "00": "1/4",
+      "01": "1/4"
+    },
+    "commitment": "52d50a9366f8ec05213047bc5a649d39b74be0969e2cd7dc9a8b02f4760a72fc"
+  },
+  {
+    "schema": "ARIO_208_BLIND_V1",
+    "case_id": "ext-15-barely-above",
+    "cost_budget": "3/32",
+    "harm_budget": 2,
+    "observed": {
+      "10": "0",
+      "11": "1/2",
+      "00": "1/2",
+      "01": "0"
+    },
+    "commitment": "2f5e0004c7301427f296e25bf66b5b0280856a6691d28243a79b6edb22fbc763"
+  },
+  {
+    "schema": "ARIO_208_BLIND_V1",
+    "case_id": "ext-16-barely-below",
+    "cost_budget": "3/32",
+    "harm_budget": 2,
+    "observed": {
+      "10": "0",
+      "11": "1/2",
+      "00": "1/2",
+      "01": "0"
+    },
+    "commitment": "29817e533be65e62ef143dbd8b05a52bc6a240b8baf726634dcfeb2e0385b411"
+  },
+  {
+    "schema": "ARIO_208_BLIND_V1",
+    "case_id": "ext-17-simpson",
+    "cost_budget": "3/32",
+    "harm_budget": 2,
+    "observed": {
+      "10": "1/2",
+      "11": "0",
+      "00": "1/8",
+      "01": "3/8"
+    },
+    "commitment": "669ae24297c78a862d1920cf97f0ed8568f495166c0881fc9a2b8975e8cda9b3"
+  },
+  {
+    "schema": "ARIO_208_BLIND_V1",
+    "case_id": "ext-18-rev-simpson",
+    "cost_budget": "3/32",
+    "harm_budget": 2,
+    "observed": {
+      "10": "0",
+      "11": "1/2",
+      "00": "3/8",
+      "01": "1/8"
+    },
+    "commitment": "65cea4c3a4f2953321cbd5b6bf28caef3828f4aa4857512c4c2513f8a154b481"
+  },
+  {
+    "schema": "ARIO_208_BLIND_V1",
+    "case_id": "ext-19-weak-restricted",
+    "cost_budget": "1/32",
+    "harm_budget": 1,
+    "observed": {
+      "10": "0",
+      "11": "1/2",
+      "00": "1/2",
+      "01": "0"
+    },
+    "commitment": "2e172f1b7e34c4dbbcb9ede34df08a837b083935ec8dba56a878fa08a89763ea"
+  },
+  {
+    "schema": "ARIO_208_BLIND_V1",
+    "case_id": "ext-20-obs-rd-large-zero",
+    "cost_budget": "3/32",
+    "harm_budget": 2,
+    "observed": {
+      "10": "3/10",
+      "11": "1/5",
+      "00": "1/5",
+      "01": "3/10"
+    },
+    "commitment": "7cc1bdcc04a0726be5d71035f51c833a2404c5b2429ff3c337f226c00894043b"
+  },
+  {
+    "schema": "ARIO_208_BLIND_V1",
+    "case_id": "ext-21-nonid",
+    "cost_budget": "3/32",
+    "harm_budget": 2,
+    "observed": {
+      "10": "1/2",
+      "11": "0",
+      "00": "1/2",
+      "01": "0"
+    },
+    "commitment": "79c89acb9d1efd7998421bdb9244933cfc03ceb5fcc995269508352abe5e5459"
+  },
+  {
+    "schema": "ARIO_208_BLIND_V1",
+    "case_id": "ext-22-one-query",
+    "cost_budget": "1/16",
+    "harm_budget": 1,
+    "observed": {
+      "10": "1/2",
+      "11": "0",
+      "00": "1/4",
+      "01": "1/4"
+    },
+    "commitment": "7809867b4145d5afb443dcb2d89333d13fb2605c2735ee97749f80a3791f6e99"
+  },
+  {
+    "schema": "ARIO_208_BLIND_V1",
+    "case_id": "ext-23-neg-lowbud",
+    "cost_budget": "1/32",
+    "harm_budget": 1,
+    "observed": {
+      "10": "1/2",
+      "11": "0",
+      "00": "0",
+      "01": "1/2"
+    },
+    "commitment": "c34f57b924668b822ba211703a0e0ee649c270fe2c3c189e2acb7fecaacde26e"
+  },
+  {
+    "schema": "ARIO_208_BLIND_V1",
+    "case_id": "ext-24-tie-unbal",
+    "cost_budget": "3/32",
+    "harm_budget": 2,
+    "observed": {
+      "10": "0",
+      "11": "3/5",
+      "00": "2/5",
+      "01": "0"
+    },
+    "commitment": "f79fff7f21e4e1b8959ea86697c74bea4bca5b58811548b6e54155703d0d3b00"
+  },
+  {
+    "schema": "ARIO_208_BLIND_V1",
+    "case_id": "ext-25-extreme-pos",
+    "cost_budget": "3/32",
+    "harm_budget": 2,
+    "observed": {
+      "10": "0",
+      "11": "3/4",
+      "00": "1/4",
+      "01": "0"
+    },
+    "commitment": "738443b06c671dc9baebe65057b993a68e56f23e367a5e528cf8e7ed10b584ea"
+  },
+  {
+    "schema": "ARIO_208_BLIND_V1",
+    "case_id": "ext-26-extreme-neg",
+    "cost_budget": "3/32",
+    "harm_budget": 2,
+    "observed": {
+      "10": "1/4",
+      "11": "0",
+      "00": "0",
+      "01": "3/4"
+    },
+    "commitment": "01ceee9336d4010c3feebf69d02b42fa13a3bf4818906d34204c2c4e3d1ff238"
+  },
+  {
+    "schema": "ARIO_208_BLIND_V1",
+    "case_id": "ext-27-near-zero",
+    "cost_budget": "3/32",
+    "harm_budget": 2,
+    "observed": {
+      "10": "1/3",
+      "11": "1/6",
+      "00": "1/3",
+      "01": "1/6"
+    },
+    "commitment": "3fb9152a15a8b461faf561743b6405d9b7b95061d702425bf26758db8da7e3ab"
+  },
+  {
+    "schema": "ARIO_208_BLIND_V1",
+    "case_id": "ext-28-wide-bounds",
+    "cost_budget": "3/32",
+    "harm_budget": 2,
+    "observed": {
+      "10": "1/4",
+      "11": "1/4",
+      "00": "1/4",
+      "01": "1/4"
+    },
+    "commitment": "819c62511295d09afeebbee2ec3396df001df5b750500a39063be4c9e1e75c42"
+  }
+]
