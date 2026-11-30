@@ -11,6 +11,7 @@ from research import ario_proactive_audit as p
 from research import ario_review_source as source
 from research import ario_semantic_critique as critic
 from research import ario_free_claims as free
+from research import ario_behavioral_repair as behavior
 from research import guard_v2_pr_scope as guard
 from pr_ci_github_evidence import read_bounded_body
 
@@ -33,8 +34,9 @@ Return JSON only: {"claims":[{"line":integer,"category":"SCIENTIFIC|PHILOSOPHICA
 "assessment":"specific reasoning","counterargument":"strongest competing view","next_step":"useful action",
 "evidence_ids":[integer]}], "code_reviews":[{"evidence_id":integer,"line":integer,"category":"TECHNICAL|SECURITY|SCIENTIFIC|OTHER",
 "assessment":"concrete code observation and reasoning","counterargument":"strongest alternative explanation",
-"next_step":"specific fix or test","replacement":"optional proposed replacement for exactly that one complete changed line, or empty"}]}.
-Up to three code_reviews. Prefer fewer substantive findings over filling the quota; use concise reasoning. A replacement is advisory source text, never applied or executed; provide it only if an exact single-line substitution is useful. Either list may be empty. Use the supplied sample start to calculate absolute line numbers. Never invent a source line. No commands, credentials or tool calls."""
+"next_step":"specific fix or test","replacement":"optional proposed replacement for exactly that one complete changed line, or empty",
+"test_cases":[{"args":[scalar],"expected":scalar}]}]}.
+Up to three code_reviews. Prefer fewer substantive findings over filling the quota; use concise reasoning. A replacement is advisory source text, never applied or executed; provide it only if an exact single-line substitution is useful. For a changed return expression in a simple top-level single-return Python function, optionally propose 2–8 distinct test_cases using positional primitive arguments (null, boolean, bounded integer, string) and expected primitive results. Include at least one case the current implementation should fail and one existing behavior to preserve. Expectations are hypotheses, not proof. Omit cases for other edits. Either list may be empty. Use the supplied sample start to calculate absolute line numbers. Never invent a source line. No commands, credentials or tool calls."""
 
 
 def supported(row):
@@ -205,7 +207,7 @@ def validate_code_reviews(rows, snap):
     accepted, rejected = [], 0
     core = {"evidence_id", "line", "category", "assessment", "counterargument", "next_step"}
     for item in rows:
-        if (not isinstance(item, dict) or not core <= set(item) <= core | {"replacement"}
+        if (not isinstance(item, dict) or not core <= set(item) <= core | {"replacement", "test_cases"}
                 or type(item["evidence_id"]) is not int or item["evidence_id"] not in samples
                 or type(item["line"]) is not int
                 or not isinstance(item["category"], str) or item["category"] not in CATEGORIES
@@ -229,7 +231,8 @@ def validate_code_reviews(rows, snap):
                       and replacement != visible[offset])
         accepted.append({k:item[k] for k in sorted(core)} | {
             "replacement": replacement if valid_edit else "",
-            "replacement_status": "ADVISORY_ONLY" if valid_edit else "NO_VALID_REPLACEMENT"})
+            "replacement_status": "ADVISORY_ONLY" if valid_edit else "NO_VALID_REPLACEMENT",
+            **({"test_cases": cases} if valid_edit and (cases := behavior.normalize_cases(item.get("test_cases"))) else {})})
     return accepted, rejected
 
 
@@ -247,7 +250,25 @@ def infer(snap):
     return validate(guard.strict_json(result["choices"][0]["message"]["content"].encode()), snap)
 
 
-def render(snap, result, run_id):
+def assess_behavior(snap, result, reader):
+    """Fetch exact blobs again; never trust a model-supplied test result."""
+    samples = {x['id']:x for x in snap['samples']}
+    outcomes = {}
+    for index, item in enumerate(result.get('code_reviews', [])):
+        if not item.get('test_cases'):
+            continue
+        sample = samples[item['evidence_id']]
+        if not sample['path'].endswith('.py'):
+            continue
+        try:
+            raw = source.source_bytes(reader.blob(sample['blob']), sample['blob'])
+            outcomes[index] = behavior.evaluate(raw, item['line'], item['replacement'], item['test_cases'])
+        except (ValueError, OSError, KeyError, TypeError):
+            outcomes[index] = {'status':'SOURCE_UNAVAILABLE','runtime_execution':False,'merge_authorized':False}
+    return outcomes
+
+
+def render(snap, result, run_id, outcomes=None):
     lines = {x["line"]:x["text"] for x in snap["lines"]}
     samples = {x["id"]:x for x in snap["samples"]}
     def ref(ident):
@@ -288,7 +309,7 @@ def render(snap, result, run_id):
         for ident in item["evidence_ids"]:
             sample = samples[ident]
             body.append(f"Sample: [{sample['path']}:{sample['anchor']}](https://github.com/{p.REPO}/blob/{snap['head']}/{sample['path']}#L{sample['anchor']}) (blob {sample['blob']}; complete added anchor: {sample['added_anchor_verified']}; anchor truncated: {sample['anchor_truncated']})")
-    for item in result.get("code_reviews", []):
+    for index, item in enumerate(result.get("code_reviews", [])):
         sample = samples[item["evidence_id"]]
         link = f"https://github.com/{p.REPO}/blob/{snap['head']}/{sample['path']}#L{item['line']}"
         body += ["", f"**Direct model-backed code review / {item['category']}**",
@@ -299,6 +320,10 @@ def render(snap, result, run_id):
         if item["replacement_status"] == "ADVISORY_ONLY":
             literal = json.dumps(item["replacement"], ensure_ascii=True).replace("`", "\\u0060")
             body += ["Proposed replacement (unexecuted, not applied; exact JSON string): `" + literal + "`"]
+        if item.get("test_cases"):
+            observed = (outcomes or {}).get(index, {"status":"NOT_EVALUATED"})
+            literal = json.dumps(observed, ensure_ascii=True, sort_keys=True).replace("`", "\\u0060")
+            body += ["Proposed behavioral cases and bounded before/after assessment (model-supplied expectations; not independent proof or runtime execution): `" + literal + "`"]
     return "\n".join(body), digest
 
 
@@ -320,7 +345,8 @@ def publish(api, reader_factory, bundle, run_id):
         raise ValueError("invalid retained claims")
     if not raw["claims"] and not raw.get("code_reviews"):
         return {"status":"NO_VALID_CLAIMS","rejected":raw["rejected"],"code_rejected":raw.get("code_rejected",0)}
-    body, digest = render(snap, raw, run_id)
+    outcomes = assess_behavior(snap, raw, reader_factory(snap["number"]))
+    body, digest = render(snap, raw, run_id, outcomes)
     for row in api.comments(snap["number"]):
         if p.bot(row) and (m := MARK.match(row.get("body") or "")) and m[1] == digest:
             return {"status":"ALREADY_PUBLISHED","number":snap["number"]}
