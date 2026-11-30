@@ -291,6 +291,8 @@ def render(snap, result, run_id, outcomes=None):
             {"source": {"path": samples[item["evidence_id"]]["path"],
                         "blob": samples[item["evidence_id"]]["blob"]}}
             for item in result["code_reviews"]]
+    if outcomes:
+        identity["behavioral_outcomes"] = {str(k):v for k,v in outcomes.items()}
     digest = guard.digest(identity)
     body = [f"<!-- ARIO-PR-SEMANTIC-CLAIMS-0.1 {digest} -->",
             "### Ario semantic PR claim review (research v0.1)",
@@ -322,7 +324,7 @@ def render(snap, result, run_id, outcomes=None):
             body += ["Proposed replacement (unexecuted, not applied; exact JSON string): `" + literal + "`"]
         if item.get("test_cases"):
             observed = (outcomes or {}).get(index, {"status":"NOT_EVALUATED"})
-            literal = json.dumps(observed, ensure_ascii=True, sort_keys=True).replace("`", "\\u0060")
+            literal = json.dumps({"proposed_cases":item["test_cases"],"assessment":observed}, ensure_ascii=True, sort_keys=True).replace("`", "\\u0060")
             body += ["Proposed behavioral cases and bounded before/after assessment (model-supplied expectations; not independent proof or runtime execution): `" + literal + "`"]
     return "\n".join(body), digest
 
