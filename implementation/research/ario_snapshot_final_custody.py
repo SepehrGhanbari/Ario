@@ -120,6 +120,14 @@ def evaluate_snapshot(case, *, snapshot_sequence, complete_transfer_surface,
         negatives.extend("DECLARED_SHARED_CUSTODIAN:" + a for a in shared)
     # Preserve orthogonal negative declarations even when an endpoint is unknown.
     for artifact in case.witness_artifact_refs:
+        for capture_edge in edges:
+            if (capture_edge.kind == "CAPTURED_FROM" and capture_edge.source == artifact
+                    and supported(capture_edge)):
+                capture = nodes[capture_edge.target]
+                initial = capture.capture_custodian
+                if (capture.capture_sequence <= snapshot_sequence
+                        and nodes[initial].origin == legacy.LAB and initial in compromised):
+                    negatives.append("DECLARED_COMPROMISED_CUSTODIAN:" + initial)
         for e in edges:
             relevant = ((e.kind == "HELD_BY" and e.source == artifact)
                         or (e.kind == "TRANSFERRED_TO" and e.subject_artifact_ref == artifact))

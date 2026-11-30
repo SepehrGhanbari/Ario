@@ -159,3 +159,12 @@ def test_untrusted_transfer_not_silently_discarded():
     e = replace(edge("untrusted", "holder-b", "origin-b", "TRANSFERRED_TO",
                      subject_artifact_ref="artifact-b", sequence=7), origin=p.SELF)
     assert evaluate(edit(c, edges=c.graph.edges + (e,))).holders[1].status == "UNKNOWN"
+
+
+def test_known_initial_compromise_survives_unsupported_transfer():
+    c = baseline()
+    c = edit(c, edges=tuple(replace(e, origin=p.SELF) if e.edge_id == "transfer-b" else e
+                            for e in c.graph.edges), compromised_node_ids=("origin-b",))
+    r = evaluate(c)
+    assert r.holders[1].status == "UNKNOWN"
+    assert "DECLARED_COMPROMISED_CUSTODIAN:origin-b" in r.observed_negatives
