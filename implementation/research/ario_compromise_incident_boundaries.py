@@ -203,7 +203,7 @@ def _assess(case, bindings, old):
     relevant_proposals = tuple(sorted((p for p in case.recovery_proposals if
                                       p.successor_epoch_id==epoch.epoch_id and p.sequence <= case.evaluation_sequence),
                                      key=lambda x:x.proposal_id))
-    def predecessor_frozen_by(sequence: int, previous: WitnessEpoch) -> bool:
+    def predecessor_frozen_by(sequence: int, previous: legacy.WitnessEpoch) -> bool:
         return (any(s.epoch_id == previous.epoch_id and s.origin == LAB and s.sequence <= sequence
                     for s in case.suspensions) or
                 any(o.origin == LAB and o.kind in ("SUSPECTED", "CONFIRMED_WINDOW") and
