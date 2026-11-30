@@ -1039,6 +1039,12 @@ def request_plan(
                 report["critique_retrieval"] = critique_retrieval
             report["critique_context_sha256"] = critique_context["sha256"]
             report["critique_source_refs"] = [o["source_ref"] for o in critique_view["opinions"]]
+            retained_handoff = [{"id":o["id"],"source_ref":o["source_ref"],
+                "key":o["review_handoff"]["key"],"record_type":o["review_handoff"]["record_type"],
+                "claim_truth":"UNKNOWN","admission":"NOT_EVALUATED"}
+                for o in critique_view["opinions"] if "review_handoff" in o]
+            if retained_handoff:
+                report["review_handoff_refs"] = retained_handoff
             report["critique_assessment"] = {"status":"NOT_REPORTED","items":[],"claim_truth":"UNKNOWN"}
             if prior_critique_assessment is not None:
                 user_payload["prior_critique_assessment"] = critique.historical_assessment(
