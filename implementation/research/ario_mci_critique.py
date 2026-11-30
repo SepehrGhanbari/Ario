@@ -223,9 +223,11 @@ def discover_related(store, snapshot, query, *, max_records=MAX_SCAN, limit=MAX_
                    "matched_terms":[term for _,term in sorted(contributions,key=lambda x:(-x[0],x[1]))[:16]]})
     ranked.sort(key=lambda item:(-item["score"],item["id"]))
     complete = bool(page["done"] and not errors and not gaps)
+    status=("SEARCH_INCOMPLETE" if not complete else
+            "CANDIDATES_FOUND" if ranked else "SEARCHED_NO_LEXICAL_MATCH")
     return {"query_sha256":a.sha(query.encode("utf-8")),
         "method":"BM25_LEXICAL_CANDIDATES_ONLY",
-        "status":"CANDIDATES_FOUND" if complete else "SEARCH_INCOMPLETE",
+        "status":status,
         "coverage":"COMPLETE_DECLARED_SCAN" if complete else "INCOMPLETE",
         "records_checked":count,"scan_bytes":total_bytes,
         "parse_errors":errors,"gaps":gaps,
