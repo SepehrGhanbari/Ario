@@ -1489,6 +1489,12 @@ def main(argv: list[str] | None = None) -> int:
                 result["execution_started"] = False
                 print(json.dumps(result, ensure_ascii=False, sort_keys=True))
                 return 1
+        if args.execute and args.deliberate:
+            decision_context = choice.get("deliberation", {}).get("decision_context")
+            if type(decision_context) is dict and decision_context.get("status") == "VALIDATED_REPORTED":
+                decision_context["native_action_scope"] = "BOUNDED_READ_ONLY_SOURCE_REVIEW"
+                decision_context["native_action_authority"] = "EXISTING_NATIVE_EXECUTOR_GATES"
+        if experience is not None:
             decision = experience.begin(workflow, choice, paths)
         if args.execute:
             if experience is not None:
