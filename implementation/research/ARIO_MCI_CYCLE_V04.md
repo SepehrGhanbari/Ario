@@ -57,3 +57,32 @@ recorded revisions through this research cycle; no global coordination with
 separate invocations of the ordinary Planner. No automatic response to
 external archive updates. See v0.1–v0.3 contracts for archive and engine
 limits.
+
+## Subject-free critique recall and uncertainty-aware choices
+
+When a pinned critique archive and snapshot are supplied without a critique subject,
+the cycle builds a bounded retrieval query from the current goal and Planner
+planning-context excerpts. It scans and validates original critique records,
+ranks lexical BM25 candidates, loads at most two opinions in full, and reports
+candidate summaries, omissions, gaps and parse errors. A lexical no-match is
+not authoritative; ranking does not infer contradiction or truth. The caller
+can still use the explicit subject path. The query and selected context are
+rechecked before execution.
+
+Every deliberate choice now carries a validated decision_context. It records
+evidence sufficiency/conflict, estimated inaction cost, reversibility, impact,
+current evidence references, competing opinion identities and a trigger for
+reconsideration. Incomplete evidence can support a provisional read-only
+review when impact is LOW and the action is reversible; the trigger is retained
+for a later reassessment. HIGH inaction cost requires an explicit rationale
+and trigger. Conflicting evidence requires at least two grounded references.
+High-impact or irreversible CONTINUE choices pause; the model cannot expand
+the existing native read-only executor scope. Inaction cost is reported,
+not independently verified, and never grants authority.
+
+Acceptance tests cover subject-free recall, stable ranking, explicit omitted
+candidate count, non-authoritative negative results, archive gaps, automatic
+cycle handoff, provisional continuation, high-impact refusal, conflicting
+evidence, inaction cost, and STOP without action authority. Transport remains
+mocked; these tests establish the bounded data path and policy gate, not real
+model behavior or learning.
