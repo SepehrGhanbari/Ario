@@ -891,7 +891,7 @@ def request_plan(
         if critique_view["schema"] == "ARIO-MCI/CRITIQUE-RELATED-CONTEXT/1":
             critique_retrieval = {k:critique_view[k] for k in (
                 "query_sha256","retrieval_method","retrieval_status","coverage",
-                "records_checked","parse_errors","gaps","candidate_count","omitted_count",
+                "records_checked","scan_bytes","parse_errors","gaps","candidate_count","omitted_count",
                 "negative_authoritative","candidates")}
     if prior_critique_assessment is not None and critique_view is None:
         raise AgentRequestError("prior critique assessment requires critique context")
