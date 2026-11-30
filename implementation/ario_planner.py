@@ -582,6 +582,19 @@ def _choice_recommendation(proposed, report):
 
 
 
+def _critique_aliases(view):
+    """Request-local references to fully loaded opinions only, never candidates."""
+    return {f"C{i}":o["id"] for i,o in enumerate((view or {}).get("opinions", []),1)}
+
+
+def _resolve_critique_assessment(proposed, aliases):
+    if type(proposed) is not list:
+        return proposed
+    return [{**item,"id":aliases.get(item["id"],item["id"])}
+            if type(item) is dict and type(item.get("id")) is str else item
+            for item in proposed]
+
+
 def _decision_context_record(raw, intent, observation, critique_view=None, recommendation=None):
     """Validate reported uncertainty and inaction cost; never grant action authority."""
     record = {"status":"UNRESOLVED","provisional":None,"claim_truth":"UNKNOWN",
@@ -637,6 +650,9 @@ def _decision_context_record(raw, intent, observation, critique_view=None, recom
             "source_sha256":matches[0].get("source_sha256")})
     opinion_ids={x["id"] for x in critique_view["opinions"]} if critique_view is not None else set()
     ids=raw["competing_opinion_ids"]
+    aliases=_critique_aliases(critique_view)
+    if type(ids) is list:
+        ids=[aliases.get(x,x) if type(x) is str else x for x in ids]
     if (type(ids) is not list or len(ids)>4
             or any(type(x) is not str or not re.fullmatch(r"[0-9a-f]{64}",x) for x in ids)
             or len(set(ids))!=len(ids) or any(x not in opinion_ids for x in ids)):
@@ -795,7 +811,7 @@ def _deliberative_recommendation(proposed, observation, prior_claim, report, bas
 
 
 
-def _deliberation_output_schema(observation, prior_claim, execution_feedback=None, basis_catalog=None):
+def _deliberation_output_schema(observation, prior_claim, execution_feedback=None, basis_catalog=None, critique_aliases=None):
     """Offer bounded decision shapes; the model cannot expand native action authority."""
     def obj(properties):
         return {"type":"object","properties":properties,
@@ -803,7 +819,7 @@ def _deliberation_output_schema(observation, prior_claim, execution_feedback=Non
     def enum(*values):
         return {"type":"string","enum":list(values)}
     text={"type":"string","minLength":1}
-    explanation={"type":"string","minLength":1,"maxLength":2000}
+    explanation={"type":"string","minLength":1,"maxLength":400}
     short={"type":"string","minLength":1,"maxLength":700}
     nullable_text={"anyOf":[{"type":"null"},short]}
     null={"type":"null"}
@@ -814,6 +830,8 @@ def _deliberation_output_schema(observation, prior_claim, execution_feedback=Non
                "quote":{"type":"string","minLength":8,"maxLength":512}})
     decision_basis=obj({"path":enum(*paths),
                         "quote":{"type":"string","minLength":8,"maxLength":512}})
+    opinion_refs = ({"type":"array","maxItems":min(4,len(critique_aliases or {})),
+                     **({"items":enum(*critique_aliases)} if critique_aliases else {})})
     decision_context=obj({
         "evidence_state":enum("SUFFICIENT","INCOMPLETE","CONFLICTING","UNKNOWN"),
         "inaction_cost":enum("LOW","MATERIAL","HIGH","UNKNOWN"),
@@ -821,8 +839,7 @@ def _deliberation_output_schema(observation, prior_claim, execution_feedback=Non
         "target_reversibility":enum("REVERSIBLE","COSTLY_TO_REVERSE","IRREVERSIBLE","NOT_APPLICABLE"),
         "target_impact":enum("LOW","MODERATE","HIGH","CRITICAL","UNKNOWN"),
         "evidence_refs":{"type":"array","maxItems":4,"items":decision_basis},
-        "competing_opinion_ids":{"type":"array","maxItems":4,
-            "items":{"type":"string","pattern":"^[0-9a-f]{64}$"}},
+        "competing_opinion_ids":opinion_refs,
         "conflict_summary":nullable_text,
         "reconsideration_trigger":nullable_text,
     })
@@ -903,11 +920,13 @@ def request_plan(
         raise AgentRequestError("causal consultation requires deliberation")
     critique_view = None
     critique_retrieval = None
+    critique_aliases = {}
     if critique_context is not None:
         if not deliberate:
             raise AgentRequestError("critique context requires deliberation")
         from research import ario_mci_critique as critique
         critique_view = critique.view(critique_context)
+        critique_aliases = _critique_aliases(critique_view)
         if critique_view["schema"] == "ARIO-MCI/CRITIQUE-RELATED-CONTEXT/1":
             critique_retrieval = {k:critique_view[k] for k in (
                 "query_sha256","retrieval_method","retrieval_status","coverage",
@@ -1034,6 +1053,8 @@ def request_plan(
         user_payload["prior_claim"] = prior_claim
         if critique_view is not None:
             user_payload["critique_context"] = critique_view
+            user_payload["critique_aliases"] = critique_aliases
+            report["critique_aliases"] = critique_aliases
             if critique_retrieval is not None:
                 user_payload["critique_retrieval"] = critique_retrieval
                 report["critique_retrieval"] = critique_retrieval
@@ -1064,6 +1085,10 @@ def request_plan(
                 "If critique_retrieval is present, it is BM25 lexical candidate discovery only, not semantic similarity, "
                 "logical contradiction, truth, or exhaustive recall. Scores only rank candidate retrieval; "
                 "the omitted_count means other candidates were not fully loaded. Do not infer that unshown opinions do not exist. "
+                "Only the fully loaded opinions have usable references C1, C2 (see critique_aliases). "
+                "For competing_opinion_ids and critique_assessment.id use these short aliases, not candidate hashes. "
+                "For SUFFICIENT, INCOMPLETE or UNKNOWN use competing_opinion_ids=[] and conflict_summary=null. "
+                "Do not merely summarize retrieval scores or repeat metadata. Give a short concrete engineering reason. "
                 "You may disagree, revise, agree, or remain unresolved for each opinion; report reasoning, not a forced consensus. "
                 "Optionally add top-level critique_assessment: an array of items with id, stance, reason, replacement, basis. "
                 "Use AGREE, DISAGREE, REVISE or UNRESOLVED; replacement is a new claim only for REVISE, otherwise null. "
@@ -1128,15 +1153,22 @@ def request_plan(
             }
             user_payload["basis_catalog"] = basis_catalog
         output_format = _deliberation_output_schema(
-            observation, prior_claim, execution_feedback, basis_catalog)
+            observation, prior_claim, execution_feedback, basis_catalog, critique_aliases)
         if critique_view is not None:
             for shape in output_format["anyOf"]:
-                shape["properties"]["critique_assessment"] = critique.assessment_schema(critique_view, observation)
+                assessment=critique.assessment_schema(critique_view, observation)
+                if critique_aliases:
+                    assessment["items"]["properties"]["id"]={"enum":list(critique_aliases)}
+                shape["properties"]["critique_assessment"] = assessment
         system_prompt += (
             "\nReturn exactly ONE top-level JSON object, not just the nested recommendation. "
             "For example, the following is a valid unreasoned STOP: "
             '{"intent":"STOP","reason":null,"recommendation":null,'
-            '"deliberation":{"kind":"ORDINARY","basis":null,"replacement_claim":null}}. '
+            '"deliberation":{"kind":"ORDINARY","basis":null,"replacement_claim":null,'
+            '"decision_context":{"evidence_state":"UNKNOWN","inaction_cost":"UNKNOWN",'
+            '"inaction_rationale":null,"target_reversibility":"NOT_APPLICABLE",'
+            '"target_impact":"UNKNOWN","evidence_refs":[],"competing_opinion_ids":[],'
+            '"conflict_summary":null,"reconsideration_trigger":"Reassess with new evidence."}}}. '
             "This example illustrates the shape only; choose your own intent. "
             "Choose ORDINARY for a normal review; INITIATIVE, DISSENT and CORRECTION "
             "require a nonempty reason and an actual source quote. "
@@ -1144,8 +1176,7 @@ def request_plan(
             "If you cannot ground a special deliberation, choose ORDINARY or STOP; do not claim a basis you lack. "
             "For CONTINUE, recommendation must be the full four-field object; "
             "an ordinary choice uses null basis and null replacement_claim. "
-            "Your output must match this JSON Schema: " +
-            json.dumps(output_format, ensure_ascii=True, separators=(",", ":"))
+            "Your output must match the supplied structured output schema. Keep explanations brief; do not repeat them."
         )
     if execution_feedback is not None:
         system_prompt += (
@@ -1217,7 +1248,7 @@ def request_plan(
             raise AgentRequestError("Ollama did not return a valid JSON recommendation") from exc
         if critique_view is not None and type(proposed) is dict:
             report["critique_assessment"] = critique.assess(
-                critique_view, proposed.pop("critique_assessment", None), observation)
+                critique_view, _resolve_critique_assessment(proposed.pop("critique_assessment", None), critique_aliases), observation)
         if deliberate:
             proposed = _deliberative_recommendation(proposed, observation, prior_claim, report, basis_catalog,
                                             critique_view)

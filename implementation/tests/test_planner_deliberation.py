@@ -283,3 +283,29 @@ def test_high_risk_target_without_two_source_review_pauses(tmp_path,monkeypatch,
     assert result["status"]=="PAUSED_FOR_REVIEW"
     assert result["choice"]["deliberation"]["decision_context"]["diagnostic"]=="PROPORTIONATE_REVIEW_REQUIRES_BOTH_SOURCES"
     assert not ledger.exists() and transport.call_count==1
+
+
+
+def test_short_critique_references_resolve_to_original_ids_without_weakening_validation():
+    first,second="a"*64,"b"*64
+    view={"opinions":[{"id":first},{"id":second}],"candidates":[{"id":"c"*64}]}
+    aliases=ario_planner._critique_aliases(view)
+    assert aliases=={"C1":first,"C2":second}
+    reported=decision_context("STOP",evidence_state="CONFLICTING",
+        competing_opinion_ids=["C1","C2"],conflict_summary="Two arguments differ.",
+        reconsideration_trigger="Reassess with new evidence.")
+    obs={"planning_context":[]}
+    valid=ario_planner._decision_context_record(reported,"STOP",obs,view)
+    assert valid["status"]=="VALIDATED_REPORTED"
+    assert valid["competing_opinion_ids"]==[first,second]
+    for ids in (["C1","C3"],["C1",first],["C1","c"*64],["C1",None]):
+        bad=ario_planner._decision_context_record({**reported,"competing_opinion_ids":ids},"STOP",obs,view)
+        assert bad["diagnostic"]=="DECISION_CONTEXT_OPINION_REFS_INVALID"
+    schema=ario_planner._deliberation_output_schema(obs,None,critique_aliases=aliases)
+    for shape in schema["anyOf"]:
+        field=shape["properties"]["deliberation"]["properties"]["decision_context"]["properties"]["competing_opinion_ids"]
+        assert field["items"]["enum"]==["C1","C2"]
+    resolved=ario_planner._resolve_critique_assessment([{"id":"C1"},{"id":first},{"id":"C9"}],aliases)
+    assert resolved==[{"id":first},{"id":first},{"id":"C9"}]
+    no_refs=ario_planner._deliberation_output_schema(obs,None)
+    assert no_refs["anyOf"][0]["properties"]["deliberation"]["properties"]["decision_context"]["properties"]["competing_opinion_ids"]["maxItems"]==0
