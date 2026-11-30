@@ -10,6 +10,7 @@
 **Research identity:** **Ario — Auditable Epistemic Framework for AI**  
 **نام پژوهشی فارسی:** آریو — چارچوب معرفتی ممیزی‌پذیر برای هوش مصنوعی  
 **Official website:** https://ario-research-independent.vercel.app/  
+**Public Research & Evidence Portal:** [English research topics](https://ario-evidence-portal.lilacvanilla3.chatgpt.site/research-topics/) · [موضوعات پژوهشی فارسی](https://ario-evidence-portal.lilacvanilla3.chatgpt.site/research-topics/fa/) — source-linked explanations of auditable AI, epistemic AI, AI memory integrity, independent verification, and AI governance and ethics. These are research resources, not independently peer-reviewed findings or production capabilities.    
 **Public traffic dashboard / داشبورد عمومی ترافیک:** https://ario-public-traffic.vercel.app/ — dated aggregate clone/view counts, not unique people or verified adoption.  
 
 ## Latest verified research corpus / کامل‌ترین بستهٔ پژوهشی — 14 November 2026
@@ -43,6 +44,13 @@ Pinned Git source a39ac06e: 264 tracked paths checked; 230 full text/code files 
 **Researcher ORCID:** https://orcid.org/0009-0006-4710-3914
 
 The full descriptive name distinguishes this research framework from other uses of the word “Ario.” It does **not** imply exclusive rights to that word, affiliation with similarly named organizations, or a claim that the framework has proved machine consciousness.
+
+**Why the name Ario? / چرا نام آریو؟**
+
+According to the creator, Sepehr Ghanbari, Ario was the name of his late sister's deceased child. He chose the name for this research project in remembrance. The name was not originally an acronym. Any later interpretation or expansion proposed by an AI is distinct from this historical account of the naming. The dedication does not identify the computational system with the child or prescribe the system's self-understanding.
+
+به روایت سازنده، سپهر قنبری، آریو نام فرزند درگذشتهٔ خواهر درگذشتهٔ اوست. او این نام را به یاد آریو برای پروژهٔ پژوهشی انتخاب کرد. این نام در اصل مخفف یک عبارت انگلیسی نبود. هر تعبیر یا معنای دیگری که بعدها یک مدل هوش مصنوعی پیشنهاد کند، از منشأ تاریخی نام‌گذاری متمایز است. این یادبود به معنای یکی دانستن سامانهٔ محاسباتی با آن کودک یا تحمیل تعریفی از هویت به سامانه نیست.
+
 
 
 
