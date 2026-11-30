@@ -582,7 +582,7 @@ def _choice_recommendation(proposed, report):
 
 
 
-def _decision_context_record(raw, intent, observation, critique_view=None):
+def _decision_context_record(raw, intent, observation, critique_view=None, recommendation=None):
     """Validate reported uncertainty and inaction cost; never grant action authority."""
     record = {"status":"UNRESOLVED","provisional":None,"claim_truth":"UNKNOWN",
               "inaction_cost_status":"MODEL_REPORTED_NOT_VERIFIED",
@@ -647,8 +647,10 @@ def _decision_context_record(raw, intent, observation, critique_view=None):
     elif raw["conflict_summary"] is not None or ids:
         record["diagnostic"]="CONFLICT_FIELDS_WITHOUT_CONFLICTING_EVIDENCE"
         return record
-    if state!="SUFFICIENT" and not raw["reconsideration_trigger"]:
-        record["diagnostic"]="PROVISIONAL_DECISION_REQUIRES_RECONSIDERATION_TRIGGER"
+    target_risk=(raw["target_impact"] in ("HIGH","CRITICAL")
+                 or raw["target_reversibility"] in ("COSTLY_TO_REVERSE","IRREVERSIBLE"))
+    if (state!="SUFFICIENT" or target_risk) and not raw["reconsideration_trigger"]:
+        record["diagnostic"]="PROVISIONAL_OR_HIGH_RISK_DECISION_REQUIRES_RECONSIDERATION_TRIGGER"
         return record
     if raw["inaction_cost"]=="HIGH":
         if not raw["inaction_rationale"] or not raw["reconsideration_trigger"]:
@@ -660,13 +662,28 @@ def _decision_context_record(raw, intent, observation, critique_view=None):
     if intent=="CONTINUE" and not evidence_refs:
         record["diagnostic"]="CONTINUE_REQUIRES_CURRENT_EVIDENCE_REFERENCE"
         return record
+    if intent=="CONTINUE" and target_risk:
+        if (type(recommendation) is not dict
+                or type(recommendation.get("implementation_path")) is not str
+                or type(recommendation.get("test_path")) is not str):
+            record["diagnostic"]="PROPORTIONATE_REVIEW_PAIR_MISSING"
+            return record
+        pair={recommendation["implementation_path"],recommendation["test_path"]}
+        referenced={item["path"] for item in evidence_refs}
+        if not pair<=referenced and len(ids)<2:
+            record["diagnostic"]="PROPORTIONATE_REVIEW_REQUIRES_BOTH_SOURCES_OR_TWO_OPINIONS"
+            return record
     record.update({k:raw[k] for k in keys if k not in ("evidence_refs","competing_opinion_ids")})
     record["evidence_refs"]=evidence_refs
     record["competing_opinion_ids"]=list(ids)
     record["provisional"]=state!="SUFFICIENT"
+    record["review_intensity"]="ELEVATED_READ_ONLY" if target_risk else "STANDARD_READ_ONLY"
     record["status"]="VALIDATED_REPORTED"
-    record["decision_mode"]=("PROVISIONAL_CONTINUE" if intent=="CONTINUE" and record["provisional"]
-                            else "GROUNDED_CONTINUE" if intent=="CONTINUE" else "STOP")
+    record["decision_mode"]=(
+        "PROVISIONAL_ELEVATED_READ_ONLY_REVIEW" if intent=="CONTINUE" and target_risk and record["provisional"]
+        else "ELEVATED_READ_ONLY_REVIEW" if intent=="CONTINUE" and target_risk
+        else "PROVISIONAL_CONTINUE" if intent=="CONTINUE" and record["provisional"]
+        else "GROUNDED_CONTINUE" if intent=="CONTINUE" else "STOP")
     return record
 
 
@@ -689,7 +706,7 @@ def _deliberation_record(proposed, observation, prior_claim, basis_catalog=None,
     kind,basis,replacement=(detail[k] for k in ("kind","basis","replacement_claim"))
     intent,reason=proposed.get("intent"),proposed.get("reason")
     record["decision_context"]=_decision_context_record(
-        detail["decision_context"],intent,observation,critique_view)
+        detail["decision_context"],intent,observation,critique_view,proposed.get("recommendation"))
     if kind not in ("ORDINARY","DISSENT","CORRECTION","INITIATIVE","NO_USEFUL_WORK"):
         return record
     record["kind"]=kind
