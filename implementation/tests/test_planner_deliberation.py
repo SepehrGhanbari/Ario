@@ -143,6 +143,9 @@ def test_incomplete_evidence_allows_provisional_reversible_review_and_counts_ina
     assert context["provisional"] is True
     assert context["inaction_cost"]=="HIGH"
     assert context["inaction_cost_status"]=="MODEL_REPORTED_NOT_VERIFIED"
+    assert context["evidence_state_status"]=="MODEL_REPORTED_NOT_VERIFIED"
+    assert context["target_risk_status"]=="MODEL_REPORTED_NOT_VERIFIED"
+    assert context["review_intensity_status"]=="DERIVED_FROM_MODEL_REPORTED_TARGET_RISK"
     assert context["reconsideration_trigger"]==reported["reconsideration_trigger"]
     assert context["native_action_scope"]=="NOT_AUTHORIZED"
     assert transport.call_count==1 and not ledger.exists()
@@ -167,6 +170,8 @@ def test_high_impact_irreversible_target_allows_only_read_only_review(tmp_path,m
     assert context["target_reversibility"]=="IRREVERSIBLE"
     assert context["target_impact"]=="CRITICAL"
     assert context["review_intensity"]=="ELEVATED_READ_ONLY"
+    assert context["target_risk_status"]=="MODEL_REPORTED_NOT_VERIFIED"
+    assert context["review_intensity_status"]=="DERIVED_FROM_MODEL_REPORTED_TARGET_RISK"
     assert context["native_action_scope"]=="BOUNDED_READ_ONLY_SOURCE_REVIEW"
     assert context["native_action_authority"]=="EXISTING_NATIVE_EXECUTOR_GATES"
     assert {p:p.read_bytes() for p in before}==before
