@@ -1268,10 +1268,12 @@ def request_plan(
                 "A previous failed read under the same observed conditions is not a permanent ban; "
                 "changed conditions permit reconsideration. You may choose STOP or another grounded review. "
                 "Do not infer cause, repair or verified benefit from these reports. "
-                "A retained_gate_preview lists each pair's current retained-failure count, including "
-                "reports omitted from detailed recall. A positive count predicts a later execution "
-                "block if conditions remain unchanged. You may select another pair or STOP. "
-                "The executor independently rechecks; a zero count is not permission."
+                "A retained_gate_preview counts session-start validated failures for each pair, "
+                "rechecked against current observed conditions, including reports omitted from detailed recall. "
+                "It excludes outcomes committed during this session. For revision, execution_feedback "
+                "separately carries the fresh failure and excluded pair; a zero count does not override it. "
+                "A positive count predicts a later execution block if conditions remain unchanged. "
+                "You may select another pair or STOP. The executor independently rechecks; zero is not permission."
             )
         if execution_feedback is not None:
             user_payload["execution_feedback"] = execution_feedback
@@ -1366,7 +1368,8 @@ def request_plan(
             "stance AGREE/DISAGREE/REVISE/UNRESOLVED, reason, and replacement only for REVISE (otherwise null). "
             "Do not invent a risk estimate or claim a benefit; those fields are not requested. "
             "Consider prior outcomes and changed conditions before repeating a review. "
-            "retained_gate_preview lists the current blocking count per pair, including omitted reports. "
+            "retained_gate_preview counts session-start validated failures per pair, rechecked "
+            "against current conditions, including omitted reports but excluding outcomes committed during this session. "
             "A positive count predicts an execution block if conditions stay the same; consider another pair or STOP. "
             "The final gate rechecks conditions; zero is not permission. "
             "A synthetic causal report is not a real-world finding or authority. Use only the supplied schema."

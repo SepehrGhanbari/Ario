@@ -296,12 +296,18 @@ class Experience:
                         x["payload"].get("conditions") == current for x in self.rows)]
 
     def gate_preview(self):
-        """Bounded pre-choice view of the same gate; not execution permission."""
+        """Session-start validated outcomes, rechecked against current fingerprints.
+
+        Outcomes committed during this session are not added to this projection.
+        Same-turn revision receives the fresh failure via execution_feedback and
+        independently excludes the original pair. The next session reloads it.
+        """
         selected = {r["record_sha256"] for r in self.context}
         preview = []
         for paths in PAIRS:
             blocked = self.blocks(paths)
             preview.append({"paths": sorted(paths),
+                            "outcome_scope": "SESSION_START_VALIDATED_OUTCOMES",
                             "blocking_count": len(blocked),
                             "example_record_sha256": blocked[0] if blocked else None,
                             "blocking_reports_omitted_from_context": sum(k not in selected for k in blocked)})

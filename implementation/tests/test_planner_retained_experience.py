@@ -31,6 +31,15 @@ def test_restart_recall_changes_execution_and_allows_changed_conditions(tmp_path
     old_rows = {p.name: p.read_bytes() for p in (tmp_path / "experience").glob("*.experience.json")}
     assert len(old_rows) == 4
     assert len(calls) == 2
+    # The revision request carries the fresh failure separately from the
+    # explicitly session-start gate projection, which was empty at launch.
+    revision_sent = json.loads(json.loads(transport.call_args_list[1].args[0].data)["messages"][1]["content"])
+    assert revision_sent["execution_feedback"]["failure_kind"] == "READ_BOUNDARY_CHANGED"
+    assert revision_sent["execution_feedback"]["excluded_paths"] == sorted(
+        [REC["implementation_path"], REC["test_path"]])
+    assert all(row["outcome_scope"] == "SESSION_START_VALIDATED_OUTCOMES"
+               and row["blocking_count"] == 0 for row in revision_sent["retained_gate_preview"])
+    assert first["revision"]["choice"]["retained_gate_preview"] == revision_sent["retained_gate_preview"]
 
     # Restore the original observable pre-attempt conditions (test fixture only).
     source.write_bytes(original)
