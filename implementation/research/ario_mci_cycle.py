@@ -209,6 +209,10 @@ def run_step(*, goal, workspace, ledger, experience_dir,
                     critique_subject,root,selected=critique_refs)
             if refreshed != critique_bundle:
                 return save_choice("CRITIQUE_CONTEXT_CHANGED_DURING_PLANNING")
+        decision_context = choice.get("deliberation", {}).get("decision_context")
+        if type(decision_context) is dict and decision_context.get("status") == "VALIDATED_REPORTED":
+            decision_context["native_action_scope"] = "BOUNDED_READ_ONLY_SOURCE_REVIEW"
+            decision_context["native_action_authority"] = "EXISTING_NATIVE_EXECUTOR_GATES"
         decision = exp.begin(workflow, choice, paths, prior=prior_outcome)
         result["decision"] = decision
         try:
