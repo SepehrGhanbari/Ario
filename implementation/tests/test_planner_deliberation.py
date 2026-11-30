@@ -264,5 +264,5 @@ def test_high_risk_target_without_two_source_review_pauses(tmp_path,monkeypatch,
     assert invoke(tmp_path,ledger,"--execute")==1
     result=json.loads(capsys.readouterr().out)
     assert result["status"]=="PAUSED_FOR_REVIEW"
-    assert result["choice"]["deliberation"]["decision_context"]["diagnostic"]=="PROPORTIONATE_REVIEW_REQUIRES_BOTH_SOURCES_OR_TWO_OPINIONS"
+    assert result["choice"]["deliberation"]["decision_context"]["diagnostic"]=="PROPORTIONATE_REVIEW_REQUIRES_BOTH_SOURCES"
     assert not ledger.exists() and transport.call_count==1
