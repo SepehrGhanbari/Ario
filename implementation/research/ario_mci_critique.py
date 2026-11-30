@@ -129,7 +129,7 @@ def _tokens(value):
         return []
     normalized = (value.casefold().replace("ي","ی").replace("ك","ک")
                   .replace("\u200c","").replace("\u0640",""))
-    return [token for token in re.findall(r"[^\\W_]+", normalized, flags=re.UNICODE)
+    return [token for token in re.findall(r"[^\W_]+", normalized, flags=re.UNICODE)
             if len(token) >= 2 and token not in _SEARCH_STOPWORDS]
 
 
