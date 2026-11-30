@@ -226,3 +226,18 @@ def test_stop_remains_available_even_when_uncertainty_record_is_missing(tmp_path
     assert result["status"]=="STOPPED_BY_AGENT_OUTPUT"
     assert not result["execution_started"] and not ledger.exists()
     assert transport.call_count==1
+
+def test_conflicting_historical_opinion_ids_are_explicitly_compared_not_collapsed():
+    first,second="a"*64,"b"*64
+    view={"opinions":[{"id":first},{"id":second}]}
+    reported=decision_context("STOP",evidence_state="CONFLICTING",
+        competing_opinion_ids=[first,second],
+        conflict_summary="Two retained arguments make incompatible claims.",
+        reconsideration_trigger="Reassess when independent current evidence is available.")
+    result=ario_planner._decision_context_record(reported,"STOP",{"planning_context":[]},view)
+    assert result["status"]=="VALIDATED_REPORTED"
+    assert result["provisional"] is True
+    assert result["competing_opinion_ids"]==[first,second]
+    incomplete={**reported,"competing_opinion_ids":[first]}
+    rejected=ario_planner._decision_context_record(incomplete,"STOP",{"planning_context":[]},view)
+    assert rejected["diagnostic"]=="CONFLICT_NOT_COMPARATIVELY_GROUNDED"
