@@ -96,7 +96,6 @@ def evidence(reader, row, lines, index=0):
     samples = []
     if inventory["status"] != "COMPLETE_SAMPLED_FILE_LIST":
         return inventory, samples
-    words = critic.terms(" ".join(x["text"] for x in lines))
     files = reader.files()
     if not isinstance(files, list) or len(files) != row["changed_files"]:
         return {"status":"UNKNOWN","count":None,"paths":[]}, []
@@ -104,19 +103,18 @@ def evidence(reader, row, lines, index=0):
     names.update(x["previous_filename"] for x in files if x.get("previous_filename"))
     if names != set(inventory["paths"]):
         return {"status":"UNKNOWN","count":None,"paths":[]}, []
-    ranked = sorted(files, key=lambda x: (-len(words & critic.terms(x["filename"])), x["filename"]))
-    # Rotate beyond the highest-ranked files on subsequent review visits.
-    if ranked:
-        offset = (index * MAX_EVIDENCE) % len(ranked)
-        ranked = ranked[offset:] + ranked[:offset]
-    for file in ranked[:12]:
-        if len(samples) == MAX_EVIDENCE:
-            break
-        path, blob = file["filename"], file.get("sha")
-        if (not source.safe_path(path) or file.get("status") == "removed"
-                or not isinstance(blob, str) or not p.audit.SHA.fullmatch(blob)
-                or not critic.supported_text_source(path)):
-            continue
+    # Stable disjoint file groups, independent of rotating body windows.
+    # Each visit to a group advances its line cursor once, not by the
+    # number of groups. Otherwise modular arithmetic can starve anchors.
+    eligible = sorted((f for f in files
+        if source.safe_path(f["filename"]) and f.get("status") != "removed"
+        and isinstance(f.get("sha"), str) and p.audit.SHA.fullmatch(f["sha"])
+        and critic.supported_text_source(f["filename"])), key=lambda f: f["filename"])
+    groups = max(1, (len(eligible) + MAX_EVIDENCE - 1) // MAX_EVIDENCE)
+    group_start = (index % groups) * MAX_EVIDENCE
+    visit = index // groups
+    for file in eligible[group_start:group_start + MAX_EVIDENCE]:
+        path, blob = file["filename"], file["sha"]
         try:
             raw = source.source_bytes(reader.blob(blob), blob)
             text = raw.decode("utf-8")
@@ -129,8 +127,7 @@ def evidence(reader, row, lines, index=0):
             except (ValueError, TypeError):
                 added = set()
             candidates = sorted(added) or list(range(1, min(len(src_lines), 500) + 1))
-            ordered = sorted(candidates, key=lambda n: (-len(words & critic.terms(src_lines[n-1])), n))
-            anchor = ordered[index % len(ordered)] if ordered else 1
+            anchor = candidates[visit % len(candidates)] if candidates else 1
             start, snippet, truncated = source_excerpt(src_lines, anchor)
             samples.append({"id": len(samples)+1, "path": path, "blob": blob,
                             "start": start, "anchor": anchor, "text": snippet,
@@ -251,13 +248,29 @@ def infer(snap):
 
 
 def render(snap, result, run_id):
-    identity = {"number": snap["number"], "body_hash": snap["body_hash"],
-                "head":snap["head"],"base":snap["base"],"claims":result["claims"]}
-    if result.get("code_reviews"):
-        identity["code_reviews"] = result["code_reviews"]
-    digest = guard.digest(identity)
     lines = {x["line"]:x["text"] for x in snap["lines"]}
     samples = {x["id"]:x for x in snap["samples"]}
+    def ref(ident):
+        sample = samples[ident]
+        return {"path": sample["path"], "blob": sample["blob"], "anchor": sample["anchor"]}
+    # Local sample IDs are reassigned on each visit. Bind review identity to
+    # real source identities, not those ephemeral numbers.
+    claims = []
+    for item in result["claims"]:
+        record = dict(item)
+        if record["evidence_ids"]:
+            record["evidence_ids"] = sorted((ref(i) for i in record["evidence_ids"]),
+                                            key=lambda x: (x["path"], x["blob"], x["anchor"]))
+        claims.append(record)
+    identity = {"number": snap["number"], "body_hash": snap["body_hash"],
+                "head":snap["head"],"base":snap["base"],"claims":claims}
+    if result.get("code_reviews"):
+        identity["code_reviews"] = [
+            {k:v for k,v in item.items() if k != "evidence_id"} |
+            {"source": {"path": samples[item["evidence_id"]]["path"],
+                        "blob": samples[item["evidence_id"]]["blob"]}}
+            for item in result["code_reviews"]]
+    digest = guard.digest(identity)
     body = [f"<!-- ARIO-PR-SEMANTIC-CLAIMS-0.1 {digest} -->",
             "### Ario semantic PR claim review (research v0.1)",
             f"Model: {critic.MODEL}; sampled head: {snap['head']}; base: {snap['base']}",
