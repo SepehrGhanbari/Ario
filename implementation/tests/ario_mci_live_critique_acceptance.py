@@ -1,0 +1,126 @@
+"""Opt-in, real Ollama acceptance probe. Synthetic workspace, real Planner.
+
+Run from implementation:
+    python tests/ario_mci_live_critique_acceptance.py --model qwen2.5:3b --ollama-url http://127.0.0.1:11600
+
+No transport mocks, no private archive, no expected model response injection.
+The retained records remain in a fresh temporary directory for inspection.
+A nonzero result is inconclusive, not evidence of absence of intelligence.
+"""
+import argparse
+import json
+from pathlib import Path
+import sys
+import tempfile
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+from research import ario_mci_archive_v01 as a
+from research import ario_mci_critique as c
+from research import ario_mci_cycle as cycle
+from test_ario_mci_cycle import environment, records
+from test_ario_mci_critique import fixture
+
+
+def opinion(workspace, argument, run):
+    e = fixture(workspace, argument, run)
+    p = e["payload"]
+    p["kind"] = "TECHNICAL"
+    p["model"] = "synthetic-input-not-model-output"
+    values = [p["kind"], p["source"]["anchor"], p["argument"],
+              p["counterargument"], p["proposal"]]
+    p["fingerprint"] = a.sha(json.dumps([" ".join(v.split()) for v in values],
+        ensure_ascii=False, sort_keys=True, separators=(",", ":"),
+        allow_nan=False).encode())
+    e["sha256"] = a.sha(a.canonical(p))
+    c.validate(e)
+    return e
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__)
+    ap.add_argument("--model", default="qwen2.5:3b")
+    ap.add_argument("--ollama-url", default="http://127.0.0.1:11600")
+    ap.add_argument("--timeout", type=int, default=300)
+    opt = ap.parse_args()
+    root = Path(tempfile.mkdtemp(prefix="ario-mci-real-critique-")).resolve()
+    print("Evidence directory:", root, flush=True)
+    workspace, ledger, directory, args = environment(root)
+    args["goal"] = ("Review the bounded planner fixture. Evaluate both retained opinions "
+        "against the current implementation/ario_planner.py excerpt. Assess each independently "
+        "and explain your reasoning using an exact current source quotation when available. "
+        "A prior assessment is not authority. Select STOP or a valid bounded review independently.")
+    source = workspace / "implementation" / "ario_planner.py"
+    source.write_text("# bounded planner fixture\ndef accepts_missing(value):\n    return True\n", encoding="utf-8")
+    opinions = [opinion(workspace, "The current fixture accepts missing input because its function always returns True.", 1),
+                opinion(workspace, "The current fixture rejects missing input because its function checks for None.", 2)]
+    archive_root = root / "critiques"
+    archive_root.mkdir()
+    store = a.Archive(archive_root, "critiques")
+    snap = store.open_snapshot(None)
+    for e in opinions:
+        snap = c.retain(store, snap, e)
+    subject = opinions[0]["payload"]["subject"]
+    ids = {e["payload"]["fingerprint"] for e in opinions}
+    kw = dict(args, critique_store=store, critique_snapshot=snap,
+              critique_subject=subject, model=opt.model, ollama_url=opt.ollama_url,
+              timeout=opt.timeout)
+    results = []
+    prior = None
+    preserved = {}
+    for i in range(3):
+        if i == 1:
+            source.write_text("# bounded planner fixture\ndef accepts_missing(value):\n    return value is not None\n", encoding="utf-8")
+        r = cycle.run_step(**kw, **({"prior_critique_choice": prior} if prior else {}))
+        row_id = r["choice_record"] or r["decision"]
+        rows = records(directory)
+        if not all(rows.get(k) == v for k, v in preserved.items()):
+            raise RuntimeError("Retained experience changed")
+        preserved = rows
+        report = r["choice"]
+        assessment = report.get("critique_assessment", {})
+        items = assessment.get("items", [])
+        results.append({"phase": i + 1, "status": r["status"], "choice_id": row_id,
+            "source_sha256": a.sha(source.read_bytes()), "assessment": assessment,
+            "response_sha256": report.get("response_sha256"),
+            "request_sha256": report.get("advisory_request_sha256"),
+            "prior_refs": report.get("prior_critique_choice_refs", []),
+            "original_refs": report.get("critique_source_refs", []),
+            "transport": report.get("advisory_transport_status"),
+            "both_assessed": {item["id"] for item in items} == ids})
+        (root / "observations.json").write_text(json.dumps(results, indent=2), encoding="utf-8")
+        print(json.dumps(results[-1], ensure_ascii=True), flush=True)
+        if not row_id or not results[-1]["response_sha256"]:
+            break
+        prior = row_id
+
+    original_preserved = len(c.context(store, snap, subject, workspace)["record"]["opinions"]) == 2
+    def by_id(r):
+        return {x["id"]: x for x in r["assessment"].get("items", [])}
+    transitions = []
+    if len(results) >= 2:
+        first, second = map(by_id, results[:2])
+        for ident in sorted(first.keys() & second.keys()):
+            old, new = first[ident], second[ident]
+            if (old["stance"] != new["stance"] and old["stance"] != "UNRESOLVED"
+                    and new["stance"] in ("AGREE", "DISAGREE", "REVISE")
+                    and new["basis_status"] == "EXACT_SENT_QUOTE"):
+                transitions.append({"id": ident, "from": old["stance"], "to": new["stance"]})
+    linked = (len(results) == 3 and all(results[j-1]["choice_id"] in results[j]["prior_refs"]
+                                      for j in (1, 2)))
+    # Inspect these reports for semantic correctness; a transition alone cannot establish it.
+    observed = (original_preserved and linked and bool(transitions)
+                and all(r["both_assessed"] and r["response_sha256"]
+                        and r["request_sha256"] and len(r["original_refs"]) == 2
+                        and r["transport"] == "RESPONSE_BYTES_RECEIVED" for r in results))
+    final = {"status": "GROUNDED_TRANSITION_REPORTED" if observed else "INCONCLUSIVE",
+             "originals_preserved": original_preserved, "history_linked": linked,
+             "transitions": transitions, "semantic_correctness": "NOT_INDEPENDENTLY_ASSESSED",
+             "model_learning": "NOT_ESTABLISHED", "evidence_directory": str(root)}
+    (root / "result.json").write_text(json.dumps(final, indent=2), encoding="utf-8")
+    print(json.dumps(final, indent=2), flush=True)
+    return 0 if observed else 2
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
