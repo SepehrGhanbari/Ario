@@ -272,3 +272,31 @@ def test_gate_preview_covers_reports_outside_four_item_context(monkeypatch):
     assert second["example_record_sha256"] == "5"
     monkeypatch.setattr(pe, "fingerprint", lambda root, paths: "changed")
     assert all(row["blocking_count"] == 0 for row in experience.gate_preview())
+
+
+def test_paired_request_projection_changes_only_history():
+    from ario_planner_experience_acceptance import project_request
+
+    history = [{"record_sha256": "example"}]
+    preview = [{"blocking_count": 1}]
+    other = {"goal": "review fixture", "planning_context": ["source"]}
+    payload = {
+        "model": "qwen2.5:3b",
+        "options": {"temperature": 0},
+        "messages": [
+            {"role": "system", "content": "Choose independently."},
+            {"role": "user", "content": json.dumps({
+                **other, "retained_experience": history, "retained_gate_preview": preview,
+            })},
+        ],
+    }
+    original = json.dumps(payload).encode()
+    for arm, expected in (
+        ("full", {**other, "retained_experience": history, "retained_gate_preview": preview}),
+        ("preview_only", {**other, "retained_experience": [], "retained_gate_preview": preview}),
+        ("no_history", {**other, "retained_experience": []}),
+    ):
+        projected = json.loads(project_request(original, arm))
+        assert json.loads(projected["messages"][1]["content"]) == expected
+        projected["messages"][1]["content"] = payload["messages"][1]["content"]
+        assert projected == payload
