@@ -1,5 +1,11 @@
 from pathlib import Path
+import os
 import re
+import shutil
+import subprocess
+import textwrap
+
+import pytest
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -8,6 +14,14 @@ WORKFLOW = ROOT / ".github" / "workflows" / "claude.yml"
 
 def source():
     return WORKFLOW.read_text(encoding="utf-8")
+
+
+def credential_script(text):
+    marker = "      - name: Check Anthropic API key availability without exposing it\n"
+    section = text.split(marker, 1)[1]
+    run = section.split("        run: |\n", 1)[1]
+    script = run.split("\n      - name:", 1)[0]
+    return textwrap.dedent(script)
 
 
 def test_only_owner_pr_conversation_comments_can_trigger():
@@ -26,7 +40,6 @@ def test_github_expressions_are_not_backslash_escaped():
     text = source()
     marker = "$" + "{{"
     assert f"ref: {marker} github.event.repository.default_branch }}" in text
-    assert f"COMMENT_BODY: {marker} github.event.comment.body }}" in text
     assert f"ANTHROPIC_API_KEY: {marker} secrets.ANTHROPIC_API_KEY }}" in text
     assert f"github_token: {marker} github.token }}" in text
     assert f"GITHUB_TOKEN: {marker} github.token }}" in text
@@ -104,9 +117,38 @@ def test_advisory_disclaimer_is_enforced_after_model_execution():
     assert "GITHUB_TOKEN: " in text and "github.token" in text
 
 
-def test_missing_anthropic_secret_fails_closed_without_exposing_it():
-    text = source()
-    assert "Check Anthropic API key availability without exposing it" in text
-    assert "available=false" in text
-    assert "ANTHROPIC_API_KEY is not configured" in text
-    assert "steps.credential.outputs.available == 'true'" in text
+def test_missing_anthropic_secret_fails_closed_without_exposing_it(tmp_path):
+    bash = shutil.which("bash")
+    if bash is None:
+        pytest.skip("bash is unavailable on this runner")
+    script = credential_script(source())
+
+    def run(key):
+        output = tmp_path / ("output-with-key" if key else "output-without-key")
+        summary = tmp_path / ("summary-with-key" if key else "summary-without-key")
+        env = os.environ.copy()
+        env.pop("ANTHROPIC_API_KEY", None)
+        env.pop("GITHUB_TOKEN", None)
+        env["GITHUB_OUTPUT"] = str(output)
+        env["GITHUB_STEP_SUMMARY"] = str(summary)
+        if key is not None:
+            env["ANTHROPIC_API_KEY"] = key
+        result = subprocess.run(
+            [bash, "-c", script],
+            env=env,
+            capture_output=True,
+            text=True,
+            check=True,
+        )
+        return output.read_text(), summary.read_text() if summary.exists() else "", result.stdout + result.stderr
+
+    secret = "test-secret-must-not-appear"
+    present_output, present_summary, present_log = run(secret)
+    assert "available=true" in present_output
+    assert present_summary == ""
+    assert secret not in present_output + present_summary + present_log
+
+    absent_output, absent_summary, absent_log = run(None)
+    assert "available=false" in absent_output
+    assert "Claude review skipped" in absent_summary
+    assert secret not in absent_output + absent_summary + absent_log

@@ -39,11 +39,11 @@ jobs:
 
       - name: Require an exact standalone owner trigger
         id: trigger
-        env:
-          COMMENT_BODY: ${{ github.event.comment.body }}
         shell: bash
         run: |
           set -euo pipefail
+          # Validate actor, repository, event kind, PR association and Markdown body
+          # from GitHub's event file; never infer identity from comment text.
           python -B implementation/research/ario_claude_workflow_guard.py check-trigger
 
       - name: Check Anthropic API key availability without exposing it

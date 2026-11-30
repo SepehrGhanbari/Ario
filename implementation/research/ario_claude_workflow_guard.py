@@ -13,6 +13,8 @@ from urllib.error import HTTPError, URLError
 from urllib.parse import quote, urlencode
 from urllib.request import Request, urlopen
 
+AUTHORIZED_REPOSITORY = "SepehrGhanbari/Ario"
+AUTHORIZED_ACTOR = "SepehrGhanbari"
 ADVISORY_PREFIX = (
     "**ADVISORY — NON-BINDING AI REVIEW. Not an approval, required check, "
     "or merge authorization.**"
@@ -22,13 +24,18 @@ MAX_COMMENT_PAGES = 20
 COMMENTS_PER_PAGE = 100
 
 
-def has_standalone_trigger(body: str) -> bool:
+def has_standalone_trigger(body: str | None) -> bool:
     """Accept an exact @claude line only outside code blocks and HTML comments."""
     normalized = (body or "").replace("\r\n", "\n").replace("\r", "\n")
     fence_char = None
     fence_length = 0
     in_html_comment = False
     for line in normalized.split("\n"):
+        if in_html_comment:
+            if "-->" in line:
+                in_html_comment = False
+            continue
+
         if fence_char is not None:
             match = FENCE_PATTERN.match(line)
             if (
@@ -41,27 +48,40 @@ def has_standalone_trigger(body: str) -> bool:
                 fence_length = 0
             continue
 
+        if "<!--" in line:
+            if "-->" not in line.split("<!--", 1)[1]:
+                in_html_comment = True
+            continue
+
         match = FENCE_PATTERN.match(line)
         if match is not None:
             fence_char = match.group(1)[0]
             fence_length = len(match.group(1))
             continue
 
-        if in_html_comment:
-            if "-->" in line:
-                in_html_comment = False
-            continue
-        if "<!--" in line:
-            if "-->" not in line.split("<!--", 1)[1]:
-                in_html_comment = True
-            continue
-
-        # Four-space and tab-indented Markdown code blocks are not triggers.
         if line.startswith(("    ", "\t")):
             continue
         if line == "@claude":
             return True
     return False
+
+
+def authorized_trigger(event: dict, event_name: str) -> bool:
+    """Validate trusted GitHub event metadata as well as the visible trigger line."""
+    if not isinstance(event, dict) or event_name != "issue_comment":
+        return False
+    repository = event.get("repository") or {}
+    comment = event.get("comment") or {}
+    author = comment.get("user") or {}
+    issue = event.get("issue") or {}
+    pull_request = issue.get("pull_request")
+    return (
+        event.get("action") == "created"
+        and repository.get("full_name") == AUTHORIZED_REPOSITORY
+        and author.get("login") == AUTHORIZED_ACTOR
+        and isinstance(pull_request, dict)
+        and has_standalone_trigger(comment.get("body"))
+    )
 
 
 def ensure_advisory_prefix(body: str) -> str:
@@ -79,11 +99,11 @@ def select_run_comment(
     server_url: str = "https://github.com",
     bot_login: str = "github-actions[bot]",
 ) -> dict | None:
-    """Select exactly one bot comment with the complete Markdown link for this run."""
+    """Select exactly one bot comment with the action's exact run-link label and URL."""
     expected_url = (
         f"{server_url.rstrip('/')}/{repository.strip('/')}/actions/runs/{run_id}"
     )
-    expected_link = f"]({expected_url})"
+    expected_link = f"[View job run]({expected_url})"
     matches = []
     for comment in comments:
         body = comment.get("body")
@@ -165,7 +185,6 @@ def enforce_run_comment_disclaimer(
             exhausted = True
             break
 
-    # Do not mutate a comment unless the search was complete and unambiguous.
     if not exhausted:
         return "SEARCH_LIMIT_REACHED"
     try:
@@ -197,9 +216,18 @@ def write_output(name: str, value: str) -> None:
 def main(argv: list[str] | None = None) -> int:
     args = list(sys.argv[1:] if argv is None else argv)
     if args == ["check-trigger"]:
-        allowed = has_standalone_trigger(os.environ.get("COMMENT_BODY", ""))
+        event_path = os.environ.get("GITHUB_EVENT_PATH", "")
+        event_name = os.environ.get("GITHUB_EVENT_NAME", "")
+        if not event_path:
+            raise RuntimeError("GITHUB_EVENT_PATH is required")
+        try:
+            with open(event_path, "r", encoding="utf-8") as event_file:
+                event = json.load(event_file)
+        except (OSError, json.JSONDecodeError):
+            raise RuntimeError("GitHub event payload could not be read") from None
+        allowed = authorized_trigger(event, event_name)
         write_output("allowed", "true" if allowed else "false")
-        print("Standalone owner trigger accepted." if allowed else "Trigger rejected.")
+        print("Authorized owner PR trigger accepted." if allowed else "Trigger rejected.")
         return 0
     if args == ["enforce-disclaimer"]:
         token = os.environ.get("GITHUB_TOKEN", "")
@@ -221,9 +249,9 @@ def main(argv: list[str] | None = None) -> int:
             "AMBIGUOUS_RUN_COMMENT",
             "SEARCH_LIMIT_REACHED",
         }:
-            print(f"::warning::{result}; no comment was modified.")
-        else:
-            print(result)
+            print(f"::error::{result}; no comment was modified.")
+            return 1
+        print(result)
         return 0
     print("Usage: ario_claude_workflow_guard.py {check-trigger|enforce-disclaimer}", file=sys.stderr)
     return 2
