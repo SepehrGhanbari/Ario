@@ -1,0 +1,191 @@
+{
+  "collider_selection": {
+    "adjusting_for_collider": {
+      "other_identification_methods_not_ruled_out": [
+        "front-door",
+        "instrumental variables",
+        "general ID algorithm"
+      ],
+      "reason": "At least one back-door path remains open under the supplied adjustment set",
+      "status": "NOT_BACKDOOR_IDENTIFIED"
+    },
+    "observed_xyc": {
+      "(0, 0, 0)": "1/4",
+      "(0, 1, 1)": "1/4",
+      "(1, 0, 1)": "1/4",
+      "(1, 1, 1)": "1/4"
+    },
+    "without_adjustment": {
+      "adjustment_set": [],
+      "assumptions": [
+        "supplied DAG is correct",
+        "back-door criterion",
+        "positivity",
+        "consistency"
+      ],
+      "assumptions_empirically_verified": false,
+      "distribution_by_treatment": {
+        "0": {
+          "(0,)": "1/2",
+          "(1,)": "1/2"
+        },
+        "1": {
+          "(0,)": "1/2",
+          "(1,)": "1/2"
+        }
+      },
+      "status": "BACKDOOR_ADJUSTMENT_AVAILABLE"
+    }
+  },
+  "experiment": "ARIO_ISSUE_208_SCM_V0_2",
+  "hidden_confounder": {
+    "backdoor_check": {
+      "other_identification_methods_not_ruled_out": [
+        "front-door",
+        "instrumental variables",
+        "general ID algorithm"
+      ],
+      "reason": "At least one back-door path remains open under the supplied adjustment set",
+      "status": "NOT_BACKDOOR_IDENTIFIED"
+    },
+    "binary_ate_bounds": {
+      "assumptions": [
+        "binary treatment",
+        "binary outcome",
+        "consistency"
+      ],
+      "estimand": "ATE = E[Y(1)] - E[Y(0)]",
+      "lower": "0",
+      "mean_y0_bounds": [
+        "0",
+        "1/2"
+      ],
+      "mean_y1_bounds": [
+        "1/2",
+        "1"
+      ],
+      "not_assumed": [
+        "exchangeability",
+        "no unmeasured confounding",
+        "monotonicity"
+      ],
+      "status": "PARTIALLY_IDENTIFIED_FROM_OBSERVED_BINARY_DATA",
+      "upper": "1"
+    },
+    "candidate_set_assessment": {
+      "candidate_set_completeness": "UNVERIFIED",
+      "effect_values": [
+        "0",
+        "1"
+      ],
+      "effects_by_model": {
+        "DIRECT_CAUSE": "1",
+        "HIDDEN_COMMON_CAUSE": "0"
+      },
+      "matching_model_ids": [
+        "DIRECT_CAUSE",
+        "HIDDEN_COMMON_CAUSE"
+      ],
+      "status": "NOT_IDENTIFIABLE_WITHIN_DECLARED_MODEL_SET"
+    },
+    "direct_model_risk_difference": "1",
+    "hidden_model_risk_difference": "0",
+    "observed_xy": {
+      "(0, 0)": "1/2",
+      "(1, 1)": "1/2"
+    },
+    "p_y1_do_x0": "1/2",
+    "p_y1_do_x1": "1/2"
+  },
+  "limitations": [
+    "Finite discrete deterministic SCMs only",
+    "Back-door adjustment only; not a general ID or do-calculus implementation",
+    "DAGs, structural equations, and candidate models are supplied assumptions",
+    "Latent-variable examples are synthetic and do not identify real-world latent states",
+    "Manski bounds require binary treatment/outcome and consistency",
+    "IV assumptions are checked only inside the declared synthetic model; no-interference is not represented",
+    "Stochastic policy draws are independent of exogenous noise and each other",
+    "No raw-sample estimation, confidence intervals, continuous variables, longitudinal treatment, or runtime integration"
+  ],
+  "measured_confounder": {
+    "adjusted_distribution": {
+      "adjustment_set": [
+        "C"
+      ],
+      "assumptions": [
+        "supplied DAG is correct",
+        "back-door criterion",
+        "positivity",
+        "consistency"
+      ],
+      "assumptions_empirically_verified": false,
+      "distribution_by_treatment": {
+        "0": {
+          "(0,)": "1/2",
+          "(1,)": "1/2"
+        },
+        "1": {
+          "(1,)": "1"
+        }
+      },
+      "status": "BACKDOOR_ADJUSTMENT_AVAILABLE"
+    },
+    "observed_cxyw": {
+      "(0, 0, 0, 0)": "2/5",
+      "(0, 1, 1, 1)": "1/10",
+      "(1, 0, 1, 0)": "1/10",
+      "(1, 1, 1, 1)": "2/5"
+    },
+    "oracle_do_x0": {
+      "(0,)": "1/2",
+      "(1,)": "1/2"
+    },
+    "oracle_do_x1": {
+      "(1,)": "1"
+    }
+  },
+  "random_encouragement_noncompliance": {
+    "iv_audit": {
+      "checks": {
+        "consistency": "MODELLED_NOT_EMPIRICALLY_VERIFIED",
+        "exclusion_restriction_within_graph": "PASS",
+        "first_stage_relevance": "PASS",
+        "instrument_independence_within_model": "PASS",
+        "monotonicity_for_all_exogenous_states": "PASS",
+        "no_interference": "NOT_REPRESENTED_BY_SINGLE_UNIT_SCM"
+      },
+      "complier_mass": "1/2",
+      "model_oracle_ate": "1/2",
+      "model_oracle_late": "1",
+      "status": "IV_ASSUMPTIONS_PASS_WITHIN_DECLARED_SYNTHETIC_MODEL",
+      "wald_analysis": {
+        "assumptions_required": [
+          "instrument independence",
+          "exclusion restriction",
+          "monotonicity",
+          "relevance",
+          "consistency",
+          "no interference"
+        ],
+        "first_stage": "1/2",
+        "interpretation": "Equals a complier average causal effect only under the IV assumptions; otherwise it is only a ratio of intention-to-treat contrasts.",
+        "reduced_form_itt": "1/2",
+        "status": "WALD_RATIO_COMPUTED_INTERPRETATION_CONDITIONAL",
+        "wald_ratio": "1"
+      },
+      "warning": "The model oracle is available only because this synthetic SCM supplies unit-level structural equations and exogenous states. Real observational data do not reveal these counterfactuals directly."
+    },
+    "observed_zdy": {
+      "(0, 0, 0)": "3/8",
+      "(0, 1, 0)": "1/8",
+      "(1, 0, 0)": "1/8",
+      "(1, 1, 0)": "1/8",
+      "(1, 1, 1)": "1/4"
+    },
+    "stochastic_policy_p_z1_3_4": {
+      "(0,)": "5/8",
+      "(1,)": "3/8"
+    }
+  },
+  "status": "RESEARCH_ONLY_SYNTHETIC"
+}

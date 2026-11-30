@@ -1,0 +1,25 @@
+{
+  "status": "NEW_HYPOTHESES_COMPATIBLE",
+  "seed_failures": {
+    "M1_X_CAUSES_Y": [
+      "new_population"
+    ],
+    "M2_SHARED_CAUSE": [
+      "new_population"
+    ]
+  },
+  "surviving_hypotheses": 4,
+  "effects": [
+    "1/2",
+    "1/4",
+    "3/4"
+  ],
+  "selected_test": "x1",
+  "test_status": "ALL_EFFECT_DISAGREEMENT_PAIRS_SEPARATED",
+  "holdout_survivors": 2,
+  "holdout_effects": [
+    "1/2"
+  ],
+  "candidate_set_completeness": "UNVERIFIED",
+  "action_authorized": false
+}

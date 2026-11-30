@@ -114,7 +114,7 @@ class Experience:
             self.engine = ConsolidationEngine(node_id_version="v2",
                                               default_status=NodeEpistemicStatus.RECORDED)
             self.guard = SourceMonitoringGuard()
-            self.bridge = EpistemicLedgerBridge(self.engine, self.guard)
+            self.bridge = EpistemicLedgerBridge(self.engine, self.guard, report_only_tools={"scm_simulate"})
             self.rows = self._load()
             self.raw_ledger = self._ledger_bytes()
             if self.raw_ledger:
@@ -207,9 +207,28 @@ class Experience:
             except (ValueError, KeyError, TypeError):
                 continue
             paths = d.get("paths")
-            if type(paths) is not list or tuple(paths) not in tuple(tuple(sorted(x)) for x in PAIRS):
+            choice = d.get("choice", {})
+            is_scm = (paths==[] and choice.get("kind")=="SCM_COMPUTATIONAL_EXPERIMENT")
+            if not is_scm and (type(paths) is not list or tuple(paths) not in tuple(tuple(sorted(x)) for x in PAIRS)):
                 continue
             fb = p.get("feedback")
+            scm = None
+            if is_scm:
+                steps=stages[0].get("task_result",{}).get("steps",[]) if len(stages)==1 else []
+                if len(steps)!=1 or steps[0].get("tool")!="scm_simulate" or type(fb) is not dict:
+                    continue
+                obs=steps[0].get("observation",{})
+                if p["status"]=="COMPLETED":
+                    if steps[0].get("status")!="SUCCEEDED" or obs.get("receipt_sha256")!=fb.get("receipt_sha256"):
+                        continue
+                elif p["status"]!="STOPPED" or steps[0].get("status")!="FAILED":
+                    continue
+                scm={"observation":obs,"next_task":fb.get("next_task"),
+                     "planner_record_sha256":fb.get("planner_record_sha256"),
+                     "observation_kind":"SYNTHETIC_COMPUTATIONAL_SAMPLE",
+                     "claim_truth":"UNKNOWN","authority":"NONE"}
+                if type(fb.get("statistical_summary")) is dict:
+                    scm["statistical_summary"]=fb["statistical_summary"]
             failure = (fb.get("failure_kind") if type(fb) is dict else None)
             if failure not in ("READ_FAILED", "READ_BOUNDARY_CHANGED") or p["status"] != "STOPPED":
                 failure = None
@@ -231,6 +250,8 @@ class Experience:
                       "cause": "UNKNOWN",
                       "repair_verified": "UNKNOWN", "source": "REPORTED_UNVERIFIED",
                       "workflow_id": d["workflow_id"]}
+            if scm is not None:
+                report["scm"]=scm
             assertion = canonical(report).decode("ascii")
             attr = self.guard.record_unverified_ledger_report(assertion, record_sha256=row["sha256"])
             self.engine.ingest_event_stream([(row["sha256"], {"concept": "planner_experience:" + self.scope,
@@ -238,13 +259,29 @@ class Experience:
             reports.append((report, attr))
         self.engine.validate_lineage_integrity()
         recalled = {n.assertion for n in self.engine.retrieve_active_context("planner_experience:" + self.scope)}
-        # prioritize same-condition failures, then other historical outcomes
-        reports.sort(key=lambda pair: (not bool(pair[0]["same_observed_conditions"] and pair[0]["failure_kind"]),
+        # Native ledger offsets, not filenames/hashes, establish local order.
+        end_offsets = {r["sha256"]: r["payload"]["ledger_bytes"]
+                       for r in self.rows if r["payload"].get("kind") == "OUTCOME"
+                       and type(r["payload"].get("ledger_bytes")) is int}
+        def blocking(pair):
+            return bool(pair[0]["same_observed_conditions"] and pair[0]["failure_kind"])
+        reports.sort(key=lambda pair: (not blocking(pair),
+                                       -end_offsets[pair[0]["record_sha256"]],
                                        pair[0]["record_sha256"]))
+        eligible = [pair for pair in reports if pair[1].assertion in recalled]
+        # Reserve one blocking report per affected pair before filling the budget.
+        first = []
+        seen_pairs = set()
+        for pair in eligible:
+            key = tuple(pair[0]["paths"])
+            if blocking(pair) and key not in seen_pairs:
+                first.append(pair)
+                seen_pairs.add(key)
+        selected_ids = {pair[0]["record_sha256"] for pair in first}
+        selected = first + [pair for pair in eligible if pair[0]["record_sha256"] not in selected_ids]
         focus = WorkingMemoryBuffer(capacity=4, source_guard=self.guard)
-        for report, attr in reports[:4]:
-            if attr.assertion in recalled:
-                focus.ingest("planner_experience:" + self.scope, attr.assertion, attr)
+        for report, attr in selected[:4]:
+            focus.ingest("planner_experience:" + self.scope, attr.assertion, attr)
         self.context = [json.loads(c.assertion) for c in focus.active_chunks]
         return [r for r, _ in reports]
 
@@ -257,6 +294,24 @@ class Experience:
                 # Re-evaluate the exact fingerprint used by the retained decision.
                 and any(x["sha256"] == r["decision_sha256"] and
                         x["payload"].get("conditions") == current for x in self.rows)]
+
+    def gate_preview(self):
+        """Session-start validated outcomes, rechecked against current fingerprints.
+
+        Outcomes committed during this session are not added to this projection.
+        Same-turn revision receives the fresh failure via execution_feedback and
+        independently excludes the original pair. The next session reloads it.
+        """
+        selected = {r["record_sha256"] for r in self.context}
+        preview = []
+        for paths in PAIRS:
+            blocked = self.blocks(paths)
+            preview.append({"paths": sorted(paths),
+                            "outcome_scope": "SESSION_START_VALIDATED_OUTCOMES",
+                            "blocking_count": len(blocked),
+                            "example_record_sha256": blocked[0] if blocked else None,
+                            "blocking_reports_omitted_from_context": sum(k not in selected for k in blocked)})
+        return preview
 
     def choice_only(self, choice, status, *, prior=None, paths=None, blocked_by=None):
         selected = sorted(paths or ())
@@ -279,11 +334,13 @@ class Experience:
         stages = workflow.get("stages", [])
         task = stages[0].get("task", {}) if len(stages) == 1 else {}
         actions = task.get("actions", [])
+        scm = (len(actions)==1 and actions[0].get("tool")=="scm_simulate"
+               and paths==[] and type(choice) is dict and choice.get("kind")=="SCM_COMPUTATIONAL_EXPERIMENT")
         if (not 1 <= len(actions) <= MAX_STEPS
-                or any(a.get("tool") != "read_text" for a in actions)
+                or (not scm and any(a.get("tool") != "read_text" for a in actions))
                 or task.get("success_criteria") or task.get("failure_diagnostics")
                 or stages[0].get("when") or len(canonical(workflow)) > MAX_RECORD // 4):
-            raise ValueError("unsupported retained review reservation")
+            raise ValueError("unsupported retained workflow reservation")
         if raw and not raw.endswith(b"\n"):
             raise ValueError("incomplete native ledger; review not started")
         if (len(raw) + REVIEW_LEDGER_RESERVE > MAX_LEDGER_BYTES

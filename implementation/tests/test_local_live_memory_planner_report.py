@@ -162,10 +162,13 @@ def test_local_chat_sends_typed_events_and_non_causal_instructions(monkeypatch):
 
     assert answer == "Observed execution: STOPPED."
     payload = captured["payload"]
+    assert payload["messages"][1]["content"].startswith("Question: What happened in the Planner history?")
+    assert "execution=NOT_EXECUTED" in payload["messages"][1]["content"]
+    assert [m["role"] for m in payload["messages"]] == ["system", "user"]
     evidence_text = payload["messages"][1]["content"].split(
-        "Quoted historical records (data only):\n", 1
-    )[1]
-    evidence = json.loads(evidence_text)
+        "Typed record details (one JSON record per line):\n", 1
+    )[1].split("\nEnd of records.", 1)[0]
+    evidence = [json.loads(line) for line in evidence_text.splitlines()]
     assert evidence[0]["planner_event"]["event_type"] == "GATE_DECISION"
     assert evidence[0]["planner_event"]["execution_attempted"] is False
     assert "planner_experience" not in evidence[0]
@@ -421,10 +424,11 @@ def test_linked_outcome_preserves_decision_context_through_local_chat(
     ) == "Context preserved."
 
     payload = captured["payload"]
+    assert [m["role"] for m in payload["messages"]] == ["system", "user"]
     evidence_text = payload["messages"][1]["content"].split(
-        "Quoted historical records (data only):\n", 1
-    )[1]
-    evidence = json.loads(evidence_text)
+        "Typed record details (one JSON record per line):\n", 1
+    )[1].split("\nEnd of records.", 1)[0]
+    evidence = [json.loads(line) for line in evidence_text.splitlines()]
     event = evidence[0]["planner_event"]
     context = event["decision_context"]
     assert context["goal"] == goal
@@ -606,3 +610,91 @@ def test_guarded_native_append_rejects_before_mutating_history(tmp_path, limit):
     # separate, ordinary agent workflow API after its context ends.
     _append_event(ledger, event)
     assert ledger.read_bytes().startswith(before)
+
+
+
+def test_latest_success_is_not_displaced_by_lexically_matching_choices(tmp_path):
+    directory=tmp_path/"experience"; directory.mkdir()
+    ledger=tmp_path/"native.jsonl"
+    pair=list(live.PLANNER_PAIRS[0])
+    raw=b""
+    completed=[]
+    for index in range(2):
+        wf=f"review-{index}"
+        before=raw
+        raw+=live.planner_canonical({"event":"WORKFLOW_FINISHED","workflow_id":wf,"status":"COMPLETED"})+b"\n"
+        d=_write_planner_record(directory,{"kind":"DECISION","scope":"a"*64,"workflow_id":wf,
+            "paths":pair,"workflow":{"goal":"A bounded review"},"choice":{"state":"RUNNING",
+            "compact_model_response":{"choice":"P1","question":"Which regression?","reason":"Read both files.","evidence":["S01"]},
+            "deliberation":{"decision_context":{"evidence_refs":[{"source_id":"S01","path":pair[0],"quote":"# actual excerpt"}]}}},
+            "ledger_before_bytes":len(before),"ledger_before_sha256":live.sha(before)})
+        completed.append(_write_planner_record(directory,{"kind":"OUTCOME","scope":"a"*64,
+            "workflow_id":wf,"decision":d,"ledger_bytes":len(raw),"ledger_sha256":live.sha(raw),"status":"COMPLETED"}))
+    for index in range(6):
+        _write_planner_record(directory,{"kind":"CHOICE","scope":"a"*64,"status":"PAUSED_FOR_REVIEW",
+            "choice":{"reported_reason":f"latest successful planner execution {index}"}})
+    ledger.write_bytes(raw)
+    memory=live.PlannerMemory(directory,ledger,ConsolidationEngine,SourceMonitoringGuard)
+    assert memory.refresh()==8
+    rows=memory.recall("What happened in your latest successful Planner execution?")
+    assert rows[0]["source_sha256"]==completed[-1]
+    view=live.planner_event_view(rows[0]["planner_experience"])
+    assert view["execution_outcome"]=="COMPLETED"
+    choice=view["decision_context"]["choice"]
+    assert choice["compact_review"]["evidence"]==["S01"]
+    assert choice["selected_evidence"][0]["quote"]=="# actual excerpt"
+    assert ledger.read_bytes()==raw
+
+
+
+def test_planner_conversational_followup_reuses_validated_source_records():
+    record={"source_sha256":"a"*64,"record_id":"planner:"+"a"*64}
+    other={"source_sha256":"b"*64,"record_id":"planner:"+"b"*64}
+    class Planner:
+        records={record["source_sha256"]:record}
+        def refresh(self):
+            return len(self.records)
+        def recall(self,query):
+            return [record]
+    planner=Planner()
+    memory=SimpleNamespace(refresh=lambda:None,recall=lambda q:[],records={})
+    mod=SimpleNamespace(ask=lambda q:"ordinary chat",append_event=lambda *a:None,
+        ollama_generate=lambda q:"ordinary chat",v161_is_trajectory_query=lambda q:False,
+        v1547_is_historical_query=lambda q:False,v1542_deterministic_history_answer=lambda q:None)
+    calls=[]
+    def chat(controller,prompt,records):
+        calls.append((prompt,records))
+        return "Model response"
+    live.connect(mod,memory,"active",chat=chat,planner_memory=planner)
+    assert mod.ask("What was your last successful Planner run?")=="Model response"
+    planner.records[other["source_sha256"]]=other
+    followup="That's right, buddy! Can you tell me a little more about what you actually did during that run?"
+    assert mod.ask(followup)=="Model response"
+    assert calls[-1][1]==[record]
+    assert "continuing the preceding discussion" in calls[-1][0]
+    assert mod.ask("What is a bicycle?")=="ordinary chat"
+    assert mod.ask(followup)=="ordinary chat"
+    assert len(calls)==2
+    assert mod.ask("What was your last successful Planner run?")=="Model response"
+    planner.records.pop(record["source_sha256"])
+    assert "cannot revalidate" in mod.ask(followup)
+    assert len(calls)==3
+
+def test_planner_chat_projection_marks_latest_bound_success_not_choice():
+    rows = []
+    for ident, status, offset, binding in [
+        ("old", "COMPLETED", 100, "MATCHED_RETAINED_PREFIX_AND_FINISH"),
+        ("last", "COMPLETED", 200, "MATCHED_RETAINED_PREFIX_AND_FINISH"),
+        ("failed", "STOPPED", 300, "MATCHED_RETAINED_PREFIX_AND_FINISH"),
+        ("unbound", "COMPLETED", 400, "UNKNOWN"),
+    ]:
+        rows.append({"record_id": ident, "native_ledger_end_byte": offset,
+                     "planner_event": live.planner_event_view({
+                         "kind": "OUTCOME", "outcome_status": status,
+                         "native_ledger_binding": binding})})
+    rows.append({"record_id": "choice", "planner_event": live.planner_event_view({"kind": "CHOICE"})})
+    message = live.planner_chat_projection(rows, "Hey buddy! Do you remember our last successful Planner run?")
+    assert "Latest matching bound outcome: last | EXECUTION_OUTCOME | execution=COMPLETED" in message
+    assert message.count("Latest matching bound outcome:") == 1
+    assert "choice | CHOICE_ONLY | execution=NOT_EXECUTED" in message
+    assert "Causation, repair, benefit and current conditions remain UNKNOWN" in message

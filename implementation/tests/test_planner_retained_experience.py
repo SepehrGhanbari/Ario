@@ -31,6 +31,15 @@ def test_restart_recall_changes_execution_and_allows_changed_conditions(tmp_path
     old_rows = {p.name: p.read_bytes() for p in (tmp_path / "experience").glob("*.experience.json")}
     assert len(old_rows) == 4
     assert len(calls) == 2
+    # The revision request carries the fresh failure separately from the
+    # explicitly session-start gate projection, which was empty at launch.
+    revision_sent = json.loads(json.loads(transport.call_args_list[1].args[0].data)["messages"][1]["content"])
+    assert revision_sent["execution_feedback"]["failure_kind"] == "READ_BOUNDARY_CHANGED"
+    assert revision_sent["execution_feedback"]["excluded_paths"] == sorted(
+        [REC["implementation_path"], REC["test_path"]])
+    assert all(row["outcome_scope"] == "SESSION_START_VALIDATED_OUTCOMES"
+               and row["blocking_count"] == 0 for row in revision_sent["retained_gate_preview"])
+    assert first["revision"]["choice"]["retained_gate_preview"] == revision_sent["retained_gate_preview"]
 
     # Restore the original observable pre-attempt conditions (test fixture only).
     source.write_bytes(original)
@@ -45,6 +54,13 @@ def test_restart_recall_changes_execution_and_allows_changed_conditions(tmp_path
     assert any(r["failure_kind"] == "READ_BOUNDARY_CHANGED" and
                r["same_observed_conditions"] and r["cause"] == "UNKNOWN"
                for r in sent["retained_experience"])
+    preview = next(r for r in sent["retained_gate_preview"]
+                   if r["paths"] == sorted([REC["implementation_path"], REC["test_path"]]))
+    assert preview["blocking_count"] == len(blocked["experience"]["blocked_by"])
+    assert preview["example_record_sha256"] in blocked["experience"]["blocked_by"]
+    assert blocked["choice"]["retained_gate_preview"] == sent["retained_gate_preview"]
+    import hashlib
+    assert blocked["choice"]["retained_request_sha256"] == hashlib.sha256(transport.call_args.args[0].data).hexdigest()
 
     source.write_bytes(original + b"# different stable fixture\n")
     responses(monkeypatch, payload("INITIATIVE"))
@@ -52,6 +68,7 @@ def test_restart_recall_changes_execution_and_allows_changed_conditions(tmp_path
     changed = json.loads(capsys.readouterr().out)
     assert changed["status"] == "COMPLETED"
     assert changed["experience"]["blocked_by"] == [] and len(calls) == 3
+    assert all(r["blocking_count"] == 0 for r in changed["choice"]["retained_gate_preview"])
     assert ledger.read_bytes().startswith(initial_bytes)
     assert all((tmp_path / "experience" / name).read_bytes() == raw
                for name, raw in old_rows.items())
@@ -114,8 +131,16 @@ def test_deliberation_schema_preserves_stop_and_rejects_bad_envelope(tmp_path, m
     for x in shapes:
         props = x["properties"]
         detail = props["deliberation"]
-        assert set(detail["required"]) == {"kind", "basis", "replacement_claim"}
+        assert set(detail["required"]) == {"kind", "basis", "replacement_claim", "decision_context"}
         assert detail["additionalProperties"] is False
+        decision = detail["properties"]["decision_context"]
+        assert len(decision["anyOf"]) >= 2
+        for variant in decision["anyOf"]:
+            assert set(variant["required"]) == {
+                "evidence_state", "inaction_cost", "inaction_rationale", "target_reversibility",
+                "target_impact", "evidence_refs", "competing_opinion_ids", "conflict_summary",
+                "reconsideration_trigger"}
+            assert variant["additionalProperties"] is False
         if kind(x) in {"INITIATIVE", "DISSENT", "CORRECTION"}:
             assert props["reason"]["type"] == "string" and props["reason"]["minLength"] == 1
             assert detail["properties"]["basis"]["type"] == "object"
@@ -223,3 +248,71 @@ def test_source_reference_resolves_exact_sent_quote_and_rejects_unknown_or_wrong
     result = ario_planner._deliberation_record(data, observation, "prior decision",
         {"S01": {"path": ALT["implementation_path"], "quote": "nonexistent quote"}})
     assert result["diagnostic"] == "BASIS_NOT_IN_SENT_CONTEXT"
+
+def test_gate_preview_covers_reports_outside_four_item_context(monkeypatch):
+    from core import planner_experience as pe
+    experience = pe.Experience.__new__(pe.Experience)
+    experience.root = None
+    experience.relevant = []
+    experience.rows = []
+    for i in range(6):
+        pair = pe.PAIRS[0 if i < 5 else 1]
+        report = {"record_sha256": str(i), "decision_sha256": "d" + str(i),
+                  "paths": sorted(pair), "failure_kind": "READ_FAILED"}
+        experience.relevant.append(report)
+        experience.rows.append({"sha256": report["decision_sha256"],
+                                "payload": {"conditions": "unchanged"}})
+    experience.context = experience.relevant[:4]
+    monkeypatch.setattr(pe, "fingerprint", lambda root, paths: "unchanged")
+    first, second = experience.gate_preview()
+    assert first["blocking_count"] == 5
+    assert first["blocking_reports_omitted_from_context"] == 1
+    assert second["blocking_count"] == 1
+    assert second["blocking_reports_omitted_from_context"] == 1
+    assert second["example_record_sha256"] == "5"
+    monkeypatch.setattr(pe, "fingerprint", lambda root, paths: "changed")
+    assert all(row["blocking_count"] == 0 for row in experience.gate_preview())
+
+
+def test_paired_request_projection_changes_only_history():
+    from ario_planner_experience_acceptance import _project_request
+
+    history = [{"record_sha256": "example"}]
+    irrelevant = [{"record_sha256": "synthetic", "source": "SYNTHETIC_CONTROL_ONLY"}]
+    preview = [{"blocking_count": 1}]
+    other = {"goal": "review fixture", "planning_context": ["source"]}
+    payload = {
+        "model": "qwen2.5:3b",
+        "options": {"temperature": 0},
+        "messages": [
+            {"role": "system", "content": "Choose independently."},
+            {"role": "user", "content": json.dumps({
+                **other, "retained_experience": history, "retained_gate_preview": preview,
+            })},
+        ],
+    }
+    original = json.dumps(payload).encode()
+    for arm, expected in (
+        ("relevant", {**other, "retained_experience": history, "retained_gate_preview": preview}),
+        ("preview_only", {**other, "retained_experience": [], "retained_gate_preview": preview}),
+        ("irrelevant", {**other, "retained_experience": irrelevant, "retained_gate_preview": preview}),
+    ):
+        projected = json.loads(_project_request(original, arm, irrelevant))
+        assert json.loads(projected["messages"][1]["content"]) == expected
+        projected["messages"][1]["content"] = payload["messages"][1]["content"]
+        assert projected == payload
+
+
+def test_paired_initial_child_does_not_request_unneeded_revision(tmp_path, monkeypatch):
+    from types import SimpleNamespace
+    from ario_planner_experience_acceptance import child
+    calls = []
+    monkeypatch.setattr(ario_planner, "main", lambda argv: calls.append(argv) or 0)
+    args = SimpleNamespace(workspace=str(tmp_path), fault=False, model="ario-planner:3b",
+                           ollama_url="http://127.0.0.1:11600", timeout=180, paired_trials=2)
+    assert child(args) == 0
+    assert "--execute" in calls[-1]
+    assert "--revise-after-result" not in calls[-1]
+    args.paired_trials = 0
+    assert child(args) == 0
+    assert "--revise-after-result" in calls[-1]

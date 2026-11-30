@@ -1,3 +1,5 @@
 # Byte-pinned Integrity Gate dependencies: preserve exact Git blob bytes on checkout.
 /scripts/ario_verified_release.py -text
 /scripts/ario_verify_coverage.py -text
+/Resources/2026-11-30_ARIO_CRITIQUE_REVIEW_HANDOFF.json -text
+/Resources/2026-11-30_ARIO_CRITIQUE_CI_OBSERVATION.json -text
