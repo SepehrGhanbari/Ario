@@ -17,13 +17,41 @@ ADVISORY_PREFIX = (
     "**ADVISORY — NON-BINDING AI REVIEW. Not an approval, required check, "
     "or merge authorization.**"
 )
-TRIGGER_PATTERN = re.compile(r"(?m)^[ \t]*@claude[ \t]*$")
+FENCE_PATTERN = re.compile(r"^[ \t]{0,3}(" + chr(96) + r"{3,}|~{3,})")
+MAX_COMMENT_PAGES = 20
+COMMENTS_PER_PAGE = 100
 
 
 def has_standalone_trigger(body: str) -> bool:
-    """Accept only a standalone @claude line, not quoted or embedded mentions."""
+    """Accept an exact @claude line only outside fenced or indented code blocks."""
     normalized = (body or "").replace("\r\n", "\n").replace("\r", "\n")
-    return TRIGGER_PATTERN.search(normalized) is not None
+    fence_char = None
+    fence_length = 0
+    for line in normalized.split("\n"):
+        if fence_char is not None:
+            match = FENCE_PATTERN.match(line)
+            if (
+                match is not None
+                and match.group(1)[0] == fence_char
+                and len(match.group(1)) >= fence_length
+                and line[match.end():].strip() == ""
+            ):
+                fence_char = None
+                fence_length = 0
+            continue
+
+        match = FENCE_PATTERN.match(line)
+        if match is not None:
+            fence_char = match.group(1)[0]
+            fence_length = len(match.group(1))
+            continue
+
+        # Four-space and tab-indented Markdown code blocks are not triggers.
+        if line.startswith(("    ", "\t")):
+            continue
+        if line == "@claude":
+            return True
+    return False
 
 
 def ensure_advisory_prefix(body: str) -> str:
@@ -35,20 +63,30 @@ def ensure_advisory_prefix(body: str) -> str:
 
 
 def select_run_comment(
-    comments: list[dict], run_id: str | int, bot_login: str = "github-actions[bot]"
+    comments: list[dict],
+    run_id: str | int,
+    repository: str,
+    server_url: str = "https://github.com",
+    bot_login: str = "github-actions[bot]",
 ) -> dict | None:
-    """Select only the GitHub Actions comment carrying this exact run's link."""
-    marker = f"/actions/runs/{run_id}"
+    """Select exactly one bot comment with the complete Markdown link for this run."""
+    expected_url = (
+        f"{server_url.rstrip('/')}/{repository.strip('/')}/actions/runs/{run_id}"
+    )
+    expected_link = f"]({expected_url})"
+    matches = []
     for comment in comments:
         body = comment.get("body")
         author = comment.get("user") or {}
         if (
             author.get("login") == bot_login
             and isinstance(body, str)
-            and marker in body
+            and expected_link in body
         ):
-            return comment
-    return None
+            matches.append(comment)
+    if len(matches) > 1:
+        raise ValueError("multiple bot comments match this exact workflow run")
+    return matches[0] if matches else None
 
 
 def github_request(
@@ -81,9 +119,13 @@ def enforce_run_comment_disclaimer(
     repository: str,
     issue_number: str | int,
     run_id: str | int,
+    trigger_comment_created_at: str,
+    server_url: str = "https://github.com",
     request_fn=github_request,
 ) -> str:
-    """Patch only the current run's own tracking comment; never create a comment."""
+    """Paginate comments since the trigger; patch only one exact matching run comment."""
+    if not trigger_comment_created_at:
+        raise ValueError("trigger comment timestamp is required")
     parts = repository.split("/", 1)
     if len(parts) != 2 or not all(parts):
         raise ValueError("GITHUB_REPOSITORY must be owner/name")
@@ -91,18 +133,40 @@ def enforce_run_comment_disclaimer(
     issue = quote(str(issue_number), safe="")
     run = str(run_id)
     base = api_url.rstrip("/")
-    query = urlencode(
-        {"sort": "created", "direction": "desc", "per_page": "100"}
-    )
-    comments_url = (
-        f"{base}/repos/{owner}/{repo}/issues/{issue}/comments?{query}"
-    )
-    comments = request_fn("GET", comments_url, token)
-    if not isinstance(comments, list):
-        raise RuntimeError("GitHub comments response was not a list")
-    target = select_run_comment(comments, run)
+    all_comments: list[dict] = []
+    exhausted = False
+
+    for page in range(1, MAX_COMMENT_PAGES + 1):
+        query = urlencode(
+            {
+                "since": trigger_comment_created_at,
+                "per_page": str(COMMENTS_PER_PAGE),
+                "page": str(page),
+            }
+        )
+        comments_url = (
+            f"{base}/repos/{owner}/{repo}/issues/{issue}/comments?{query}"
+        )
+        comments = request_fn("GET", comments_url, token)
+        if not isinstance(comments, list):
+            raise RuntimeError("GitHub comments response was not a list")
+        all_comments.extend(comments)
+        if len(comments) < COMMENTS_PER_PAGE:
+            exhausted = True
+            break
+
+    # Do not mutate a comment unless the search was complete and unambiguous.
+    if not exhausted:
+        return "SEARCH_LIMIT_REACHED"
+    try:
+        target = select_run_comment(
+            all_comments, run, repository=repository, server_url=server_url
+        )
+    except ValueError:
+        return "AMBIGUOUS_RUN_COMMENT"
     if target is None:
         return "NO_RUN_COMMENT"
+
     old_body = target["body"]
     new_body = ensure_advisory_prefix(old_body)
     if new_body == old_body:
@@ -137,9 +201,17 @@ def main(argv: list[str] | None = None) -> int:
             repository=os.environ.get("GITHUB_REPOSITORY", ""),
             issue_number=os.environ.get("GITHUB_ISSUE_NUMBER", ""),
             run_id=os.environ.get("GITHUB_RUN_ID", ""),
+            trigger_comment_created_at=os.environ.get(
+                "GITHUB_TRIGGER_COMMENT_CREATED_AT", ""
+            ),
+            server_url=os.environ.get("GITHUB_SERVER_URL", "https://github.com"),
         )
-        if result == "NO_RUN_COMMENT":
-            print("::warning::No tracking comment for this run was found; nothing changed.")
+        if result in {
+            "NO_RUN_COMMENT",
+            "AMBIGUOUS_RUN_COMMENT",
+            "SEARCH_LIMIT_REACHED",
+        }:
+            print(f"::warning::{result}; no comment was modified.")
         else:
             print(result)
         return 0

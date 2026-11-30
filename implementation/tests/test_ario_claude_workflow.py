@@ -22,6 +22,17 @@ def test_only_owner_pr_conversation_comments_can_trigger():
     assert "if: steps.trigger.outputs.allowed == 'true'" in text
 
 
+def test_github_expressions_are_not_backslash_escaped():
+    text = source()
+    marker = "$" + "{{"
+    assert f"ref: {marker} github.event.repository.default_branch }}" in text
+    assert f"COMMENT_BODY: {marker} github.event.comment.body }}" in text
+    assert f"ANTHROPIC_API_KEY: {marker} secrets.ANTHROPIC_API_KEY }}" in text
+    assert f"github_token: {marker} github.token }}" in text
+    assert f"GITHUB_TOKEN: {marker} github.token }}" in text
+    assert "\\" + marker not in text
+
+
 def test_permissions_are_limited_to_reading_pr_and_commenting():
     text = source()
     assert re.search(
@@ -87,6 +98,7 @@ def test_checkout_uses_trusted_default_branch_without_persisted_credentials():
 def test_advisory_disclaimer_is_enforced_after_model_execution():
     text = source()
     assert "Enforce a fixed advisory disclaimer on this run's comment" in text
+    assert "GITHUB_TRIGGER_COMMENT_CREATED_AT" in text
     assert "if: always() && steps.trigger.outputs.allowed == 'true' && steps.credential.outputs.available == 'true'" in text
     assert "ario_claude_workflow_guard.py enforce-disclaimer" in text
     assert "GITHUB_TOKEN: " in text and "github.token" in text
