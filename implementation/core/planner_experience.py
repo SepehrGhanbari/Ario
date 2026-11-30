@@ -259,13 +259,29 @@ class Experience:
             reports.append((report, attr))
         self.engine.validate_lineage_integrity()
         recalled = {n.assertion for n in self.engine.retrieve_active_context("planner_experience:" + self.scope)}
-        # prioritize same-condition failures, then other historical outcomes
-        reports.sort(key=lambda pair: (not bool(pair[0]["same_observed_conditions"] and pair[0]["failure_kind"]),
+        # Native ledger offsets, not filenames/hashes, establish local order.
+        end_offsets = {r["sha256"]: r["payload"]["ledger_bytes"]
+                       for r in self.rows if r["payload"].get("kind") == "OUTCOME"
+                       and type(r["payload"].get("ledger_bytes")) is int}
+        def blocking(pair):
+            return bool(pair[0]["same_observed_conditions"] and pair[0]["failure_kind"])
+        reports.sort(key=lambda pair: (not blocking(pair),
+                                       -end_offsets[pair[0]["record_sha256"]],
                                        pair[0]["record_sha256"]))
+        eligible = [pair for pair in reports if pair[1].assertion in recalled]
+        # Reserve one blocking report per affected pair before filling the budget.
+        first = []
+        seen_pairs = set()
+        for pair in eligible:
+            key = tuple(pair[0]["paths"])
+            if blocking(pair) and key not in seen_pairs:
+                first.append(pair)
+                seen_pairs.add(key)
+        selected_ids = {pair[0]["record_sha256"] for pair in first}
+        selected = first + [pair for pair in eligible if pair[0]["record_sha256"] not in selected_ids]
         focus = WorkingMemoryBuffer(capacity=4, source_guard=self.guard)
-        for report, attr in reports[:4]:
-            if attr.assertion in recalled:
-                focus.ingest("planner_experience:" + self.scope, attr.assertion, attr)
+        for report, attr in selected[:4]:
+            focus.ingest("planner_experience:" + self.scope, attr.assertion, attr)
         self.context = [json.loads(c.assertion) for c in focus.active_chunks]
         return [r for r, _ in reports]
 
@@ -278,6 +294,18 @@ class Experience:
                 # Re-evaluate the exact fingerprint used by the retained decision.
                 and any(x["sha256"] == r["decision_sha256"] and
                         x["payload"].get("conditions") == current for x in self.rows)]
+
+    def gate_preview(self):
+        """Bounded pre-choice view of the same gate; not execution permission."""
+        selected = {r["record_sha256"] for r in self.context}
+        preview = []
+        for paths in PAIRS:
+            blocked = self.blocks(paths)
+            preview.append({"paths": sorted(paths),
+                            "blocking_count": len(blocked),
+                            "example_record_sha256": blocked[0] if blocked else None,
+                            "blocking_reports_omitted_from_context": sum(k not in selected for k in blocked)})
+        return preview
 
     def choice_only(self, choice, status, *, prior=None, paths=None, blocked_by=None):
         selected = sorted(paths or ())

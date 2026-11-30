@@ -119,7 +119,7 @@ def request_with_review(experience, goal, workspace, **kwargs):
     """Opt-in existing Planner request. No workflow execution in this helper."""
     from pathlib import Path
     from ario_planner import request_plan
-    if any(k in kwargs for k in ("deliberate", "retained_experience", "p0_native_review")):
+    if any(k in kwargs for k in ("deliberate", "retained_experience", "retained_gate_preview", "p0_native_review")):
         raise ValueError("reserved native review argument")
     if Path(workspace).resolve() != experience.root:
         raise ValueError("workspace mismatch")
@@ -129,4 +129,5 @@ def request_with_review(experience, goal, workspace, **kwargs):
     review = build_review(experience)
     return request_plan(goal, workspace, deliberate=True,
                         retained_experience=experience.context,
+                        retained_gate_preview=experience.gate_preview(),
                         p0_native_review=review, **kwargs)

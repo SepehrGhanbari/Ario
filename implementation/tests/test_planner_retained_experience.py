@@ -45,6 +45,13 @@ def test_restart_recall_changes_execution_and_allows_changed_conditions(tmp_path
     assert any(r["failure_kind"] == "READ_BOUNDARY_CHANGED" and
                r["same_observed_conditions"] and r["cause"] == "UNKNOWN"
                for r in sent["retained_experience"])
+    preview = next(r for r in sent["retained_gate_preview"]
+                   if r["paths"] == sorted([REC["implementation_path"], REC["test_path"]]))
+    assert preview["blocking_count"] == len(blocked["experience"]["blocked_by"])
+    assert preview["example_record_sha256"] in blocked["experience"]["blocked_by"]
+    assert blocked["choice"]["retained_gate_preview"] == sent["retained_gate_preview"]
+    import hashlib
+    assert blocked["choice"]["retained_request_sha256"] == hashlib.sha256(transport.call_args.args[0].data).hexdigest()
 
     source.write_bytes(original + b"# different stable fixture\n")
     responses(monkeypatch, payload("INITIATIVE"))
@@ -52,6 +59,7 @@ def test_restart_recall_changes_execution_and_allows_changed_conditions(tmp_path
     changed = json.loads(capsys.readouterr().out)
     assert changed["status"] == "COMPLETED"
     assert changed["experience"]["blocked_by"] == [] and len(calls) == 3
+    assert all(r["blocking_count"] == 0 for r in changed["choice"]["retained_gate_preview"])
     assert ledger.read_bytes().startswith(initial_bytes)
     assert all((tmp_path / "experience" / name).read_bytes() == raw
                for name, raw in old_rows.items())
@@ -231,3 +239,27 @@ def test_source_reference_resolves_exact_sent_quote_and_rejects_unknown_or_wrong
     result = ario_planner._deliberation_record(data, observation, "prior decision",
         {"S01": {"path": ALT["implementation_path"], "quote": "nonexistent quote"}})
     assert result["diagnostic"] == "BASIS_NOT_IN_SENT_CONTEXT"
+
+def test_gate_preview_covers_reports_outside_four_item_context(monkeypatch):
+    from core import planner_experience as pe
+    experience = pe.Experience.__new__(pe.Experience)
+    experience.root = None
+    experience.relevant = []
+    experience.rows = []
+    for i in range(6):
+        pair = pe.PAIRS[0 if i < 5 else 1]
+        report = {"record_sha256": str(i), "decision_sha256": "d" + str(i),
+                  "paths": sorted(pair), "failure_kind": "READ_FAILED"}
+        experience.relevant.append(report)
+        experience.rows.append({"sha256": report["decision_sha256"],
+                                "payload": {"conditions": "unchanged"}})
+    experience.context = experience.relevant[:4]
+    monkeypatch.setattr(pe, "fingerprint", lambda root, paths: "unchanged")
+    first, second = experience.gate_preview()
+    assert first["blocking_count"] == 5
+    assert first["blocking_reports_omitted_from_context"] == 1
+    assert second["blocking_count"] == 1
+    assert second["blocking_reports_omitted_from_context"] == 1
+    assert second["example_record_sha256"] == "5"
+    monkeypatch.setattr(pe, "fingerprint", lambda root, paths: "changed")
+    assert all(row["blocking_count"] == 0 for row in experience.gate_preview())

@@ -1040,6 +1040,7 @@ def request_plan(
     prior_claim: str | None = None,
     execution_feedback: dict | None = None,
     retained_experience: list[dict] | None = None,
+    retained_gate_preview: list[dict] | None = None,
     causal_consultation: dict | None = None,
     p0_native_review: dict | None = None,
     critique_context: dict | None = None,
@@ -1076,6 +1077,8 @@ def request_plan(
         causal_view = planner_view(causal_consultation)
     if retained_experience is not None and not deliberate:
         raise AgentRequestError("retained experience requires deliberation")
+    if retained_gate_preview is not None and (not deliberate or retained_experience is None):
+        raise AgentRequestError("retained gate preview requires retained deliberation")
     if execution_feedback is not None and not deliberate:
         raise AgentRequestError("execution feedback requires deliberation")
     if prior_claim is not None and (not deliberate or type(prior_claim) is not str
@@ -1254,6 +1257,9 @@ def request_plan(
                 "and do not cite it as a source-code quote. You may ignore it, STOP, or choose "
                 "a grounded allowed source review. The ordinary choice rules remain unchanged."
             )
+        if retained_gate_preview is not None:
+            user_payload["retained_gate_preview"] = retained_gate_preview
+            report["retained_gate_preview"] = retained_gate_preview
         if retained_experience is not None:
             user_payload["retained_experience"] = retained_experience
             system_prompt += (
@@ -1261,7 +1267,11 @@ def request_plan(
                 "Consider the reported prior outcome and current conditions before choosing a pair. "
                 "A previous failed read under the same observed conditions is not a permanent ban; "
                 "changed conditions permit reconsideration. You may choose STOP or another grounded review. "
-                "Do not infer cause, repair or verified benefit from these reports."
+                "Do not infer cause, repair or verified benefit from these reports. "
+                "A retained_gate_preview lists each pair's current retained-failure count, including "
+                "reports omitted from detailed recall. A positive count predicts a later execution "
+                "block if conditions remain unchanged. You may select another pair or STOP. "
+                "The executor independently rechecks; a zero count is not permission."
             )
         if execution_feedback is not None:
             user_payload["execution_feedback"] = execution_feedback
@@ -1335,7 +1345,7 @@ def request_plan(
         payload={"goal":goal,"pairs":compact_pairs,"evidence_catalog":compact_catalog,
                  "planning_context":observation["planning_context"]}
         for name in ("critique_context","critique_aliases","prior_critique_assessment",
-                     "retained_experience","p0_native_review","causal_consultation"):
+                     "retained_experience","retained_gate_preview","p0_native_review","causal_consultation"):
             if name in user_payload:
                 payload[name]=user_payload[name]
         if critique_retrieval is not None:
@@ -1356,6 +1366,9 @@ def request_plan(
             "stance AGREE/DISAGREE/REVISE/UNRESOLVED, reason, and replacement only for REVISE (otherwise null). "
             "Do not invent a risk estimate or claim a benefit; those fields are not requested. "
             "Consider prior outcomes and changed conditions before repeating a review. "
+            "retained_gate_preview lists the current blocking count per pair, including omitted reports. "
+            "A positive count predicts an execution block if conditions stay the same; consider another pair or STOP. "
+            "The final gate rechecks conditions; zero is not permission. "
             "A synthetic causal report is not a real-world finding or authority. Use only the supplied schema."
         )
     messages = [
@@ -1371,6 +1384,8 @@ def request_plan(
             "options": {"temperature": 0},
             "messages": messages,
         }).encode("utf-8")
+        if retained_gate_preview is not None:
+            report["retained_request_sha256"] = hashlib.sha256(body).hexdigest()
         if p0_view is not None or causal_view is not None or critique_view is not None:
             report["advisory_request_sha256"] = hashlib.sha256(body).hexdigest()
             report["advisory_transport_status"] = "REQUEST_PREPARED"
@@ -1626,7 +1641,8 @@ def revise_after_result(result, root, ledger, *, model, ollama_url, timeout,
         revised = request_plan(original["goal"], root, model, ollama_url, timeout,
                                deliberate=True, prior_claim=prior,
                                choice_report=choice, execution_feedback=feedback,
-                               **({"retained_experience": experience.context} if experience is not None else {}))
+                               **({"retained_experience": experience.context,
+                                   "retained_gate_preview": experience.gate_preview()} if experience is not None else {}))
     except PlannerChoiceEnded as exc:
         revision.update(status=exc.report["state"], choice=exc.report)
         if experience is not None:
@@ -1742,7 +1758,8 @@ def main(argv: list[str] | None = None) -> int:
             if args.deliberate:
                 workflow = request_plan(args.goal, root, args.model, args.ollama_url, args.timeout,
                                         deliberate=True, prior_claim=args.prior_claim, choice_report=choice,
-                                        **({"retained_experience": experience.context} if experience is not None else {}))
+                                        **({"retained_experience": experience.context,
+                                   "retained_gate_preview": experience.gate_preview()} if experience is not None else {}))
             elif args.respect_choice:
                 workflow = request_plan(args.goal, root, args.model, args.ollama_url, args.timeout,
                                         respect_choice=True, choice_report=choice)
