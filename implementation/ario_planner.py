@@ -1461,6 +1461,7 @@ def main(argv: list[str] | None = None) -> int:
     mode.add_argument("--goal", help="The outcome to pursue with local Ollama")
     mode.add_argument("--inspection-request", help="Data-only JSON with explicit pinned inspection inputs; no Ollama")
     mode.add_argument("--scm-request", help="Replay and select an SCM research task; no Ollama")
+    mode.add_argument("--scm-simulation", help="Explicit bounded synthetic SCM study; no physical experiments")
     parser.add_argument("--workspace", required=True, help="Existing workspace root")
     parser.add_argument("--ledger", required=True, help="Append-only JSONL execution ledger")
     parser.add_argument("--model", default=DEFAULT_MODEL, help="Local Ollama model name")
@@ -1475,11 +1476,17 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--revise-after-result", action="store_true",
                         help="After a concrete failed read, allow one different bounded review")
     parser.add_argument("--experience-dir", help="Dedicated local directory for retained decision/outcome records")
+    parser.add_argument("--scm-max-new-steps", type=int, choices=(0,1,2), help="Limit new synthetic steps; retained steps replay without execution")
     args = parser.parse_args(argv)
     if args.scm_request is not None and (args.execute or args.deliberate or args.respect_choice or args.prior_claim is not None or args.revise_after_result or args.experience_dir):
         parser.error("--scm-request selects a research task; execution and engineering flags are unavailable")
-    if args.experience_dir and not (args.goal is not None and args.deliberate and args.execute):
-        parser.error("--experience-dir requires --goal, --deliberate and --execute")
+    if args.scm_simulation is not None:
+        if not args.execute or not args.experience_dir or args.deliberate or args.respect_choice or args.prior_claim is not None or args.revise_after_result:
+            parser.error("--scm-simulation requires --execute and --experience-dir without engineering flags")
+    elif args.scm_max_new_steps is not None:
+        parser.error("--scm-max-new-steps requires --scm-simulation")
+    if args.experience_dir and args.scm_simulation is None and not (args.goal is not None and args.deliberate and args.execute):
+        parser.error("--experience-dir requires --goal, --deliberate and --execute, or explicit --scm-simulation")
     if args.revise_after_result and not (args.deliberate and args.execute and args.goal is not None):
         parser.error("--revise-after-result requires --goal, --deliberate and --execute")
     if args.deliberate and args.inspection_request is not None:
@@ -1492,6 +1499,13 @@ def main(argv: list[str] | None = None) -> int:
     experience = None
     try:
         root = Path(args.workspace).resolve()
+        if args.scm_simulation is not None:
+            from research.ario_scm_planner_bridge import read_request
+            from research.ario_scm_workflow import run_study
+            result=run_study(read_request(args.scm_simulation),root,args.ledger,args.experience_dir,
+                max_new_steps=2 if args.scm_max_new_steps is None else args.scm_max_new_steps)
+            print(json.dumps(result,ensure_ascii=False,sort_keys=True))
+            return 0 if result["status"] in ("SCM_STUDY_TERMINAL","SCM_STUDY_STEP_LIMIT") else 1
         if args.scm_request is not None:
             from research.ario_scm_planner_bridge import read_request, select_task
             print(json.dumps(select_task(read_request(args.scm_request)), ensure_ascii=False, sort_keys=True))
