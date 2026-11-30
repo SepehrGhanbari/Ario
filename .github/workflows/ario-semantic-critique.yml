@@ -12,6 +12,11 @@ on:
         description: Exact PR source window index (0–100000; default 0)
         required: false
         type: string
+      feature_probe:
+        description: Evaluate the fixed arithmetic feature prototype (read-only)
+        required: false
+        default: false
+        type: boolean
       draft_number:
         description: Optional exact behavioral draft for second model review
         required: false
@@ -25,6 +30,7 @@ on:
       - 'implementation/research/ario_pr_semantic_claims.py'
       - 'implementation/research/ario_behavioral_repair.py'
       - 'implementation/research/ario_draft_reassessment.py'
+      - 'implementation/research/ario_feature_evaluation.py'
 permissions:
   contents: read
 concurrency:
@@ -48,7 +54,7 @@ jobs:
         with:
           ref: ${{ github.sha }}
           persist-credentials: false
-          fetch-depth: 1
+          fetch-depth: 2
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
         with:
           python-version: '3.13'
@@ -84,6 +90,30 @@ jobs:
           done
           tail -40 server.log
           exit 1
+      - name: Evaluate explicitly commissioned feature prototype
+        id: feature_probe
+        continue-on-error: true
+        if: github.event_name == 'push' || inputs.feature_probe == true
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          BEFORE_SHA: ${{ github.event.before }}
+          AFTER_SHA: ${{ github.sha }}
+        shell: bash
+        run: |
+          path='implementation/research/ario_feature_evaluation.py'
+          if test "$EVENT_NAME" = push; then
+            # Only skip on a verified unchanged file across the entire push.
+            # A shallow checkout may not include the previous revision.
+            if [[ "$BEFORE_SHA" =~ ^[0-9a-f]{40}$ ]] && [[ "$AFTER_SHA" =~ ^[0-9a-f]{40}$ ]] &&
+               git cat-file -e "$BEFORE_SHA^{commit}" 2>/dev/null &&
+               git cat-file -e "$AFTER_SHA^{commit}" 2>/dev/null &&
+               git diff --quiet "$BEFORE_SHA" "$AFTER_SHA" -- "$path"; then
+              echo '{"status":"FEATURE_PROBE_NOT_REQUESTED"}'
+              exit 0
+            fi
+          fi
+          cd implementation
+          python -B -m research.ario_feature_evaluation
       - name: Reconsider an existing behavioral draft using the same model
         id: draft_review
         continue-on-error: true
@@ -118,13 +148,14 @@ jobs:
       - name: Record all inference outcomes independently
         if: always()
         env:
+          FEATURE_OUTCOME: ${{ steps.feature_probe.outcome }}
           DRAFT_OUTCOME: ${{ steps.draft_review.outcome }}
           MAIN_OUTCOME: ${{ steps.critique.outcome }}
           PR_OUTCOME: ${{ steps.pr_claims.outcome }}
         shell: bash
         run: |
           printf 'Main opinion inference: %s\nPR claims inference: %s\n' "$MAIN_OUTCOME" "$PR_OUTCOME" | tee -a "$GITHUB_STEP_SUMMARY"
-          printf 'Draft second review: %s\n' "$DRAFT_OUTCOME" | tee -a "$GITHUB_STEP_SUMMARY"
+          printf 'Draft second review: %s\nFeature probe: %s\n' "$DRAFT_OUTCOME" "$FEATURE_OUTCOME" | tee -a "$GITHUB_STEP_SUMMARY"
           if test "$MAIN_OUTCOME" != success || test "$PR_OUTCOME" != success || test "$DRAFT_OUTCOME" != success; then
             echo "::warning::One or more inference paths did not succeed; consult individual step outcomes."
           fi
