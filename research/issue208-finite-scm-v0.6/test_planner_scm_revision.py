@@ -14,6 +14,7 @@ import experiment_design as d
 import adaptive_design
 from research import ario_scm_adaptive_record as adaptive
 from research import ario_scm_advanced_record as advanced
+from research import ario_scm_research_record as base
 import test_planner_scm_route as cli_harness
 from adaptive_fixtures import marker_case
 
@@ -115,6 +116,70 @@ class RevisionTests(unittest.TestCase):
             "design_id":"joint","outcome":[[1,1]],"evidence_ref":"ordinary"}})
         self.assertNotIn("revision",result)
         self.assertEqual(result["task"]["kind"],"STOP_RESEARCH")
+
+
+    def test_followup_evaluates_frozen_hypotheses_and_replays(self):
+        first=self.mismatch(record())
+        parent=first["record"]
+        initial=first["revision"]
+        models=[base._rebuild(engine,x["model"]) for x in initial["revision_record"]["result"]["revision"]["survivors"]]
+        # A real finite-model calculation, not an external measurement.
+        design=first["task"]["design"]
+        query=tuple(design["query"])
+        intervention=dict(design["intervention"])
+        laws=[m.distribution(query,intervention) for m in models]
+        outcomes=sorted(set().union(*(set(law) for law in laws)))
+        signatures=set()
+        for row in outcomes:
+            observation={"design_id":design["id"],"outcome":[list(row)],"evidence_ref":"synthetic-calculation"}
+            result=self.harness.cli({"record":parent,"revision_history":[],"observation":observation})
+            last=result["revision"]["transitions"][-1]
+            expected=[m.model_id for m,law in zip(models,laws) if law.get(row,F(0))>0]
+            self.assertEqual(last["surviving_frozen_ids"],expected)
+            self.assertEqual(last["parent_record_sha256"],initial["record_sha256"])
+            self.assertEqual(last["remaining_steps"],0)
+            self.assertEqual(last["remaining_cost"],"0")
+            self.assertEqual(last["remaining_harm"],"0")
+            self.assertEqual(result["record"],parent)
+            self.assertEqual(self.harness.cli({"record":parent,"revision_history":[observation]}),result)
+            self.assertEqual(last["action_authorization"],"NONE")
+            signatures.add(tuple(expected))
+        self.assertGreater(len(signatures),1)
+
+    def test_followup_rejects_wrong_design_reused_reference_and_budget_reset(self):
+        first=self.mismatch(record())
+        parent=first["record"]
+        observation={"design_id":"joint","outcome":[[1,0]],"evidence_ref":"followup"}
+        for bad in ({**observation,"design_id":"other"},
+                    {**observation,"evidence_ref":"contrary-sample"},
+                    {**observation,"outcome":[[True,0]]}):
+            self.harness.cli({"record":parent,"revision_history":[],"observation":bad},ok=False)
+        self.harness.cli({"record":parent,"revision_history":[observation],
+                          "observation":{**observation,"evidence_ref":"third"}},ok=False)
+
+    def test_all_frozen_hypotheses_fail_without_original_seed_fallback(self):
+        models=seeds()
+        designs=[d.Design("joint",("X","Y","Z"),(("X",1),),cost=F(1,128),
+                          harm=F(1),feasibility="SYNTHETIC_FEASIBLE")]
+        parent=adaptive.plan(engine,MODULES,models,{"zero":F(1,2),"partial":F(1,2)},
+            ("X","Y","Z"),models[0].distribution(("X","Y","Z")),designs,F(1,4),F(1,64),F(2),
+            horizon=2,assumptions=["synthetic fresh units"],evidence_refs=["original-law"])
+        first=self.harness.cli({"record":parent,"observation":{"design_id":"joint",
+            "outcome":[[1,1,0]],"evidence_ref":"first-contradiction"}})
+        self.assertEqual(first["task"]["kind"],"PROPOSE_EXPERIMENT")
+        # Incompatible with the declared intervention; this is a synthetic
+        # inconsistency, not a valid empirical measurement of do(X=1).
+        result=self.harness.cli({"record":first["record"],"revision_history":[],
+            "observation":{"design_id":"joint","outcome":[[0,1,0]],"evidence_ref":"second-contradiction"}})
+        last=result["revision"]["transitions"][-1]
+        self.assertFalse(last["surviving_frozen_ids"])
+        self.assertFalse(last["survivors"])
+        self.assertEqual(result["task"]["kind"],"REVIEW_MODEL_SET")
+        self.assertTrue(set(last["revision_seed_ids"])<=set(last["frozen_candidate_ids"]))
+        self.assertFalse(set(last["revision_seed_ids"])&{"zero","partial"})
+        self.assertEqual(last["remaining_steps"],0)
+        self.assertEqual([x["evidence_ref"] for x in last["evidence_lineage"] if "evidence_ref" in x],
+                         ["first-contradiction","second-contradiction"])
 
 
 if __name__=="__main__":
