@@ -34,7 +34,7 @@ Return JSON only: {"claims":[{"line":integer,"category":"SCIENTIFIC|PHILOSOPHICA
 "evidence_ids":[integer]}], "code_reviews":[{"evidence_id":integer,"line":integer,"category":"TECHNICAL|SECURITY|SCIENTIFIC|OTHER",
 "assessment":"concrete code observation and reasoning","counterargument":"strongest alternative explanation",
 "next_step":"specific fix or test","replacement":"optional proposed replacement for exactly that one complete changed line, or empty"}]}.
-Up to three code_reviews. A replacement is advisory source text, never applied or executed; provide it only if an exact single-line substitution is useful. Either list may be empty. Use the supplied sample start to calculate absolute line numbers. Never invent a source line. No commands, credentials or tool calls."""
+Up to three code_reviews. Prefer fewer substantive findings over filling the quota; use concise reasoning. A replacement is advisory source text, never applied or executed; provide it only if an exact single-line substitution is useful. Either list may be empty. Use the supplied sample start to calculate absolute line numbers. Never invent a source line. No commands, credentials or tool calls."""
 
 
 def supported(row):
@@ -172,15 +172,20 @@ def select(api, index, requested=0):
 
 
 def validate(raw, snap):
-    if (not isinstance(raw, dict) or not {"claims"} <= set(raw) <= {"claims", "code_reviews"}
-            or not isinstance(raw["claims"], list) or len(raw["claims"]) > 3
-            or not isinstance(raw.get("code_reviews", []), list) or len(raw.get("code_reviews", [])) > 3):
+    if not isinstance(raw, dict) or not set(raw) or not set(raw) <= {"claims", "code_reviews"}:
         raise ValueError("invalid claim envelope")
+    claim_rows = raw.get("claims", [])
+    code_rows = raw.get("code_reviews", [])
     accepted, rejected = [], 0
+    if not isinstance(claim_rows, list) or len(claim_rows) > 3:
+        claim_rows, rejected = [], 1
+    bad_code_envelope = not isinstance(code_rows, list) or len(code_rows) > 3
+    if bad_code_envelope:
+        code_rows = []
     lines = {x["line"]: x["text"] for x in snap["lines"]}
     ids = {x["id"] for x in snap["samples"]}
     core = {"line", "category", "assessment", "counterargument", "next_step"}
-    for item in raw["claims"]:
+    for item in claim_rows:
         if (not isinstance(item, dict) or not core <= set(item) <= core | {"evidence_ids"}
                 or type(item["line"]) is not int or not lines.get(item["line"], "").strip()
                 or not isinstance(item["category"], str) or item["category"] not in CATEGORIES
@@ -192,7 +197,8 @@ def validate(raw, snap):
         accepted.append({k:item[k] for k in sorted(core)} | {
             "evidence_ids": sorted(set(refs)) if verified else [],
             "reference_status": "SUPPLIED_REFERENCES" if verified and refs else "NO_VERIFIED_REFERENCE"})
-    code_reviews, code_rejected = validate_code_reviews(raw.get("code_reviews", []), snap)
+    code_reviews, code_rejected = validate_code_reviews(code_rows, snap)
+    code_rejected += int(bad_code_envelope)
     return {"claims": accepted, "rejected": rejected,
             "code_reviews": code_reviews, "code_rejected": code_rejected}
 
@@ -236,10 +242,10 @@ def infer(snap):
     request = urllib.request.Request("http://127.0.0.1:18080/v1/chat/completions",
         data=json.dumps({"model":"ario-critic","messages":[{"role":"system","content":SYSTEM},
             {"role":"user","content":json.dumps(context,ensure_ascii=False)}],
-            "temperature":0.2,"max_tokens":1400,"response_format":{"type":"json_object"},"stream":False}).encode(),
+            "temperature":0.2,"max_tokens":2000,"response_format":{"type":"json_object"},"stream":False}).encode(),
         headers={"Content-Type":"application/json"}, method="POST")
     opener = urllib.request.build_opener(urllib.request.ProxyHandler({}), p.audit._NoRedirect())
-    with opener.open(request, timeout=1200) as response:
+    with opener.open(request, timeout=1500) as response:
         result = guard.strict_json(read_bounded_body(response, 100_000))
     return validate(guard.strict_json(result["choices"][0]["message"]["content"].encode()), snap)
 
