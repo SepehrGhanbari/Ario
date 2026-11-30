@@ -139,7 +139,7 @@ def test_incomplete_evidence_allows_provisional_reversible_review_and_counts_ina
     context=result["choice"]["deliberation"]["decision_context"]
     assert result["status"]=="PLAN_READY"
     assert context["status"]=="VALIDATED_REPORTED"
-    assert context["decision_mode"]=="PROVISIONAL_CONTINUE"
+    assert context["decision_mode"]=="PROVISIONAL_ELEVATED_READ_ONLY_REVIEW"
     assert context["provisional"] is True
     assert context["inaction_cost"]=="HIGH"
     assert context["inaction_cost_status"]=="MODEL_REPORTED_NOT_VERIFIED"
@@ -153,6 +153,8 @@ def test_high_impact_irreversible_target_allows_only_read_only_review(tmp_path,m
     risky=decision_context("CONTINUE",evidence_state="INCOMPLETE",inaction_cost="HIGH",
         inaction_rationale="Leaving the target risk unreviewed may preserve a serious defect.",
         target_reversibility="IRREVERSIBLE",target_impact="CRITICAL",
+        evidence_refs=[BASIS,{"path":"implementation/tests/test_planner_runtime.py",
+                              "quote":"# bounded planner fixture"}],
         reconsideration_trigger="Reassess after the independent source review supplies new evidence.")
     transport,_=reply(monkeypatch,payload("ORDINARY",decision=risky))
     before={p:p.read_bytes() for p in (tmp_path/"implementation").rglob("*.py")}
@@ -164,6 +166,7 @@ def test_high_impact_irreversible_target_allows_only_read_only_review(tmp_path,m
     assert context["decision_mode"]=="PROVISIONAL_CONTINUE"
     assert context["target_reversibility"]=="IRREVERSIBLE"
     assert context["target_impact"]=="CRITICAL"
+    assert context["review_intensity"]=="ELEVATED_READ_ONLY"
     assert context["native_action_scope"]=="BOUNDED_READ_ONLY_SOURCE_REVIEW"
     assert context["native_action_authority"]=="EXISTING_NATIVE_EXECUTOR_GATES"
     assert {p:p.read_bytes() for p in before}==before
@@ -222,7 +225,7 @@ def test_high_inaction_cost_cannot_be_reported_without_reason_and_trigger(tmp_pa
     assert invoke(tmp_path,ledger,"--execute")==1
     result=json.loads(capsys.readouterr().out)
     assert result["status"]=="PAUSED_FOR_REVIEW"
-    assert result["choice"]["deliberation"]["decision_context"]["diagnostic"]=="PROVISIONAL_DECISION_REQUIRES_RECONSIDERATION_TRIGGER"
+    assert result["choice"]["deliberation"]["decision_context"]["diagnostic"]=="PROVISIONAL_OR_HIGH_RISK_DECISION_REQUIRES_RECONSIDERATION_TRIGGER"
     assert transport.call_count==1 and not ledger.exists()
 
 
@@ -251,3 +254,15 @@ def test_conflicting_historical_opinion_ids_are_explicitly_compared_not_collapse
     incomplete={**reported,"competing_opinion_ids":[first]}
     rejected=ario_planner._decision_context_record(incomplete,"STOP",{"planning_context":[]},view)
     assert rejected["diagnostic"]=="CONFLICT_NOT_COMPARATIVELY_GROUNDED"
+
+
+def test_high_risk_target_without_two_source_review_pauses(tmp_path,monkeypatch,capsys):
+    ledger=prepare(tmp_path)
+    risky=decision_context("CONTINUE",target_reversibility="IRREVERSIBLE",
+        target_impact="HIGH",reconsideration_trigger="Reassess after the missing test source is inspected.")
+    transport,_=reply(monkeypatch,payload("ORDINARY",decision=risky))
+    assert invoke(tmp_path,ledger,"--execute")==1
+    result=json.loads(capsys.readouterr().out)
+    assert result["status"]=="PAUSED_FOR_REVIEW"
+    assert result["choice"]["deliberation"]["decision_context"]["diagnostic"]=="PROPORTIONATE_REVIEW_REQUIRES_BOTH_SOURCES_OR_TWO_OPINIONS"
+    assert not ledger.exists() and transport.call_count==1
