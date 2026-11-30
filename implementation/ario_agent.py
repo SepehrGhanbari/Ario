@@ -25,7 +25,7 @@ MAX_READ_BYTES = 20_000
 MAX_LOCK_PID = (1 << 32) - 1
 # Research-only history budget; legitimate bounded agent tasks emit <= 26 lifecycle events.
 MAX_TASK_HISTORY_EVENTS = 128
-ALLOWED_TOOLS = {"inspect_directory", "read_text", "file_fingerprint", "inspect_backup", "recovery_preflight", "git_status", "compile_python", "run_tests", "replace_text", "restore_backup", "verify_text", "audit_m0", "inspect_rere_revision", "verify_ledger_manifest"}
+ALLOWED_TOOLS = {"inspect_directory", "read_text", "file_fingerprint", "inspect_backup", "recovery_preflight", "git_status", "compile_python", "run_tests", "replace_text", "restore_backup", "verify_text", "audit_m0", "inspect_rere_revision", "verify_ledger_manifest", "scm_simulate"}
 
 
 RUN_TEST_MODULES = {
@@ -110,7 +110,7 @@ def parse_task(payload: Any) -> dict:
     seen: set[str] = set()
     normalized = []
     for index, action in enumerate(actions):
-        if not isinstance(action, dict) or set(action) - {"step_id", "tool", "path", "content", "expected_sha256", "backup_path", "expected_text", "start_line", "expected_next_start_line", "expected_truncated", "test_module", "prior_path", "prior_sha256", "manifest_path"}:
+        if not isinstance(action, dict) or set(action) - {"step_id", "tool", "path", "content", "expected_sha256", "backup_path", "expected_text", "start_line", "expected_next_start_line", "expected_truncated", "test_module", "prior_path", "prior_sha256", "manifest_path", "simulation"}:
             raise AgentRequestError(f"actions[{index}] has an invalid shape")
         if not {"step_id", "tool"} <= set(action):
             raise AgentRequestError(f"actions[{index}] requires step_id and tool")
@@ -122,6 +122,16 @@ def parse_task(payload: Any) -> dict:
         if tool not in ALLOWED_TOOLS:
             raise AgentRequestError(f"actions[{index}].tool is not allowlisted")
         _test_target(action)
+        if tool == "scm_simulate":
+            if set(action) != {"step_id","tool","simulation"}:
+                raise AgentRequestError("scm_simulate requires exactly a bounded synthetic declaration")
+            from research.ario_scm_simulation import validate_declaration
+            try:
+                validate_declaration(action["simulation"])
+            except (ValueError,TypeError,KeyError,ArithmeticError) as exc:
+                raise AgentRequestError("Invalid SCM simulation: "+str(exc)) from exc
+        elif "simulation" in action:
+            raise AgentRequestError("simulation is valid only for scm_simulate")
         if tool in {"inspect_directory", "read_text", "file_fingerprint", "inspect_backup", "recovery_preflight", "compile_python", "replace_text", "restore_backup", "verify_text", "audit_m0", "inspect_rere_revision", "verify_ledger_manifest"}:
             if not isinstance(action.get("path"), str):
                 raise AgentRequestError(f"actions[{index}] requires a relative path")
@@ -204,7 +214,7 @@ def parse_task(payload: Any) -> dict:
                 raise AgentRequestError(f"actions[{index}].expected_truncated must be a boolean")
         seen.add(step_id)
         normalized_action = {"step_id": step_id, "tool": tool}
-        for field in ("path", "content", "expected_sha256", "backup_path", "expected_text", "start_line", "expected_next_start_line", "expected_truncated", "test_module", "prior_path", "prior_sha256", "manifest_path"):
+        for field in ("path", "content", "expected_sha256", "backup_path", "expected_text", "start_line", "expected_next_start_line", "expected_truncated", "test_module", "prior_path", "prior_sha256", "manifest_path", "simulation"):
             if field in action:
                 normalized_action[field] = action[field]
         normalized.append(normalized_action)
@@ -467,6 +477,12 @@ def _validate_read_text_observation(action: dict, observation: dict) -> dict:
 def execute_action(action: dict, root: Path, backup_root: Path | None = None) -> dict:
     test_target = _test_target(action)
     tool = action["tool"]
+    if tool == "scm_simulate":
+        from research.ario_scm_simulation import execute
+        try:
+            return execute(action["simulation"])
+        except (ValueError,TypeError,KeyError,ArithmeticError) as exc:
+            raise AgentRequestError("SCM computation failed: "+str(exc)) from exc
     if tool == "verify_ledger_manifest":
         from agent_ledger_verification import verify_pinned_manifest
         return verify_pinned_manifest(

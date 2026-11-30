@@ -47,7 +47,7 @@ MAX_LEDGER_BYTES = 16 * 1024 * 1024
 MAX_LINE_BYTES = 2 * 1024 * 1024
 MAX_EVENTS = 10000
 # These inspections report structure, not authenticated empirical execution.
-NATIVE_INSPECTION_REPORT_TOOLS = frozenset({"audit_m0", "inspect_rere_revision", "verify_ledger_manifest"})
+NATIVE_INSPECTION_REPORT_TOOLS = frozenset({"audit_m0", "inspect_rere_revision", "verify_ledger_manifest", "scm_simulate"})
 
 
 class BridgeError(ValueError):

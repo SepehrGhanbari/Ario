@@ -114,7 +114,7 @@ class Experience:
             self.engine = ConsolidationEngine(node_id_version="v2",
                                               default_status=NodeEpistemicStatus.RECORDED)
             self.guard = SourceMonitoringGuard()
-            self.bridge = EpistemicLedgerBridge(self.engine, self.guard)
+            self.bridge = EpistemicLedgerBridge(self.engine, self.guard, report_only_tools={"scm_simulate"})
             self.rows = self._load()
             self.raw_ledger = self._ledger_bytes()
             if self.raw_ledger:
@@ -207,9 +207,26 @@ class Experience:
             except (ValueError, KeyError, TypeError):
                 continue
             paths = d.get("paths")
-            if type(paths) is not list or tuple(paths) not in tuple(tuple(sorted(x)) for x in PAIRS):
+            choice = d.get("choice", {})
+            is_scm = (paths==[] and choice.get("kind")=="SCM_COMPUTATIONAL_EXPERIMENT")
+            if not is_scm and (type(paths) is not list or tuple(paths) not in tuple(tuple(sorted(x)) for x in PAIRS)):
                 continue
             fb = p.get("feedback")
+            scm = None
+            if is_scm:
+                steps=stages[0].get("task_result",{}).get("steps",[]) if len(stages)==1 else []
+                if len(steps)!=1 or steps[0].get("tool")!="scm_simulate" or type(fb) is not dict:
+                    continue
+                obs=steps[0].get("observation",{})
+                if p["status"]=="COMPLETED":
+                    if steps[0].get("status")!="SUCCEEDED" or obs.get("receipt_sha256")!=fb.get("receipt_sha256"):
+                        continue
+                elif p["status"]!="STOPPED" or steps[0].get("status")!="FAILED":
+                    continue
+                scm={"observation":obs,"next_task":fb.get("next_task"),
+                     "planner_record_sha256":fb.get("planner_record_sha256"),
+                     "observation_kind":"SYNTHETIC_COMPUTATIONAL_SAMPLE",
+                     "claim_truth":"UNKNOWN","authority":"NONE"}
             failure = (fb.get("failure_kind") if type(fb) is dict else None)
             if failure not in ("READ_FAILED", "READ_BOUNDARY_CHANGED") or p["status"] != "STOPPED":
                 failure = None
@@ -231,6 +248,8 @@ class Experience:
                       "cause": "UNKNOWN",
                       "repair_verified": "UNKNOWN", "source": "REPORTED_UNVERIFIED",
                       "workflow_id": d["workflow_id"]}
+            if scm is not None:
+                report["scm"]=scm
             assertion = canonical(report).decode("ascii")
             attr = self.guard.record_unverified_ledger_report(assertion, record_sha256=row["sha256"])
             self.engine.ingest_event_stream([(row["sha256"], {"concept": "planner_experience:" + self.scope,
@@ -279,11 +298,13 @@ class Experience:
         stages = workflow.get("stages", [])
         task = stages[0].get("task", {}) if len(stages) == 1 else {}
         actions = task.get("actions", [])
+        scm = (len(actions)==1 and actions[0].get("tool")=="scm_simulate"
+               and paths==[] and type(choice) is dict and choice.get("kind")=="SCM_COMPUTATIONAL_EXPERIMENT")
         if (not 1 <= len(actions) <= MAX_STEPS
-                or any(a.get("tool") != "read_text" for a in actions)
+                or (not scm and any(a.get("tool") != "read_text" for a in actions))
                 or task.get("success_criteria") or task.get("failure_diagnostics")
                 or stages[0].get("when") or len(canonical(workflow)) > MAX_RECORD // 4):
-            raise ValueError("unsupported retained review reservation")
+            raise ValueError("unsupported retained workflow reservation")
         if raw and not raw.endswith(b"\n"):
             raise ValueError("incomplete native ledger; review not started")
         if (len(raw) + REVIEW_LEDGER_RESERVE > MAX_LEDGER_BYTES
