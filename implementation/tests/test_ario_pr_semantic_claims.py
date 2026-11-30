@@ -132,7 +132,7 @@ def test_code_only_review_can_be_published_without_body_claims():
     assert result["code_reviews"][0]["replacement_status"]=="ADVISORY_ONLY"
     bundle={"snapshot":snap,"result":result}
     assert m.publish(api,lambda n:Reader(),bundle,1)["code_reviews"]==1
-    assert "Independent code review" in api.history[0]["body"]
+    assert "Direct model-backed code review" in api.history[0]["body"]
     assert "unexecuted, not applied" in api.history[0]["body"]
     assert m.publish(api,lambda n:Reader(),bundle,2)["status"]=="ALREADY_PUBLISHED"
 
@@ -163,3 +163,14 @@ def test_code_edit_only_on_verified_complete_added_anchor():
     result=m.validate({"claims":[],"code_reviews":[code_review(anchor)]},snap)
     assert len(result["code_reviews"])==1
     assert result["code_reviews"][0]["replacement_status"]=="NO_VALID_REPLACEMENT"
+
+
+def test_exact_replacement_rendering_preserves_whitespace_and_backticks():
+    snap=m.snapshot(API(),lambda n:Reader(),7,0)
+    anchor=snap["samples"][0]["anchor"]
+    replacement="    result = 'a  b" + chr(96) + "'"
+    result=m.validate({"claims":[],"code_reviews":[code_review(anchor,replacement)]},snap)
+    body,_=m.render(snap,result,1)
+    import json
+    literal=json.dumps(replacement,ensure_ascii=True).replace(chr(96),"\\u0060")
+    assert literal in body and json.loads(literal)==replacement
