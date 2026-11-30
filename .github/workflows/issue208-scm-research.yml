@@ -12,6 +12,7 @@ on:
       - "research/issue208-finite-scm-v0.7/**"
       - "research/issue208-finite-scm-v0.8/**"
       - "research/issue208-finite-scm-v0.9/**"
+      - "research/issue208-finite-scm-v0.10/**"
       - ".github/workflows/issue208-scm-research.yml"
   push:
     branches:
@@ -26,6 +27,7 @@ on:
       - "research/issue208-finite-scm-v0.7/**"
       - "research/issue208-finite-scm-v0.8/**"
       - "research/issue208-finite-scm-v0.9/**"
+      - "research/issue208-finite-scm-v0.10/**"
       - ".github/workflows/issue208-scm-research.yml"
   workflow_dispatch:
 
@@ -135,3 +137,14 @@ jobs:
         working-directory: research/issue208-finite-scm-v0.9
         shell: bash
         run: python -B -m unittest discover -s . -p 'test_*.py' -v
+
+      - name: Run v0.10 noisy measurement and predictive review
+        working-directory: research/issue208-finite-scm-v0.10
+        shell: bash
+        run: |
+          python -B -m unittest discover -s . -p 'test_*.py' -v
+          python -B run_noisy.py > actual-results.json
+          python -B run_noisy.py > repeated-results.json
+          python -B -c 'import json,pathlib; assert json.loads(pathlib.Path("actual-results.json").read_text()) == json.loads(pathlib.Path("repeated-results.json").read_text())'
+          cat actual-results.json
+          rm actual-results.json repeated-results.json
