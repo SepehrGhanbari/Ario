@@ -173,6 +173,7 @@ def run_statistical_study(declaration,workspace,ledger,experience_dir,*,max_new_
         event=("native-scm:"+workflow["workflow_id"]+":"+obs["receipt_sha256"],
                obs["design_id"],tuple(map(tuple,obs["outcome"])))
         observed_event={"evidence_ref":event[0],"design_id":event[1],"outcome":obs["outcome"]}
+        previous_phase=phase
         if phase=="TRAINING":
             training.append(event)
             monitor=noisy.monitor(ms,tuple(ds.values()),[(d,o) for _,d,o in training],alpha,cb,hb)
@@ -230,9 +231,20 @@ def run_statistical_study(declaration,workspace,ledger,experience_dir,*,max_new_
                     terminal={"kind":"REVIEW_MODEL_SET_USE_BOUNDS","selected_model":None,
                               "reason":validation["status"]}
         st=state()
+        # Preserve the actual frozen forecast at the training/holdout boundary
+        # even if the process stops before the first holdout workflow. Preserve
+        # exact negative and positive validation results in the final OUTCOME.
+        evidence={"monitor":st["monitor"]} if previous_phase=="TRAINING" else {}
+        if previous_phase=="TRAINING" and proposal is not None:
+            evidence["proposal"]=proposal
+        if validation is not None:
+            evidence["validation"]=validation
+        if remaining_method is not None:
+            evidence["remaining_method_comparison"]=remaining_method
         return {"status":"SCM_OBSERVATION_RETAINED","receipt_sha256":obs["receipt_sha256"],
                 "observation":observed_event,"observation_kind":obs["observation_kind"],
                 "next_task":st["task"],"planner_record_sha256":sim.digest(st),
+                "statistical_evidence":evidence,
                 "statistical_summary":{"phase":phase,"monitor_status":monitor["status"],
                   "proposal_sha256":proposal.get("sha256") if proposal else None,
                   "validation_status":validation.get("status") if validation else None,

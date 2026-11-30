@@ -80,6 +80,9 @@ def test_statistical_native_cli_branches_freeze_and_replay(tmp_path):
             assert p["phase"]=="HOLDOUT" and not p["holdout"]
             assert p["proposal"]["status"]=="CANDIDATE_FROZEN_AWAITING_FRESH_EVIDENCE"
             proposals.append(p["proposal"])
+            # The original full freeze is present before any holdout execution.
+            frozen_outcome=json.loads((root/"experience"/(first["steps"][-1]["outcome_sha256"]+".experience.json")).read_text())
+            assert frozen_outcome["payload"]["feedback"]["statistical_evidence"]["proposal"]==p["proposal"]
         final=run(root,study)
         finals.append(final)
         assert final["status"]=="SCM_STUDY_TERMINAL"
@@ -93,6 +96,8 @@ def test_statistical_native_cli_branches_freeze_and_replay(tmp_path):
             assert len(final["planner"]["training"])==3 and len(final["planner"]["holdout"])==4
             assert final["planner"]["remaining_cost"]=="25/32"
             assert final["planner"]["remaining_harm"]=="1"
+            terminal=json.loads((root/"experience"/(final["steps"][-1]["outcome_sha256"]+".experience.json")).read_text())
+            assert terminal["payload"]["feedback"]["statistical_evidence"]["validation"]==final["planner"]["validation"]
             ids=[x[0] for x in final["planner"]["training"]+final["planner"]["holdout"]]
             assert len(set(ids))==7
             assert final["planner"]["validation"]["selected_model"] is not None if name=="supported" else final["planner"]["validation"]["selected_model"] is None
@@ -110,6 +115,22 @@ def test_statistical_native_cli_branches_freeze_and_replay(tmp_path):
             assert any(r["scm"]["statistical_summary"]["monitor_status"]==p["monitor"]["status"] for r in exp.relevant)
         finally:
             exp.close()
+        import importlib.util
+        from core.memory_consolidation import ConsolidationEngine
+        from core.source_monitoring import SourceMonitoringGuard
+        spec=importlib.util.spec_from_file_location("scm_stat_live_projection",ROOT/"implementation/local_live_memory/ario_live_v09_1.py")
+        live=importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(live)
+        memory=live.PlannerMemory(root/"experience",root/"native.jsonl",ConsolidationEngine,SourceMonitoringGuard)
+        assert memory.refresh()==len(samples)
+        final_key="planner:"+final["steps"][-1]["outcome_sha256"]
+        matches=[r for r in memory.records.values() if r["record_id"]==final_key]
+        assert len(matches)==1
+        event=live.planner_event_view(matches[0]["planner_experience"])
+        projection=event["scm_observation"]["statistical_summary"]
+        assert projection["status"]=="REPORTED_NOT_INDEPENDENTLY_REPLAYED"
+        assert projection["validation_status"]==(final["planner"]["validation"] or {}).get("status")
+        assert projection["selected_model"]==(final["planner"]["validation"] or {}).get("selected_model")
     assert starts[0]==starts[1]==starts[2]
     # Sample IDs are study-specific; compare the actual frozen forecasts and
     # candidate, not the digest of the two different provenance lineages.
