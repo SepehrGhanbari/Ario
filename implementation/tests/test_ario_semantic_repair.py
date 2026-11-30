@@ -219,3 +219,20 @@ def test_pr_claim_publisher_has_pr_write_only():
     section=workflow.split("  publish-pr-claims:\n",1)[1].split("    steps:\n",1)[0]
     assert "pull-requests: write" in section and "contents: read" in section
     assert "issues: write" not in section and "contents: write" not in section
+
+
+def test_repair_identical_immutable_literal_values():
+    for value in ("0", "42", "'memory'", '"source evidence"'):
+        original=("d = {\n    'x': "+value+",\n    'x': "+value+",\n}\n").encode()
+        fixed=r.repair(original)
+        assert fixed is not None and fixed["line"]==3
+        assert ast.literal_eval(ast.parse(original).body[0].value)==ast.literal_eval(ast.parse(fixed["bytes"]).body[0].value)
+        assert r.repair(fixed["bytes"]) is None
+
+
+def test_repair_does_not_extend_to_distinct_or_dynamic_literals():
+    for raw in (b"d={\n 'x': True,\n 'x': 1,\n}\n",
+                b"d={\n 'x': 1,\n 'x': 2,\n}\n",
+                b"d={\n 'x': 'a'+'b',\n 'x': 'a'+'b',\n}\n",
+                b"d={\n 'x': 1.0,\n 'x': 1.0,\n}\n"):
+        assert r.repair(raw) is None
