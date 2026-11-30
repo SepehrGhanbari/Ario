@@ -217,10 +217,22 @@ def test_malformed_uncertainty_fields_pause_without_crash(tmp_path,monkeypatch,c
     assert transport.call_count==1 and not ledger.exists()
 
 
-def test_high_inaction_cost_cannot_be_reported_without_reason_and_trigger(tmp_path,monkeypatch,capsys):
+def test_high_inaction_cost_requires_rationale_even_with_reconsideration_trigger(tmp_path,monkeypatch,capsys):
     ledger=prepare(tmp_path)
-    context=decision_context("CONTINUE",evidence_state="INCOMPLETE",inaction_cost="HIGH",
-        reconsideration_trigger=None)
+    context=decision_context("CONTINUE",inaction_cost="HIGH",
+        reconsideration_trigger="Reassess when independent evidence arrives.")
+    transport,_=reply(monkeypatch,payload("ORDINARY",decision=context))
+    assert invoke(tmp_path,ledger,"--execute")==1
+    result=json.loads(capsys.readouterr().out)
+    assert result["status"]=="PAUSED_FOR_REVIEW"
+    assert result["choice"]["deliberation"]["decision_context"]["diagnostic"]=="HIGH_INACTION_COST_REQUIRES_RATIONALE_AND_TRIGGER"
+    assert transport.call_count==1 and not ledger.exists()
+
+
+def test_provisional_decision_without_reconsideration_trigger_pauses(tmp_path,monkeypatch,capsys):
+    ledger=prepare(tmp_path)
+    context=decision_context("CONTINUE",evidence_state="INCOMPLETE")
+    context["reconsideration_trigger"]=None
     transport,_=reply(monkeypatch,payload("ORDINARY",decision=context))
     assert invoke(tmp_path,ledger,"--execute")==1
     result=json.loads(capsys.readouterr().out)
