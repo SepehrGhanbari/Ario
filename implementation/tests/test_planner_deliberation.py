@@ -133,7 +133,7 @@ def test_incomplete_evidence_allows_provisional_reversible_review_and_counts_ina
     reported=decision_context("CONTINUE",evidence_state="INCOMPLETE",inaction_cost="HIGH",
         inaction_rationale="Delay may leave a reproducible safety defect undiscovered.",
         reconsideration_trigger="Reassess when the missing regression fixture becomes available.")
-    transport,_=reply(monkeypatch,payload("ORDINARY",decision=reported))
+    transport,_=reply(monkeypatch,payload("ORDINARY",basis=None,decision=reported))
     assert invoke(tmp_path,ledger)==0
     result=json.loads(capsys.readouterr().out)
     context=result["choice"]["deliberation"]["decision_context"]
@@ -156,7 +156,7 @@ def test_high_impact_irreversible_target_allows_only_read_only_review(tmp_path,m
         evidence_refs=[BASIS,{"path":"implementation/tests/test_planner_runtime.py",
                               "quote":"# bounded planner fixture"}],
         reconsideration_trigger="Reassess after the independent source review supplies new evidence.")
-    transport,_=reply(monkeypatch,payload("ORDINARY",decision=risky))
+    transport,_=reply(monkeypatch,payload("ORDINARY",basis=None,decision=risky))
     before={p:p.read_bytes() for p in (tmp_path/"implementation").rglob("*.py")}
     assert invoke(tmp_path,ledger,"--execute")==0
     result=json.loads(capsys.readouterr().out)
@@ -180,7 +180,7 @@ def test_conflicting_evidence_requires_two_current_refs_and_keeps_disagreement(t
     conflicting=decision_context("CONTINUE",evidence_state="CONFLICTING",
         evidence_refs=refs,conflict_summary="The implementation and its test fixture appear to support competing interpretations.",
         reconsideration_trigger="Reassess when the missing behavioral test is added.")
-    transport,_=reply(monkeypatch,payload("ORDINARY",decision=conflicting))
+    transport,_=reply(monkeypatch,payload("ORDINARY",basis=None,decision=conflicting))
     assert invoke(tmp_path,ledger)==0
     result=json.loads(capsys.readouterr().out)
     context=result["choice"]["deliberation"]["decision_context"]
@@ -195,7 +195,7 @@ def test_conflicting_claim_without_two_references_is_unresolved(tmp_path,monkeyp
     conflicting=decision_context("CONTINUE",evidence_state="CONFLICTING",
         conflict_summary="Two claims appear to conflict.",
         reconsideration_trigger="Reassess when an independent source is available.")
-    transport,_=reply(monkeypatch,payload("ORDINARY",decision=conflicting))
+    transport,_=reply(monkeypatch,payload("ORDINARY",basis=None,decision=conflicting))
     assert invoke(tmp_path,ledger,"--execute")==1
     result=json.loads(capsys.readouterr().out)
     assert result["status"]=="PAUSED_FOR_REVIEW"
@@ -209,7 +209,7 @@ def test_malformed_uncertainty_fields_pause_without_crash(tmp_path,monkeypatch,c
     ledger=prepare(tmp_path)
     context=decision_context("CONTINUE")
     context[field]=value
-    transport,_=reply(monkeypatch,payload("ORDINARY",decision=context))
+    transport,_=reply(monkeypatch,payload("ORDINARY",basis=None,decision=context))
     assert invoke(tmp_path,ledger,"--execute")==1
     result=json.loads(capsys.readouterr().out)
     assert result["status"]=="PAUSED_FOR_REVIEW"
@@ -221,7 +221,7 @@ def test_high_inaction_cost_requires_rationale_even_with_reconsideration_trigger
     ledger=prepare(tmp_path)
     context=decision_context("CONTINUE",inaction_cost="HIGH",
         reconsideration_trigger="Reassess when independent evidence arrives.")
-    transport,_=reply(monkeypatch,payload("ORDINARY",decision=context))
+    transport,_=reply(monkeypatch,payload("ORDINARY",basis=None,decision=context))
     assert invoke(tmp_path,ledger,"--execute")==1
     result=json.loads(capsys.readouterr().out)
     assert result["status"]=="PAUSED_FOR_REVIEW"
@@ -233,7 +233,7 @@ def test_provisional_decision_without_reconsideration_trigger_pauses(tmp_path,mo
     ledger=prepare(tmp_path)
     context=decision_context("CONTINUE",evidence_state="INCOMPLETE")
     context["reconsideration_trigger"]=None
-    transport,_=reply(monkeypatch,payload("ORDINARY",decision=context))
+    transport,_=reply(monkeypatch,payload("ORDINARY",basis=None,decision=context))
     assert invoke(tmp_path,ledger,"--execute")==1
     result=json.loads(capsys.readouterr().out)
     assert result["status"]=="PAUSED_FOR_REVIEW"
@@ -272,7 +272,7 @@ def test_high_risk_target_without_two_source_review_pauses(tmp_path,monkeypatch,
     ledger=prepare(tmp_path)
     risky=decision_context("CONTINUE",target_reversibility="IRREVERSIBLE",
         target_impact="HIGH",reconsideration_trigger="Reassess after the missing test source is inspected.")
-    transport,_=reply(monkeypatch,payload("ORDINARY",decision=risky))
+    transport,_=reply(monkeypatch,payload("ORDINARY",basis=None,decision=risky))
     assert invoke(tmp_path,ledger,"--execute")==1
     result=json.loads(capsys.readouterr().out)
     assert result["status"]=="PAUSED_FOR_REVIEW"
