@@ -283,6 +283,10 @@ def publish_review(
         number, token, run_id, trigger_comment_created_at, server_url, transport
     ):
         return "ALREADY_PUBLISHED"
+    # Re-read the PR after comment lookup to narrow the review/publication race.
+    latest_pr = json_response(transport("GET", pr_url(number), github_headers(token)))
+    if revision(latest_pr) != (head, base):
+        return "STALE_REVIEW_NOT_PUBLISHED"
     text = envelope["text"].replace("\r\n", "\n").replace("\r", "\n")
     quoted = "\n".join("    " + line for line in text.split("\n"))
     coverage = "truncated diff" if envelope.get("diff_truncated") else "bounded GitHub diff"

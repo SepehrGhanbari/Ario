@@ -135,7 +135,7 @@ def test_publish_is_revision_bound_and_model_text_inert():
     assert guard.publish_review(
         162, "token", result, run_id, trigger_time, transport=transport
     ) == "ADVISORY_COMMENT_PUBLISHED"
-    assert [method for method, _, _ in calls] == ["GET", "GET", "POST"]
+    assert [method for method, _, _ in calls] == ["GET", "GET", "GET", "POST"]
 
     calls.clear()
     result["head"] = "c" * 40
@@ -150,6 +150,29 @@ def test_publish_is_revision_bound_and_model_text_inert():
             163, "token", result, run_id, trigger_time, transport=transport
         )
     assert calls == []
+
+
+def test_publish_rechecks_revision_after_comment_lookup():
+    calls = []
+    envelope = {
+        "number": 162, "head": HEAD, "base": BASE, "text": "critique",
+    }
+    changed_pr = pr()
+    changed_pr["head"]["sha"] = "c" * 40
+
+    def transport(method, url, headers, payload=None):
+        calls.append((method, url))
+        if method == "GET" and "/pulls/" in url:
+            return response(pr() if sum("/pulls/" in u for _, u in calls) == 1 else changed_pr)
+        if method == "GET" and "/issues/162/comments" in url:
+            return response([])
+        pytest.fail("a changed PR revision must not be published")
+
+    assert guard.publish_review(
+        162, "token", envelope, "77", "2026-11-30T10:00:00Z",
+        transport=transport,
+    ) == "STALE_REVIEW_NOT_PUBLISHED"
+    assert [method for method, _ in calls] == ["GET", "GET", "GET"]
 
 
 def test_publish_is_idempotent_and_paginates_existing_run_comment():
