@@ -22,7 +22,8 @@ TRIGGER_PATTERN = re.compile(r"(?m)^[ \t]*@claude[ \t]*$")
 
 def has_standalone_trigger(body: str) -> bool:
     """Accept only a standalone @claude line, not quoted or embedded mentions."""
-    return TRIGGER_PATTERN.search(body or "") is not None
+    normalized = (body or "").replace("\r\n", "\n").replace("\r", "\n")
+    return TRIGGER_PATTERN.search(normalized) is not None
 
 
 def ensure_advisory_prefix(body: str) -> str:

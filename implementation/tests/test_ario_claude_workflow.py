@@ -87,6 +87,14 @@ def test_checkout_uses_trusted_default_branch_without_persisted_credentials():
 def test_advisory_disclaimer_is_enforced_after_model_execution():
     text = source()
     assert "Enforce a fixed advisory disclaimer on this run's comment" in text
-    assert "if: always() && steps.trigger.outputs.allowed == 'true'" in text
+    assert "if: always() && steps.trigger.outputs.allowed == 'true' && steps.credential.outputs.available == 'true'" in text
     assert "ario_claude_workflow_guard.py enforce-disclaimer" in text
     assert "GITHUB_TOKEN: " in text and "github.token" in text
+
+
+def test_missing_anthropic_secret_fails_closed_without_exposing_it():
+    text = source()
+    assert "Check Anthropic API key availability without exposing it" in text
+    assert "available=false" in text
+    assert "ANTHROPIC_API_KEY is not configured" in text
+    assert "steps.credential.outputs.available == 'true'" in text
