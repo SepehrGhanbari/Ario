@@ -364,11 +364,12 @@ def publish(api, reader_factory, bundle, run_id):
 
 
 def behavioral_scope(path):
-    # Start with ordinary research source only. No core, workflow, policy,
-    # signing or audit-engine self-modification via this publication route.
-    return (source.safe_path(path) and p.publishable(path)
-            and re.fullmatch(r"implementation/research/[A-Za-z0-9_]+\.py",path)
-            and not path.rsplit("/",1)[-1].startswith(("ario_", "guard_", "w38_", "pr_")))
+    # Explicit initial allowlist of non-authoritative research modules.
+    # Expanding to additional source requires a reviewed code change.
+    return path in {
+        "implementation/research/arg01_lineage_lab_v0_1.py",
+        "implementation/research/behavioral_repair_probe.py",
+    }
 
 
 def tree_entry(api, head, path):
