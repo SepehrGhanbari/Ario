@@ -188,3 +188,41 @@ def test_conflicting_claim_without_two_references_is_unresolved(tmp_path,monkeyp
     assert result["status"]=="PAUSED_FOR_REVIEW"
     assert result["choice"]["deliberation"]["decision_context"]["diagnostic"]=="CONFLICT_NOT_COMPARATIVELY_GROUNDED"
     assert transport.call_count==1 and not ledger.exists()
+
+@pytest.mark.parametrize("field,value",[
+    ("evidence_state",[]),("inaction_cost",{}),("action_reversibility",[]),("impact",None),
+])
+def test_malformed_uncertainty_fields_pause_without_crash(tmp_path,monkeypatch,capsys,field,value):
+    ledger=prepare(tmp_path)
+    context=decision_context("CONTINUE")
+    context[field]=value
+    transport,_=reply(monkeypatch,payload("ORDINARY",decision=context))
+    assert invoke(tmp_path,ledger,"--execute")==1
+    result=json.loads(capsys.readouterr().out)
+    assert result["status"]=="PAUSED_FOR_REVIEW"
+    assert result["choice"]["reason"]=="UNRESOLVED_DECISION_CONTEXT"
+    assert transport.call_count==1 and not ledger.exists()
+
+
+def test_high_inaction_cost_cannot_be_reported_without_reason_and_trigger(tmp_path,monkeypatch,capsys):
+    ledger=prepare(tmp_path)
+    context=decision_context("CONTINUE",evidence_state="INCOMPLETE",inaction_cost="HIGH",
+        reconsideration_trigger=None)
+    transport,_=reply(monkeypatch,payload("ORDINARY",decision=context))
+    assert invoke(tmp_path,ledger,"--execute")==1
+    result=json.loads(capsys.readouterr().out)
+    assert result["status"]=="PAUSED_FOR_REVIEW"
+    assert result["choice"]["deliberation"]["decision_context"]["diagnostic"]=="PROVISIONAL_DECISION_REQUIRES_RECONSIDERATION_TRIGGER"
+    assert transport.call_count==1 and not ledger.exists()
+
+
+def test_stop_remains_available_even_when_uncertainty_record_is_missing(tmp_path,monkeypatch,capsys):
+    ledger=prepare(tmp_path)
+    stopped=payload("ORDINARY","STOP",None)
+    del stopped["deliberation"]["decision_context"]
+    transport,_=reply(monkeypatch,stopped)
+    assert invoke(tmp_path,ledger,"--execute")==1
+    result=json.loads(capsys.readouterr().out)
+    assert result["status"]=="STOPPED_BY_AGENT_OUTPUT"
+    assert not result["execution_started"] and not ledger.exists()
+    assert transport.call_count==1
