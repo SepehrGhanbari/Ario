@@ -182,7 +182,8 @@ def assessment_schema(body):
         return {"type":"array","maxItems":0}
     text={"type":"string","minLength":1,"maxLength":700}
     nullable={"anyOf":[{"type":"null"},text]}
-    basis={"type":"object","properties":{"path":{"type":"string"},"quote":text},
+    quote={"type":"string","minLength":8,"maxLength":512}
+    basis={"type":"object","properties":{"path":{"type":"string"},"quote":quote},
            "required":["path","quote"],"additionalProperties":False}
     properties={"id":{"enum":ids},"stance":{"enum":list(STANCES)},"reason":text,
                 "replacement":nullable,"basis":{"anyOf":[{"type":"null"},basis]}}
