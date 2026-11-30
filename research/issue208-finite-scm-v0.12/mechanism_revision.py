@@ -9,7 +9,7 @@ from predictive_revision import (_candidates, _score, prepare as prepare_v11,
                                  validate as validate_v11, digest, model_record)
 
 def prepare(models,variables,observed,designs,training,holdout_designs,
-            cost_budget,harm_budget,alpha=F(1,20),targets=("Y",)):
+            cost_budget,harm_budget,alpha=F(1,20),targets=("Y",),*,retain_tied_models=False):
     models,variables,designs,training,holdout_designs,targets=map(tuple,
         (models,variables,designs,training,holdout_designs,targets))
     if not targets or len(targets)>2 or len(set(targets))!=len(targets):
@@ -22,8 +22,10 @@ def prepare(models,variables,observed,designs,training,holdout_designs,
             raise ValueError("Target missing or exceeds parent budget")
     ds={d.design_id:d for d in designs}
     counts=Counter(); best={}; best_effects={}; seen=set()
+    tied=[]; top_score=None; top_count=0
     def generate(seed,variables,observed):
         def consider(m,edit):
+            nonlocal top_score,top_count
             counts["compatible"]+=1
             # Exact same equations and mass, ignoring model ID; don't use
             # duplicate candidates as independent evidence or prior mass.
@@ -40,6 +42,12 @@ def prepare(models,variables,observed,designs,training,holdout_designs,
                 best_effects[family]={m.risk_difference("X","Y")}
             elif score==best[family]:
                 best_effects[family].add(m.risk_difference("X","Y"))
+            if retain_tied_models:
+                if top_score is None or score>top_score:
+                    top_score=score;top_count=0;tied.clear()
+                if score==top_score:
+                    top_count+=1
+                    if len(tied)<32:tied.append(model_record(m))
             counts[family]+=1
             return m,edit
         for m,edit in _candidates(seed,variables,observed):
@@ -80,6 +88,8 @@ def prepare(models,variables,observed,designs,training,holdout_designs,
                            "best_training_by_family":{k:str(v) for k,v in sorted(best.items())},
                            "best_training_effects_by_family":{k:[str(x) for x in sorted(v)] for k,v in sorted(best_effects.items())},
                            "completeness":"UNVERIFIED"}
+    if retain_tied_models:
+        r["tied_training_models"]={"records":tied,"count":top_count,"truncated":top_count>len(tied)}
     r["laplace_baseline"]=baseline
     proposal["sha256"]=digest(r)
     return proposal
