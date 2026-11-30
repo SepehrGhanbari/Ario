@@ -3,7 +3,7 @@ from pathlib import Path
 from copy import deepcopy
 from fractions import Fraction as F
 ROOT=Path(__file__).resolve().parents[1]
-sys.path.extend(str(ROOT/("issue208-finite-scm-v"+v)) for v in ("0.1","0.2","0.5","0.10","0.11"))
+sys.path.extend(str(ROOT/("issue208-finite-scm-v"+v)) for v in ("0.1","0.2","0.3","0.4","0.5","0.6","0.10","0.11"))
 from concept_transfer import induce,propose,evaluate
 from fixtures_v15 import training,concept,target,world
 
