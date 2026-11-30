@@ -653,7 +653,7 @@ def test_planner_conversational_followup_reuses_validated_source_records():
         def recall(self,query):
             return [record]
     planner=Planner()
-    memory=SimpleNamespace(refresh=lambda:None,recall=lambda q:[])
+    memory=SimpleNamespace(refresh=lambda:None,recall=lambda q:[],records={})
     mod=SimpleNamespace(ask=lambda q:"ordinary chat",append_event=lambda *a:None,
         ollama_generate=lambda q:"ordinary chat",v161_is_trajectory_query=lambda q:False,
         v1547_is_historical_query=lambda q:False,v1542_deterministic_history_answer=lambda q:None)
