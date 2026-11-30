@@ -7,6 +7,7 @@ import re
 
 from research import ario_mci_archive_v01 as a
 from research.ario_mci_archive_v02 import decode, ScanSession
+from research import ario_mci_review_handoff as handoff
 from research.w38_receipt_fd_guard import read_bounded_regular
 
 SCHEMA = "ARIO-CRITIQUE-HANDOFF/1"
@@ -71,6 +72,12 @@ def validate(envelope):
     return p
 
 
+def validate_archive_record(envelope):
+    if type(envelope) is dict and type(envelope.get('payload')) is dict and envelope['payload'].get('schema')==handoff.SCHEMA:
+        return handoff.validate(envelope)
+    return validate(envelope)
+
+
 def retain(store, snapshot, envelope):
     validate(envelope)
     return store.append_batch(snapshot, a.canonical(envelope)+b"\n")
@@ -97,7 +104,9 @@ def discover(store, snapshot, subject, *, max_records=MAX_SCAN):
                 if len(raw) > MAX_RECORD+1:
                     raise ValueError("record too large")
                 envelope = decode(raw)
-                p = validate(envelope)
+                p = validate_archive_record(envelope)
+                if p is None or "review_handoff" in p:
+                    continue
             except (ValueError,UnicodeError,TypeError,KeyError,AttributeError,RecursionError):
                 errors += 1
                 continue
@@ -167,9 +176,13 @@ def discover_related(store, snapshot, query, *, max_records=MAX_SCAN, limit=MAX_
             try:
                 if len(raw) > MAX_RECORD+1:
                     raise ValueError("record too large")
-                p = validate(decode(raw))
+                p = validate_archive_record(decode(raw))
+                if p is None:
+                    continue
+                metadata = p.get("review_handoff", {})
                 terms = _tokens(" ".join((p["kind"],p["source"]["path"],
-                    p["source"]["anchor"],p["argument"],p["counterargument"],p["proposal"])))
+                    p["source"]["anchor"],p["argument"],p["counterargument"],p["proposal"],
+                    str(metadata.get("key","")), str(metadata.get("metadata",{}).get("topic","")))))
                 tokens = Counter(terms[:MAX_DOCUMENT_TOKENS])
                 if len(tokens)>MAX_DOCUMENT_UNIQUE_TERMS:
                     tokens = Counter(dict(tokens.most_common(MAX_DOCUMENT_UNIQUE_TERMS)))
@@ -251,7 +264,9 @@ def related_context(store, snapshot, query, workspace, *, selected=None):
     opinions = []
     for ident in selected_ids:
         item = by_id[ident]
-        p = validate(decode(store.read_original(snapshot,item["ref"])))
+        p = validate_archive_record(decode(store.read_original(snapshot,item["ref"])))
+        if p is None or p["fingerprint"] != ident:
+            raise ValueError("related record changed")
         opinions.append({"id":ident,"source_ref":asdict(item["ref"]),
             "source":p["source"],"source_status":_current_source(workspace,p["source"]),
             "kind":p["kind"],"argument":p["argument"],
@@ -259,6 +274,8 @@ def related_context(store, snapshot, query, workspace, *, selected=None):
             "claim_truth":"UNKNOWN","retrieval_score":item["score"],
             "matched_terms":item["matched_terms"],
             "retrieval_method":result["method"]})
+        if "review_handoff" in p:
+            opinions[-1]["review_handoff"]=p["review_handoff"]
     body = {"schema":"ARIO-MCI/CRITIQUE-RELATED-CONTEXT/1",
         "source_id":snapshot.source_id,"head":snapshot.head,
         "query_sha256":result["query_sha256"],"retrieval_method":result["method"],
@@ -361,7 +378,7 @@ def view(envelope):
     for opinion in body["opinions"]:
         required={"id","source_ref","source","source_status","kind","argument",
                   "counterargument","proposal","claim_truth"}
-        optional={"retrieval_score","matched_terms","retrieval_method"}
+        optional={"retrieval_score","matched_terms","retrieval_method","review_handoff"}
         if (type(opinion) is not dict or not required<=set(opinion)
                 or set(opinion)-required-optional
                 or not a._digest(opinion["id"]) or opinion["id"] in ids
@@ -370,7 +387,15 @@ def view(envelope):
                     "ANCHOR_MISMATCH","CURRENT_BYTES_AND_ANCHOR_MATCH")
                 or any(not _text(opinion[k],1200,12) for k in ("argument","counterargument","proposal"))):
             raise ValueError("invalid opinion view")
-        if set(opinion)&optional and not optional<=set(opinion):
+        retrieval_fields=optional-{"review_handoff"}
+        if "review_handoff" in opinion:
+            h=opinion["review_handoff"]
+            if (not related or type(h) is not dict or set(h)!={"record_type","key","metadata","memory_status","admission","claim_support","claim_truth","authority"}
+                or h["record_type"] not in ("ORIGINAL_OPINION","REVIEW_DECISION","EXTERNAL_REPAIR_REPORT","EXTERNAL_CI_OBSERVATION")
+                or (h["memory_status"],h["admission"],h["claim_support"],h["claim_truth"],h["authority"])!=("RECORDED","NOT_EVALUATED","NOT_ESTABLISHED","UNKNOWN","NONE")
+                or type(h["metadata"]) is not dict or type(h["key"]) is not str):
+                raise ValueError("invalid review handoff metadata")
+        if set(opinion)&retrieval_fields and not retrieval_fields<=set(opinion):
             raise ValueError("partial lexical retrieval metadata")
         if "retrieval_score" in opinion:
             if (type(opinion["retrieval_score"]) not in (int,float)
