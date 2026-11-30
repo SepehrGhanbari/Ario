@@ -66,7 +66,7 @@ def test_no_experiment_without_budget_or_distinction():
 
 def test_probe_resource_budget_is_not_ignored():
     # Both nominal designs fit, but load probe extends one beyond deadline.
-    r=run(replace(R,max_makespan=2),probes=(PROBES[0],))
+    r=run(replace(R,max_makespan=2),probes=(Probe("both-load",(1,1),False,2,"load-model"),))
     assert r["selected_experiment"] is None
 
 
