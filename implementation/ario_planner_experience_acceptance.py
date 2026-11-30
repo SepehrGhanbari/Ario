@@ -6,6 +6,7 @@ import hashlib
 import json
 from pathlib import Path
 import subprocess
+import socket
 import sys
 import tempfile
 from unittest.mock import patch
