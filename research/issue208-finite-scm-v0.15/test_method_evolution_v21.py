@@ -23,7 +23,8 @@ def novel(tid,coeff,shift=False,outside=False):
     for rival in (False,True):
         eq={v:Eq(v,(),{():0}) for v in names}
         def f(a,b,c,d,u):
-            rule=1 if outside else ((coeff[0]*(a^b))^(coeff[1]*(c^d))^(coeff[2]*((a*b)^(c*d)))^(int(shift)*a)
+            rule = (coeff[0]*(a^b)) ^ (coeff[1]*(c^d)) ^ (coeff[2]*((a*b)^(c*d))) ^ (int(shift)*a)
+            if outside: rule = 1
             return u^(0 if rival else rule)
         eq["Y"]=Eq("Y",(*names,"U"),{bits:f(*bits) for bits in product((0,1),repeat=5)})
         models.append(FiniteSCM(tid+str(rival),{v:(0,1) for v in (*names,"Y")},{"U":(0,1)},{(0,):F(3,4),(1,):F(1,4)},eq))
