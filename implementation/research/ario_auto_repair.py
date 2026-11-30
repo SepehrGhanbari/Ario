@@ -1,4 +1,4 @@
-"""Narrow automatic patch PRs for redundant adjacent singleton-valued dict entries."""
+"""Automatic draft patch PRs for redundant adjacent immutable literal dict entries."""
 from __future__ import annotations
 
 import ast
@@ -13,13 +13,13 @@ from research import ario_proactive_audit as p
 from research import ario_review_source as source
 
 RULE = "PY_DUPLICATE_DICT_KEY"
-LINE = re.compile(rb"""[ \t]+(?:"[A-Za-z0-9_-]+"|'[A-Za-z0-9_-]+'):[ \t]*(?:None|True|False),[ \t]*\r?\n\Z""")
+LINE = re.compile(rb"""[ \t]+(?:"[A-Za-z0-9_-]+"|'[A-Za-z0-9_-]+'):[ \t]*(?:None|True|False|[0-9]+|"[A-Za-z0-9 _.-]*"|'[A-Za-z0-9 _.-]*'),[ \t]*\r?\n\Z""")
 
 
 def repair(raw):
     """Remove one byte-identical adjacent entry only if normalized AST agrees.
 
-    No evaluation of expressions, non-singleton values, comments or arbitrary
+    No evaluation of expressions, mutable values, comments or arbitrary
     model-generated patches. Preserve every other source byte.
     """
     if type(raw) is not bytes or len(raw) > source.MAX_SOURCE:
@@ -37,7 +37,9 @@ def repair(raw):
                 if not all(isinstance(x,ast.Constant) for x in (a,b,av,bv)):
                     continue
                 if (type(a.value) is not str or type(b.value) is not str or a.value != b.value
-                        or not (av.value is bv.value and (av.value is None or type(av.value) is bool))
+                        or type(av.value) is not type(bv.value)
+                        or type(av.value) not in (type(None), bool, int, str)
+                        or av.value != bv.value
                         or a.lineno != av.lineno or b.lineno != bv.lineno or b.lineno != a.lineno+1
                         or not 1 <= a.lineno < b.lineno <= len(lines)):
                     continue
@@ -148,7 +150,7 @@ def publish(root,head,api,run_id):
     body=("\n".join(["Automated Ario repair candidate (draft; no merge authority).",
         f"Source: [{path}:{patch['line']}]({link})",f"Base: {head}",
         f"Before SHA-256: {patch['old_sha256']}",f"After SHA-256: {patch['new_sha256']}",
-        "One identical adjacent dictionary entry removed; string key and singleton value only.",
+        "One identical adjacent dictionary entry removed; simple string key and immutable literal value (None, bool, int, or restricted string) only.",
         "Validation: whole-module normalized AST equivalence after removing exactly the redundant pair; syntax compilation succeeded.",
         "Full runtime regression not asserted. Review and normal CI remain required.",
         f"Run: https://github.com/{p.REPO}/actions/runs/{run_id}"])
