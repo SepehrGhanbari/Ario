@@ -168,7 +168,7 @@ def patch_bytes(raw, line, replacement):
     if (type(raw) is not bytes or len(raw)>128000 or type(line) is not int
             or type(replacement) is not str or not 1<=len(replacement)<=500
             or any(ord(c)<32 and c!="\t" or ord(c)==127 for c in replacement)
-            or len(replacement.splitlines())!=1):
+            or any(c in replacement for c in "\n\r\v\f\x1c\x1d\x1e\x85\u2028\u2029")):
         raise ValueError("input bounds")
     text=raw.decode("utf-8")
     if "\r" in text.replace("\r\n","") or "\x00" in text:
