@@ -275,9 +275,10 @@ def test_gate_preview_covers_reports_outside_four_item_context(monkeypatch):
 
 
 def test_paired_request_projection_changes_only_history():
-    from ario_planner_experience_acceptance import project_request
+    from ario_planner_experience_acceptance import _project_request
 
     history = [{"record_sha256": "example"}]
+    irrelevant = [{"record_sha256": "synthetic", "source": "SYNTHETIC_CONTROL_ONLY"}]
     preview = [{"blocking_count": 1}]
     other = {"goal": "review fixture", "planning_context": ["source"]}
     payload = {
@@ -292,11 +293,11 @@ def test_paired_request_projection_changes_only_history():
     }
     original = json.dumps(payload).encode()
     for arm, expected in (
-        ("full", {**other, "retained_experience": history, "retained_gate_preview": preview}),
+        ("relevant", {**other, "retained_experience": history, "retained_gate_preview": preview}),
         ("preview_only", {**other, "retained_experience": [], "retained_gate_preview": preview}),
-        ("no_history", {**other, "retained_experience": []}),
+        ("irrelevant", {**other, "retained_experience": irrelevant, "retained_gate_preview": preview}),
     ):
-        projected = json.loads(project_request(original, arm))
+        projected = json.loads(_project_request(original, arm, irrelevant))
         assert json.loads(projected["messages"][1]["content"]) == expected
         projected["messages"][1]["content"] = payload["messages"][1]["content"]
         assert projected == payload
