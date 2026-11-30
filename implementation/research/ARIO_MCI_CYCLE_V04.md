@@ -78,8 +78,7 @@ for a later reassessment. target_impact and target_reversibility describe the
 underlying requested change, not the read-only review. High-impact or
 irreversible target changes may justify more evidence-gathering and do not
 automatically force STOP. A CONTINUE requires a reconsideration trigger and
-exact references from both selected implementation and test files, or two
-retained opinion IDs; the review is marked ELEVATED_READ_ONLY. The model cannot
+exact references from both selected implementation and test files; the review is marked ELEVATED_READ_ONLY. The model cannot
 execute or authorize the underlying target change. HIGH inaction cost requires
 an explicit rationale and trigger. Conflicting
 evidence requires at least two grounded references. Inaction cost is reported,
