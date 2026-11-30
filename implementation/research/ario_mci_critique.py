@@ -229,7 +229,7 @@ def discover_related(store, snapshot, query, *, max_records=MAX_SCAN, limit=MAX_
         "coverage":"COMPLETE_DECLARED_SCAN" if complete else "INCOMPLETE",
         "records_checked":count,"scan_bytes":total_bytes,
         "parse_errors":errors,"gaps":gaps,
-        "candidate_count":len(ranked),"candidates":ranked,
+        "candidate_count":len(ranked),"candidates":ranked[:limit],
         "negative_authoritative":False}
 
 
@@ -341,7 +341,8 @@ def view(envelope):
                 or body["negative_authoritative"] is not False
                 or any(type(body[k]) is not int or body[k]<0 for k in
                        ("scan_bytes","parse_errors","gaps","candidate_count"))
-                or body["scan_bytes"]>MAX_RELATED_SCAN_BYTES or body["records_checked"]>MAX_SCAN
+                or body["scan_bytes"]>MAX_RELATED_SCAN_BYTES
+                or type(body["records_checked"]) is not int or body["records_checked"]>MAX_SCAN
                 or (body["coverage"]=="INCOMPLETE" and body["retrieval_status"]!="SEARCH_INCOMPLETE")
                 or (body["coverage"]=="COMPLETE_DECLARED_SCAN" and
                     body["retrieval_status"]!=("CANDIDATES_FOUND" if body["candidate_count"] else "SEARCHED_NO_LEXICAL_MATCH"))
@@ -368,7 +369,8 @@ def view(envelope):
                 or any(not _text(opinion[k],1200,12) for k in ("argument","counterargument","proposal"))):
             raise ValueError("invalid opinion view")
         if "retrieval_score" in opinion:
-            if (type(opinion["retrieval_score"]) not in (int,float)
+            if (not {"retrieval_score","matched_terms","retrieval_method"}<=set(opinion)
+                    or type(opinion["retrieval_score"]) not in (int,float)
                     or not 0 < opinion["retrieval_score"] < 1000
                     or opinion["retrieval_method"]!="BM25_LEXICAL_CANDIDATES_ONLY"
                     or type(opinion["matched_terms"]) is not list
