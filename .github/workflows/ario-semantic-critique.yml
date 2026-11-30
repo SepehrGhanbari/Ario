@@ -13,7 +13,7 @@ on:
         required: false
         type: string
       feature_probe:
-        description: Evaluate the fixed arithmetic feature prototype (read-only)
+        description: Reconsider the retained arithmetic feature failure (read-only)
         required: false
         default: false
         type: boolean
@@ -90,7 +90,7 @@ jobs:
           done
           tail -40 server.log
           exit 1
-      - name: Evaluate explicitly commissioned feature prototype
+      - name: Reconsider retained commissioned feature failure
         id: feature_probe
         continue-on-error: true
         if: github.event_name == 'push' || inputs.feature_probe == true
@@ -113,7 +113,7 @@ jobs:
             fi
           fi
           cd implementation
-          python -B -m research.ario_feature_evaluation
+          python -B -m research.ario_feature_evaluation --replay
       - name: Reconsider an existing behavioral draft using the same model
         id: draft_review
         continue-on-error: true
