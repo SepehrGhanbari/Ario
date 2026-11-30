@@ -88,29 +88,35 @@ def _rational(value):
         raise ValueError("Invalid bounded exact rational")
 
 
+def preflight_model(model):
+    if type(model) is not dict or set(model)!={"id","endogenous","exogenous","noise","equations"}:
+        raise ValueError("Invalid SCM model declaration")
+    domains={}
+    for group in ("endogenous","exogenous"):
+        for name,values in _seq(model[group],8):
+            if name in domains:
+                raise ValueError("Duplicate variable")
+            domains[name]=len(_seq(values,8,1))
+    if prod(domains[n] for n,_ in model["exogenous"])>256:
+        raise ValueError("SCM exogenous product exceeds bound")
+    for row,weight in _seq(model["noise"],256):
+        _seq(row,8)
+        _rational(weight)
+    for equation in _seq(model["equations"],8,1):
+        parents=_seq(equation["parents"],8)
+        if prod(domains[n] for n in parents)>256:
+            raise ValueError("SCM parent product exceeds bound")
+        for row,_ in _seq(equation["table"],256):
+            _seq(row,8)
+
+
 def _preflight(record):
     # Limit Cartesian products BEFORE FiniteSCM.validate builds their sets.
     if type(record) is not dict or record.get("profile")!=adaptive.PROFILE:
         raise ValueError("Expected an adaptive SCM record")
     inputs=record["inputs"]
     for model in _seq(inputs["models"],8,2):
-        domains={}
-        for group in ("endogenous","exogenous"):
-            for name,values in _seq(model[group],8):
-                if name in domains:
-                    raise ValueError("Duplicate variable")
-                domains[name]=len(_seq(values,8,1))
-        if prod(domains[n] for n,_ in model["exogenous"])>256:
-            raise ValueError("SCM exogenous product exceeds bound")
-        for row,weight in _seq(model["noise"],256):
-            _seq(row,8)
-            _rational(weight)
-        for equation in _seq(model["equations"],8,1):
-            parents=_seq(equation["parents"],8)
-            if prod(domains[n] for n in parents)>256:
-                raise ValueError("SCM parent product exceeds bound")
-            for row,_ in _seq(equation["table"],256):
-                _seq(row,8)
+        preflight_model(model)
     prior=inputs["prior"]
     if type(prior) is not dict or len(prior)>8:
         raise ValueError("Invalid prior")
