@@ -1,6 +1,7 @@
 name: Claude Research Mention (advisory only)
 
 on:
+  # Conversation comments only. Inline review-comment triggers are intentionally excluded.
   issue_comment:
     types: [created]
 
@@ -22,13 +23,20 @@ jobs:
       contains(github.event.comment.body, '@claude')
     runs-on: ubuntu-latest
     timeout-minutes: 12
-    # issues:write is needed for the one run comment; PR metadata is read-only.
-    # No contents, PR, Actions, checks, statuses, workflow, or deployment writes.
+    # The action creates one run comment; the model can update only that comment.
+    # issues:write is for that comment; pull-requests is read-only for PR context.
     permissions:
       contents: read
       issues: write
       pull-requests: read
     steps:
+      - name: Check out the trusted default branch for reference only
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          persist-credentials: false
+          fetch-depth: 1
+
       - name: Require a standalone owner trigger
         id: trigger
         env:
@@ -37,14 +45,6 @@ jobs:
         run: |
           set -euo pipefail
           python -B implementation/research/ario_claude_workflow_guard.py check-trigger
-
-      - name: Check out the trusted default branch for reference only
-        if: steps.trigger.outputs.allowed == 'true'
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-        with:
-          ref: ${{ github.event.repository.default_branch }}
-          persist-credentials: false
-          fetch-depth: 1
 
       - name: Run Claude research critique
         id: claude
