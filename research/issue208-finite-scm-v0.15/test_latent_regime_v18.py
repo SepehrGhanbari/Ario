@@ -64,6 +64,24 @@ class LatentTests(unittest.TestCase):
         self.assertEqual(set(r["remaining"]),{"LATENT_MARKOV_STATE","CORRELATED_OPEN_LOOP_SCHEDULE"})
         self.assertEqual(len(r["passive_matches"]),3)
         self.assertEqual(r["physical_existence"],"UNESTABLISHED")
+    def test_open_loop_real_oracle_equivalence(self):
+        # A different SCM: all report bits are jointly distributed exogenous
+        # coordinates. There are no endogenous evolving hidden states.
+        n=3; reports=("R0","R1","R2")
+        noise={"T"+str(i):(0,1) for i in range(n)}
+        mass={b:F(1,2)*prod_mass(tuple(b[i]^b[i-1] for i in range(1,n)),F(1,4))
+              for b in product((0,1),repeat=n)}
+        eq={"K":Eq("K",(),{():0})}
+        for i,v in enumerate(reports):
+            eq[v]=Eq(v,("T"+str(i),),{(x,):x for x in (0,1)})
+        tape=FiniteSCM("open-loop",{v:(0,1) for v in eq},noise,mass,eq)
+        hidden=world("hidden",n)
+        for clamp in [None]+[(i,b) for i in range(n-1) for b in (0,1)]:
+            a=measure("tape",tape,reports,CTX,self.p["record"]["alphabet"],clamp)
+            b=measure("hidden",hidden,reports,CTX,self.p["record"]["alphabet"],clamp)
+            self.assertEqual(a["law"],b["law"])
+        self.assertEqual(set(evaluate(self.p,self.p["sha256"],tape)["remaining"]),
+                         {"LATENT_MARKOV_STATE","CORRELATED_OPEN_LOOP_SCHEDULE"})
     def test_feedback_world(self):
         r=evaluate(self.p,self.p["sha256"],world("fresh",3,"feedback"))
         self.assertEqual(r["remaining"],["OBSERVED_REPORT_FEEDBACK"])
