@@ -113,6 +113,7 @@ def _read_planning_context(root: Path) -> list[dict[str, Any]]:
             "path": relative,
             "content": content,
             "truncated": truncated_by_bytes or len(content) < len(decoded),
+            "source_sha256": None if truncated_by_bytes else hashlib.sha256(raw).hexdigest(),
         })
         remaining -= len(content)
     return context
@@ -887,6 +888,8 @@ def request_plan(
                 "Optionally add top-level critique_assessment: an array of items with id, stance, reason, replacement, basis. "
                 "Use AGREE, DISAGREE, REVISE or UNRESOLVED; replacement is a new claim only for REVISE, otherwise null. "
                 "basis is null for conceptual argument or a path and exact quote from current planning_context. "
+                "HISTORICAL_SENT_QUOTE is evidence of a past request only, not current source. "
+                "A missing historical source_sha256 means full source identity was not recorded. "
                 "Do not mistake a past critique for a current source quote, or assume authority to change policy. "
                 "STOP is always allowed, with or without an assessment."
             )
@@ -948,7 +951,7 @@ def request_plan(
             observation, prior_claim, execution_feedback, basis_catalog)
         if critique_view is not None:
             for shape in output_format["anyOf"]:
-                shape["properties"]["critique_assessment"] = critique.assessment_schema(critique_view)
+                shape["properties"]["critique_assessment"] = critique.assessment_schema(critique_view, observation)
         system_prompt += (
             "\nReturn exactly ONE top-level JSON object, not just the nested recommendation. "
             "For example, the following is a valid unreasoned STOP: "
