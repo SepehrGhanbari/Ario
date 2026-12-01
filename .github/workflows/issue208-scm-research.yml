@@ -280,6 +280,7 @@ jobs:
           curl --fail --silent --show-error --location --max-time 1200 --retry 2 -o 'qwen2.5-14b-instruct-q4_k_m-00003-of-00003.gguf' 'https://huggingface.co/Qwen/Qwen2.5-14B-Instruct-GGUF/resolve/b466e1f8c07172155743e8e1307507d8a4f91fbd/qwen2.5-14b-instruct-q4_k_m-00003-of-00003.gguf'
           echo 'c8d37006760a387a35216e070e6664d7da927f10be8eb870fef2e3d4833d9976  qwen2.5-14b-instruct-q4_k_m-00003-of-00003.gguf' | sha256sum -c -
       - name: Start local inference without repository token
+        id: local_inference_start
         shell: bash
         run: |
           set -euo pipefail
@@ -299,3 +300,10 @@ jobs:
         run: |
           set -o pipefail
           python -B run_instrument_fusion_v36.py --live-revision | tee live-revision-v36.json
+      - name: Propose alternate measurement basis for v0.38
+        if: ${{ always() && !cancelled() && steps.local_inference_start.outcome == 'success' }}
+        working-directory: research/issue208-finite-scm-v0.15
+        shell: bash
+        run: |
+          set -o pipefail
+          python -B live_blind_spot_v38.py | tee live-blind-spot-v38.json
