@@ -266,6 +266,16 @@ def test_large_bounded_review_line_survives_all_retained_history_readers(tmp_pat
         assert report["outcome_status"] == "COMPLETED"
         assert report["native_ledger_binding"] == "MATCHED_RETAINED_PREFIX_AND_FINISH"
         assert report["cause"] == "UNKNOWN"
+    # Read a bound source directly before any projection or ranking exists.
+    direct = live.PlannerMemory(planner_dir, ledger, None, None)
+    original = direct.read_original_outcome(outcome)
+    assert original["decision_sha256"] == decision
+    assert original["outcome"]["status"] == "COMPLETED"
+    assert original["native_events"][-1]["event"] == "WORKFLOW_FINISHED"
+    assert original["coverage"] == "BOUND_OUTCOME_SEGMENT"
+    assert direct.records == {}
+    with pytest.raises(ValueError, match="unavailable or unbound"):
+        direct.read_original_outcome("0" * 64)
     assert ledger.read_bytes() == raw
     assert {p.name: p.read_bytes() for p in planner_dir.glob("*.experience.json")} == original_records
 

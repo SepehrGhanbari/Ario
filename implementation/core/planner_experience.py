@@ -9,6 +9,8 @@ import stat
 import tempfile
 import uuid
 
+from local_live_memory.planner_ledger_reader import bind_outcome, read_segment, workflow_stages
+
 from core.ledger_memory_bridge import EpistemicLedgerBridge, MAX_LEDGER_BYTES, MAX_EVENTS, MAX_LINE_BYTES
 from ario_agent import MAX_READ_BYTES, MAX_STEPS, bounded_native_append
 from core.memory_consolidation import ConsolidationEngine, NodeEpistemicStatus
@@ -51,20 +53,7 @@ def unique(pairs):
 
 
 def native_events(raw, before, end, workflow_id, status):
-    if (type(before) is not int or type(end) is not int or
-            not 0 <= before < end <= len(raw)):
-        raise ValueError("invalid native ledger range")
-    if (before and raw[before-1:before] != b"\n") or raw[end-1:end] != b"\n":
-        raise ValueError("incomplete native ledger range")
-    events = [json.loads(line, object_pairs_hook=unique)
-              for line in raw[before:end].splitlines() if line.strip()]
-    if (not events or events[-1].get("event") != "WORKFLOW_FINISHED" or
-            events[-1].get("workflow_id") != workflow_id or
-            events[-1].get("status") != status):
-        raise ValueError("native workflow finish is not bound to retained outcome")
-    stages = [e for e in events if e.get("event") == "WORKFLOW_STAGE_OBSERVED"
-              and e.get("workflow_id") == workflow_id]
-    return stages
+    return workflow_stages(read_segment(raw, before, end, workflow_id, status), workflow_id)
 
 
 def fingerprint(root, paths):
@@ -189,21 +178,9 @@ class Experience:
             p = row["payload"]
             if p.get("scope") != self.scope or p.get("kind") != "OUTCOME":
                 continue
-            d = decisions.get(p.get("decision"))
-            if not d or d.get("scope") != self.scope:
-                continue
-            n = p.get("ledger_bytes")
-            if (type(n) is not int or n <= 0 or n > len(self.raw_ledger)
-                    or digest(self.raw_ledger[:n]) != p.get("ledger_sha256")):
-                continue
-            if p.get("workflow_id") != d.get("workflow_id"):
-                continue
-            before = d.get("ledger_before_bytes")
-            if (type(before) is not int or before < 0 or before >= n or
-                    digest(self.raw_ledger[:before]) != d.get("ledger_before_sha256")):
-                continue
             try:
-                stages = native_events(self.raw_ledger, before, n, d["workflow_id"], p["status"])
+                d, events = bind_outcome(self.raw_ledger, decisions, p)
+                stages = workflow_stages(events, d["workflow_id"])
             except (ValueError, KeyError, TypeError):
                 continue
             paths = d.get("paths")

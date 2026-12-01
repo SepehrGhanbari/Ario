@@ -17,6 +17,11 @@ import math
 import urllib.request
 import urllib.parse
 
+if __name__ == "__main__":
+    from planner_ledger_reader import bind_outcome
+else:
+    from local_live_memory.planner_ledger_reader import bind_outcome
+
 ROOT = Path(__file__).resolve().parent
 PIN = 'ba4fa6e0e83d48a340322b439072d1c7cad710d9'
 BLOBS = {
@@ -664,7 +669,13 @@ class PlannerMemory:
         self.engine = self.guard = None
         self.records = {}
 
-    def refresh(self):
+    def read_original_outcome(self, record_sha256):
+        """Re-read a specific outcome from disk, even outside ranked recall."""
+        if not isinstance(record_sha256, str) or not HEX64.fullmatch(record_sha256):
+            raise ValueError("expected an exact outcome SHA-256")
+        return self.refresh(original_outcome=record_sha256)
+
+    def refresh(self, *, original_outcome=None):
         # On failure, discard the previous view rather than silently using stale data.
         self.engine = self.guard = None
         self.records = {}
@@ -679,16 +690,11 @@ class PlannerMemory:
         if raw and not raw.endswith(b'\n'):
             raise ValueError('planner native ledger incomplete')
         # Decode once, with exact byte boundaries; no trust promotion.
-        events = []
-        offset = 0
-        for line in raw.splitlines(keepends=True):
-            if len(line) > MAX_PLANNER_LEDGER_LINE_BYTES or len(events) >= MAX_ROWS:
+        for index, line in enumerate(raw.splitlines(keepends=True)):
+            if len(line) > MAX_PLANNER_LEDGER_LINE_BYTES or index >= MAX_ROWS:
                 raise ValueError('planner native ledger bounds')
-            event = planner_json(line)
-            if type(event) is not dict:
+            if type(planner_json(line)) is not dict:
                 raise ValueError('invalid planner native event')
-            events.append((offset, offset + len(line), event))
-            offset += len(line)
         rows = {}
         total = 0
         for path in paths:
@@ -714,21 +720,13 @@ class PlannerMemory:
         for key, p in rows.items():
             if p['kind'] != 'OUTCOME':
                 continue
-            ref = p.get('decision')
-            d = rows.get(ref) if type(ref) is str else None
-            if not d or d['kind'] != 'DECISION' or d['scope'] != p['scope'] or d.get('workflow_id') != p.get('workflow_id'):
+            if p.get('status') not in ('STOPPED', 'COMPLETED'):
                 continue
-            before, end = d.get('ledger_before_bytes'), p.get('ledger_bytes')
-            if (type(before) is not int or type(end) is not int or not 0 <= before < end <= len(raw)
-                    or (before and raw[before-1:before] != b'\n') or raw[end-1:end] != b'\n'
-                    or sha(raw[:before]) != d.get('ledger_before_sha256') or sha(raw[:end]) != p.get('ledger_sha256')):
+            try:
+                d, segment = bind_outcome(raw, rows, p, decode=planner_json)
+            except (ValueError, KeyError, TypeError):
                 continue
-            segment = [e for a,b,e in events if a >= before and b <= end]
-            if not segment or p.get('status') not in ('STOPPED','COMPLETED'):
-                continue
-            last = segment[-1]
-            if (last.get('event'),last.get('workflow_id'),last.get('status')) != ('WORKFLOW_FINISHED',p.get('workflow_id'),p.get('status')):
-                continue
+            ref = p['decision']
             paths_ = d.get('paths')
             choice=d.get('choice')
             is_scm=(paths_==[] and type(choice) is dict and choice.get('kind')=='SCM_COMPUTATIONAL_EXPERIMENT')
@@ -785,6 +783,21 @@ class PlannerMemory:
                     if kind == fb['failure_kind']:
                         failure = {'kind': kind, 'path': reported['path'], 'step_id': planner_text(reported.get('step_id'),100)}
             linked[key] = (ref,d,p,failure)
+            if key == original_outcome:
+                return {
+                    'outcome_sha256': key,
+                    'decision_sha256': ref,
+                    'ledger_before_bytes': d['ledger_before_bytes'],
+                    'ledger_end_bytes': p['ledger_bytes'],
+                    'ledger_prefix_sha256': p['ledger_sha256'],
+                    'decision': d,
+                    'outcome': p,
+                    'native_events': segment,
+                    'coverage': 'BOUND_OUTCOME_SEGMENT',
+                    'independent_truth': 'UNKNOWN',
+                }
+        if original_outcome is not None:
+            raise ValueError('original Planner outcome unavailable or unbound')
         records = {}
         engine = self.engine_factory(node_id_version='v2')
         guard = self.guard_factory()
