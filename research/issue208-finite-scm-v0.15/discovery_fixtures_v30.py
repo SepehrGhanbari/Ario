@@ -2,7 +2,7 @@
 import sys
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1]
-sys.path.insert(0,str(ROOT/"issue208-finite-scm-v0.11"))
+sys.path.extend(str(ROOT/("issue208-finite-scm-v"+v)) for v in ("0.1","0.2","0.3","0.4","0.5","0.6","0.10","0.11"))
 from collective_discovery_v30 import discover,apply_responses
 
 def problem():

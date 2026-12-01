@@ -2,7 +2,7 @@
 
 Research-only continuation of Issue #208. It preserves and follows v0.29's bounded discovery of omitted measurable trace variables. This stage addresses a different question: how parties can jointly uncover missing needs, assumptions, and capabilities during a negotiation.
 
-It reuses the v0.23 bounded-question agenda pattern, v0.25 hypothetical capability-contract discipline, and v0.28 finite third-option negotiation. The v0.29 negotiation engine adds explicit alternative satisfaction paths, conditional capability prerequisites, and capability costs; the discovery layer adds neutral questions and evidence-linked revisions.
+It reuses the v0.23 bounded-question agenda pattern, v0.25 hypothetical capability-contract discipline, and v0.28 finite third-option negotiation. The v0.30 negotiation engine adds explicit alternative satisfaction paths, conditional capability prerequisites, and capability costs; the discovery layer adds neutral questions and evidence-linked revisions.
 
 ## Discovery loop
 
