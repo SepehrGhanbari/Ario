@@ -73,10 +73,9 @@ def mutated_promoter(removed_conditions):
 
 def test_method_invention_detects_mutations_in_the_real_recursive_promotion_gate():
     reviewer_guard = "e.get('validator_ref') == cap.creator_ref"
-    holdout_guard = "not set(holdout).intersection(cap.synthesis_case_ids)"
     training_guard = "set(tests).intersection(cap.synthesis_case_ids)"
     reviewer_mutant = mutated_promoter({reviewer_guard})
-    holdout_mutant = mutated_promoter({holdout_guard, training_guard})
+    holdout_mutant = mutated_promoter({training_guard})
 
     same_reviewer = promotion_candidate("same-reviewer")
     holdout_reuse = promotion_candidate("holdout-reuse")
