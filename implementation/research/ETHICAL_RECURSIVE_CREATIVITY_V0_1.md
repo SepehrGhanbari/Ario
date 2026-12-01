@@ -27,3 +27,14 @@ search expansions. No path means only no path in this finite catalog/model/
 budget. No automatic implementation, execution, memory mutation, Planner
 integration, or policy authority. Nine synthetic tests demonstrate three
 successive generations; no live Ario archive is consumed.
+
+
+## Companion: recursive evaluation-method invention
+
+The companion module ethical_evaluation_invention.py extends this lineage idea
+to the methods used to test new capabilities. It identifies surviving
+evaluator fault injections, synthesizes targeted or metamorphic probes, revises
+the test method as a child generation, and challenges the test method itself
+with method-level mutations. See ETHICAL_EVALUATION_INVENTION_V0_1.md. This is
+a separate research-only layer; it does not install or activate a runtime
+evaluator.
