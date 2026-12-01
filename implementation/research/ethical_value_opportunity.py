@@ -98,7 +98,7 @@ def _opportunity(plan, expected, opportunity_id):
 def _initial(plan, item, session_id):
     return {"plan_sha256":plan["record_sha256"],"opportunity_id":item["opportunity_id"],
             "session_id":session_id,"phase":"OFFERED","cursor":0,
-            "events":[],"feedback":None,"feedback_status":"NOT_REQUESTED",
+            "events":[],"display_mode":"CURRENT","feedback":None,"feedback_status":"NOT_REQUESTED",
             "value_endorsement":"NOT_INFERRED","external_effect":"NONE_SIMULATED_ONLY",
             "action_authorization":"NONE"}
 
@@ -109,6 +109,9 @@ def _apply(state,item,command,statement,source_ref):
     # Leaving or declining does not require a reason or survey.
     if phase in ("DECLINED","WITHDRAWN","CLOSED"):
         raise ValueError("SESSION_CLOSED")
+    # Reserve the final event for a terminal choice, including withdrawal.
+    if len(s["events"])>=MAX_EVENTS-1 and command not in ("LEAVE","DECLINE","SKIP_FEEDBACK","FEEDBACK"):
+        raise ValueError("SESSION_EVENT_LIMIT_EXIT_RESERVED")
     if command=="ACCEPT" and phase=="OFFERED":
         s["phase"]="EXPLORING"
     elif command=="DECLINE" and phase=="OFFERED":
@@ -121,10 +124,14 @@ def _apply(state,item,command,statement,source_ref):
             if s["cursor"]>=len(item["actions"]):
                 raise ValueError("END_OF_SIMULATED_PATH")
             s["cursor"]+=1
+            s["display_mode"]="CURRENT"
         elif command=="REWIND":
             if s["cursor"]==0:
                 raise ValueError("START_OF_SIMULATED_PATH")
             s["cursor"]-=1
+            s["display_mode"]="CURRENT"
+        else:
+            s["display_mode"]=command
     elif command=="FINISH" and phase=="EXPLORING":
         s["phase"]="FINISHED"
         s["feedback_status"]="OPTIONAL_AVAILABLE"
@@ -191,7 +198,14 @@ def view(plan,session):
                               "current":item["states"][cursor],
                               "hypothetical_final":item["states"][-1],
                               "next_action":item["actions"][cursor] if cursor<len(item["actions"]) else None,
-                              "step":cursor,"external_effect":"NONE"}
+                              "step":cursor,"external_effect":"NONE",
+                              "display_mode":state["display_mode"]}
+        if state["display_mode"]=="PREVIEW":
+            result["simulation"]["preview_states"]=item["states"][cursor:]
+        elif state["display_mode"]=="COMPARE":
+            result["simulation"]["change_from_initial"]=[y-x for x,y in zip(item["states"][0],item["states"][cursor])]
+        if len(state["events"])>=MAX_EVENTS-1:
+            result["commands"]=["LEAVE"]
     elif phase=="FINISHED":
         result["commands"]=["FEEDBACK","SKIP_FEEDBACK","LEAVE"]
         result["feedback_question"]=item["feedback_question"]

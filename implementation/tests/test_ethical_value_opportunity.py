@@ -94,3 +94,18 @@ def test_deterministic_no_endorsement_or_runtime_mutation():
     assert a==b
     assert a["value_endorsement"]=="NOT_INFERRED"
     assert not p["runtime_rule_installed"]
+
+
+def test_preview_compare_and_exit_at_event_limit():
+    p,s=start()
+    s=step(p,s,"ACCEPT")
+    preview=step(p,s,"PREVIEW")
+    assert v.view(p,preview)["simulation"]["preview_states"]==[[5,6],[5,2],[1,2]]
+    s=step(p,s,"STEP")
+    s=step(p,s,"COMPARE")
+    assert v.view(p,s)["simulation"]["change_from_initial"]==[0,-4]
+    for _ in range(v.MAX_EVENTS-1-len(s["events"])):
+        s=step(p,s,"COMPARE")
+    assert v.view(p,s)["commands"]==["LEAVE"]
+    with pytest.raises(ValueError): step(p,s,"COMPARE")
+    assert step(p,s,"LEAVE")["phase"]=="WITHDRAWN"

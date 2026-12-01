@@ -27,4 +27,5 @@ API does not itself persist records; the caller must manage retention,
 withdrawal and source authentication before any actual participant trial.
 No real participants, validated novel value, causal formation, or
 independent review are established. No live Planner or memory integration.
-Seven synthetic tests include actual execution of the local state machine.
+Eight synthetic tests include actual execution of the local state machine,
+including reserving the final event for withdrawal at the session bound.
