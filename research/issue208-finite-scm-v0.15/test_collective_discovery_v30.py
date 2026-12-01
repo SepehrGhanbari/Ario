@@ -155,6 +155,24 @@ class CollectiveDiscoveryTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             apply_responses(self.agenda,self.agenda["sha256"],responses)
 
+    def test_unhashable_defaults_and_malformed_question_ids_are_rejected(self):
+        responses=responses_for(self.agenda)
+        responses[0]["capability_proposals"][0]["defaults"]={"A":[],"B":[]}
+        with self.assertRaises(ValueError):
+            apply_responses(self.agenda,self.agenda["sha256"],responses)
+        with self.assertRaises(ValueError):
+            apply_responses(self.agenda,self.agenda["sha256"],[{"question_id":[],"party":"A","answer":"x"}])
+
+    def test_malformed_assessments_and_empty_routes_are_rejected(self):
+        responses=responses_for(self.agenda)
+        responses[0]["assumption_assessments"][0]["assessment"]=[]
+        with self.assertRaises(ValueError):
+            apply_responses(self.agenda,self.agenda["sha256"],responses)
+        responses=responses_for(self.agenda)
+        responses[0]["capability_proposals"][0]["need_routes"][0]["requirements"]=[]
+        with self.assertRaises(ValueError):
+            apply_responses(self.agenda,self.agenda["sha256"],responses)
+
     def test_no_consent_or_action_authority_is_inferred(self):
         self.assertEqual(self.record["agreement_or_consent"],"NOT_AUTHENTICATED")
         self.assertFalse(self.record["action_authorized"])

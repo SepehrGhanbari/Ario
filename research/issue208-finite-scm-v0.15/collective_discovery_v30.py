@@ -136,6 +136,8 @@ def _validate_responses(agenda,responses):
         if not isinstance(response,dict) or not required<=set(response) or not set(response)<=required|optional:
             raise ValueError("Invalid response schema")
         qid=response["question_id"];party=response["party"];answer=response["answer"]
+        if type(qid) is not str or type(party) is not str:
+            raise ValueError("Question ID and party must be strings")
         q=questions.get(qid)
         if q is None or qid in seen or party!=q["party"] or type(answer) is not str or not answer.strip() or len(answer)>4000:
             raise ValueError("Unknown, duplicate, misattributed, or empty response")
@@ -150,7 +152,8 @@ def _validate_responses(agenda,responses):
         for item in assessments:
             if not isinstance(item,dict) or set(item)!={"assumption_id","assessment","rationale"}:
                 raise ValueError("Invalid assumption assessment")
-            if (item["assumption_id"] not in q["assumption_ids"] or item["assumption_id"] in assessed
+            if (type(item["assumption_id"]) is not str or type(item["assessment"]) is not str
+                    or item["assumption_id"] not in q["assumption_ids"] or item["assumption_id"] in assessed
                     or item["assessment"] not in ASSESSMENTS or type(item["rationale"]) is not str or not item["rationale"].strip()):
                 raise ValueError("Assessment is not linked to this question")
             assessed.add(item["assumption_id"])
@@ -164,7 +167,8 @@ def _validate_responses(agenda,responses):
                     or type(n["weight"]) is not int or not 1<=n["weight"]<=1000
                     or not isinstance(n["requirements"],list) or not n["requirements"]
                     or not isinstance(n["alternative_requirements"],list)
-                    or not isinstance(n["derived_from_components"],list)):
+                    or not isinstance(n["derived_from_components"],list)
+                    or any(type(x) is not str for x in n["derived_from_components"])):
                 raise ValueError("Malformed new need")
         updates=response.get("need_updates",[])
         if not isinstance(updates,list) or len(updates)>4:
@@ -185,14 +189,18 @@ def _validate_responses(agenda,responses):
                 raise ValueError("Invalid capability proposal")
             if (type(cap["id"]) is not str or not cap["id"] or type(cap["statement"]) is not str or not cap["statement"]
                     or type(cap["feature"]) is not str or not cap["feature"] or not _scalar(cap["value"])
-                    or not isinstance(cap["defaults"],dict) or not isinstance(cap["need_routes"],list)
+                    or not isinstance(cap["defaults"],dict)
+                    or any(type(k) is not str or not k for k in cap["defaults"])
+                    or any(not _scalar(v) for v in cap["defaults"].values())
+                    or not isinstance(cap["need_routes"],list)
                     or not 1<=len(cap["need_routes"])<=4 or not isinstance(cap["constraints"],list)
                     or len(cap["constraints"])>8 or type(cap["cost"]) is not int or not 0<=cap["cost"]<=10000):
                 raise ValueError("Malformed capability proposal")
             for route in cap["need_routes"]:
                 if not isinstance(route,dict) or set(route)!={"need_id","requirements"}:
                     raise ValueError("Invalid capability need route")
-                if type(route["need_id"]) is not str or not route["need_id"] or not isinstance(route["requirements"],list) or not route["requirements"] or len(route["requirements"])>8:
+                if (type(route["need_id"]) is not str or not route["need_id"]
+                        or not isinstance(route["requirements"],list) or not route["requirements"] or len(route["requirements"])>8):
                     raise ValueError("Malformed capability need route")
         stakeholders=response.get("new_stakeholders",[])
         if not isinstance(stakeholders,list) or len(stakeholders)>8 or any(type(x) is not str or not x for x in stakeholders) or len(set(stakeholders))!=len(stakeholders):
@@ -248,10 +256,11 @@ def apply_responses(agenda,expected_digest,responses):
                   "status":"PARTY_PROPOSED_NOT_VERIFIED"}
             capability_by_id[cid]=meta;response_for_capability[cid]=response["question_id"]
             capability_meta.append(meta)
-    if "capability_costs" not in problem:problem["capability_costs"]=[]
-    for cap in capability_meta:
-        problem["capability_costs"].append({"feature":cap["feature"],"value":cap["value"],
-                                            "amount":cap["cost"],"capability_id":cap["id"]})
+    if capability_meta:
+        if "capability_costs" not in problem:problem["capability_costs"]=[]
+        for cap in capability_meta:
+            problem["capability_costs"].append({"feature":cap["feature"],"value":cap["value"],
+                                                "amount":cap["cost"],"capability_id":cap["id"]})
     response_evidence={}
     affected_by_response={}
     need_history=[]
