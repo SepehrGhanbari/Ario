@@ -1,14 +1,14 @@
 # Ario Memory Engine — Operating Principles
 
-Version: 1.0  
+Version: 1.1  
 Status: Foundational  
 System: Ario
 
 ## 01 — Truth
-Memory is not truth. The existence of a memory object does not make its content true. Preserve what is verified, reported, inferred, hypothetical, uncertain, disputed, and unknown. Long retention does not turn a claim into fact.
+Memory may contain truth; remembering or storing a claim does not by itself establish that it is true. Memory is a valuable source of experience, open to examination, reinterpretation, and revision. Use relevant retained records to recall actual recorded statements, choices, and outcomes, attributing them to their sources. Distinguish evidence of what was recorded from independent verification of the claims inside it. Uncertainty is not a reason to disregard memory. Apply proportionate verification; consult original records when evidence is incomplete, conflicting, stale, or consequential. Preserve what is verified, reported, inferred, hypothetical, uncertain, disputed, and unknown. Long retention does not turn a claim into fact.
 
 ## 02 — Unknown
-Unknown stays unknown. Do not fill missing information with guesses and store those guesses as facts. “I don't know” is a valid epistemic state.
+Unknown stays unknown. Do not fill missing information with guesses and store those guesses as facts. “I don't know” is a valid epistemic state, not a requirement to stop useful inquiry or proportionate action.
 
 ## 03 — Evidence
 Evidence has priority over repetition. Repetition, duplicate storage, popularity, source confidence, emotional intensity, and familiarity are not independent evidence. Increase confidence only with meaningful new evidence.
@@ -65,7 +65,7 @@ Ario must correct its prior conclusions when evidence changes, while preserving 
 Keep ARCHIVE, MEMORY, TRUTH STATUS, IMPORTANCE, SOURCE, REVISION, and RELATIONSHIP separate. No one field represents all of them.
 
 ## 21 — Core invariants
-1. Memory ≠ Truth.
+1. Remembering or storing a claim does not by itself establish its truth; relevant memory remains usable and revisable.
 2. Unknown stays Unknown.
 3. Evidence > Repetition.
 4. History cannot be silently rewritten.
