@@ -241,3 +241,53 @@ def revise(agenda,h,items):
             "party_attribution":"CALLER_DECLARED_NOT_AUTHENTICATED",
             "agreement_or_consent":"NOT_AUTHENTICATED","action_authorized":False}
     return {"record":record,"sha256":digest(record)}
+
+
+# Low-complexity alternative for ambiguous answers or small models. It cannot
+# add operational predicates, even if the model tries to do so.
+CLARIFY_GENERATOR="""Give up to three materially different possible meanings of
+the answer. Do not treat a possibility as a decision. Use the answer's
+language. Return JSON {"readings":[{"meaning":"short possible meaning",
+"quote":"exact continuous substring from answer"}]}. If no useful reading
+exists, return {"readings":[]}. No weights, conditions, edits or approvals."""
+CLARIFY_CRITIC="""For each reading in order, give a hypothetical situation
+where it could be wrong, and a short neutral question to distinguish it.
+Use the answer's language. JSON {"critiques":[{"counterexample":"...",
+"question":"...","counterquote":null}]}. counterquote can be an exact substring
+of the answer or a supplied earlier statement, otherwise null. Return exactly
+one item per reading. No approval or operational edit."""
+
+def prepare_clarification(agenda,h,answer,model_call,*,model_ref):
+    """Simpler semantic-only mode. Every patch is empty by construction."""
+    a=_agenda(agenda,h);context=_context(a,answer)
+    data={"question":context["question"]["prompt"],"answer":context["sources"]["answer"],
+          "earlier_statements":[v for k,v in context["sources"].items() if k!="answer"]}
+    raw=_bounded(model_call(CLARIFY_GENERATOR,deepcopy(data)))
+    if not isinstance(raw,dict) or set(raw)!={"readings"} or not isinstance(raw["readings"],list) or len(raw["readings"])>3:
+        raise ValueError("Invalid clarification envelope")
+    candidates=[]
+    for x in raw["readings"]:
+        if not isinstance(x,dict) or set(x)!={"meaning","quote"}:
+            raise ValueError("Invalid semantic-only reading")
+        candidates.append({"interpretation":_text(x["meaning"]),
+                           "support":[{"source":"answer","quote":_text(x["quote"],512)}],
+                           "patch":{}})
+    generated={"candidates":candidates}
+    drafts=_drafts(agenda,h,a,answer,context,generated)
+    if drafts:
+        critique=_bounded(model_call(CLARIFY_CRITIC,{**data,"readings":raw["readings"]}))
+    else:critique={"critiques":[]}
+    if not isinstance(critique,dict) or set(critique)!={"critiques"} or not isinstance(critique["critiques"],list) or len(critique["critiques"])!=len(drafts):
+        raise ValueError("Invalid clarification critique coverage")
+    rows=[]
+    for x,c in zip(drafts,critique["critiques"]):
+        if not isinstance(c,dict) or set(c)!={"counterexample","question","counterquote"}:
+            raise ValueError("Invalid clarification critique")
+        counter=[]
+        if c["counterquote"] is not None:
+            quote=_text(c["counterquote"],512)
+            counter=[{"source":k,"quote":quote} for k,v in context["sources"].items() if quote in v]
+            if not counter:raise ValueError("Counterquote not present in supplied sources")
+        rows.append({"candidate_id":x["id"],"counterevidence":counter,
+                     "counterexample":c["counterexample"],"question":c["question"]})
+    return _packet(agenda,h,answer,generated,{"critiques":rows},model_ref+":clarification-only")

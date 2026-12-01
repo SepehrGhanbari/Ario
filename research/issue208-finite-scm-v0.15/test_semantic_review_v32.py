@@ -3,7 +3,7 @@ from pathlib import Path
 from copy import deepcopy
 from discovery_fixtures_v30 import problem,responses_for
 from collective_discovery_v30 import discover
-from semantic_review_v32 import prepare,resolve,revise,GENERATOR,CRITIC
+from semantic_review_v32 import prepare,resolve,revise,GENERATOR,CRITIC,prepare_clarification,CLARIFY_GENERATOR,CLARIFY_CRITIC
 from predictive_revision import digest
 
 def fixture():
@@ -168,5 +168,30 @@ class SemanticReviewTests(unittest.TestCase):
         z=revise(self.a,self.h,[item(p)])["record"]["revision"]["record"]
         self.assertEqual(z["new_problem_sha256"],z["prior_problem_sha256"])
 
+    def test_clarification_only_cannot_invent_structured_values(self):
+        def call(system,data):
+            if system==CLARIFY_GENERATOR:
+                return {"readings":[{"meaning":"A conditional possibility","quote":data["answer"]},
+                                    {"meaning":"An exploratory suggestion","quote":data["answer"]}]}
+            self.assertEqual(system,CLARIFY_CRITIC)
+            return {"critiques":[{"counterexample":"A different situation","question":"What do you mean?",
+                                  "counterquote":None} for _ in data["readings"]]}
+        p=prepare_clarification(self.a,self.h,raw(self.responses[0]),call,model_ref="small")
+        self.assertEqual(len(p["record"]["candidates"]),2)
+        self.assertTrue(all(not c["patch"] for c in p["record"]["candidates"]))
+        z=revise(self.a,self.h,[item(p,decision(p))])["record"]["revision"]["record"]
+        self.assertEqual(z["new_problem_sha256"],z["prior_problem_sha256"])
+
+    def test_clarification_only_rejects_extra_patch_and_forged_counterquote(self):
+        def call(system,data):
+            if system==CLARIFY_GENERATOR:
+                return {"readings":[{"meaning":"x","quote":data["answer"],"patch":{}}]}
+        with self.assertRaises(ValueError):prepare_clarification(self.a,self.h,raw(self.responses[0]),call,model_ref="bad")
+        def call2(system,data):
+            if system==CLARIFY_GENERATOR:return {"readings":[{"meaning":"x","quote":data["answer"]}]}
+            return {"critiques":[{"counterexample":"x","question":"x","counterquote":"not in source"}]}
+        with self.assertRaises(ValueError):prepare_clarification(self.a,self.h,raw(self.responses[0]),call2,model_ref="bad")
+
 if __name__=="__main__":unittest.main()
+
 

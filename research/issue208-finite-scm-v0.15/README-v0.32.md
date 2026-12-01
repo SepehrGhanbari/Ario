@@ -45,3 +45,19 @@ does not establish entailment; critique may miss ambiguity or be biased.
 The model can abstain or fail schema validation. No independent model critique,
 real participant study, authenticated consent, production activation, memory,
 signer or main changes claimed. Earlier negative results remain preserved.
+
+## Small-model clarification mode and observed falsifier
+
+The actual local qwen2.5:3b Persian synthetic probe returned paraphrases
+of the uncertainty but copied the full answer into the source-ID field,
+invented a numeric need weight, and omitted a required patch field. The
+full structured mode rejected that output before critique/adoption. This
+negative result is not a semantic accuracy pass.
+
+For ambiguous or underspecified answers, use prepare --clarification-only.
+It separates semantic exploration from operational modeling: simpler
+JSON-schema constrained readings with exact answer quotes, then ordered
+critique and counterquotes. Each patch is empty by construction; even a
+confirmed clarification cannot add a solver constraint. To adopt actual
+needs, collect explicit operational details and prepare a fresh full
+structured packet. No automatic retry or rewriting of the failed draft.

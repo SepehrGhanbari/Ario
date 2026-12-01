@@ -5,6 +5,7 @@ The caller chooses model and endpoint; no network call occurs on import.
 """
 import json
 import urllib.request
+from semantic_review_v32 import CLARIFY_GENERATOR,CLARIFY_CRITIC
 
 def local_model(model,ollama_url="http://127.0.0.1:11600",timeout=300):
     from ario_planner import (_local_ollama_endpoint,_open_local_ollama,
@@ -15,7 +16,22 @@ def local_model(model,ollama_url="http://127.0.0.1:11600",timeout=300):
     if type(timeout) is not int or not 1<=timeout<=1800:raise ValueError("Invalid timeout")
     endpoint=_local_ollama_endpoint(ollama_url)
     def call(system,data):
-        body=json.dumps({"model":model,"stream":False,"format":"json",
+        fmt="json"
+        # A smaller response grammar prevents source-ID and patch invention
+        # in clarification-only mode. It does not guarantee semantic quality.
+        if system==CLARIFY_GENERATOR:
+            fmt={"type":"object","properties":{"readings":{"type":"array","maxItems":3,
+                 "items":{"type":"object","properties":{"meaning":{"type":"string"},"quote":{"type":"string"}},
+                          "required":["meaning","quote"],"additionalProperties":False}}},
+                 "required":["readings"],"additionalProperties":False}
+        elif system==CLARIFY_CRITIC:
+            n=len(data["readings"])
+            fmt={"type":"object","properties":{"critiques":{"type":"array","minItems":n,"maxItems":n,
+                 "items":{"type":"object","properties":{"counterexample":{"type":"string"},"question":{"type":"string"},
+                          "counterquote":{"type":["string","null"]}},
+                          "required":["counterexample","question","counterquote"],"additionalProperties":False}}},
+                 "required":["critiques"],"additionalProperties":False}
+        body=json.dumps({"model":model,"stream":False,"format":fmt,
                          "options":{"temperature":0},
                          "messages":[{"role":"system","content":system},
                                      {"role":"user","content":json.dumps(data,ensure_ascii=False)}]},
