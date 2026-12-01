@@ -213,3 +213,12 @@ jobs:
           python -B -c 'import json,pathlib; assert json.loads(pathlib.Path("actual-results.json").read_text()) == json.loads(pathlib.Path("repeated-results.json").read_text())'
           cat actual-results.json
           rm actual-results.json repeated-results.json
+      - name: Run v0.29 unknown-variable discovery and holdout falsifier
+        working-directory: research/issue208-finite-scm-v0.15
+        shell: bash
+        run: |
+          python -B run_unknown_variable_v29.py > actual-v0.29.json
+          python -B run_unknown_variable_v29.py > repeated-v0.29.json
+          python -B -c 'import json,pathlib; assert json.loads(pathlib.Path("actual-v0.29.json").read_text()) == json.loads(pathlib.Path("repeated-v0.29.json").read_text())'
+          cat actual-v0.29.json
+          rm actual-v0.29.json repeated-v0.29.json
