@@ -26,7 +26,7 @@ jobs:
         run: |
           set -euo pipefail
           sudo -E python3 run_boundary.py 2>&1 | tee "$RUNNER_TEMP/r22-30-boundary.log"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: always()
         with:
           name: r22-30-boundary-evidence
@@ -59,11 +59,19 @@ jobs:
         run: |
           set -euo pipefail
           sudo -E python3 run_integrated.py "$RUNNER_TEMP/ario2230-bridge" 2>&1 | tee "$RUNNER_TEMP/r22-30-integrated.log"
-      - uses: actions/upload-artifact@v4
+      - name: Exercise native rotation under the shared v5 journal
+        working-directory: implementation/research/r22_30_integrated_signer
+        run: |
+          set -euo pipefail
+          sudo apt-get install -y --no-install-recommends python3-cryptography
+          sudo /usr/bin/python3 -B test_native_epoch.py "$RUNNER_TEMP/ario2230-bridge" "$RUNNER_TEMP/native-epoch-public.json"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: always()
         with:
           name: r22-30-integrated-evidence
-          path: ${{ runner.temp }}/r22-30-integrated.log
+          path: |
+            ${{ runner.temp }}/r22-30-integrated.log
+            ${{ runner.temp }}/native-epoch-public.json
           if-no-files-found: warn
           retention-days: 30
 
@@ -84,7 +92,7 @@ jobs:
         run: |
           set -euo pipefail
           bash run_swtpm_clear_custody.sh 2>&1 | tee "$RUNNER_TEMP/r22-30-tpm-clear-custody.log"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: always()
         with:
           name: r22-30-tpm-clear-custody-evidence
@@ -108,7 +116,7 @@ jobs:
           openssl version
           python -m py_compile implementation/research/r22_31_custodian_monotonic_state/custodian_state.py implementation/research/r22_31_custodian_monotonic_state/test_custodian_state.py
           python -m unittest discover -s implementation/research/r22_31_custodian_monotonic_state -p 'test_*.py' -v 2>&1 | tee "$RUNNER_TEMP/r22-31-custodian-tests.log"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: always()
         with:
           name: r22-31-custodian-monotonic-state-evidence

@@ -194,6 +194,8 @@ def check_receipt(base, receipt, op, directory):
     require(receipt["profile"] == PROFILE and receipt["operation"] == op
             and type(receipt["counter_after"]) is int
             and receipt["counter_after"] == op["generation"] + 1, "receipt binding")
+    require(isinstance(receipt["signature"], str) and
+            re.fullmatch(r"(?:[0-9a-f]{2}){10,72}", receipt["signature"]), "receipt signature encoding")
     with tempfile.TemporaryDirectory(dir=directory) as name:
         scratch = Path(name)
         message, sig = scratch / "message", scratch / "signature"
@@ -233,18 +235,21 @@ def signer_worker(base, bundle, stop):
         require(cp.read_bytes().hex() == token["cp"], "cpHash mismatch")
         tpm.trial_policy(generation, cp, policy, "integrated-signer")
         require(policy.read_bytes().hex() == token["policy"], "policy digest mismatch")
+        require(isinstance(token["signature"], str) and re.fullmatch("[0-9a-f]{512}", token["signature"]),
+                "authority signature encoding")
         sig.write_bytes(bytes.fromhex(token["signature"]))
-        crash("before-reserve", stop)
-        atomic_write(directory / "state", {"phase": "RESERVED", "operation": op_hash, "history": chain}, mode=0o600)
-        crash("after-reserve", stop)
         authority_ctx, authority_name, ticket = (directory / x for x in ("authority.ctx", "authority.name", "authority.ticket"))
         tpm.flush_all()
         tpm.tpm(["tpm2_loadexternal", "-C", "o", "-G", "rsa",
                  "-u", str(base / "public" / "authority.pem"), "-c", str(authority_ctx), "-n", str(authority_name)])
         require(authority_name.read_bytes().hex() == pins["authority_name"], "policy authority pin")
-        tpm.tpm(["tpm2_verifysignature", "-c", str(authority_ctx), "-g", "sha256",
-                 "-m", str(policy), "-s", str(sig), "-t", str(ticket), "-f", "rsassa"])
+        checked = tpm.tpm(["tpm2_verifysignature", "-c", str(authority_ctx), "-g", "sha256",
+                           "-m", str(policy), "-s", str(sig), "-t", str(ticket), "-f", "rsassa"], check=False)
         tpm.flush_all()
+        require(checked.returncode == 0, "policy authority signature")
+        crash("before-reserve", stop)
+        atomic_write(directory / "state", {"phase": "RESERVED", "operation": op_hash, "history": chain}, mode=0o600)
+        crash("after-reserve", stop)
         session = directory / "authorized.session"
         tpm.start_policy_session(counter=generation, cp_hash=cp, approved_policy=policy,
                                  authority_name=authority_name, ticket=ticket, session=session)
@@ -270,10 +275,12 @@ def fixture(bridge):
         base.chmod(0o711)
         public = base / "public"
         public.mkdir(mode=0o755)
+        public.chmod(0o755)
         shutil.copy2(bridge, public / "bridge")
         (public / "bridge").chmod(0o755)
         code = public / "code"
         code.mkdir(mode=0o755)
+        code.chmod(0o755)
         here = Path(__file__).resolve().parent
         shutil.copy2(here / "run_integrated.py", code / "run_integrated.py")
         shutil.copytree(here / "ario_r2230", code / "ario_r2230", ignore=shutil.ignore_patterns("__pycache__"))
@@ -340,8 +347,10 @@ def worker(base, role, bundle, stop="none"):
 def result(r):
     return json.loads(successful(r))
 
-def denied(r, label):
+def denied(r, label, reason=None):
     require(r.returncode == 2 and b"HOLD:" in r.stderr, f"{label}: expected explicit denial, got {r.returncode}: {r.stderr!r}")
+    if reason:
+        require(b"HOLD: " + reason.encode() in r.stderr, f"{label}: unexpected reason {r.stderr!r}")
     print("PASS", label, flush=True)
 
 def bundle_for(base, op):
@@ -450,10 +459,10 @@ def run_multigeneration(bridge):
         denied(worker(base, "policy", bundles[0]), "stale authority generation")
         bad = operation(pins, b"fork", chain)
         bad["previous"] = pins["genesis"]
-        denied(worker(base, "policy", {"operation": bad, "history": chain, "proofs": [], "approvals": []}), "forked predecessor")
+        denied(worker(base, "policy", {"operation": bad, "history": chain, "proofs": [], "approvals": []}), "forked predecessor", "stale, skipped, forked or reused request")
         bad = operation(pins, b"reused id", chain)
         bad["request_id"] = chain[0]["operation"]["request_id"]
-        denied(worker(base, "policy", {"operation": bad, "history": chain, "proofs": [], "approvals": []}), "cross-generation request ID reuse")
+        denied(worker(base, "policy", {"operation": bad, "history": chain, "proofs": [], "approvals": []}), "cross-generation request ID reuse", "stale, skipped, forked or reused request")
         saved = read_json(base / "signer" / "state")
         owned_write(base / "signer" / "state", {"phase": "COMMITTED", "history": chain[:1]}, "signer")
         denied(worker(base, "signer", sign_requests[0]), "signer-only rollback below TPM counter")
