@@ -233,6 +233,16 @@ jobs:
           cat actual-v0.30.json
           rm actual-v0.30.json repeated-v0.30.json
 
+      - name: Run v0.36 instrument competition and holdout controls
+        working-directory: research/issue208-finite-scm-v0.15
+        shell: bash
+        run: |
+          python -B run_instrument_fusion_v36.py > actual-v0.36.json
+          python -B run_instrument_fusion_v36.py > repeated-v0.36.json
+          python -B -c 'import json,pathlib; assert json.loads(pathlib.Path("actual-v0.36.json").read_text(encoding="utf-8")) == json.loads(pathlib.Path("repeated-v0.36.json").read_text(encoding="utf-8"))'
+          cat actual-v0.36.json
+          rm actual-v0.36.json repeated-v0.36.json
+
   live-concept-v33:
     name: Live Qwen 14B concept proposal (research)
     if: github.event_name == 'pull_request' && github.event.pull_request.number == 460 && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'research/issue208-finite-scm-v0-1-20261129'
@@ -288,4 +298,4 @@ jobs:
         shell: bash
         run: |
           set -o pipefail
-          python -B method_audit_v34.py | tee live-method-v34.json
+          python -B run_instrument_fusion_v36.py --live-revision | tee live-revision-v36.json
