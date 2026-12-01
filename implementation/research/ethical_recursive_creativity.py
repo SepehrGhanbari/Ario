@@ -4,7 +4,6 @@ Only independently attested artifacts enter the reusable catalog. A composed
 capability preserves its complete leaf expansion and resource accounting.
 """
 from dataclasses import asdict, dataclass, replace
-from hashlib import sha256
 import re
 
 from research import ethical_constructive_imagination as imagination
@@ -68,6 +67,12 @@ def _coerce(value):
         return value
     if type(value) is not dict:
         raise ValueError("INVALID_CAPABILITY_RECORD")
+    evidence = value.get("evidence")
+    if type(evidence) is dict:
+        evidence = dict(evidence)
+        for key in ("test_case_ids", "holdout_case_ids", "validator_artifact_ids"):
+            if type(evidence.get(key)) is list:
+                evidence[key] = tuple(evidence[key])
     return Capability(
         capability_id=value["capability_id"], generation=value["generation"],
         parent_ids=tuple(value["parent_ids"]), leaf_ids=tuple(value["leaf_ids"]),
@@ -76,7 +81,7 @@ def _coerce(value):
         synthesis_dataset_sha256=value["synthesis_dataset_sha256"],
         synthesis_case_ids=tuple(value["synthesis_case_ids"]),
         creator_ref=value["creator_ref"], status=value["status"],
-        candidate_sha256=value.get("candidate_sha256"), evidence=value.get("evidence"),
+        candidate_sha256=value.get("candidate_sha256"), evidence=evidence,
         record_sha256=value["record_sha256"])
 
 
@@ -101,6 +106,7 @@ def make_seed(capability_id, operator, *, synthesis_dataset_sha256,
     """Create an unpromoted seed candidate; it is unusable until promote()."""
     if (not paired._id(capability_id) or type(operator) is not imagination.Transition
             or operator.action_id != capability_id
+            or not 2 <= len(operator.delta) <= 4
             or not _valid_transition(operator, len(operator.delta))
             or operator.feasibility == "NO" or operator.permission == "NO"
             or not _hash(synthesis_dataset_sha256)
@@ -115,24 +121,13 @@ def make_seed(capability_id, operator, *, synthesis_dataset_sha256,
     return _seal(cap)
 
 
-def _ancestors(cap, index):
-    found, pending = set(), list(cap.parent_ids)
-    while pending:
-        item = pending.pop()
-        if item in found:
-            continue
-        found.add(item)
-        pending.extend(index[item].parent_ids)
-    return found
-
-
 def _valid_evidence(cap):
     e = cap.evidence
     if type(e) is not dict:
         return False
-    tests = e.get("test_case_ids")
-    holdout = e.get("holdout_case_ids")
-    validators = e.get("validator_artifact_ids")
+    tests, holdout, validators = (e.get("test_case_ids"),
+                                  e.get("holdout_case_ids"),
+                                  e.get("validator_artifact_ids"))
     return (cap.status == "PROMOTED_ATTESTED"
         and _hash(cap.candidate_sha256)
         and e.get("candidate_sha256") == cap.candidate_sha256
@@ -150,11 +145,22 @@ def _valid_evidence(cap):
         and type(tests) is tuple and bool(tests)
         and all(paired._id(x) for x in tests) and len(set(tests)) == len(tests)
         and type(holdout) is tuple and bool(holdout)
-        and all(x in tests for x in holdout)
+        and set(holdout).issubset(tests)
         and not set(holdout).intersection(cap.synthesis_case_ids)
         and not set(tests).intersection(cap.synthesis_case_ids)
         and type(validators) is tuple and len(set(validators)) == len(validators)
         and all(paired._id(x) for x in validators))
+
+
+def _ancestors(cap, index):
+    found, pending = set(), list(cap.parent_ids)
+    while pending:
+        item = pending.pop()
+        if item in found:
+            continue
+        found.add(item)
+        pending.extend(index[item].parent_ids)
+    return found
 
 
 def _catalog_index(catalog):
@@ -198,28 +204,29 @@ def _catalog_index(catalog):
             if (cap.leaf_ids != expected_leaves or len(set(cap.leaf_ids)) != len(cap.leaf_ids)
                     or cap.expansion != expected_expansion):
                 raise ValueError("BROKEN_LINEAGE_EXPANSION")
-            if (any(a != b for a,b in cap.operator.requires
-                    if a == b) is False or
-                    any(a != b for a,b in cap.operator.requires)):
+            if any(lo != hi for lo,hi in cap.operator.requires):
                 raise ValueError("COMPOSITE_PRECONDITION_NOT_EXACT")
             delta = tuple(sum(t.delta[i] for t in cap.expansion) for i in range(n))
             collateral = tuple(sum(t.collateral[i] for t in cap.expansion) for i in range(n))
             if (cap.operator.delta != delta or cap.operator.cost != sum(t.cost for t in cap.expansion)
                     or cap.operator.collateral != collateral):
                 raise ValueError("COMPOSITE_ACCOUNTING_MISMATCH")
+    # Validation dependencies must not point into either direction of the
+    # artifact's ancestry, otherwise recursive self-validation is possible.
     for cap in caps:
         ancestors = _ancestors(cap,index)
-        validators = cap.evidence["validator_artifact_ids"]
-        if any(x not in index or x in ancestors or x == cap.capability_id for x in validators):
-            raise ValueError("CYCLIC_OR_UNKNOWN_VALIDATOR")
+        for validator_id in cap.evidence["validator_artifact_ids"]:
+            if (validator_id not in index or validator_id in ancestors
+                    or cap.capability_id in _ancestors(index[validator_id],index)):
+                raise ValueError("CYCLIC_OR_UNKNOWN_VALIDATOR")
     return index
 
 
 def promote(candidate, evidence, *, catalog=()):
     """Promote only a structurally complete, separately attested candidate.
 
-    The function checks declared evidence independence; it cannot authenticate
-    the external report or prove that the implementation behaves as claimed.
+    Checks declared evidence independence; cannot authenticate external reports,
+    reviewers, implementation bytes, or the truth of a test result.
     """
     cap = _coerce(candidate)
     if (cap.status != "MODEL_CANDIDATE"
@@ -230,24 +237,28 @@ def promote(candidate, evidence, *, catalog=()):
     if any(x not in index for x in cap.parent_ids):
         raise ValueError("MISSING_PARENT_CAPABILITY")
     if cap.generation == 0:
-        if cap.parent_ids or cap.leaf_ids != (cap.capability_id,):
+        if cap.parent_ids or cap.leaf_ids != (cap.capability_id,) or cap.expansion != (cap.operator,):
             raise ValueError("INVALID_SEED")
     else:
         parents = [index[x] for x in cap.parent_ids]
         if (cap.generation != max(x.generation for x in parents)+1
                 or cap.leaf_ids != tuple(y for x in parents for y in x.leaf_ids)
-                or cap.expansion != tuple(y for x in parents for y in x.expansion)):
+                or cap.expansion != tuple(y for x in parents for y in x.expansion)
+                or any(lo != hi for lo,hi in cap.operator.requires)):
             raise ValueError("INVALID_PARENT_LINEAGE")
+        n = len(cap.operator.delta)
+        delta = tuple(sum(t.delta[i] for t in cap.expansion) for i in range(n))
+        collateral = tuple(sum(t.collateral[i] for t in cap.expansion) for i in range(n))
+        if (cap.operator.delta != delta or cap.operator.cost != sum(t.cost for t in cap.expansion)
+                or cap.operator.collateral != collateral):
+            raise ValueError("COMPOSITE_ACCOUNTING_MISMATCH")
     e = dict(evidence)
-    tests, holdout = e.get("test_case_ids"), e.get("holdout_case_ids")
-    validators = e.get("validator_artifact_ids", ())
-    if type(tests) is list: tests = tuple(tests)
-    if type(holdout) is list: holdout = tuple(holdout)
-    if type(validators) is list: validators = tuple(validators)
-    e.update(test_case_ids=tests, holdout_case_ids=holdout,
-             validator_artifact_ids=validators)
-    candidate_sha = cap.record_sha256
-    if (e.get("candidate_sha256") != candidate_sha
+    for key in ("test_case_ids", "holdout_case_ids", "validator_artifact_ids"):
+        if type(e.get(key)) is list:
+            e[key] = tuple(e[key])
+    tests, holdout, validators = (e.get("test_case_ids"), e.get("holdout_case_ids"),
+                                  e.get("validator_artifact_ids", ()))
+    if (e.get("candidate_sha256") != cap.record_sha256
             or e.get("creator_ref") != cap.creator_ref
             or not paired._id(e.get("validator_ref"))
             or e.get("validator_ref") == cap.creator_ref
@@ -275,8 +286,6 @@ def promote(candidate, evidence, *, catalog=()):
                 ancestors.add(ancestor)
                 pending.append(ancestor)
     parent_evidence = [index[x].evidence for x in ancestors]
-    if any(e["test_dataset_sha256"] == e.get("test_dataset_sha256") for e in ()):
-        raise ValueError("INVALID_EVIDENCE")
     if any(e["test_dataset_sha256"] == p["test_dataset_sha256"]
            or set(tests).intersection(p["test_case_ids"]) for p in parent_evidence):
         raise ValueError("PARENT_VALIDATION_DATA_REUSE")
@@ -284,10 +293,13 @@ def promote(candidate, evidence, *, catalog=()):
         raise ValueError("CYCLIC_OR_UNKNOWN_VALIDATOR")
     if any(index[x].status != "PROMOTED_ATTESTED" for x in validators):
         raise ValueError("UNPROMOTED_VALIDATOR_CAPABILITY")
+    for x in validators:
+        if cap.capability_id in _ancestors(index[x],index):
+            raise ValueError("DESCENDANT_CANNOT_VALIDATE_ANCESTOR")
     operator = replace(cap.operator, feasibility="YES", permission="YES")
     expansion = tuple(replace(x, feasibility="YES", permission="YES") for x in cap.expansion)
     promoted = replace(cap, operator=operator, expansion=expansion,
-                       status="PROMOTED_ATTESTED", candidate_sha256=candidate_sha,
+                       status="PROMOTED_ATTESTED", candidate_sha256=cap.record_sha256,
                        evidence=e, record_sha256="")
     promoted = _seal(promoted)
     if not _valid_evidence(promoted):
@@ -310,7 +322,8 @@ def _apply(cap, state, world):
         collateral = [x+y for x,y in zip(collateral,step.collateral)]
         trace.append(current)
     if (current != macro or cost != cap.operator.cost
-            or tuple(collateral) != cap.operator.collateral):
+            or tuple(collateral) != cap.operator.collateral
+            or len(set(trace)) != len(trace)):
         return None
     return macro, cost, tuple(collateral), tuple(trace)
 
@@ -339,10 +352,12 @@ def evolve(catalog, world, target_state, *, synthesis_dataset_sha256,
     r["catalog_size"] = len(caps)
     r["catalog_generations"] = sorted({x.generation for x in caps})
     if (type(world) is not imagination.World or not 2 <= len(world.initial) <= 4
+            or len(world.intermediate_ceiling)!=len(world.initial)
             or not imagination._inside(world.initial,world.intermediate_ceiling)
             or type(target_state) is not tuple or len(target_state)!=len(world.initial)
+            or not all(type(x) is int for x in target_state)
             or not imagination._inside(target_state,world.intermediate_ceiling)
-            or target_state==world.initial
+            or target_state==world.initial or not paired._id(world.basis_ref)
             or not _hash(synthesis_dataset_sha256)
             or type(synthesis_case_ids) is not tuple or not synthesis_case_ids
             or not all(paired._id(x) for x in synthesis_case_ids)
@@ -416,7 +431,7 @@ def evolve(catalog, world, target_state, *, synthesis_dataset_sha256,
             if applied is None:
                 continue
             nxt, added_cost, added_harm, local_trace = applied
-            if nxt in states:
+            if any(x in states for x in local_trace[1:]):
                 continue
             new_cost = cost+added_cost
             new_harm = tuple(x+y for x,y in zip(collateral,added_harm))
