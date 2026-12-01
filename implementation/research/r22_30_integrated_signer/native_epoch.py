@@ -316,8 +316,10 @@ class NativeJournal(v5.Unified):
 
 def open_enrollment(base):
     anchor = read_json(base / "public" / "epoch-anchor.json")
-    return NativeJournal(base, anchor["role_pins"], anchor["custodian"], anchor["registry"],
-                         bytes.fromhex(anchor["legacy"]), anchor["proofs"])
+    journal = NativeJournal(base, anchor["role_pins"], anchor["custodian"], anchor["registry"],
+                            bytes.fromhex(anchor["legacy"]), anchor["proofs"])
+    need(journal.anchor == anchor["journal_anchor"] and journal.scope_pin == anchor["scope_pin"], "ENROLLMENT_PIN")
+    return journal
 
 
 def enroll(base, role_pins, custodian_public, proofs):
@@ -352,5 +354,5 @@ def enroll(base, role_pins, custodian_public, proofs):
             legacy.owned_write(base/role/"state",dict(phase="EPOCH_HANDOFF", prior=old),role)
         durable_replace(path,b"")
         legacy.public_write(anchor_file,dict(role_pins=role_pins,custodian=custodian_public,registry=registry,
-                                            legacy=canonical(receipt).hex(),proofs=proofs))
+                                            legacy=canonical(receipt).hex(),proofs=proofs,journal_anchor=journal.anchor,scope_pin=journal.scope_pin))
         return journal

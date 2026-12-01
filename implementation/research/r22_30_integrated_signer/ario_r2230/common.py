@@ -14,7 +14,6 @@ import hashlib
 import json
 import os
 import pwd
-import shutil
 import subprocess
 import sys
 import tempfile
@@ -64,7 +63,7 @@ def _invalid_constant(value):
 def strict_loads(raw: bytes, *, canonical: bool = True) -> Any:
     try:
         value = json.loads(raw.decode("utf-8"), object_pairs_hook=_reject_duplicate_keys, parse_constant=_invalid_constant)
-    except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+    except (UnicodeDecodeError, json.JSONDecodeError, RecursionError) as exc:
         raise LabError(f"invalid JSON: {exc}") from exc
     try:
         encoded = canonical_bytes(value)
@@ -274,14 +273,22 @@ def rpc_call(socket_path: Path, request: dict[str, Any], *, timeout: float = 60.
     import socket
 
     raw = canonical_bytes(request) + b"\n"
+    deadline = time.monotonic() + timeout
+    def remaining():
+        seconds = deadline - time.monotonic()
+        if seconds <= 0:
+            raise TimeoutError("RPC deadline expired")
+        return seconds
     with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as client:
-        client.settimeout(timeout)
+        client.settimeout(remaining())
         client.connect(str(socket_path))
+        client.settimeout(remaining())
         client.sendall(raw)
         client.shutdown(socket.SHUT_WR)
         chunks: list[bytes] = []
         total = 0
         while True:
+            client.settimeout(remaining())
             chunk = client.recv(65536)
             if not chunk:
                 break
@@ -320,6 +327,4 @@ def user_ids() -> dict[str, int]:
 
 
 def ensure_clean_dir(path: Path) -> None:
-    if path.exists():
-        shutil.rmtree(path)
-    path.mkdir(parents=True)
+    path.mkdir(parents=True, exist_ok=False)

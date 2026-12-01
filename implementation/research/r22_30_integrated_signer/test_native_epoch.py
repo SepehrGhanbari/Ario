@@ -1,7 +1,6 @@
 """Run only against disposable swtpm fixtures on Ubuntu CI."""
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager
-from copy import deepcopy
 import json
 import multiprocessing
 import os
@@ -32,14 +31,14 @@ class Lab:
     def __init__(self, base, journal, custodian, factors, old):
         self.base, self.journal, self.custodian, self.factors, self.old = base,journal,custodian,factors,old
 
-    def proposal(self, rotate=False, veto=False):
+    def proposal(self, rotate=False, veto=False, successor=None):
         floor = self.journal.read()[0]["floor"]
         now = int(time.time())
         shared = dict(scope="TEST_ONLY",authority="NONE",nonce=secrets.token_hex(32),issued_at=now,expires_at=now+900,
                       floor_sha256=sha(canonical(floor)))
         if rotate:
             st = dict(shared,profile=epoch.PROFILE,epoch=floor["epoch"],next_epoch=floor["epoch"]+1,generation=floor["generation"],
-                      head=floor["head"],old_spki=floor["signer_spki"],new_spki=self.journal.registry[1]["spki"],
+                      head=floor["head"],old_spki=floor["signer_spki"],new_spki=successor or self.journal.registry[1]["spki"],
                       policy_sha256=floor["policy_sha256"],prior_transition=floor["prior_transition"])
         else:
             st = dict(shared, profile=v5.OP,identity=self.journal.identity,operation_epoch=1,signer_epoch=floor["epoch"],
@@ -151,6 +150,10 @@ def sequence(bridge):
         assert case.submit(competitors[winner])==responses[winner]
         rejects("OP_EPOCH",lambda:case.submit(old_epoch))
         assert case.trace()==["entry","return"]*3
+        third=v5.spki(ec.generate_private_key(ec.SECP256R1()))
+        third_rotation=case.proposal(rotate=True,successor=third)
+        rejects("BOUNDED_KEY_REGISTRY",lambda:case.submit(third_rotation))
+        assert case.trace()==["entry","return"]*3
         new=case.proposal()
         kill_at(case,new,"after-commit")
         final=case.submit(new)
@@ -172,9 +175,13 @@ def sequence(bridge):
         assert case.trace()==["entry","return"]*4
         return dict(legacy=prior, registry=case.journal.registry, journal=records, role_pins=case.journal.pins,
                     custodian=case.journal.custodian_spki, witness_pins=read_json(case.journal.witnesses),
-                    legacy_proofs=case.journal.old_proofs, native_epoch_sign_entries=4,native_epoch_sign_returns=4,
-                    witness_roots=state["roots"],operation_generation=3,signer_epoch=2,operation_epoch=1,
-                    clear_epoch=0,nv=6,head=sha(final),rotation_limit=1)
+                    bridge_sha256=case.journal.bridge_pin, witness_pins_sha256=case.journal.witness_pin,
+                    scope_pin=case.journal.scope_pin, journal_anchor=case.journal.anchor, legacy_genesis=read_json(case.base/"public"/"pins.json")["genesis"],
+                    legacy_proofs=case.journal.old_proofs, native_epoch_sign_entries=case.trace().count("entry"),
+                    native_epoch_sign_returns=case.trace().count("return"),
+                    witness_roots=state["roots"],operation_generation=state["floor"]["generation"],
+                    signer_epoch=state["floor"]["epoch"],operation_epoch=new["statement"]["operation_epoch"],
+                    clear_epoch=0,nv=state["nv"],head=sha(final),rotation_limit=1)
 
 
 def crash_matrix(bridge):
