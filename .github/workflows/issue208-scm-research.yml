@@ -222,3 +222,13 @@ jobs:
           python -B -c 'import json,pathlib; assert json.loads(pathlib.Path("actual-v0.29.json").read_text()) == json.loads(pathlib.Path("repeated-v0.29.json").read_text())'
           cat actual-v0.29.json
           rm actual-v0.29.json repeated-v0.29.json
+
+      - name: Run v0.30 collective discovery and composable capability negotiation
+        working-directory: research/issue208-finite-scm-v0.15
+        shell: bash
+        run: |
+          python -B run_discovery_v30.py > actual-v0.30.json
+          python -B run_discovery_v30.py > repeated-v0.30.json
+          python -B -c 'import json,pathlib; assert json.loads(pathlib.Path("actual-v0.30.json").read_text(encoding="utf-8")) == json.loads(pathlib.Path("repeated-v0.30.json").read_text(encoding="utf-8")), "v0.30 discovery is nondeterministic"'
+          cat actual-v0.30.json
+          rm actual-v0.30.json repeated-v0.30.json
