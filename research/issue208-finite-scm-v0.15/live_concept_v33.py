@@ -17,9 +17,9 @@ No tools, executable code, or actions. Return JSON only:
 "rivals":[{"id":"H1","explanation":"..."},{"id":"NULL","explanation":"..."}],
 "experiments":[{"id":"TEST1","protocol":"...","instrument":"NEW_SENSOR",
 "calibration":"...","outcomes":["A","B","OTHER"],
-"predictions":{"H1":["A"],"NULL":["B"]}}]}}
+"predictions":{"H1":["A"],"NULL":["B"]}},\n{"id":"TEST2","protocol":"...","instrument":"SECOND_SENSOR","calibration":"...",\n"outcomes":["X","Y","OTHER"],"predictions":{"H1":["X"],"NULL":["Y"]}}]}}
 or {"decision":"ABSTAIN","reason":"..."}. Predictions are hypothetical exact
-supports, not measured probabilities. Use distinct ASCII identifier strings.
+supports, not measured probabilities. Every experiments array entry must be a complete JSON object with the same six keys. Never put bare strings in the experiments array. The two protocols must test distinct measurements. Use distinct ASCII identifier strings.
 Do not include origin, cost, harm, or feasibility: these are caller-owned."""
 
 def unique(pairs):
