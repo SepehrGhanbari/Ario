@@ -124,7 +124,7 @@ def _drafts(agenda,h,a,answer,context,generated):
         raise ValueError("Invalid generation envelope")
     cs=generated["candidates"]
     if not isinstance(cs,list) or len(cs)>3:raise ValueError("Candidate bound")
-    out=[];patches=set()
+    out=[];readings=set()
     for c in cs:
         if not isinstance(c,dict) or set(c)!={"interpretation","support","patch"}:
             raise ValueError("Invalid interpretation")
@@ -133,8 +133,9 @@ def _drafts(agenda,h,a,answer,context,generated):
         if not isinstance(patch,dict) or not set(patch)<=PATCH_KEYS:
             raise ValueError("Unsupported proposed declaration")
         patch={k:v for k,v in patch.items() if v!=[]}
-        if digest(patch) in patches:raise ValueError("Duplicate structured reading")
-        patches.add(digest(patch))
+        key=(c["interpretation"].strip().casefold(),digest(patch))
+        if key in readings:raise ValueError("Duplicate reading")
+        readings.add(key)
         response={**answer,**patch}
         _validate_responses(a,[response])
         # Full solver replay validates predicates, boundaries, capability costs and ownership.

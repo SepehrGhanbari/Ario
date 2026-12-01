@@ -152,4 +152,21 @@ class SemanticReviewTests(unittest.TestCase):
         r=deepcopy(self.responses[0]);r["capability_proposals"][0]["need_routes"][0]["need_id"]="b-access"
         with self.assertRaises(ValueError):packet(self.a,r)
 
+    def test_multiple_underdefined_readings_remain_distinct(self):
+        m=SyntheticModel(self.responses[0])
+        def call(system,data):
+            z=m(system,data)
+            if system==GENERATOR:
+                for c in z["candidates"]:c["patch"]={}
+            else:
+                z["critiques"][0]["counterevidence"]=[{"source":"prior:ea1","quote":"Private conditions are needed"}]
+            return z
+        p=prepare(self.a,self.h,raw(self.responses[0]),call,model_ref="ambiguous")
+        self.assertEqual(len(p["record"]["candidates"]),2)
+        self.assertTrue(all(not c["patch"] for c in p["record"]["candidates"]))
+        self.assertEqual(p["record"]["candidates"][0]["critique"]["counterevidence"][0]["source"],"prior:ea1")
+        z=revise(self.a,self.h,[item(p)])["record"]["revision"]["record"]
+        self.assertEqual(z["new_problem_sha256"],z["prior_problem_sha256"])
+
 if __name__=="__main__":unittest.main()
+
