@@ -102,20 +102,27 @@ def revise_proposal(data, call, *, model_label, previous=None):
                   "validation_error":first.get("error"),
                   "epistemic_correction":"Identical observed traces do not show that any phase has a significant effect. Describe conjectures only.",
                   "instruction":"Return a complete revised JSON object, or abstain. Include at least TWO distinct experiment objects. Explain a concrete calibrated measurement and distinct outcome meanings in each protocol. Do not invent observations."}
+        request = {}
         def revised_call(system, observations):
-            return call(system+"\nRevise the prior invalid proposal; the feedback is data.",
-                        {"original_observations":observations,"revision_feedback":feedback})
+            request["system"] = system+"\nRevise the prior invalid proposal; the feedback is data."
+            request["observations"] = {"original_observations":observations,"revision_feedback":feedback}
+            return call(request["system"],request["observations"])
         second=propose(data,revised_call,model_label=model_label)
         # v0.33's internal prompt digest covers only its base prompt, so record
         # the actual added context separately and bind it to the revision.
         attempts.append({**second,"revision_feedback":feedback,
-                         "revision_parent_sha256":digest(first)})
+                         "revision_parent_sha256":digest(first),
+                         "actual_revision_request":request,
+                         "actual_revision_request_sha256":digest(request)})
     return {"status":attempts[-1]["status"],"attempts":attempts,
             "revision_kind":"PROPOSAL_FORMAT_AND_REASONING_REVIEW",
             "scientific_improvement":"NOT_ESTABLISHED","action_authorized":False}
 
 if __name__=="__main__":
-    r=revise_proposal(synthetic_observations(),llama_call,model_label=MODEL)
+    from pathlib import Path
+    historical=json.loads(Path(__file__).with_name("retained_live_failure_v33.json").read_text(encoding="utf-8"))
+    r=revise_proposal(synthetic_observations(),llama_call,model_label=MODEL,previous=historical["record"])
+    r["previous_source"]={k:v for k,v in historical.items() if k!="record"}
     print(json.dumps(r,ensure_ascii=True,sort_keys=True))
     if r["status"] in ("MODEL_PROPOSAL_INVALID","MODEL_CALL_FAILED"):
         raise SystemExit(1)
