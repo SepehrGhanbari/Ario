@@ -6,12 +6,15 @@ This companion layer extends recursive creativity from inventing capabilities
 to inventing and improving methods for testing capabilities. It is a bounded,
 research-only prototype, not a production evaluator or authorization system.
 
-The module consumes a declared evaluator contract, a finite set of cases with
-explicit expected outcomes, a caller-declared target-artifact digest, and
+The generic method engine consumes a declared evaluator contract, finite cases
+with explicit expected outcomes, a caller-declared target-artifact digest, and
 semantic fault injections plus benign controls. It does not execute arbitrary
-candidate code. The supplied outcomes are normalized observations; a future
-adapter must obtain them from the actual target implementation and bind that
-execution to the target digest before any real implementation claim is made.
+candidate code. A separate real-target adapter test now invokes the actual
+recursive-creativity promotion function, computes its source-file SHA-256, and
+compiles in-memory AST mutants that remove reviewer-separation and
+validation-data-disjointness guards. It verifies that the method synthesizer
+discovers probes that catch both mutated functions. The repository source file
+is never modified by these mutations.
 
 ## Recursive cycle
 
@@ -53,24 +56,32 @@ replay-non-idempotence cases and proposes new probes.
 | Behavioral detections | — | 6 |
 | Surviving method mutations | — | 0 |
 
-These figures describe only the authored synthetic model and its declared
-faults and controls. They are not an independent benchmark result, not an
-execution against the deployed Ario evaluator, and not evidence of
-real-world accuracy. The method-mutation score includes structural rejection
-and observed behavioral degradation; the report keeps those categories
-separate.
+The real-target adapter separately exercises the current
+ethical_recursive_creativity promotion gate. The original function rejects
+both an evidence record whose reviewer is the creator and a record that reuses
+synthesis data as validation data, while accepting a valid control. In-memory
+AST mutants remove those guards; the improved method detects both faults
+(2/2) while preserving the valid control (0/1 false alarms).
+
+These results are bounded to the authored cases and mutations. They are not
+an independent benchmark result, not an audit of every evaluator in Ario, and
+not evidence of real-world accuracy. The synthetic table and real-target
+adapter are separate experiments and must not be conflated.
 
 ## Evidence and authority boundaries
 
-- The target-artifact digest is caller-declared. The module does not fetch,
-  execute, or independently hash the target code.
-- The contract, cases, expected outcomes, fault injections, benign controls,
-  and validation references are supplied. Their correctness and independence
-  are not authenticated here.
+- The generic engine accepts normalized observations supplied by its caller.
+  The real-target adapter obtains its baseline and mutated outcomes by running
+  the current promotion function in the test process.
+- The adapter hashes the checked-out source file, but this is not a signed
+  build attestation and does not prove that a deployed runtime runs those bytes.
+- Contracts, cases, expected outcomes, fault injections, benign controls, and
+  validation references are supplied. Their correctness and independence are
+  not authenticated here.
 - PROMOTED_ATTESTED means the supplied evidence has the required structure
   and declared separation. It does not mean signatures, reviewer identity,
   external execution, or empirical independence were verified.
-- A perfect score on this finite mutation inventory does not prove that all
+- A perfect score on a finite mutation inventory does not prove that all
   evaluator weaknesses have been discovered. Unmodeled faults remain possible.
 - No hidden validation set, independent oracle adjudication, live Ario archive,
   Planner, memory store, or production runtime is used or modified.
@@ -86,13 +97,15 @@ and tests for the relation itself.
 
 From the implementation directory, run:
 - python -m pytest -q tests/test_ethical_evaluation_invention.py
+- python -m pytest -q tests/test_ethical_evaluation_invention_real_adapter.py
 - python -m compileall -q research/ethical_evaluation_invention.py
 
-The focused suite contains seven tests covering survivor-guided invention,
-metamorphic relations, UNKNOWN preservation, benign controls, mutation of the
-test method itself, target-digest binding, disjoint validation evidence,
-method composition, determinism, and unresolved-oracle handling. Serialized
-methods can be reloaded through load_method, which replays their digest and
-structure before reuse.
+The focused suite contains eight tests across the synthetic and real-target
+adapter files. It covers survivor-guided invention, metamorphic relations,
+UNKNOWN preservation, benign controls, mutation of the test method itself,
+target-digest binding, disjoint validation evidence, method composition,
+determinism, unresolved-oracle handling, and actual AST mutation of the
+recursive-creativity promotion gate. Serialized methods can be reloaded
+through load_method, which replays their digest and structure before reuse.
 
-State: RESEARCH_ONLY / SYNTHETIC_MODEL_VERIFIED_LOCALLY / NOT_INTEGRATED_WITH_RUNTIME.
+State: RESEARCH_ONLY / REAL_PROMOTION_GATE_TESTED_IN_CI / NOT_INTEGRATED_WITH_RUNTIME.
