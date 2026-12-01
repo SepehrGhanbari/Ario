@@ -67,7 +67,7 @@ def test_promoted_creation_becomes_component_of_next_generation():
 
 def test_third_generation_can_reuse_second_generation_artifact():
     a,b,ab,c,abc,_=second_generation()
-    d=seed("D",(0,-1),((0,0),(2,2)),1,(0,0),"g","D-test","author-D")
+    d=seed("D",(0,-1),((0,0),(2,2)),1,(0,0),"8","D-test","author-D")
     catalog=(a,b,ab,c,abc,d)
     r=evolve(catalog,WORLD2,(0,1),synthesis_dataset_sha256=h("7"),
              synthesis_case_ids=("generation-3-case",),creator_ref="creative-3",
