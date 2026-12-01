@@ -120,12 +120,18 @@ def prepare(data, *, cost_budget=4, harm_budget=0, permitted_fields=None, min_ce
     _, residual = gain(rows, [False] * len(rows), known)
     rec = {"schema": PLAN, "task_id": data["task_id"], "dataset_sha256": digest(data), "training_ids": sorted(ids), "known_variables": known,
            "trace_fields": fields, "trace_coverage": data["trace_coverage"], "min_cell_support": min_cell_support, "residual_impurity": str(residual),
-           "candidates": [], "blocked": [], "instrument_requirements": [], "selected_candidate_id": None, "co_best_gain_candidate_ids": [],
+           "candidates": [], "blocked": [], "instrument_requirements": [], "instrument_experiment": None, "selected_candidate_id": None, "co_best_gain_candidate_ids": [],
            "completeness": "WITHIN_DECLARED_TRACE_GRAMMAR_ONLY", "causal_status": "NOT_ESTABLISHED", "action_authorized": False}
     if residual == 0: return {"status": "NO_RESIDUAL_AFTER_KNOWN_CONTEXT", "record": rec, "sha256": digest(rec), "action_authorized": False}
     ss = specs(kinds, fields)
     if len(ss) > 64: raise ValueError("candidate grammar exceeds budget; no silent truncation")
-    if not {"start", "end"} <= set(fields): rec["instrument_requirements"].append({"candidate_id": "MAX_CONCURRENCY_GE2", "required": ["kind", "start", "end"], "status": "NEW_INSTRUMENT_REQUIRED"})
+    if not {"start", "end"} <= set(fields):
+        rec["instrument_requirements"].append({"candidate_id": "MAX_CONCURRENCY_GE2", "required": ["kind", "start", "end"], "status": "NEW_INSTRUMENT_REQUIRED"})
+        rec["instrument_experiment"] = {"kind": "PROSPECTIVE_INSTRUMENTATION_PILOT", "candidate_id": "MAX_CONCURRENCY_GE2",
+            "construct": "Peak simultaneous active operations per episode", "unit": "one new episode", "stratify_by": known,
+            "required_fields": ["kind", "start", "end"], "minimum_new_episodes_per_known_stratum": 4,
+            "protocol": "For every permitted operation, record its kind and monotonic start/end timestamps in one clock domain; use half-open intervals and do not capture payload content.",
+            "holdout_ids_must_be_new": True, "no_intervention": True, "causal_status": "NOT_ESTABLISHED", "action_authorized": False}
     found = []
     for s in ss:
         if not set(s["required"]) <= permitted or s["cost"] > cost_budget:
