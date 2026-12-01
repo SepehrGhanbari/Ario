@@ -51,31 +51,43 @@ def run_promoter(promoter, candidate, evidence):
     return "PASS" if result.status == "PROMOTED_ATTESTED" else "UNKNOWN"
 
 
-def mutated_promoter(removed_conditions):
-    function = ast.parse(inspect.getsource(recursive.promote)).body[0]
-    found = set()
-    for node in ast.walk(function):
-        if isinstance(node, ast.If) and isinstance(node.test, ast.BoolOp):
-            kept = []
-            for condition in node.test.values:
-                rendered = ast.unparse(condition)
-                if rendered in removed_conditions:
-                    found.add(rendered)
-                else:
-                    kept.append(condition)
-            node.test.values = kept
-    assert found == set(removed_conditions)
+def mutated_promoter(removed_by_function):
     namespace = vars(recursive).copy()
-    module = ast.fix_missing_locations(ast.Module(body=[function], type_ignores=[]))
-    exec(compile(module, "<in-memory-promote-mutant>", "exec"), namespace)
+    functions = []
+    for function_name, removed_conditions in removed_by_function.items():
+        function = ast.parse(inspect.getsource(getattr(recursive, function_name))).body[0]
+        found = set()
+        for node in ast.walk(function):
+            if isinstance(node, (ast.If, ast.Return, ast.BoolOp)):
+                boolean = node.test if isinstance(node, ast.If) else node.value if isinstance(node, ast.Return) else node
+                if isinstance(boolean, ast.BoolOp):
+                    kept = []
+                    for condition in boolean.values:
+                        rendered = ast.unparse(condition)
+                        if rendered in removed_conditions:
+                            found.add(rendered)
+                        else:
+                            kept.append(condition)
+                    boolean.values = kept
+        assert found == set(removed_conditions)
+        functions.append(function)
+    module = ast.fix_missing_locations(ast.Module(body=functions, type_ignores=[]))
+    exec(compile(module, "<in-memory-promotion-mutants>", "exec"), namespace)
     return namespace["promote"]
 
 
 def test_method_invention_detects_mutations_in_the_real_recursive_promotion_gate():
-    reviewer_guard = "e.get('validator_ref') == cap.creator_ref"
-    training_guard = "set(tests).intersection(cap.synthesis_case_ids)"
-    reviewer_mutant = mutated_promoter({reviewer_guard})
-    holdout_mutant = mutated_promoter({training_guard})
+    reviewer_mutant = mutated_promoter({
+        "promote": {"e.get('validator_ref') == cap.creator_ref"},
+        "_valid_evidence": {"e.get('validator_ref') != cap.creator_ref"},
+    })
+    holdout_mutant = mutated_promoter({
+        "promote": {"set(tests).intersection(cap.synthesis_case_ids)"},
+        "_valid_evidence": {
+            "not set(holdout).intersection(cap.synthesis_case_ids)",
+            "not set(tests).intersection(cap.synthesis_case_ids)",
+        },
+    })
 
     same_reviewer = promotion_candidate("same-reviewer")
     holdout_reuse = promotion_candidate("holdout-reuse")
