@@ -21,6 +21,9 @@ jobs:
           set -euo pipefail
           sudo apt-get update -qq
           sudo apt-get install -y --no-install-recommends tpm2-tools swtpm swtpm-tools openssl
+      - name: Verify snapshot restore failure recovery
+        working-directory: implementation/research/r22_30_integrated_signer
+        run: python3 -B -m unittest -v test_snapshot_restore
       - name: Run authorization-boundary probes
         working-directory: implementation/research/r22_30_integrated_signer
         run: |

@@ -6,6 +6,7 @@ import os
 import shutil
 import signal
 import subprocess
+import tempfile
 import time
 from pathlib import Path
 from typing import Any
@@ -472,11 +473,46 @@ def snapshot_state(tpm: TpmLab, destination: Path) -> None:
 
 
 def restore_state(tpm: TpmLab, source: Path) -> None:
+    """Restore only a disposable emulator; retain the old state until ready."""
+    if tpm.state.is_symlink() or source.is_symlink():
+        raise LabError("snapshot/state symlink not supported")
+    state = tpm.state.resolve(strict=True)
+    source = source.resolve(strict=True)
+    if (not state.is_dir() or not source.is_dir() or state == source
+            or source.is_relative_to(state) or state.is_relative_to(source)):
+        raise LabError("snapshot and live state must be separate directories")
+    workspace = Path(tempfile.mkdtemp(prefix=".restore-", dir=state.parent))
+    staged, original = workspace / "staged", workspace / "original"
+    try:
+        shutil.copytree(source, staged)
+    except Exception:
+        # Only the newly allocated staging workspace is disposable here.
+        shutil.rmtree(workspace, ignore_errors=True)
+        raise
+    # Copy errors must not stop or change the live emulator. A failed stop
+    # leaves the original in place and the staged copy available for inspection.
     tpm.stop()
-    if tpm.state.exists():
-        shutil.rmtree(tpm.state)
-    shutil.copytree(source, tpm.state)
-    tpm.start()
+    try:
+        state.rename(original)
+        staged.rename(state)
+        tpm.start()
+    except Exception as failure:
+        try:
+            # Never move a directory while a failed start might still use it.
+            tpm.stop()
+            if original.exists():
+                if state.exists():
+                    state.rename(workspace / "failed")
+                original.rename(state)
+            tpm.start()
+        except Exception as recovery:
+            raise LabError(
+                f"snapshot restore and recovery failed; preserve {workspace} "
+                f"and {state}: {recovery}"
+            ) from failure
+        raise
+    # Keep the prior state within the disposable fixture, not in an artifact.
+    # This is exception recovery, not an atomic two-directory crash protocol.
 
 
 def signature_digest(path: Path) -> str:
