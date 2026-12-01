@@ -22,7 +22,7 @@ Questions invite correction, abstention and disagreement.
 
 Single-need bridge: replay the v0.32 exact review packet and decision;
 the latest timeline declaration must bind the exact packet/candidate,
-source reference and statement. Current endorsement is required, while
+source reference and statement. The history and each event must also bind the exact structured proposition digest, not merely a reused need ID. This is a declared scope, not proof of semantic equivalence of statements. Current endorsement is required, while
 unknown origin alone is not an obstacle. Direct unresolved pressure pauses
 the proposed model edit; a later declared private reaffirmation may resume
 it, retaining the earlier report. The v0.32/v0.30 solver remains unchanged.

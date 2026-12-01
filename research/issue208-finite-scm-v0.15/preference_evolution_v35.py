@@ -26,16 +26,19 @@ def _hash(x):
 def _wrap(record):
     return {"record":record,"sha256":digest(record)}
 
-def start(party,subject):
+def start(party,subject,*,proposition_sha256=None):
+    if proposition_sha256 is not None and not _hash(proposition_sha256):raise ValueError("Invalid proposition digest")
     return _wrap({"schema":SCHEMA,"party":_str(party,200),"subject":_str(subject,200),
+                  "proposition_sha256":proposition_sha256,
                   "events":[],"ordering":"CALLER_DECLARED_SEQUENCE",
                   "authenticity":"NOT_AUTHENTICATED","action_authorized":False})
 
-def _event(e,party,subject):
-    common={"id","kind","party","subject","source_ref","statement"}
+def _event(e,party,subject,proposition_sha256):
+    common={"id","kind","party","subject","source_ref","statement","proposition_sha256"}
     if not isinstance(e,dict) or not common<=set(e):raise ValueError("Malformed event")
     for k in ("id","source_ref","statement"):_str(e[k],2000 if k=="statement" else 400)
-    if e["party"]!=party or e["subject"]!=subject:raise ValueError("History scope mismatch")
+    if e["party"]!=party or e["subject"]!=subject or e["proposition_sha256"]!=proposition_sha256:
+        raise ValueError("History scope mismatch")
     if e["kind"]=="declaration":
         if set(e)!=common|{"endorsement","origin","pressure","setting","influence","review_binding"}:
             raise ValueError("Invalid declaration fields")
@@ -56,7 +59,7 @@ def _event(e,party,subject):
 def _append_record(history,event):
     r=deepcopy(history["record"])
     if len(r["events"])>=64:raise ValueError("History limit")
-    e=_event(event,r["party"],r["subject"])
+    e=_event(event,r["party"],r["subject"],r["proposition_sha256"])
     if any(x["event"]["id"]==e["id"] or x["event"]["source_ref"]==e["source_ref"] for x in r["events"]):
         raise ValueError("Repeated event ID or source reference")
     r["events"].append({"sequence":len(r["events"]),"previous_sha256":history["sha256"],"event":e})
@@ -67,7 +70,7 @@ def _read(history,h):
     r=history["record"]
     if not isinstance(r,dict) or r.get("schema")!=SCHEMA or history["sha256"]!=h or digest(r)!=h:
         raise ValueError("History digest mismatch")
-    replay=start(r["party"],r["subject"])
+    replay=start(r["party"],r["subject"],proposition_sha256=r["proposition_sha256"])
     if not isinstance(r["events"],list) or len(r["events"])>64:raise ValueError("Invalid event list")
     for row in r["events"]:
         replay=_append_record(replay,row["event"])
@@ -148,7 +151,7 @@ def assess(history,h):
     # a stale confirmation across a newly declared change in circumstances.
     fresh=bool(latest and li==len(events)-1)
     return _wrap({"schema":"ARIO_208_PREFERENCE_ORIGIN_ASSESSMENT_V1","history_sha256":h,
-                  "party":r["party"],"subject":r["subject"],"origin_status":origin,
+                  "party":r["party"],"subject":r["subject"],"proposition_sha256":r["proposition_sha256"],"origin_status":origin,
                   "origin_rivals":rivals,"prior_endorsement_ids":before_yes,
                   "prior_nonendorsement_ids":before_no,"first_exposure_id":events[first]["id"] if first is not None else None,
                   "pressure_status":pressure_status,"pressure_report_ids":[x[1] for x in pressure],
@@ -175,7 +178,8 @@ def review_update(agenda,h,packet,ph,decision,history,hh):
         if set(patch)-{"new_needs","need_updates"}:
             raise ValueError("This review covers one need only")
         edits=[x["id"] for x in patch.get("new_needs",[])]+[x["need_id"] for x in patch.get("need_updates",[])]
-        if edits!=[a["subject"]]:raise ValueError("Review subject mismatch")
+        if edits!=[a["subject"]] or a["proposition_sha256"]!=digest(patch):
+            raise ValueError("Review subject or exact proposition mismatch")
         last=a["latest_declaration"]
         binding={"packet_sha256":ph,"candidate_id":decision["candidate_id"]}
         if not last or not a["fresh_declaration"] or last["review_binding"]!=binding or last["source_ref"]!=decision["source_ref"] or last["statement"]!=decision["statement"]:

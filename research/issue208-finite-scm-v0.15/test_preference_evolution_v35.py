@@ -15,9 +15,9 @@ def exposure(i,kind="new_option"):
     return {"id":"e"+str(i),"kind":"exposure","party":"A","subject":"a-confidentiality",
             "source_ref":"synthetic:exposure:"+str(i),"statement":"Synthetic exposure "+str(i),
             "exposure":kind,"reporter":"A"}
-def history(*events):
-    t=start("A","a-confidentiality")
-    for e in events:t=append(t,t["sha256"],e)
+def history(*events,proposition_sha256=None):
+    t=start("A","a-confidentiality",proposition_sha256=proposition_sha256)
+    for e in events:t=append(t,t["sha256"],{**e,"proposition_sha256":proposition_sha256})
     return t
 def report(*events):
     t=history(*events);return assess(t,t["sha256"])["record"]
@@ -98,12 +98,12 @@ class PreferenceTests(unittest.TestCase):
         bad=deepcopy(t);bad["record"]["events"][1]["previous_sha256"]="0"*64
         bad["sha256"]=digest(bad["record"])
         with self.assertRaises(ValueError):assess(bad,bad["sha256"])
-        with self.assertRaises(ValueError):append(t,"0"*64,declaration(2))
+        with self.assertRaises(ValueError):append(t,"0"*64,{**declaration(2),"proposition_sha256":None})
 
     def test_duplicate_and_cross_party_evidence_rejected(self):
         t=history(declaration(0))
-        with self.assertRaises(ValueError):append(t,t["sha256"],declaration(0))
-        e=declaration(1);e["party"]="B"
+        with self.assertRaises(ValueError):append(t,t["sha256"],{**declaration(0),"proposition_sha256":None})
+        e={**declaration(1),"proposition_sha256":None};e["party"]="B"
         with self.assertRaises(ValueError):append(t,t["sha256"],e)
 
     @classmethod
@@ -111,7 +111,7 @@ class PreferenceTests(unittest.TestCase):
         cls.a,cls.p,cls.b,cls.d=review_fixture()
 
     def update(self,*events,decision=None):
-        t=history(*events)
+        t=history(*events,proposition_sha256=digest(self.p["record"]["candidates"][0]["patch"]))
         return review_update(self.a,self.a["sha256"],self.p,self.p["sha256"],
                              self.d if decision is None else decision,t,t["sha256"])["record"]
 
@@ -145,6 +145,13 @@ class PreferenceTests(unittest.TestCase):
         self.assertEqual(r["status"],"FRESH_BOUND_DECLARATION_REQUIRED")
         r=self.update(self.bound(0,endorsement="unsure"))
         self.assertEqual(r["status"],"CURRENT_ENDORSEMENT_NOT_DECLARED")
+
+    def test_old_need_version_cannot_be_used_as_current_proposition(self):
+        t=history(self.bound(0),proposition_sha256="0"*64)
+        with self.assertRaises(ValueError):
+            review_update(self.a,self.a["sha256"],self.p,self.p["sha256"],self.d,t,t["sha256"])
+        e={**declaration(1),"proposition_sha256":"1"*64}
+        with self.assertRaises(ValueError):append(t,t["sha256"],e)
 
     def test_history_without_confirmation_does_not_update(self):
         d={**self.d,"decision":"UNSURE","candidate_id":None}
