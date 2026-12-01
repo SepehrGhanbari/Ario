@@ -283,9 +283,9 @@ jobs:
           done
           tail -40 server.log
           exit 1
-      - name: Generate concept from synthetic observations using live model
+      - name: Replay retained rejected concept using live model
         working-directory: research/issue208-finite-scm-v0.15
         shell: bash
         run: |
           set -o pipefail
-          python -B live_concept_v33.py | tee live-concept-v33.json
+          python -B method_audit_v34.py | tee live-method-v34.json
