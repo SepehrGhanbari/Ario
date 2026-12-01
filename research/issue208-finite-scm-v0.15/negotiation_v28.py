@@ -32,12 +32,13 @@ def _condition(rule,dimensions,*,global_rule=False):
     op=rule.get("op")
     if op in OPS:
         expected={"feature","op","value"} if op!="in" else {"feature","op","values"}
-        if set(rule)!=expected or rule["feature"] not in dimensions:
+        if set(rule)!=expected or type(rule["feature"]) is not str or rule["feature"] not in dimensions:
             raise ValueError("Invalid feature condition")
         domain=dimensions[rule["feature"]]
         if op=="in":
             vals=rule["values"]
-            if not isinstance(vals,list) or not vals or len(set(vals))!=len(vals) or any(v not in domain for v in vals):
+            if (not isinstance(vals,list) or not vals or any(not _scalar(v) for v in vals)
+                    or len(set(vals))!=len(vals) or any(v not in domain for v in vals)):
                 raise ValueError("Invalid membership condition")
         elif op in ("eq","ne"):
             if rule["value"] not in domain:raise ValueError("Condition value outside domain")
@@ -47,7 +48,9 @@ def _condition(rule,dimensions,*,global_rule=False):
     if global_rule and op in ("sum_lte","sum_gte"):
         if set(rule)!={"op","features","value"} or not isinstance(rule["features"],list) or len(rule["features"])<2:
             raise ValueError("Invalid sum condition")
-        if len(set(rule["features"]))!=len(rule["features"]) or any(f not in dimensions for f in rule["features"]):
+        if (any(type(f) is not str for f in rule["features"])
+                or len(set(rule["features"]))!=len(rule["features"])
+                or any(f not in dimensions for f in rule["features"])):
             raise ValueError("Invalid sum features")
         if type(rule["value"]) is not int or any(type(v) is not int for f in rule["features"] for v in dimensions[f]):
             raise ValueError("Sum conditions require integer domains")
@@ -92,7 +95,8 @@ def _validate(problem):
     if not isinstance(parties,dict) or not 2<=len(parties)<=8:
         raise ValueError("Two to eight explicit parties required")
     unrepresented=problem["unrepresented"]
-    if not isinstance(unrepresented,list) or len(set(unrepresented))!=len(unrepresented) or any(type(x) is not str or not x for x in unrepresented):
+    if (not isinstance(unrepresented,list) or any(type(x) is not str or not x for x in unrepresented)
+            or len(set(unrepresented))!=len(unrepresented)):
         raise ValueError("Invalid unrepresented-party list")
     evidence=problem["evidence"]
     if not isinstance(evidence,list):raise ValueError("Evidence must be a list")
@@ -103,7 +107,8 @@ def _validate(problem):
         if any(type(e[k]) is not str or not e[k] for k in ("id","party","statement","source_ref")):
             raise ValueError("Evidence requires an ID, party, statement and source reference")
         ids=e["supports_need_ids"]
-        if not isinstance(ids,list) or not ids or len(set(ids))!=len(ids) or any(type(x) is not str or not x for x in ids):
+        if (not isinstance(ids,list) or not ids or any(type(x) is not str or not x for x in ids)
+                or len(set(ids))!=len(ids)):
             raise ValueError("Evidence must explicitly identify supported needs")
         if e["id"] in evidence_by_id:raise ValueError("Duplicate evidence ID")
         evidence_by_id[e["id"]]=e
@@ -125,7 +130,8 @@ def _validate(problem):
                 raise ValueError("Duplicate or empty component ID")
             if c["kind"] not in KINDS or type(c["statement"]) is not str or not c["statement"]:
                 raise ValueError("Invalid component kind or statement")
-            if c["feature"] not in dims or c["value"] not in dims[c["feature"]] or proposal[c["feature"]]!=c["value"]:
+            if (type(c["feature"]) is not str or c["feature"] not in dims
+                    or c["value"] not in dims[c["feature"]] or proposal[c["feature"]]!=c["value"]):
                 raise ValueError("Position component must match the party's proposal")
             component_ids.add(c["id"])
         all_component_ids[name]=component_ids
@@ -145,11 +151,15 @@ def _validate(problem):
                 raise ValueError("Each need requires at least one operational condition")
             for rule in need["requirements"]:_condition(rule,dims)
             ev=need["evidence_ids"]
-            if not isinstance(ev,list) or not ev or len(set(ev))!=len(ev):
+            if not isinstance(ev,list) or not ev or any(type(x) is not str or not x for x in ev) or len(set(ev))!=len(ev):
                 raise ValueError("Each need requires explicit evidence references")
             derived=need["derived_from_components"]
-            if not isinstance(derived,list) or len(set(derived))!=len(derived) or any(x not in component_ids for x in derived):
+            if (not isinstance(derived,list) or any(type(x) is not str for x in derived)
+                    or len(set(derived))!=len(derived) or any(x not in component_ids for x in derived)):
                 raise ValueError("Need references unknown position components")
+            required_features={rule["feature"] for rule in need["requirements"]}
+            if any(next(c for c in comps if c["id"]==cid)["feature"] not in required_features for cid in derived):
+                raise ValueError("A linked position component must support a declared need dimension")
             need_ids.add(need["id"])
         all_need_ids[name]=need_ids
         if type(p["minimum_satisfaction"]) is not int or not 0<=p["minimum_satisfaction"]<=1000:
@@ -172,6 +182,9 @@ def _decompose(problem,evidence_by_id):
         groups={kind:[] for kind in KINDS}
         for c in p["position_components"]:
             groups[c["kind"]].append(dict(c))
+        effective_boundaries=list(p["hard_boundaries"])+[
+            {"feature":c["feature"],"op":"eq","value":c["value"]}
+            for c in p["position_components"] if c["kind"]=="boundary"]
         needs=[]
         for n in p["needs"]:
             needs.append({"id":n["id"],"statement":n["statement"],"weight":n["weight"],
@@ -181,7 +194,7 @@ def _decompose(problem,evidence_by_id):
                                        "source_ref":evidence_by_id[eid]["source_ref"],
                                        "status":"PARTY_DECLARED_NOT_AUTHENTICATED"} for eid in n["evidence_ids"]]})
         out[name]={"original_proposal":p["proposal"],"position_decomposition":groups,
-                   "underlying_needs":needs,"hard_boundaries":p["hard_boundaries"],
+                   "underlying_needs":needs,"hard_boundaries":effective_boundaries,
                    "minimum_satisfaction":p["minimum_satisfaction"]}
     return out
 
@@ -213,7 +226,10 @@ def _evaluate(problem,config,evidence_by_id,proposal_configs):
                                  "evidence_ids":n["evidence_ids"],
                                  "evidence_status":"PARTY_DECLARED_NOT_AUTHENTICATED"})
         score=earned*1000//total
-        boundaries=[{"rule":rule,"satisfied":_matches(rule,config)} for rule in p["hard_boundaries"]]
+        boundary_rules=list(p["hard_boundaries"])+[
+            {"feature":c["feature"],"op":"eq","value":c["value"]}
+            for c in p["position_components"] if c["kind"]=="boundary"]
+        boundaries=[{"rule":rule,"satisfied":_matches(rule,config)} for rule in boundary_rules]
         violations=[x["rule"] for x in boundaries if not x["satisfied"]]
         eligible=not violations and score>=p["minimum_satisfaction"]
         party_results[name]={"need_results":need_results,"satisfaction":score,
@@ -225,18 +241,25 @@ def _evaluate(problem,config,evidence_by_id,proposal_configs):
     matches=sorted(name for name,cfg in proposal_configs.items() if cfg==config)
     novel=[{"feature":f,"value":config[f]} for f in config
            if config[f] not in {p["proposal"][f] for p in problem["parties"].values()}]
+    composition=[]
+    for f,value in config.items():
+        sources=sorted(name for name,p in problem["parties"].items() if p["proposal"][f]==value)
+        composition.append({"feature":f,"value":value,"source_parties":sources,
+                            "origin":"NEW_VALUE_IN_DECLARED_DOMAIN" if not sources else
+                                     "SHARED_POSITION_VALUE" if len(sources)>1 else "BORROWED_FROM_POSITION"})
     cid=digest({"config":config})
     return {"id":cid,"config":dict(config),"kind":"EXISTING_PROPOSAL" if matches else "SYNTHESIZED_THIRD_OPTION",
             "matches_original_proposals":matches,"novel_feature_assignments":novel,
-            "cost":cost,"global_rule_results":global_results,"global_violations":global_violations,
+            "composition_trace":composition,"cost":cost,"global_rule_results":global_results,"global_violations":global_violations,
             "parties":party_results,
             "feasible_for_all":not global_violations and all(x["eligible_under_declared_criteria"] for x in party_results.values())}
 
 def _dominates(a,b,names):
-    av=[a["parties"][n]["satisfaction"] for n in names];bv=[b["parties"][n]["satisfaction"] for n in names]
-    return (all(x>=y for x,y in zip(av,bv)) and a["cost"]<=b["cost"] and
-            any(x>y for x,y in zip(av,bv)) or
-            all(x==y for x,y in zip(av,bv)) and a["cost"]<b["cost"])
+    av=[a["parties"][n]["satisfaction"] for n in names]
+    bv=[b["parties"][n]["satisfaction"] for n in names]
+    no_worse=all(x>=y for x,y in zip(av,bv)) and a["cost"]<=b["cost"]
+    strictly_better=any(x>y for x,y in zip(av,bv)) or a["cost"]<b["cost"]
+    return no_worse and strictly_better
 
 def negotiate(problem):
     dims,evidence_by_id=_validate(problem)

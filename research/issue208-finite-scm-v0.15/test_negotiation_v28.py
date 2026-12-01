@@ -105,6 +105,24 @@ class NegotiationTests(unittest.TestCase):
     def test_tampered_prior_result(self):
         old=run();bad=deepcopy(old);bad["record"]["status"]="FORCED_AGREEMENT"
         with self.assertRaises(ValueError):revise(bad,old["sha256"],problem(),evidence_id="x")
+    def test_position_boundary_component_is_non_negotiable(self):
+        p=problem()
+        next(c for c in p["parties"]["A"]["position_components"] if c["id"]=="a-private")["kind"]="boundary"
+        next(c for c in p["parties"]["B"]["position_components"] if c["id"]=="b-open")["kind"]="boundary"
+        r=run(p)["record"]
+        self.assertIsNone(r["selected"])
+        self.assertTrue(any(x["hard_boundary_violations"] for x in r["assessments"][0]["parties"].values()))
+    def test_composition_trace_explains_third_option(self):
+        s=run()["record"]["selected"]
+        trace={x["feature"]:x for x in s["composition_trace"]}
+        self.assertEqual(trace["access"]["origin"],"NEW_VALUE_IN_DECLARED_DOMAIN")
+        self.assertEqual(trace["privacy"]["source_parties"],["A"])
+    def test_unrepresented_party_type_is_validated(self):
+        p=problem();p["unrepresented"]=[{"unknown":"party"}]
+        with self.assertRaises(ValueError):run(p)
+    def test_need_component_must_support_need_dimension(self):
+        p=problem();p["parties"]["A"]["needs"][0]["derived_from_components"]=["a-exclusive"]
+        with self.assertRaises(ValueError):run(p)
     def test_determinism_and_full_enumeration(self):
         a,b=run(),run()
         self.assertEqual(a,b)
