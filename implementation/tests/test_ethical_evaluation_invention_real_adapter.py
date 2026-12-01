@@ -26,7 +26,7 @@ def promotion_candidate(case_id):
 def promotion_evidence(candidate, case_id, *, same_reviewer=False, reuse_holdout=False):
     synthesis_case = candidate.synthesis_case_ids[0]
     tests = (synthesis_case,) if reuse_holdout else ("test-" + case_id,)
-    holdout = tests if reuse_holdout else ("holdout-" + case_id,)
+    holdout = tests
     return {
         "candidate_sha256": candidate.record_sha256,
         "creator_ref": candidate.creator_ref,
