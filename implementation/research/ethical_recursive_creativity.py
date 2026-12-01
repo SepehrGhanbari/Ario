@@ -206,7 +206,15 @@ def _catalog_index(catalog):
                 raise ValueError("BROKEN_LINEAGE_EXPANSION")
             if any(lo != hi for lo,hi in cap.operator.requires):
                 raise ValueError("COMPOSITE_PRECONDITION_NOT_EXACT")
-            delta = tuple(sum(t.delta[i] for t in cap.expansion) for i in range(n))
+            start = tuple(lo for lo, _ in cap.operator.requires)
+            state = start
+            for step in cap.expansion:
+                if not all(lo <= x <= hi for x, (lo, hi) in zip(state, step.requires)):
+                    raise ValueError("COMPOSITE_EXPANSION_PRECONDITION_MISMATCH")
+                state = tuple(x+d for x,d in zip(state,step.delta))
+                if any(x < 0 or x > 20 for x in state):
+                    raise ValueError("COMPOSITE_EXPANSION_STATE_OUT_OF_RANGE")
+            delta = tuple(y-x for x,y in zip(start,state))
             collateral = tuple(sum(t.collateral[i] for t in cap.expansion) for i in range(n))
             if (cap.operator.delta != delta or cap.operator.cost != sum(t.cost for t in cap.expansion)
                     or cap.operator.collateral != collateral):
@@ -215,6 +223,11 @@ def _catalog_index(catalog):
     # artifact's ancestry, otherwise recursive self-validation is possible.
     for cap in caps:
         ancestors = _ancestors(cap,index)
+        for ancestor_id in ancestors:
+            parent_evidence = index[ancestor_id].evidence
+            if (cap.synthesis_dataset_sha256 == parent_evidence["test_dataset_sha256"]
+                    or set(cap.synthesis_case_ids).intersection(parent_evidence["test_case_ids"])):
+                raise ValueError("PARENT_SYNTHESIS_DATA_REUSE")
         for validator_id in cap.evidence["validator_artifact_ids"]:
             if (validator_id not in index or validator_id in ancestors
                     or cap.capability_id in _ancestors(index[validator_id],index)):
@@ -286,6 +299,10 @@ def promote(candidate, evidence, *, catalog=()):
                 ancestors.add(ancestor)
                 pending.append(ancestor)
     parent_evidence = [index[x].evidence for x in ancestors]
+    if any(cap.synthesis_dataset_sha256 == p["test_dataset_sha256"]
+           or set(cap.synthesis_case_ids).intersection(p["test_case_ids"])
+           for p in parent_evidence):
+        raise ValueError("PARENT_SYNTHESIS_DATA_REUSE")
     if any(e["test_dataset_sha256"] == p["test_dataset_sha256"]
            or set(tests).intersection(p["test_case_ids"]) for p in parent_evidence):
         raise ValueError("PARENT_VALIDATION_DATA_REUSE")
