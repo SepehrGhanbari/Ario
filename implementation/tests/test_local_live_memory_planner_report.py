@@ -274,6 +274,10 @@ def test_large_bounded_review_line_survives_all_retained_history_readers(tmp_pat
     assert original["native_events"][-1]["event"] == "WORKFLOW_FINISHED"
     assert original["coverage"] == "BOUND_OUTCOME_SEGMENT"
     assert direct.records == {}
+    assert original["goal_verified"] == original["hypothesis_verified"] == "UNKNOWN"
+    active_view = memory.records
+    memory.read_original_outcome(outcome)
+    assert memory.records is active_view
     with pytest.raises(ValueError, match="unavailable or unbound"):
         direct.read_original_outcome("0" * 64)
     assert ledger.read_bytes() == raw
@@ -328,6 +332,30 @@ def _write_planner_record(directory, payload):
     return key
 
 
+def native_read_fixture(workflow_id, goal, path, status, step_id="read"):
+    task_id = workflow_id + "-task"
+    action = {"step_id": step_id, "tool": "read_text", "path": path}
+    workflow = {"workflow_id": workflow_id, "goal": goal, "stages": [
+        {"stage_id": "read", "task": {"task_id": task_id, "actions": [action]}}]}
+    success = status == "COMPLETED"
+    observation = ({"ok": True, "path": path, "start_line": 1, "next_start_line": 2,
+                    "truncated": False, "content": "line\n", "bytes": 5}
+                   if success else {"ok": False, "error": "read failed"})
+    step = {"step_id": step_id, "tool": "read_text",
+            "status": "SUCCEEDED" if success else "FAILED", "observation": observation}
+    events = [
+        {"event": "WORKFLOW_STARTED", "workflow_id": workflow_id, "goal": goal},
+        {"event": "TASK_STARTED", "task_id": task_id, "step_ids": [step_id]},
+        {"event": "STEP_OBSERVED", "task_id": task_id, **step},
+        {"event": "TASK_FINISHED", "task_id": task_id, "status": status},
+        {"event": "WORKFLOW_STAGE_OBSERVED", "workflow_id": workflow_id,
+         "stage_id": "read", "task_id": task_id, "status": status,
+         "task_result": {"task_id": task_id, "status": status, "steps": [step]}},
+        {"event": "WORKFLOW_FINISHED", "workflow_id": workflow_id, "status": status},
+    ]
+    return workflow, b"".join(live.planner_canonical(e) + b"\n" for e in events)
+
+
 def test_linked_outcome_preserves_decision_context_through_local_chat(
     tmp_path, monkeypatch
 ):
@@ -337,13 +365,7 @@ def test_linked_outcome_preserves_decision_context_through_local_chat(
     workflow_id = "review-workflow-01"
     pair = list(live.PLANNER_PAIRS[0])
     goal = "Review the planner runtime after the retained failure."
-    finish = {
-        "event": "WORKFLOW_FINISHED",
-        "workflow_id": workflow_id,
-        "status": "COMPLETED",
-        "timestamp": "2026-11-29T00:00:00+00:00",
-    }
-    raw = json.dumps(finish, sort_keys=True, separators=(",", ":")).encode() + b"\n"
+    workflow, raw = native_read_fixture(workflow_id, goal, pair[0], "COMPLETED")
     ledger.write_bytes(raw)
     choice = {
         "state": "CONTINUE",
@@ -368,7 +390,7 @@ def test_linked_outcome_preserves_decision_context_through_local_chat(
         "scope": scope,
         "kind": "DECISION",
         "workflow_id": workflow_id,
-        "workflow": {"goal": goal},
+        "workflow": workflow,
         "choice": choice,
         "paths": pair,
         "ledger_before_bytes": 0,
@@ -553,17 +575,14 @@ def test_gate_references_distinguish_blockers_from_recalled_failures(tmp_path):
     for index, pair in enumerate(pairs):
         workflow = "wf-" + str(index)
         step = "step-" + str(index)
+        plan, segment = native_read_fixture(workflow, "Planner history", pair[0], "STOPPED", step)
         decision = _write_planner_record(directory, {
             "scope": "a" * 64, "kind": "DECISION", "workflow_id": workflow,
-            "workflow": {"goal": "Planner history"}, "choice": {},
+            "workflow": plan, "choice": {},
             "paths": pair, "ledger_before_bytes": len(raw),
             "ledger_before_sha256": live.sha(raw), "conditions": "b" * 64,
         })
-        stage = {"event": "WORKFLOW_STAGE_OBSERVED", "workflow_id": workflow,
-                 "task_result": {"steps": [{"step_id": step, "tool": "read_text",
-                     "status": "FAILED", "observation": {"ok": False, "error": "read failed"}}]}}
-        finish = {"event": "WORKFLOW_FINISHED", "workflow_id": workflow, "status": "STOPPED"}
-        raw += b"".join(json.dumps(event).encode() + b"\n" for event in (stage, finish))
+        raw += segment
         refs.append(_write_planner_record(directory, {
             "scope": "a" * 64, "kind": "OUTCOME", "workflow_id": workflow,
             "decision": decision, "status": "STOPPED", "ledger_bytes": len(raw),
@@ -632,9 +651,10 @@ def test_latest_success_is_not_displaced_by_lexically_matching_choices(tmp_path)
     for index in range(2):
         wf=f"review-{index}"
         before=raw
-        raw+=live.planner_canonical({"event":"WORKFLOW_FINISHED","workflow_id":wf,"status":"COMPLETED"})+b"\n"
+        plan, segment = native_read_fixture(wf, "A bounded review", pair[0], "COMPLETED")
+        raw += segment
         d=_write_planner_record(directory,{"kind":"DECISION","scope":"a"*64,"workflow_id":wf,
-            "paths":pair,"workflow":{"goal":"A bounded review"},"choice":{"state":"RUNNING",
+            "paths":pair,"workflow":plan,"choice":{"state":"RUNNING",
             "compact_model_response":{"choice":"P1","question":"Which regression?","reason":"Read both files.","evidence":["S01"]},
             "deliberation":{"decision_context":{"evidence_refs":[{"source_id":"S01","path":pair[0],"quote":"# actual excerpt"}]}}},
             "ledger_before_bytes":len(before),"ledger_before_sha256":live.sha(before)})
@@ -708,3 +728,44 @@ def test_planner_chat_projection_marks_latest_bound_success_not_choice():
     assert message.count("Latest matching bound outcome:") == 1
     assert "choice | CHOICE_ONLY | execution=NOT_EXECUTED" in message
     assert "Causation, repair, benefit and current conditions remain UNKNOWN" in message
+
+
+@pytest.mark.parametrize("defect", ["missing_start", "duplicate_end", "foreign_workflow",
+                                  "wrong_task", "wrong_stage", "wrong_tool", "wrong_path",
+                                  "wrong_range", "missing_step", "duplicate_step"])
+def test_original_reader_rejects_mismatched_execution(defect):
+    from local_live_memory.planner_ledger_reader import bind_outcome
+
+    path = live.PLANNER_PAIRS[0][0]
+    plan, raw = native_read_fixture("wf", "review", path, "COMPLETED")
+    events = [json.loads(line) for line in raw.splitlines()]
+    if defect == "missing_start":
+        del events[0]
+    elif defect == "duplicate_end":
+        events.insert(-1, events[-1])
+    elif defect == "foreign_workflow":
+        events[0]["workflow_id"] = "other"
+    elif defect == "wrong_task":
+        events[2]["task_id"] = "other"
+    elif defect == "wrong_stage":
+        events[-2]["stage_id"] = "other"
+    elif defect == "wrong_tool":
+        events[2]["tool"] = "git_status"
+    elif defect == "wrong_path":
+        events[2]["observation"]["path"] = "wrong.py"
+        events[-2]["task_result"]["steps"][0]["observation"]["path"] = "wrong.py"
+    elif defect == "wrong_range":
+        events[2]["observation"]["start_line"] = 20
+        events[-2]["task_result"]["steps"][0]["observation"]["start_line"] = 20
+    elif defect == "missing_step":
+        del events[2]
+    else:
+        events.insert(2, events[2])
+    raw = b"".join(live.planner_canonical(e) + b"\n" for e in events)
+    common = {"scope": "scope", "workflow_id": "wf"}
+    decision = {**common, "kind": "DECISION", "workflow": plan, "paths": [path],
+                "ledger_before_bytes": 0, "ledger_before_sha256": live.sha(b"")}
+    outcome = {**common, "kind": "OUTCOME", "decision": "decision", "status": "COMPLETED",
+               "ledger_bytes": len(raw), "ledger_sha256": live.sha(raw)}
+    with pytest.raises(ValueError):
+        bind_outcome(raw, {"decision": decision}, outcome)

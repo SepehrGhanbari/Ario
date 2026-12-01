@@ -677,8 +677,9 @@ class PlannerMemory:
 
     def refresh(self, *, original_outcome=None):
         # On failure, discard the previous view rather than silently using stale data.
-        self.engine = self.guard = None
-        self.records = {}
+        if original_outcome is None:
+            self.engine = self.guard = None
+            self.records = {}
         if self.directory.is_symlink() or self.directory.resolve() != self.directory or not self.directory.is_dir():
             raise ValueError('planner directory unavailable')
         if (self.directory / '.active').exists():
@@ -794,6 +795,8 @@ class PlannerMemory:
                     'outcome': p,
                     'native_events': segment,
                     'coverage': 'BOUND_OUTCOME_SEGMENT',
+                    'goal_verified': 'UNKNOWN',
+                    'hypothesis_verified': 'UNKNOWN',
                     'independent_truth': 'UNKNOWN',
                 }
         if original_outcome is not None:
