@@ -72,6 +72,11 @@ class UnknownVariableTests(unittest.TestCase):
         requirement = p["record"]["instrument_requirements"][0]
         self.assertEqual(requirement["required"], ["kind", "start", "end"])
         self.assertEqual(requirement["status"], "NEW_INSTRUMENT_REQUIRED")
+        pilot = p["record"]["instrument_experiment"]
+        self.assertEqual(pilot["kind"], "PROSPECTIVE_INSTRUMENTATION_PILOT")
+        self.assertIn("monotonic start/end timestamps", pilot["protocol"])
+        self.assertTrue(pilot["no_intervention"])
+        self.assertFalse(pilot["action_authorized"])
 
     def test_incomplete_holdout_cannot_claim_replication(self):
         p = prepare(dataset("train", "tr"))
