@@ -71,6 +71,7 @@ jobs:
         run: |
           set -euo pipefail
           sudo apt-get install -y --no-install-recommends python3-cryptography
+          (cd v5 && /usr/bin/python3 -B -m unittest -v test_protected_payload_preflight)
           sudo /usr/bin/python3 -B test_native_epoch.py "$RUNNER_TEMP/ario2230-bridge" "$RUNNER_TEMP/native-epoch-public.json"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: always()
