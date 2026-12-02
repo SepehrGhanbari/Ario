@@ -18,13 +18,15 @@ def primitives():
 
 def measurements(proposal_id,prefix,mode="normal"):
     out=[]
-    for i in range(8):
+    for i in range(16 if mode=="pooled" else 8):
         a,b=(i//4)%2,(i//2)%2
         label=i%2
         reading=label if mode!="reverse" else 1-label
         values={"ARIO_ONLY":str(a),"OTHER_ONLY":str(b),"SHAM":"constant","JOINT":str(reading)}
         if mode=="redundant": values["ARIO_ONLY"]=str(label)
-        if mode=="pooled": values["ARIO_ONLY"]=str(a^label);values["OTHER_ONLY"]=str(a)
+        if mode=="pooled":
+            nuisance=i//8
+            values["ARIO_ONLY"]=str(nuisance);values["OTHER_ONLY"]=str(nuisance^label)
         out.append({"id":prefix+str(i),"source_ref":prefix+"ref"+str(i),"proposal_id":proposal_id,
                     "context":"both-unknown","old":{"ARIO":str(a),"OTHER":str(b)},"label":label,
                     "readings":values,"quality":dict.fromkeys(READOUTS,"DECLARED_USABLE")})
@@ -58,7 +60,12 @@ class JointTests(unittest.TestCase):
         self.assertEqual(self.run_eval(self.calibration("redundant"),"redundant")["status"],"NO_DEMONSTRATED_JOINT_INVENTION")
 
     def test_pooled_controls_already_sufficient(self):
-        self.assertEqual(self.run_eval(self.calibration("pooled"),"pooled")["status"],"NO_DEMONSTRATED_JOINT_INVENTION")
+        r=self.run_eval(self.calibration("pooled"),"pooled")
+        self.assertEqual(r["status"],"NO_DEMONSTRATED_JOINT_INVENTION")
+        scores={x["mode"]:x for x in r["scores"]}
+        self.assertEqual(scores["ARIO_ONLY"]["abstained"],16)
+        self.assertEqual(scores["OTHER_ONLY"]["abstained"],16)
+        self.assertEqual(scores["POOLED_CONTROLS"]["correct"],16)
 
     def test_incomplete_control_blocks(self):
         c=self.calibration();h=measurements(c["record"]["proposal_id"],"joint-fresh")
