@@ -11,7 +11,7 @@ def rows(prefix, flipped=False):
 
 def setup():
     p=plan()
-    return freeze_competition(p,p["sha256"],instruments(),rows("train"),budget=2)
+    return freeze_competition(p,p["sha256"],instruments(),rows("fusion-train"),budget=2)
 
 def lineage():
     return {"graph":{"a":["shared"],"b":["shared"],"shared":["clock"],"clock":[],
