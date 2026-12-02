@@ -57,6 +57,14 @@ class FrameRevisionTests(unittest.TestCase):
         p=self.make(t)
         self.assertEqual(p["record"]["status"],"NO_SUPPORTED_EXPANSION_IN_DECLARED_GRAMMAR")
 
+    def test_equivalent_expansions_remain_rivals(self):
+        t=cases("structural-train")
+        for row in t:
+            row["edges"]=[["a","b"],["b","a"]] if row["label"] else [["c","b"],["b","a"]]
+        p=self.make(t)
+        self.assertEqual(p["record"]["status"],"COMPETING_FRAME_EXPANSIONS")
+        self.assertEqual(p["record"]["survivors"],["RECIPROCITY","DIRECTED_CYCLE"])
+
     def test_training_reuse(self):
         p=self.make()
         with self.assertRaises(ValueError): evaluate(p,p["sha256"],cases("structural-train"))
