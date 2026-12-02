@@ -6,6 +6,7 @@ import os
 import shutil
 import signal
 import subprocess
+import tempfile
 import time
 from pathlib import Path
 from typing import Any
@@ -14,7 +15,10 @@ from .common import LabError, atomic_write, read_bytes, run, run_ok, sha256_hex
 
 
 class TpmLab:
+    key_handle = "0x81000002"
+
     def __init__(self, base: Path, *, nv_index: str = "0x01500030") -> None:
+        base = base.resolve()
         self.base = base
         self.state = base / "tpm-state"
         self.socket = base / "tpm.sock"
@@ -113,7 +117,7 @@ class TpmLab:
 
     def key_name(self) -> bytes:
         out = self.work / "signer.name"
-        self.tpm(["tpm2_readpublic", "-c", "0x81000002", "-n", str(out)])
+        self.tpm(["tpm2_readpublic", "-c", self.key_handle, "-n", str(out)])
         return read_bytes(out)
 
     def authority_name(self, public_pem: Path) -> bytes:
@@ -144,7 +148,7 @@ class TpmLab:
                 "--cphash",
                 str(out),
                 "-c",
-                "0x81000002",
+                self.key_handle,
                 "-g",
                 "sha256",
                 str(message),
@@ -189,31 +193,35 @@ class TpmLab:
         counter_file = session.with_suffix(".counter.bin")
         self.write_counter_file(counter_file, counter)
         self.tpm(["tpm2_startauthsession", "--policy-session", "-S", str(session)])
-        self.tpm(["tpm2_policycommandcode", "-S", str(session), "TPM2_CC_Sign"])
-        self.tpm(
-            ["tpm2_policynv", "-S", str(session), "-C", "o", self.nv_index, "eq", "-i", str(counter_file)]
-        )
-        self.tpm(["tpm2_policycphash", "-S", str(session), "--cphash", str(cp_hash)])
-        self.tpm(
-            [
-                "tpm2_policyauthorize",
-                "-S",
-                str(session),
-                "-i",
-                str(approved_policy),
-                "-n",
-                str(authority_name),
-                "-t",
-                str(ticket),
-            ]
-        )
+        try:
+            self.tpm(["tpm2_policycommandcode", "-S", str(session), "TPM2_CC_Sign"])
+            self.tpm(
+                ["tpm2_policynv", "-S", str(session), "-C", "o", self.nv_index, "eq", "-i", str(counter_file)]
+            )
+            self.tpm(["tpm2_policycphash", "-S", str(session), "--cphash", str(cp_hash)])
+            self.tpm(
+                [
+                    "tpm2_policyauthorize",
+                    "-S",
+                    str(session),
+                    "-i",
+                    str(approved_policy),
+                    "-n",
+                    str(authority_name),
+                    "-t",
+                    str(ticket),
+                ]
+            )
+        except BaseException:
+            self.tpm(["tpm2_flushcontext", str(session)], check=False)
+            raise
 
     def sign_with_session(self, message: Path, session: Path, signature: Path) -> None:
         self.tpm(
             [
                 "tpm2_sign",
                 "-c",
-                "0x81000002",
+                self.key_handle,
                 "-g",
                 "sha256",
                 "-o",
@@ -229,7 +237,7 @@ class TpmLab:
             [
                 "tpm2_verifysignature",
                 "-c",
-                "0x81000002",
+                self.key_handle,
                 "-g",
                 "sha256",
                 "-m",
@@ -280,6 +288,38 @@ def verify_with_openssl(public_pem: Path, message: Path, signature: Path) -> boo
         ],
         timeout=30,
     )
+
+
+def provision_signing_key(tpm, key_policy):
+    tpm.tpm(
+        [
+            "tpm2_create",
+            "-C",
+            "0x81000001",
+            "-G",
+            "ecc",
+            "-g",
+            "sha256",
+            "-L",
+            str(key_policy),
+            "-a",
+            "fixedtpm|fixedparent|sensitivedataorigin|sign|noda",
+            "-u",
+            "signer.public",
+            "-r",
+            "signer.private",
+        ]
+    )
+    tpm.tpm(["tpm2_load", "-C", "0x81000001", "-u", "signer.public", "-r", "signer.private", "-c", "signer.ctx"])
+    tpm.tpm(["tpm2_evictcontrol", "-C", "o", "-c", "signer.ctx", tpm.key_handle])
+    tpm.tpm(["tpm2_flushcontext", "-t"], check=False)
+
+    signer_pem = tpm.work / "signer.pem"
+    signer_name = tpm.work / "signer.name"
+    tpm.tpm(["tpm2_readpublic", "-c", tpm.key_handle, "-f", "pem", "-o", str(signer_pem)])
+    tpm.tpm(["tpm2_readpublic", "-c", tpm.key_handle, "-n", str(signer_name)])
+
+    return signer_pem, signer_name
 
 
 def provision(
@@ -395,33 +435,7 @@ def provision(
     finally:
         tpm.tpm(["tpm2_flushcontext", str(trial)], check=False)
 
-    tpm.tpm(
-        [
-            "tpm2_create",
-            "-C",
-            "0x81000001",
-            "-G",
-            "ecc",
-            "-g",
-            "sha256",
-            "-L",
-            str(key_policy),
-            "-a",
-            "fixedtpm|fixedparent|sensitivedataorigin|sign|noda",
-            "-u",
-            "signer.public",
-            "-r",
-            "signer.private",
-        ]
-    )
-    tpm.tpm(["tpm2_load", "-C", "0x81000001", "-u", "signer.public", "-r", "signer.private", "-c", "signer.ctx"])
-    tpm.tpm(["tpm2_evictcontrol", "-C", "o", "-c", "signer.ctx", "0x81000002"])
-    tpm.tpm(["tpm2_flushcontext", "-t"], check=False)
-
-    signer_pem = tpm.work / "signer.pem"
-    signer_name = tpm.work / "signer.name"
-    tpm.tpm(["tpm2_readpublic", "-c", "0x81000002", "-f", "pem", "-o", str(signer_pem)])
-    tpm.tpm(["tpm2_readpublic", "-c", "0x81000002", "-n", str(signer_name)])
+    signer_pem, signer_name = provision_signing_key(tpm, key_policy)
 
     tpm.tpm(
         [
@@ -459,11 +473,46 @@ def snapshot_state(tpm: TpmLab, destination: Path) -> None:
 
 
 def restore_state(tpm: TpmLab, source: Path) -> None:
+    """Restore only a disposable emulator; retain the old state until ready."""
+    if tpm.state.is_symlink() or source.is_symlink():
+        raise LabError("snapshot/state symlink not supported")
+    state = tpm.state.resolve(strict=True)
+    source = source.resolve(strict=True)
+    if (not state.is_dir() or not source.is_dir() or state == source
+            or source.is_relative_to(state) or state.is_relative_to(source)):
+        raise LabError("snapshot and live state must be separate directories")
+    workspace = Path(tempfile.mkdtemp(prefix=".restore-", dir=state.parent))
+    staged, original = workspace / "staged", workspace / "original"
+    try:
+        shutil.copytree(source, staged)
+    except Exception:
+        # Only the newly allocated staging workspace is disposable here.
+        shutil.rmtree(workspace, ignore_errors=True)
+        raise
+    # Copy errors must not stop or change the live emulator. A failed stop
+    # leaves the original in place and the staged copy available for inspection.
     tpm.stop()
-    if tpm.state.exists():
-        shutil.rmtree(tpm.state)
-    shutil.copytree(source, tpm.state)
-    tpm.start()
+    try:
+        state.rename(original)
+        staged.rename(state)
+        tpm.start()
+    except Exception as failure:
+        try:
+            # Never move a directory while a failed start might still use it.
+            tpm.stop()
+            if original.exists():
+                if state.exists():
+                    state.rename(workspace / "failed")
+                original.rename(state)
+            tpm.start()
+        except Exception as recovery:
+            raise LabError(
+                f"snapshot restore and recovery failed; preserve {workspace} "
+                f"and {state}: {recovery}"
+            ) from failure
+        raise
+    # Keep the prior state within the disposable fixture, not in an artifact.
+    # This is exception recovery, not an atomic two-directory crash protocol.
 
 
 def signature_digest(path: Path) -> str:

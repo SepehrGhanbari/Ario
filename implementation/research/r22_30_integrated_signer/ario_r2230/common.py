@@ -14,7 +14,6 @@ import hashlib
 import json
 import os
 import pwd
-import shutil
 import subprocess
 import sys
 import tempfile
@@ -57,12 +56,20 @@ def _reject_duplicate_keys(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
     return result
 
 
+def _invalid_constant(value):
+    raise LabError(f"invalid JSON constant: {value}")
+
+
 def strict_loads(raw: bytes, *, canonical: bool = True) -> Any:
     try:
-        value = json.loads(raw.decode("utf-8"), object_pairs_hook=_reject_duplicate_keys)
-    except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+        value = json.loads(raw.decode("utf-8"), object_pairs_hook=_reject_duplicate_keys, parse_constant=_invalid_constant)
+    except (UnicodeDecodeError, json.JSONDecodeError, RecursionError) as exc:
         raise LabError(f"invalid JSON: {exc}") from exc
-    if canonical and canonical_bytes(value) != raw:
+    try:
+        encoded = canonical_bytes(value)
+    except (UnicodeError, ValueError, RecursionError) as exc:
+        raise LabError("invalid JSON value") from exc
+    if canonical and encoded != raw:
         raise LabError("non-canonical JSON encoding")
     return value
 
@@ -85,10 +92,7 @@ def read_json(path: Path, *, canonical: bool = True) -> Any:
 def _optional_chown(path: Path, uid: int | None, gid: int | None) -> None:
     if uid is None and gid is None:
         return
-    try:
-        os.chown(path, -1 if uid is None else uid, -1 if gid is None else gid)
-    except PermissionError:
-        pass
+    os.chown(path, -1 if uid is None else uid, -1 if gid is None else gid)
 
 
 def atomic_write(
@@ -108,9 +112,9 @@ def atomic_write(
         with os.fdopen(fd, "wb") as handle:
             handle.write(payload)
             handle.flush()
+            _optional_chown(temp, uid, gid)
+            os.fchmod(handle.fileno(), mode)
             os.fsync(handle.fileno())
-        os.chmod(temp, mode)
-        _optional_chown(temp, uid, gid)
         os.replace(temp, path)
         dir_fd = os.open(path.parent, os.O_RDONLY)
         try:
@@ -227,10 +231,8 @@ def setpriv(
         "setpriv",
         f"--reuid={uid}",
         f"--regid={gid}",
-        "--clear-groups",
+        "--clear-groups" if not supplementary else "--groups=" + ",".join(map(str, supplementary)),
     ]
-    if supplementary:
-        command.append("--groups=" + ",".join(str(item) for item in supplementary))
     command.extend(argv)
     return run(
         command,
@@ -271,14 +273,22 @@ def rpc_call(socket_path: Path, request: dict[str, Any], *, timeout: float = 60.
     import socket
 
     raw = canonical_bytes(request) + b"\n"
+    deadline = time.monotonic() + timeout
+    def remaining():
+        seconds = deadline - time.monotonic()
+        if seconds <= 0:
+            raise TimeoutError("RPC deadline expired")
+        return seconds
     with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as client:
-        client.settimeout(timeout)
+        client.settimeout(remaining())
         client.connect(str(socket_path))
+        client.settimeout(remaining())
         client.sendall(raw)
         client.shutdown(socket.SHUT_WR)
         chunks: list[bytes] = []
         total = 0
         while True:
+            client.settimeout(remaining())
             chunk = client.recv(65536)
             if not chunk:
                 break
@@ -317,6 +327,4 @@ def user_ids() -> dict[str, int]:
 
 
 def ensure_clean_dir(path: Path) -> None:
-    if path.exists():
-        shutil.rmtree(path)
-    path.mkdir(parents=True)
+    path.mkdir(parents=True, exist_ok=False)
