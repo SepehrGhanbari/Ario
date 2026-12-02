@@ -62,8 +62,7 @@ def score(rows,preds):
 
 def _project(rows):
     # Only store exchangeable tokens, claims and reasons in the common packet.
-    # Private tokens remain available to the corresponding participant in the
-    # separate caller-supplied local evaluation input, not in this packet.
+    # This shared research evaluator does not model private local inference.
     return [{"id":r["id"],"source_ref":r["source_ref"],"context":r["context"],
              "label":r["label"],"perspectives":{
                  n:(p if p["share"] else {"token":None,"claim":None,"basis":"WITHHELD","share":False})
@@ -88,7 +87,7 @@ def evaluate(plan,expected_digest,holdout):
     r=plan["record"];ids,refs=validate(holdout)
     require(not ids&set(r["used_ids"]) and not refs&set(r["used_refs"]),"reused evaluation case")
     public=_project(holdout)
-    result={}; both_unknown=[]; disagreements=[]
+    result={}; both_unknown=[]; shared_failures=[]; disagreements=[]; strengths={n:[] for n in PARTIES}
     for party in PARTIES:
         local=fit(r["training"],party,False);joint=fit(r["training"],party,True)
         before=[predict(x,party,local,joint,False) for x in public]
@@ -102,6 +101,10 @@ def evaluate(plan,expected_digest,holdout):
     for i,x in enumerate(public):
         a,b=(result[n]["predictions"][i] for n in PARTIES)
         if a["after"] is None and b["after"] is None: both_unknown.append(x["id"])
+        if a["after"]!=x["label"] and b["after"]!=x["label"]: shared_failures.append(x["id"])
+        for n,own,peer in (("ARIO",a,b),("OTHER",b,a)):
+            if own["before"]==x["label"] and peer["before"]!=x["label"]:
+                strengths[n].append({"id":x["id"],"context":x["context"],"declared_basis":x["perspectives"][n]["basis"]})
         ps=x["perspectives"]
         claims={n:p["claim"] for n,p in ps.items() if p["claim"] is not None}
         if len(set(claims.values()))>1:
@@ -109,6 +112,7 @@ def evaluate(plan,expected_digest,holdout):
     gains=sum(result[n]["supported_gain"] for n in PARTIES)
     status="RECIPROCAL_GAIN_ON_DECLARED_CASES" if gains==2 else "ONE_WAY_GAIN_ON_DECLARED_CASES" if gains==1 else "NO_DEMONSTRATED_RECIPROCAL_GAIN"
     return {"status":status,"plan_sha256":expected_digest,"public_holdout_sha256":digest(public),
-            "participants":result,"shared_unknowns":both_unknown,"disagreements":disagreements,
+            "participants":result,"comparative_strengths":strengths,"shared_unknowns":both_unknown,
+            "shared_unresolved_or_wrong":shared_failures,"disagreements":disagreements,
             "perspective_basis_status":"SELF_DECLARED_NOT_VERIFIED",
             "independence":"NOT_ESTABLISHED","adoption_authorized":False,"action_authorized":False}
