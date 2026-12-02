@@ -8,6 +8,7 @@ from pathlib import Path
 import secrets
 import sys
 import time
+from unittest.mock import patch
 
 from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric import ec, ed25519
@@ -205,11 +206,38 @@ def crash_matrix(bridge):
     return rows
 
 
+def expiry_recovery(bridge):
+    for rotate in (False, True):
+        with lab(bridge) as case:
+            proposal=case.proposal(rotate=rotate)
+            deadline=proposal["transition" if rotate else "statement"]["expires_at"]
+            kill_at(case,proposal,"before-commit")
+            calls=case.trace()
+            assert calls==["entry","return"]*(2 if rotate else 1)
+            with patch.object(n.time,"time",return_value=deadline+1):
+                result=case.submit(proposal)
+                assert case.submit(proposal)==result
+                assert case.trace()==calls
+            state,_,_=case.journal.read()
+            assert state["flow"] is None
+            assert state["floor"]["epoch"]==(2 if rotate else 1)
+            assert state["nv"]==(4 if rotate else 3)
+        with lab(bridge) as case:
+            proposal=case.proposal(rotate=rotate)
+            deadline=proposal["transition" if rotate else "statement"]["expires_at"]
+            kill_at(case,proposal,"after-quorum")
+            with patch.object(n.time,"time",return_value=deadline+1):
+                rejects("FRESHNESS" if rotate else "OP_FRESHNESS",lambda:case.submit(proposal))
+            assert not case.trace()
+    return "4/4 expiry recovery checks (operation and rotation)"
+
+
 if __name__=="__main__":
     bridge=Path(sys.argv[1]).resolve(strict=True)
     dest=Path(sys.argv[2])
     evidence=sequence(bridge)
     evidence["crashes"]=crash_matrix(bridge)
+    evidence["expiry_recovery"]=expiry_recovery(bridge)
     with dest.open("xb") as out:
         out.write(canonical(evidence))
     print("NATIVE_EPOCH_PASS", sha(dest.read_bytes()), "4 native Sign returns, 4 witness roots, 11 fault points")

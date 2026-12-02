@@ -166,7 +166,7 @@ class NativeJournal(v5.Unified):
             need(st["nonce"] not in state["nonces"], "NONCE_REUSE")
             root = typed_root(kind, st, scope_pin=self.scope_pin)
             need(data["roots"] == roots + [root] and data["nonce"] == st["nonce"], "WITNESS_REQUEST")
-            state["flow"] = dict(proposal=proposal, kind=kind, steps=steps, phase=typ, results=[], request=data)
+            state["flow"] = dict(proposal=proposal, kind=kind, steps=steps, phase=typ, results=[], request=data, authorized_at=now)
             return
         need(flow is not None, "NO_TYPED_INTENT")
         phase = flow["phase"]
@@ -209,7 +209,10 @@ class NativeJournal(v5.Unified):
                      new_possession_proof=transition_proof(flow["results"][1])), "ROTATION_BINDING")
             else:
                 need(flow["kind"] == OPERATION and data["signature"] == flow["results"][0], "OP_BINDING")
-            super()._apply(state, event, now)
+            # All native effects are already verified in the signed journal.
+            # For a rotation, verify consent at its recorded intent time; do
+            # not reauthorize an already executed effect at publication time.
+            super()._apply(state, event, flow["authorized_at"] if typ == ROTATION else now)
             state["roots"] = flow["request"]["roots"]
             state.setdefault("responses", {})[sha(canonical(proposal))] = canonical(data)
             state["flow"] = None
@@ -238,7 +241,12 @@ class NativeJournal(v5.Unified):
             if flow:
                 need(canonical(flow["proposal"]) == canonical(proposal), "PENDING_EXACT_INTENT")
                 need(flow["phase"] not in ("SIGN_ENTER","SIGN_RETURN","POLICY_REQUEST"), "HOLD_UNKNOWN_EFFECT")
-            kind, st, steps = self.statements(proposal, state["floor"], int(time.time()))
+            if flow and flow["phase"] == "EFFECT" and len(flow["results"]) == len(flow["steps"]):
+                # Exact intent and every signature/counter effect were checked
+                # by _load(). Only finalize the retained response; no new Sign.
+                kind, steps = flow["kind"], flow["steps"]
+            else:
+                kind, st, steps = self.statements(proposal, state["floor"], int(time.time()))
             if not flow:
                 milestone("before-intent",stop)
                 root = typed_root(kind, st, scope_pin=self.scope_pin)

@@ -69,7 +69,7 @@ class CustodianStateTests(unittest.TestCase):
 
     def invoke(self, request, *, extra=(), suffix="default",
                response_path_override=None, response_sig_path_override=None,
-               request_raw_override=None):
+               request_raw_override=None, private_key_override=None):
         req_path = self.root / f"request-{suffix}.json"
         response = Path(response_path_override) if response_path_override is not None else self.root / f"response-{suffix}.json"
         response_sig = Path(response_sig_path_override) if response_sig_path_override is not None else self.root / f"response-{suffix}.sig"
@@ -79,7 +79,7 @@ class CustodianStateTests(unittest.TestCase):
             "--anchor", str(self.anchor_path),
             "--anchor-signature", str(self.anchor_sig),
             "--public-key", str(self.public),
-            "--private-key", str(self.private),
+            "--private-key", str(private_key_override if private_key_override is not None else self.private),
             "--journal", str(self.journal),
             "--lock", str(self.lock),
             "--request", str(req_path),
@@ -104,6 +104,24 @@ class CustodianStateTests(unittest.TestCase):
         self.assertEqual(receipt["next_epoch"], 8)
         self.assertEqual(receipt["storage_root_provenance"], "CALLER_SUPPLIED_UNATTESTED")
         self.verify_receipt(response, signature)
+        self.assertEqual(len(self.journal.read_text().splitlines()), 1)
+
+    def test_wrong_private_key_does_not_poison_journal(self):
+        wrong = self.root / "wrong.key"
+        subprocess.run(
+            ["openssl", "genpkey", "-algorithm", "RSA", "-pkeyopt", "rsa_keygen_bits:2048", "-out", str(wrong)],
+            check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+        )
+        request = self.request()
+        rejected, response, signature = self.invoke(request, suffix="wrong", private_key_override=wrong)
+        self.assertEqual(rejected.returncode, 3, rejected.stdout + rejected.stderr)
+        self.assertIn("REJECT SIGNATURE_CREATE_FAILED", rejected.stdout)
+        self.assertFalse(self.journal.exists())
+        self.assertFalse(response.exists())
+        self.assertFalse(signature.exists())
+        accepted, receipt, receipt_sig = self.invoke(request, suffix="correct")
+        self.assertEqual(accepted.returncode, 0, accepted.stdout + accepted.stderr)
+        self.verify_receipt(receipt, receipt_sig)
         self.assertEqual(len(self.journal.read_text().splitlines()), 1)
 
     def test_second_distinct_request_cannot_reuse_consumed_epoch(self):

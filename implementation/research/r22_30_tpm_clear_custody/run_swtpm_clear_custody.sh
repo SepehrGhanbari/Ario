@@ -11,7 +11,7 @@ mkdir -p "$STATE1" "$STATE2" "$SHARED" "$CUSTODIAN_HOME"
 chmod 711 "$TMP"
 SWTPM_PIDS=()
 cleanup() {
-  for pid in "\${SWTPM_PIDS[@]:-}"; do
+  for pid in "${SWTPM_PIDS[@]}"; do
     kill "$pid" 2>/dev/null || true
     wait "$pid" 2>/dev/null || true
   done

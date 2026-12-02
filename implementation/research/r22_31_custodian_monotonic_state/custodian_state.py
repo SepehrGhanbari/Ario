@@ -356,6 +356,8 @@ def process_request(args: argparse.Namespace) -> int:
         receipt = expected_receipt(req, request_hash)
         receipt["previous_storage_root_sha256"] = state["storage_root_sha256"]
         signature = openssl_sign(args.private_key, canonical(receipt))
+        if not openssl_verify(args.public_key, canonical(receipt), signature):
+            raise GateError("SIGNATURE_CREATE_FAILED")
         body = {
             "sequence": req["next_epoch"],
             "previous_record_sha256": previous_record_hash,
