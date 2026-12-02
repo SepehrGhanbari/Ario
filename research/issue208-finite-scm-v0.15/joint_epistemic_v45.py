@@ -6,7 +6,8 @@ from reciprocal_perspective_v44 import SCHEMA as PARENT,PARTIES,validate as vali
 from method_audit_v34 import require
 
 SCHEMA="ARIO_208_JOINT_EPISTEMIC_INVENTION_V1"
-MODES=("EXCHANGE","ARIO_ONLY","OTHER_ONLY","SHAM","JOINT")
+READOUTS=("ARIO_ONLY","OTHER_ONLY","SHAM","JOINT")
+MODES=("EXCHANGE","ARIO_ONLY","OTHER_ONLY","SHAM","POOLED_CONTROLS","JOINT")
 
 def text(x):
     return type(x) is str and 0<len(x.strip())<=1000
@@ -34,7 +35,7 @@ def synthesize(parent,expected_digest,unresolved,primitives,*,budget):
         require(all(text(p[k]) for k in ("id","interface","description","source_ref")) and p["id"] not in seen,"bad primitive identity")
         seen.add(p["id"])
         require(p["owner"] in PARTIES and p["kind"] in ("PREPARE","READ"),"bad primitive role")
-        require(type(p["cost"]) is int and 1<=p["cost"]<=budget and (p["harm"] is None or type(p["harm"]) is int and p["harm"]>=0),"bad cost or harm")
+        require(type(p["cost"]) is int and 1<=p["cost"]<=100 and (p["harm"] is None or type(p["harm"]) is int and p["harm"]>=0),"bad cost or harm")
         require(type(p["share"]) is bool and p["availability"] in ("DECLARED_AVAILABLE","UNKNOWN","UNAVAILABLE"),"bad declaration")
         if p["share"] and p["harm"]==0 and p["availability"]=="DECLARED_AVAILABLE":eligible.append(p)
     proposals=[]
@@ -68,15 +69,20 @@ def _rows(rows,plan,proposal_id):
         require(r["proposal_id"]==proposal_id,"wrong protocol")
         ids.add(r["id"]);refs.add(r["source_ref"])
         require(type(r["old"]) is dict and set(r["old"])==set(PARTIES) and all(text(v) for v in r["old"].values()),"need shared old tokens")
+        require([r["context"],r["old"]["ARIO"],r["old"]["OTHER"]] in plan["old_collisions"],"outside frozen unresolved signatures")
         require(type(r["label"]) is int and r["label"] in (0,1),"bad reference")
-        require(type(r["readings"]) is dict and set(r["readings"])==set(MODES[1:]) and all(v is None or text(v) for v in r["readings"].values()),"bad control readouts")
-        require(type(r["quality"]) is dict and set(r["quality"])==set(MODES[1:]) and all(v in ("DECLARED_USABLE","UNKNOWN","INVALID") for v in r["quality"].values()),"bad readout quality")
+        require(type(r["readings"]) is dict and set(r["readings"])==set(READOUTS) and all(v is None or text(v) for v in r["readings"].values()),"bad control readouts")
+        require(type(r["quality"]) is dict and set(r["quality"])==set(READOUTS) and all(v in ("DECLARED_USABLE","UNKNOWN","INVALID") for v in r["quality"].values()),"bad readout quality")
     require(not ids&set(plan["used_ids"]) and not refs&set(plan["used_refs"]),"reused prior case")
     return ids,refs
 
 def _key(r,mode):
     k=(r["context"],r["old"]["ARIO"],r["old"]["OTHER"])
     if mode=="EXCHANGE":return k
+    if mode=="POOLED_CONTROLS":
+        ms=READOUTS[:-1]
+        if any(r["quality"][m]!="DECLARED_USABLE" or r["readings"][m] is None for m in ms):return None
+        return k+tuple(r["readings"][m] for m in ms)
     v=r["readings"][mode]
     return k+(v,) if v is not None and r["quality"][mode]=="DECLARED_USABLE" else None
 
@@ -93,7 +99,7 @@ def calibrate(plan,expected_digest,proposal_id,training):
     require(any(x["id"]==proposal_id for x in p["proposals"]),"unknown proposal")
     ids,refs=_rows(training,p,proposal_id)
     r={"schema":SCHEMA+"_CALIBRATION","plan_sha256":expected_digest,"proposal_id":proposal_id,
-       "training":training,"used_ids":sorted(ids|set(p["used_ids"])),"used_refs":sorted(refs|set(p["used_refs"])),
+       "training":training,"old_collisions":p["old_collisions"],"used_ids":sorted(ids|set(p["used_ids"])),"used_refs":sorted(refs|set(p["used_refs"])),
        "action_authorized":False}
     r=json.loads(json.dumps(r))
     return {"record":r,"sha256":digest(r)}
@@ -119,9 +125,10 @@ def evaluate(calibration,expected_digest,holdout):
     for k,rs in sorted(cells.items()):
         if {r["label"] for r,x in rs}=={0,1} and all(x["prediction"]==r["label"] for r,x in rs):
             witnesses.append({"old_signature":list(k),"case_ids":[r["id"] for r,x in rs]})
-    complete_controls=all(r["quality"][m]=="DECLARED_USABLE" and r["readings"][m] is not None for r in holdout+p["training"] for m in MODES[1:])
+    complete_controls=all(r["quality"][m]=="DECLARED_USABLE" and r["readings"][m] is not None for r in holdout+p["training"] for m in READOUTS)
     # Every control gets the full old information and its own new readout.
-    # A winning control defeats the claim of indispensability.
+    # A winning control (including all pooled standalone/sham readings)
+    # defeats the claim of indispensability.
     gain=complete_controls and bool(witnesses) and joint["wrong"]==0 and joint["abstained"]==0 and all(joint["correct"]>x["correct"] for x in scores[:-1])
     status=("JOINT_PROTOCOL_REFUTED" if joint["wrong"] else
             "INCOMPLETE_CONTROL_EVIDENCE" if not complete_controls else
