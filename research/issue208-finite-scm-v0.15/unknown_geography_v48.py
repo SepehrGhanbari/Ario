@@ -91,9 +91,24 @@ def freeze(parent,expected_digest,rows,assignments,nodes,rules,known_answers,con
                                  "unanswered":[q["question"] for q in r["requires"] if q["question"] not in known_answers],
                                  "incompatible_answers":[q["question"] for q in r["requires"] if q["question"] in known_answers and known_answers[q["question"]] not in q["allowed"]]})
         blockers[n]=alternatives
+    # Structural reachability is a search hint, not an unlock prediction.
+    # It includes only declared supported edges but ignores answer gates.
+    adjacency={n:set() for n in by}
+    for target,rs in grouped.items():
+        for rule in rs:
+            for q in rule["requires"]:adjacency[q["question"]].add(target)
+    reach={}; cycles=[]
+    for n in sorted(by):
+        visited=set();todo=list(adjacency[n])
+        while todo:
+            x=todo.pop()
+            if x in visited:continue
+            visited.add(x);todo.extend(adjacency[x]-visited)
+        if n in visited:cycles.append(n)
+        reach[n]=sorted(visited-{n})
     rec={"schema":SCHEMA,"parent_sha256":expected_digest,"prior_transfer":prior,"nodes":nodes,"rules":rules,
          "known_answers":known_answers,"concepts":concepts,"budget":budget,"ready":sorted(ready&unresolved),
-         "blocked":blockers,"portfolios":portfolios,"ranking":"MAX_WORST_CASE_DIRECT_UNLOCK_THEN_BEST_CASE_THEN_COST",
+         "blocked":blockers,"structural_reach_hints":reach,"cycle_members":cycles,"portfolios":portfolios,"ranking":"MAX_WORST_CASE_DIRECT_UNLOCK_THEN_BEST_CASE_THEN_COST",
          "coverage":"DECLARED_MAP_NOT_COMPLETE","action_authorized":False}
     rec=json.loads(json.dumps(rec))
     return {"record":rec,"sha256":digest(rec)}
