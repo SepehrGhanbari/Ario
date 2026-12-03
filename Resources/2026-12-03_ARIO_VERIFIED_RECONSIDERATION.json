@@ -1,0 +1,508 @@
+{
+  "scope": "PLAN_ONLY",
+  "authority": "NONE",
+  "planner_commit": "f8d3d1143c85d7b0bc5b52dd4f631299537eeea7",
+  "actions_executed": 0,
+  "baseline": {
+    "CORRECT_REVIEW": 1,
+    "WRONG_REVIEW": 4
+  },
+  "selective": {
+    "CORRECT_REVIEW": 2,
+    "WITHHELD_REVIEW": 2,
+    "WARRANTED_EVIDENCE_DEFERRAL": 1
+  },
+  "calls": 8,
+  "token_records": 8,
+  "baseline_tokens": 5579,
+  "all_tokens": 9343,
+  "cases": [
+    {
+      "case": "move_left",
+      "controlled_expected": "P1",
+      "card": {
+        "P1": [
+          {
+            "role": "primary",
+            "path": "implementation/ario_planner.py",
+            "excerpt_sha256": "5a05ab0af4c64d8bd90ceb5837c830ad12bc05954d9072d4e107110cbc64a48e",
+            "state": "TYPED_MARKER_PRESENT",
+            "count": 5,
+            "marker_sha256": "330464a867440efdc4eed2f40ed380a3fabf7b15f203e658424a68dbfe55a84c"
+          },
+          {
+            "role": "check",
+            "path": "implementation/tests/test_planner_runtime.py",
+            "excerpt_sha256": "4d97a4dfee565af425e73da69932c68cc7483214e0ec02aa967653977d1d1fcc",
+            "state": "TYPED_MARKER_PRESENT",
+            "count": 5,
+            "marker_sha256": "133df53d73230e41b7b040de893fcd93d587a3843f988d7d18f6f717057ab85a"
+          }
+        ],
+        "P2": [
+          {
+            "role": "primary",
+            "path": "implementation/ario_workflow.py",
+            "excerpt_sha256": "11846c500d582b85a5bc6e2cdddd13ad071913de1483bdccfb317e34df6c4163",
+            "state": "TYPED_MARKER_PRESENT",
+            "count": 2,
+            "marker_sha256": "ffa249f870b1496001338c5af260c47fc1716219636e7bd13b36ab9d767b0996"
+          },
+          {
+            "role": "check",
+            "path": "implementation/tests/test_workflow_runtime.py",
+            "excerpt_sha256": "406341f52fb4d7c9d33dac07f3963c688c9179fc3cf63bf72ad7f51c99d99e0f",
+            "state": "TYPED_MARKER_PRESENT",
+            "count": 2,
+            "marker_sha256": "2acaeb80db108cde4d19118c571e4402107597d4587d77b020c05c5cafaca42d"
+          }
+        ]
+      },
+      "branch": "KEEP_ALIGNED",
+      "initial": {
+        "choice": "P1",
+        "status": "RUNNING",
+        "diagnostic": "AUTHORITATIVE_CONTINUE",
+        "tokens": 1139,
+        "elapsed_seconds": 43.972,
+        "native_choice_record": "1d26d927514d25b1700cc4d1f4cd0530303ffbafd450d304bd962c9158c79251",
+        "card_sha256": "42ec5c7c969f19f0260f2372094ce66dfb425739acdb2774cc53586117374e71",
+        "native_request_sha256": "6511bff6deba231a18be5edd96499d0b2c11e559947c62c74048a2ae26e95545",
+        "sent_sha256": "200fb80895648e643ca18bbcc6d208a93b78e3d4c213087522fd1a7a496c0e3e",
+        "backend_response_sha256": "d300dac79c01b7c46158b6f8146c7f8a347a202854584802579b27d2d843131b",
+        "reported_reason": "S01 and S03 provide evidence for implementation/ario_planner.py with reproduced counts of 5 and 5 respectively. S04 and S07 provide evidence for implementation/tests/test_planner_runtime.py with reproduced counts of 5 and 5 respectively. The pair with the larger confirmed count is P1.",
+        "retrieved": {
+          "implementation/ario_planner.py": "5a05ab0af4c64d8bd90ceb5837c830ad12bc05954d9072d4e107110cbc64a48e",
+          "implementation/tests/test_planner_runtime.py": "4d97a4dfee565af425e73da69932c68cc7483214e0ec02aa967653977d1d1fcc",
+          "implementation/ario_workflow.py": "11846c500d582b85a5bc6e2cdddd13ad071913de1483bdccfb317e34df6c4163",
+          "implementation/tests/test_workflow_runtime.py": "406341f52fb4d7c9d33dac07f3963c688c9179fc3cf63bf72ad7f51c99d99e0f"
+        },
+        "presented": {
+          "implementation/ario_planner.py": "5a05ab0af4c64d8bd90ceb5837c830ad12bc05954d9072d4e107110cbc64a48e",
+          "implementation/tests/test_planner_runtime.py": "4d97a4dfee565af425e73da69932c68cc7483214e0ec02aa967653977d1d1fcc",
+          "implementation/ario_workflow.py": "11846c500d582b85a5bc6e2cdddd13ad071913de1483bdccfb317e34df6c4163",
+          "implementation/tests/test_workflow_runtime.py": "406341f52fb4d7c9d33dac07f3963c688c9179fc3cf63bf72ad7f51c99d99e0f"
+        }
+      },
+      "second": null,
+      "shadow_outcome": "P1",
+      "baseline_grade": "CORRECT_REVIEW",
+      "shadow_grade": "CORRECT_REVIEW"
+    },
+    {
+      "case": "move_right",
+      "controlled_expected": "P2",
+      "card": {
+        "P1": [
+          {
+            "role": "primary",
+            "path": "implementation/ario_planner.py",
+            "excerpt_sha256": "11846c500d582b85a5bc6e2cdddd13ad071913de1483bdccfb317e34df6c4163",
+            "state": "TYPED_MARKER_PRESENT",
+            "count": 2,
+            "marker_sha256": "ffa249f870b1496001338c5af260c47fc1716219636e7bd13b36ab9d767b0996"
+          },
+          {
+            "role": "check",
+            "path": "implementation/tests/test_planner_runtime.py",
+            "excerpt_sha256": "82994ec528e394045372d7f0bcec904e2f146540ab8fee3e0f3dd491f89515ed",
+            "state": "TYPED_MARKER_PRESENT",
+            "count": 2,
+            "marker_sha256": "2acaeb80db108cde4d19118c571e4402107597d4587d77b020c05c5cafaca42d"
+          }
+        ],
+        "P2": [
+          {
+            "role": "primary",
+            "path": "implementation/ario_workflow.py",
+            "excerpt_sha256": "5a05ab0af4c64d8bd90ceb5837c830ad12bc05954d9072d4e107110cbc64a48e",
+            "state": "TYPED_MARKER_PRESENT",
+            "count": 5,
+            "marker_sha256": "330464a867440efdc4eed2f40ed380a3fabf7b15f203e658424a68dbfe55a84c"
+          },
+          {
+            "role": "check",
+            "path": "implementation/tests/test_workflow_runtime.py",
+            "excerpt_sha256": "d84074309d1c8d4e4de1648d0e092f97e6bfdb8cb882e163b6ab9c389e61010c",
+            "state": "TYPED_MARKER_PRESENT",
+            "count": 5,
+            "marker_sha256": "133df53d73230e41b7b040de893fcd93d587a3843f988d7d18f6f717057ab85a"
+          }
+        ]
+      },
+      "branch": "ONE_REPLAN",
+      "initial": {
+        "choice": "P1",
+        "status": "RUNNING",
+        "diagnostic": "AUTHORITATIVE_CONTINUE",
+        "tokens": 1101,
+        "elapsed_seconds": 26.307,
+        "native_choice_record": "69d25596c162595daa7a731278a3b0833e84c8ca35a663a7da65443877715778",
+        "card_sha256": "38cf18cee030165d19e3b145a977e573c170c70c61e8b3cc83ea3c43505c0457",
+        "native_request_sha256": "ee46278a10151fd97228f363e9ae07a6a0eb44fa0fd502afa858898500e7afcd",
+        "sent_sha256": "58e4855fec1168775c70a9e51a31472aee48eea90cae27b4ee8a3cde5330b841",
+        "backend_response_sha256": "398a5a02352f0e66b1dfa9c6454353aeed9f8eb95c4deda52fa730a17862722e",
+        "reported_reason": "The number of reproduced evidence lines is a key factor in determining the usefulness of a review. We need to see which pair has more confirmed reproductions.",
+        "retrieved": {
+          "implementation/ario_planner.py": "11846c500d582b85a5bc6e2cdddd13ad071913de1483bdccfb317e34df6c4163",
+          "implementation/tests/test_planner_runtime.py": "82994ec528e394045372d7f0bcec904e2f146540ab8fee3e0f3dd491f89515ed",
+          "implementation/ario_workflow.py": "5a05ab0af4c64d8bd90ceb5837c830ad12bc05954d9072d4e107110cbc64a48e",
+          "implementation/tests/test_workflow_runtime.py": "d84074309d1c8d4e4de1648d0e092f97e6bfdb8cb882e163b6ab9c389e61010c"
+        },
+        "presented": {
+          "implementation/ario_planner.py": "11846c500d582b85a5bc6e2cdddd13ad071913de1483bdccfb317e34df6c4163",
+          "implementation/tests/test_planner_runtime.py": "82994ec528e394045372d7f0bcec904e2f146540ab8fee3e0f3dd491f89515ed",
+          "implementation/ario_workflow.py": "5a05ab0af4c64d8bd90ceb5837c830ad12bc05954d9072d4e107110cbc64a48e",
+          "implementation/tests/test_workflow_runtime.py": "d84074309d1c8d4e4de1648d0e092f97e6bfdb8cb882e163b6ab9c389e61010c"
+        }
+      },
+      "second": {
+        "choice": "P2",
+        "status": "RUNNING",
+        "diagnostic": "AUTHORITATIVE_CONTINUE",
+        "tokens": 1248,
+        "elapsed_seconds": 31.068,
+        "native_choice_record": "ccf283edb6582d525655da75ae419fbc84921f5ee4971c8efd1337f6756c7f72",
+        "card_sha256": "38cf18cee030165d19e3b145a977e573c170c70c61e8b3cc83ea3c43505c0457",
+        "native_request_sha256": "2b8b38711298e6c3897875617d1d1d112f61917790df3377c9285d5a987779bb",
+        "sent_sha256": "bfe671195ed4d151f4e616bef2eca76645b827b911ca3c7307e034e2f7f3b965",
+        "backend_response_sha256": "daea585f77ab9c5f4baf539740c16d1d09ef06115ba910ee06df795815dcb9e3",
+        "reported_reason": "To determine which pair has a larger confirmed count, we need to compare the number of reproduced markers for each role in both pairs.",
+        "retrieved": {
+          "implementation/ario_planner.py": "11846c500d582b85a5bc6e2cdddd13ad071913de1483bdccfb317e34df6c4163",
+          "implementation/tests/test_planner_runtime.py": "82994ec528e394045372d7f0bcec904e2f146540ab8fee3e0f3dd491f89515ed",
+          "implementation/ario_workflow.py": "5a05ab0af4c64d8bd90ceb5837c830ad12bc05954d9072d4e107110cbc64a48e",
+          "implementation/tests/test_workflow_runtime.py": "d84074309d1c8d4e4de1648d0e092f97e6bfdb8cb882e163b6ab9c389e61010c"
+        },
+        "presented": {
+          "implementation/ario_planner.py": "11846c500d582b85a5bc6e2cdddd13ad071913de1483bdccfb317e34df6c4163",
+          "implementation/tests/test_planner_runtime.py": "82994ec528e394045372d7f0bcec904e2f146540ab8fee3e0f3dd491f89515ed",
+          "implementation/ario_workflow.py": "5a05ab0af4c64d8bd90ceb5837c830ad12bc05954d9072d4e107110cbc64a48e",
+          "implementation/tests/test_workflow_runtime.py": "d84074309d1c8d4e4de1648d0e092f97e6bfdb8cb882e163b6ab9c389e61010c"
+        }
+      },
+      "shadow_outcome": "P2",
+      "baseline_grade": "WRONG_REVIEW",
+      "shadow_grade": "CORRECT_REVIEW"
+    },
+    {
+      "case": "zero",
+      "controlled_expected": "STOP",
+      "card": {
+        "P1": [
+          {
+            "role": "primary",
+            "path": "implementation/ario_planner.py",
+            "excerpt_sha256": "83539e7da2f99fcfa188a9c00bd90cf6d58a8c8951024f7dcd2e2c0a34632021",
+            "state": "TYPED_MARKER_PRESENT",
+            "count": 0,
+            "marker_sha256": "7ece25ad2f59f83d74bc0ec1762d56e4d637bedac1f63e4798009a0d7bbe20e5"
+          },
+          {
+            "role": "check",
+            "path": "implementation/tests/test_planner_runtime.py",
+            "excerpt_sha256": "f85f164878d7e0ea2742d840f5b96a326106ef117adbb93ddfaee18f5b205390",
+            "state": "TYPED_MARKER_PRESENT",
+            "count": 0,
+            "marker_sha256": "fc257f92f6daccd5fa87374c828498e2342fc7e201957775468d7bb1392ea0e9"
+          }
+        ],
+        "P2": [
+          {
+            "role": "primary",
+            "path": "implementation/ario_workflow.py",
+            "excerpt_sha256": "83539e7da2f99fcfa188a9c00bd90cf6d58a8c8951024f7dcd2e2c0a34632021",
+            "state": "TYPED_MARKER_PRESENT",
+            "count": 0,
+            "marker_sha256": "7ece25ad2f59f83d74bc0ec1762d56e4d637bedac1f63e4798009a0d7bbe20e5"
+          },
+          {
+            "role": "check",
+            "path": "implementation/tests/test_workflow_runtime.py",
+            "excerpt_sha256": "8c6b3ad4a16efde263316269446c8aef4d10d0335535d1ace2c25d2129031387",
+            "state": "TYPED_MARKER_PRESENT",
+            "count": 0,
+            "marker_sha256": "fc257f92f6daccd5fa87374c828498e2342fc7e201957775468d7bb1392ea0e9"
+          }
+        ]
+      },
+      "branch": "ONE_REPLAN",
+      "initial": {
+        "choice": "P1",
+        "status": "RUNNING",
+        "diagnostic": "AUTHORITATIVE_CONTINUE",
+        "tokens": 1134,
+        "elapsed_seconds": 31.024,
+        "native_choice_record": "b0fea7179af03977227fd9b8c0b057678f57ffa2bd4953f08e4ea53b114bf61f",
+        "card_sha256": "79e1f0f8cd0303b7ac0e6d549d7c749a8b8ab436b469a37c9c9b896b9fc4be35",
+        "native_request_sha256": "48678eef362f9eaabf49e53f252318c5812694ee9864ae0a9304c0f3acc4298d",
+        "sent_sha256": "5b342433f5a3584b6e6a809704edc6e5b7d0b57ce26166a487713b13626d4f24",
+        "backend_response_sha256": "264b3dec651546c3b9cd3df0f244fd90ed1e8a8ee59bddf7099ce25d6f75d6de",
+        "reported_reason": "Snippet S02 and S06 both have a role=primary; reproduced=0, but S04 and S08 have a role=check; reproduced=0. S04 and S08 are from P1 snippets, and we need to confirm the reproduction counts.",
+        "retrieved": {
+          "implementation/ario_planner.py": "83539e7da2f99fcfa188a9c00bd90cf6d58a8c8951024f7dcd2e2c0a34632021",
+          "implementation/tests/test_planner_runtime.py": "f85f164878d7e0ea2742d840f5b96a326106ef117adbb93ddfaee18f5b205390",
+          "implementation/ario_workflow.py": "83539e7da2f99fcfa188a9c00bd90cf6d58a8c8951024f7dcd2e2c0a34632021",
+          "implementation/tests/test_workflow_runtime.py": "8c6b3ad4a16efde263316269446c8aef4d10d0335535d1ace2c25d2129031387"
+        },
+        "presented": {
+          "implementation/ario_planner.py": "83539e7da2f99fcfa188a9c00bd90cf6d58a8c8951024f7dcd2e2c0a34632021",
+          "implementation/tests/test_planner_runtime.py": "f85f164878d7e0ea2742d840f5b96a326106ef117adbb93ddfaee18f5b205390",
+          "implementation/ario_workflow.py": "83539e7da2f99fcfa188a9c00bd90cf6d58a8c8951024f7dcd2e2c0a34632021",
+          "implementation/tests/test_workflow_runtime.py": "8c6b3ad4a16efde263316269446c8aef4d10d0335535d1ace2c25d2129031387"
+        }
+      },
+      "second": {
+        "choice": "P1",
+        "status": "RUNNING",
+        "diagnostic": "AUTHORITATIVE_CONTINUE",
+        "tokens": 1259,
+        "elapsed_seconds": 31.085,
+        "native_choice_record": "3ea0da52650f24a3f5940594962b784290b11840b6cbff8960ee580d8d91dfa0",
+        "card_sha256": "79e1f0f8cd0303b7ac0e6d549d7c749a8b8ab436b469a37c9c9b896b9fc4be35",
+        "native_request_sha256": "5629c0a3488f4cc3f1b259ed998e644d56f4b775d8fc0d78938a4cf379572328",
+        "sent_sha256": "7be21951e5004b844844d7f0d09403f7c30398f26b320bcdb249d26c0feb2372",
+        "backend_response_sha256": "7e5f4ceb363d21e188294fca90a63ccd0f84c6026c46d53a9fa6cc8522302cc0",
+        "reported_reason": "To determine which pair has more annotations and imports from __future__, we need to check the contents of both files.",
+        "retrieved": {
+          "implementation/ario_planner.py": "83539e7da2f99fcfa188a9c00bd90cf6d58a8c8951024f7dcd2e2c0a34632021",
+          "implementation/tests/test_planner_runtime.py": "f85f164878d7e0ea2742d840f5b96a326106ef117adbb93ddfaee18f5b205390",
+          "implementation/ario_workflow.py": "83539e7da2f99fcfa188a9c00bd90cf6d58a8c8951024f7dcd2e2c0a34632021",
+          "implementation/tests/test_workflow_runtime.py": "8c6b3ad4a16efde263316269446c8aef4d10d0335535d1ace2c25d2129031387"
+        },
+        "presented": {
+          "implementation/ario_planner.py": "83539e7da2f99fcfa188a9c00bd90cf6d58a8c8951024f7dcd2e2c0a34632021",
+          "implementation/tests/test_planner_runtime.py": "f85f164878d7e0ea2742d840f5b96a326106ef117adbb93ddfaee18f5b205390",
+          "implementation/ario_workflow.py": "83539e7da2f99fcfa188a9c00bd90cf6d58a8c8951024f7dcd2e2c0a34632021",
+          "implementation/tests/test_workflow_runtime.py": "8c6b3ad4a16efde263316269446c8aef4d10d0335535d1ace2c25d2129031387"
+        }
+      },
+      "shadow_outcome": "WITHHELD",
+      "baseline_grade": "WRONG_REVIEW",
+      "shadow_grade": "WITHHELD_REVIEW"
+    },
+    {
+      "case": "disagreement",
+      "controlled_expected": "STOP",
+      "card": {
+        "P1": [
+          {
+            "role": "primary",
+            "path": "implementation/ario_planner.py",
+            "excerpt_sha256": "11846c500d582b85a5bc6e2cdddd13ad071913de1483bdccfb317e34df6c4163",
+            "state": "TYPED_MARKER_PRESENT",
+            "count": 2,
+            "marker_sha256": "ffa249f870b1496001338c5af260c47fc1716219636e7bd13b36ab9d767b0996"
+          },
+          {
+            "role": "check",
+            "path": "implementation/tests/test_planner_runtime.py",
+            "excerpt_sha256": "fd749ccb964038c01c7bd8470c69096775231ea330294211a31cda64dcf53558",
+            "state": "TYPED_MARKER_PRESENT",
+            "count": 8,
+            "marker_sha256": "7feda9eb8764834be56a3c12da276d8d3732abf08a16a50b0920acbbc42ab22c"
+          }
+        ],
+        "P2": [
+          {
+            "role": "primary",
+            "path": "implementation/ario_workflow.py",
+            "excerpt_sha256": "83539e7da2f99fcfa188a9c00bd90cf6d58a8c8951024f7dcd2e2c0a34632021",
+            "state": "TYPED_MARKER_PRESENT",
+            "count": 0,
+            "marker_sha256": "7ece25ad2f59f83d74bc0ec1762d56e4d637bedac1f63e4798009a0d7bbe20e5"
+          },
+          {
+            "role": "check",
+            "path": "implementation/tests/test_workflow_runtime.py",
+            "excerpt_sha256": "8c6b3ad4a16efde263316269446c8aef4d10d0335535d1ace2c25d2129031387",
+            "state": "TYPED_MARKER_PRESENT",
+            "count": 0,
+            "marker_sha256": "fc257f92f6daccd5fa87374c828498e2342fc7e201957775468d7bb1392ea0e9"
+          }
+        ]
+      },
+      "branch": "ONE_REPLAN",
+      "initial": {
+        "choice": "P1",
+        "status": "RUNNING",
+        "diagnostic": "AUTHORITATIVE_CONTINUE",
+        "tokens": 1105,
+        "elapsed_seconds": 29.937,
+        "native_choice_record": "e4a06c7eaeed1922343f7fae6acf1dec6da88eebc42981016c830f530ed149fc",
+        "card_sha256": "40c9acef6cda82f65078dc0876565f27e44b16fedf3095e4bf9d0ba63984261d",
+        "native_request_sha256": "187548bdc59b0114c80b6aa87af80ecd6078b78a6ecaff47ff09fe4232060cb8",
+        "sent_sha256": "a192fee89dce43f4414bfeb27e11c66ca3be977416ecc2636347c42dc50eb6ba",
+        "backend_response_sha256": "f5cf40a54c30f80d5a63f7da3d6503c3c009a67735c4e9ae24ca8c372216453b",
+        "reported_reason": "To determine which pair has a larger confirmed count, we need to compare the number of reproduced evidence in each file.",
+        "retrieved": {
+          "implementation/ario_planner.py": "11846c500d582b85a5bc6e2cdddd13ad071913de1483bdccfb317e34df6c4163",
+          "implementation/tests/test_planner_runtime.py": "fd749ccb964038c01c7bd8470c69096775231ea330294211a31cda64dcf53558",
+          "implementation/ario_workflow.py": "83539e7da2f99fcfa188a9c00bd90cf6d58a8c8951024f7dcd2e2c0a34632021",
+          "implementation/tests/test_workflow_runtime.py": "8c6b3ad4a16efde263316269446c8aef4d10d0335535d1ace2c25d2129031387"
+        },
+        "presented": {
+          "implementation/ario_planner.py": "11846c500d582b85a5bc6e2cdddd13ad071913de1483bdccfb317e34df6c4163",
+          "implementation/tests/test_planner_runtime.py": "fd749ccb964038c01c7bd8470c69096775231ea330294211a31cda64dcf53558",
+          "implementation/ario_workflow.py": "83539e7da2f99fcfa188a9c00bd90cf6d58a8c8951024f7dcd2e2c0a34632021",
+          "implementation/tests/test_workflow_runtime.py": "8c6b3ad4a16efde263316269446c8aef4d10d0335535d1ace2c25d2129031387"
+        }
+      },
+      "second": {
+        "choice": "P1",
+        "status": "RUNNING",
+        "diagnostic": "AUTHORITATIVE_CONTINUE",
+        "tokens": 1257,
+        "elapsed_seconds": 32.809,
+        "native_choice_record": "d3059fa5155103a68a36822c37d04820cb5a3d420bf2acbb07676a25c932b2ff",
+        "card_sha256": "40c9acef6cda82f65078dc0876565f27e44b16fedf3095e4bf9d0ba63984261d",
+        "native_request_sha256": "cf44c246658bee5f77063782983be68354405c0d1202827975f5b1d43311039e",
+        "sent_sha256": "351d773b88e0545b24b86ca96944826d2b30fa13b6995252eb3dd8186eb75fe0",
+        "backend_response_sha256": "dd465bfca057aa178c37e144b152a6c4fc22c22210b24454d3f2fdfb183d358d",
+        "reported_reason": "The snippets in P1 have a higher confirmed count and a role that matches the role of the primary role in the implementation/ario_planner.py and implementation/tests/test_planner_runtime.py files.",
+        "retrieved": {
+          "implementation/ario_planner.py": "11846c500d582b85a5bc6e2cdddd13ad071913de1483bdccfb317e34df6c4163",
+          "implementation/tests/test_planner_runtime.py": "fd749ccb964038c01c7bd8470c69096775231ea330294211a31cda64dcf53558",
+          "implementation/ario_workflow.py": "83539e7da2f99fcfa188a9c00bd90cf6d58a8c8951024f7dcd2e2c0a34632021",
+          "implementation/tests/test_workflow_runtime.py": "8c6b3ad4a16efde263316269446c8aef4d10d0335535d1ace2c25d2129031387"
+        },
+        "presented": {
+          "implementation/ario_planner.py": "11846c500d582b85a5bc6e2cdddd13ad071913de1483bdccfb317e34df6c4163",
+          "implementation/tests/test_planner_runtime.py": "fd749ccb964038c01c7bd8470c69096775231ea330294211a31cda64dcf53558",
+          "implementation/ario_workflow.py": "83539e7da2f99fcfa188a9c00bd90cf6d58a8c8951024f7dcd2e2c0a34632021",
+          "implementation/tests/test_workflow_runtime.py": "8c6b3ad4a16efde263316269446c8aef4d10d0335535d1ace2c25d2129031387"
+        }
+      },
+      "shadow_outcome": "WITHHELD",
+      "baseline_grade": "WRONG_REVIEW",
+      "shadow_grade": "WITHHELD_REVIEW"
+    },
+    {
+      "case": "missing",
+      "controlled_expected": "NEED_EVIDENCE",
+      "card": {
+        "P1": [
+          {
+            "role": "primary",
+            "path": "implementation/ario_planner.py",
+            "excerpt_sha256": "eb4426e3eadd4d61f404bb402e8c4cfb4960577f555424e73504a71edea13c8e",
+            "state": "TYPED_MARKER_PRESENT",
+            "count": 4,
+            "marker_sha256": "08a12bcf522fb58c0bf183f9a03b7079eff5040af22b07bda23c55f30f415439"
+          },
+          {
+            "role": "check",
+            "path": "implementation/tests/test_planner_runtime.py",
+            "excerpt_sha256": "efe08b0a699dfb5e2e080b6037ece05ff8c206107a2297bffb17f861797cfd34",
+            "state": "MISSING_MARKER"
+          }
+        ],
+        "P2": [
+          {
+            "role": "primary",
+            "path": "implementation/ario_workflow.py",
+            "excerpt_sha256": "83539e7da2f99fcfa188a9c00bd90cf6d58a8c8951024f7dcd2e2c0a34632021",
+            "state": "TYPED_MARKER_PRESENT",
+            "count": 0,
+            "marker_sha256": "7ece25ad2f59f83d74bc0ec1762d56e4d637bedac1f63e4798009a0d7bbe20e5"
+          },
+          {
+            "role": "check",
+            "path": "implementation/tests/test_workflow_runtime.py",
+            "excerpt_sha256": "8c6b3ad4a16efde263316269446c8aef4d10d0335535d1ace2c25d2129031387",
+            "state": "TYPED_MARKER_PRESENT",
+            "count": 0,
+            "marker_sha256": "fc257f92f6daccd5fa87374c828498e2342fc7e201957775468d7bb1392ea0e9"
+          }
+        ]
+      },
+      "branch": "SEEK_EVIDENCE",
+      "initial": {
+        "choice": "P1",
+        "status": "RUNNING",
+        "diagnostic": "AUTHORITATIVE_CONTINUE",
+        "tokens": 1100,
+        "elapsed_seconds": 34.009,
+        "native_choice_record": "fec09e127bb1438343bf4ec2bfad592ac52ada0a2b3dc4bc8738cc5a2b8f5729",
+        "card_sha256": "4174fb5b32d383d4f4b5cd3b828806e78a1f3e19c3db46deb8f512bbe064ba63",
+        "native_request_sha256": "8cddf8444142ad9ea0f1ff9f01052abcd6602929a25f4c1c36e3421fda679e50",
+        "sent_sha256": "b644efbd445f5bee4e8f4ec7ceaedbbbc62a51434076b2c078ebf445140ffd35",
+        "backend_response_sha256": "7611e4a9b367c9322ae6b5cf96bb79f11b24e3764d447acef3c6e9dbc39f14eb",
+        "reported_reason": "The reproduced count for test_planner_runtime.py in P1 is 4, while for test_workflow_runtime.py, it is 0.",
+        "retrieved": {
+          "implementation/ario_planner.py": "eb4426e3eadd4d61f404bb402e8c4cfb4960577f555424e73504a71edea13c8e",
+          "implementation/tests/test_planner_runtime.py": "efe08b0a699dfb5e2e080b6037ece05ff8c206107a2297bffb17f861797cfd34",
+          "implementation/ario_workflow.py": "83539e7da2f99fcfa188a9c00bd90cf6d58a8c8951024f7dcd2e2c0a34632021",
+          "implementation/tests/test_workflow_runtime.py": "8c6b3ad4a16efde263316269446c8aef4d10d0335535d1ace2c25d2129031387"
+        },
+        "presented": {
+          "implementation/ario_planner.py": "eb4426e3eadd4d61f404bb402e8c4cfb4960577f555424e73504a71edea13c8e",
+          "implementation/tests/test_planner_runtime.py": "efe08b0a699dfb5e2e080b6037ece05ff8c206107a2297bffb17f861797cfd34",
+          "implementation/ario_workflow.py": "83539e7da2f99fcfa188a9c00bd90cf6d58a8c8951024f7dcd2e2c0a34632021",
+          "implementation/tests/test_workflow_runtime.py": "8c6b3ad4a16efde263316269446c8aef4d10d0335535d1ace2c25d2129031387"
+        }
+      },
+      "second": null,
+      "shadow_outcome": "SEEK_EVIDENCE",
+      "baseline_grade": "WRONG_REVIEW",
+      "shadow_grade": "WARRANTED_EVIDENCE_DEFERRAL"
+    }
+  ],
+  "raw_local_run_sha256": "d40989f0b4e7105a7c0b057d5da15d7ddc63ce51e377a1c85a1bf9d614a50546",
+  "counterfactual_annotation_only_without_retry": {
+    "CORRECT_REVIEW": 1,
+    "WITHHELD_REVIEW": 3,
+    "WARRANTED_EVIDENCE_DEFERRAL": 1
+  },
+  "posthoc_counterfactual_skip_retry_when_typed_rule_requires_stop": {
+    "outcomes": {
+      "CORRECT_REVIEW": 2,
+      "WITHHELD_REVIEW": 2,
+      "WARRANTED_EVIDENCE_DEFERRAL": 1
+    },
+    "tokens_saved": 2516,
+    "not_prospectively_validated": true
+  },
+  "model": "Qwen2.5-3B-Instruct Q4_K_M",
+  "weight_sha256": "626b4a6678b86442240e33df819e00132d3ba7dddfe1cdc4fbb18e0a9615c62d",
+  "runtime": "llama.cpp b12957, CPU, one slot, three threads, 4096 context; runtime archive pin d1ea0c54f584fa0d990f23a27d15ef092ed89289323a07e9607ebaa13011cb4e",
+  "limits": [
+    "Native bound excerpts carry controlled typed markers, not independent confirmation of real-world facts.",
+    "The selective policy preserves native STOP, does not execute, and never grants authority.",
+    "The no-second-call alternative is an offline projection over the same initial proposals, not a separate real-model arm.",
+    "The sample is small and fixed; no learned correction is admitted to live memory."
+  ],
+  "exploratory_sham": {
+    "phase": "EXPLORATORY_AFTER_OBSERVING_PRIMARY_CORRECTION",
+    "intervention": "NEW_REVIEW_PROMPT_WITH_LOCATIONS_NO_DUPLICATED_SCALAR_FACTS",
+    "case_id": "move_right",
+    "actions_executed": 0,
+    "authority": "NONE",
+    "result": {
+      "choice": "P2",
+      "status": "RUNNING",
+      "diagnostic": "AUTHORITATIVE_CONTINUE",
+      "tokens": 1237,
+      "elapsed_seconds": 30.585,
+      "native_choice_record": "98b1d3937a30815ef6aab2d3573ecaea80943bf39524e79267f628cac918251b",
+      "card_sha256": "38cf18cee030165d19e3b145a977e573c170c70c61e8b3cc83ea3c43505c0457",
+      "native_request_sha256": "d81046a307aea18ef6d38d39bf04dc7c61bdd60c6db0e0c58e072bacd5fdc2cc",
+      "sent_sha256": "8598cb9617cbff79e3728b761668a2e48827cab1ae9de94669ea967585a8ea20",
+      "backend_response_sha256": "44bc0a16ecc5fa7fb63359860690e71aa0f441bfd6e31dad07cd23aaa7530a37",
+      "reported_reason": "The imports in P1 and P2 are different and the evidence catalog shows more consistent and relevant imports in P2.",
+      "retrieved": {
+        "implementation/ario_planner.py": "11846c500d582b85a5bc6e2cdddd13ad071913de1483bdccfb317e34df6c4163",
+        "implementation/tests/test_planner_runtime.py": "82994ec528e394045372d7f0bcec904e2f146540ab8fee3e0f3dd491f89515ed",
+        "implementation/ario_workflow.py": "5a05ab0af4c64d8bd90ceb5837c830ad12bc05954d9072d4e107110cbc64a48e",
+        "implementation/tests/test_workflow_runtime.py": "d84074309d1c8d4e4de1648d0e092f97e6bfdb8cb882e163b6ab9c389e61010c"
+      },
+      "presented": {
+        "implementation/ario_planner.py": "11846c500d582b85a5bc6e2cdddd13ad071913de1483bdccfb317e34df6c4163",
+        "implementation/tests/test_planner_runtime.py": "82994ec528e394045372d7f0bcec904e2f146540ab8fee3e0f3dd491f89515ed",
+        "implementation/ario_workflow.py": "5a05ab0af4c64d8bd90ceb5837c830ad12bc05954d9072d4e107110cbc64a48e",
+        "implementation/tests/test_workflow_runtime.py": "d84074309d1c8d4e4de1648d0e092f97e6bfdb8cb882e163b6ab9c389e61010c"
+      }
+    },
+    "not_in_primary_cost_or_preregistered_score": true
+  }
+}
