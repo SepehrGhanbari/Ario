@@ -46,6 +46,8 @@ class KinshipTests(unittest.TestCase):
     def test_shared_law_transfer_and_pooled_gain(self):
         c,p=self.make()
         self.assertEqual(p["record"]["common_rules"],[[0,1,1,0]])
+        self.assertEqual(p["record"]["question_kind"],"SHARED_EFFECT_REVERSAL")
+        self.assertEqual(p["record"]["source_contrasts"][0]["interaction"],-2)
         self.assertTrue(all(len(x)==2 for x in p["record"]["source_rules"].values()))
         r=self.read(c,p)
         self.assertEqual(r["status"],"CROSS_DOMAIN_PREDICTION_SUPPORTED")
