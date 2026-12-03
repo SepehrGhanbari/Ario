@@ -109,7 +109,9 @@ class DisposableDecision:
                                         retain_choice_response=True, choice_report=choice)
         _model_content(choice["response_utf8"].encode(), pins)
         with TemporaryDirectory() as scratch:
-            path = Path(scratch) / "events.jsonl"
+            # Use the canonical name of our newly created scratch directory.
+            # Do not resolve arbitrary caller-supplied manifest paths or relax W41.
+            path = Path(scratch).resolve(strict=True) / "events.jsonl"
             result = run_workflow(workflow, workspace, path)
             ledger = read_bounded_regular(path, MAX_ARTIFACT_BYTES)
         report = canonical(dict(workflow=workflow, choice=choice, execution_requested=True,

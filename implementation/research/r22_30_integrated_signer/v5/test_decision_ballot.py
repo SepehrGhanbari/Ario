@@ -16,7 +16,9 @@ from unified_journal import DECISION_OP, proof_message, spki
 @contextmanager
 def runtime_fixture():
     with TemporaryDirectory() as name:
-        root = Path(name)
+        # Resolve the directory we just created, before nominating any input.
+        # Windows TEMP may use an 8.3 alias; keep the strict handle reader intact.
+        root = Path(name).resolve(strict=True)
         source, tests = sorted(d.planner.SOURCE_REVIEW_PAIRS)[0]
         for path in (source, tests):
             target = root / path
