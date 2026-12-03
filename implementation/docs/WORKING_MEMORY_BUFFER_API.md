@@ -95,6 +95,39 @@ The acceptance test compares both branches using the existing Planner inspection
 compiler and native executor; this research composition is not wired into the
 deployed Planner.
 
+The opt-in follow-up adapter re-evaluates a prior lab graph and a new graph
+for the same exact current pair. A discovered common origin/control challenges
+the prior basis without rewriting the prior run, and it can compile only a
+caller-pinned RERE history inspection. Unknown lineage or a protected decision can
+still compile a caller-pinned ledger inspection to seek better evidence, without
+starting the substantive review. An absent pin yields an experiment proposal,
+not an action. A RERE calibration withdrawal validates that pinned history;
+it is not automatically a finding about the pair of witnesses. All runtime
+recommendations remain scoped to the lab and convey no authorization.
+
+### Hidden-dependency experiment
+
+Use the [existing finite SCM engine at #460's exact head](https://github.com/SepehrGhanbari/Ario/blob/93ade040f2a773804e38e91dfa5e1c0a5472af98/research/issue208-finite-scm-v0.1/causal_scm.py)
+(blob `d52cc43912e743ee3505bdacaeca488c91d78703`). Put that pinned file in a
+scratch Python import directory and run
+`PYTHONPATH=/path/to/pinned/scm python -B research/working_memory_witness_scm_probe.py`
+from `implementation/`. This summons no model, witness, network, or tool
+execution in the Planner. Both SCMs produce the same report-pair law
+`(5/16, 3/16, 3/16, 5/16)` ordered as `00, 01, 10, 11`. Under known
+phenomenon interventions `do(T=0)` then `do(T=1)`, the probability of both
+reports being positive changes from `1/16` to `9/16` for separate errors
+given the phenomenon and stays `5/16` for a fixed shared upstream signal.
+This contrast falsifies one specified rival under the assumptions; it cannot
+prove that all possible common causes are absent.
+
+A practical falsifier would blind two channels to held-out outcomes and
+cross a nominated common assumption (such as a shared retrieval source,
+model, or prompt) while varying independently known cases. Prespecify which
+contrast would change the decision and keep separate source and control
+lineage. Ario's reference-conditioned shared-discordance diagnostic is a cue
+for this test, not a causal edge or an independence verdict.
+
+
 
 ---
 

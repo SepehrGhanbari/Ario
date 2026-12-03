@@ -190,3 +190,99 @@ def test_witness_relation_changes_actual_bounded_planner_routing(tmp_path, case_
         assert not output.exists()
         if case_kind.startswith("different-outputs"):
             assert score_only_output.is_file()  # Graph, not score, changed the run decision.
+
+
+def followup_inputs(tmp_path):
+    bridge, reports = memory_inputs(tmp_path)
+    first = bridge.guard.record_empirical_observation(
+        **local_read(tmp_path, "sample.txt"), attribution_id="a")
+    second = bridge.guard.record_empirical_observation(
+        **local_read(tmp_path, "sample.txt", "second"), attribution_id="b")
+    memory = working_memory(bridge.guard, reports, first, second)
+    pair = tuple(memory.current_empirical_execution_records())
+    records = memory.current_empirical_execution_records()
+
+    def bind(case):
+        refs = dict(zip(case.witness_artifact_refs, [record_ref(records[c]) for c in pair]))
+        return replace(case, graph=replace(case.graph, nodes=tuple(
+            replace(n, support_ref=refs[n.node_id]) if n.node_id in refs else n
+            for n in case.graph.nodes)))
+    return memory, pair, bind(witness_graph()), bind(witness_graph(shared_source=True))
+
+
+def test_later_common_source_changes_followup_without_rewriting_real_workflow(tmp_path):
+    from research.working_memory_witness_readiness import plan_bounded_followup
+
+    memory, pair, separate, shared = followup_inputs(tmp_path)
+    payload = inspection_inputs(tmp_path)
+    first_log = tmp_path / "inspection-before.jsonl"
+    review_log = tmp_path / "inspection-after.jsonl"
+    before = plan_bounded_followup(
+        memory, separate, pair, consequence="REVERSIBLE_REVIEW",
+        inspection_request=payload, workspace=tmp_path, output_ledger=first_log)
+    assert before.disposition == "BOUNDED_REVIEW"
+    assert [s["stage_id"] for s in before.workflow["stages"]] == [
+        "stage-ledger", "stage-audit", "stage-revision"]
+    assert run_workflow(before.workflow, tmp_path, first_log)["status"] == "COMPLETED"
+    first_bytes = first_log.read_bytes()
+    prior_file = tmp_path / payload["revision"]["prior_path"]
+    pinned_bytes = prior_file.read_bytes()
+
+    after = plan_bounded_followup(
+        memory, shared, pair, consequence="REVERSIBLE_REVIEW", prior_case=separate,
+        inspection_request=payload, workspace=tmp_path, output_ledger=review_log)
+    assert after.prior_assessment == "PRIOR_BASIS_CHALLENGED"
+    assert after.disposition == "REASSESS_PRIOR_BASIS"
+    assert after.current.reason == "COMMON_SOURCE"
+    assert after.authority == "NONE"
+    assert not review_log.exists()
+    assert [s["stage_id"] for s in after.workflow["stages"]] == ["stage-revision"]
+    # The separately pinned RERE lab history is inspected with its existing
+    # contract; it is not relabeled as proof of the revealed witness relation.
+    result = run_workflow(after.workflow, tmp_path, review_log)
+    assert result["status"] == "COMPLETED"
+    obs = result["stages"][0]["task_result"]["steps"][0]["observation"]
+    assert obs["revision_status"] == "VERIFIED_EXTENSION"
+    assert obs["withdrawn_assessment_count"] == 1
+    assert obs["event_outcome"] == "UNKNOWN"
+    assert obs["evidence_authorized_for_real_memory"] is False
+    assert first_log.read_bytes() == first_bytes
+    assert prior_file.read_bytes() == pinned_bytes
+    assert assess_lab_readiness(memory, separate, pair) == before.current
+
+
+def test_unknown_dependence_is_not_inert_and_protected_decision_is_not_granted(tmp_path):
+    from research.working_memory_witness_readiness import plan_bounded_followup
+    from source_dependence_diagnostic import assess
+
+    memory, pair, separate, _ = followup_inputs(tmp_path)
+    diagnostic = assess({"item_ids": [str(i) for i in range(8)],
+        "reference": {"source_id": "reference", "values": ["0"] * 8},
+        "sources": {"a": ["1"] * 8, "b": ["1"] * 8}})
+    assert diagnostic["pair_results"][0]["signal"] == "SHARED_DISCORDANCE_SIGNAL_NOT_EVIDENCE"
+    assert diagnostic["dependence"] == diagnostic["independence"] == "UNKNOWN"
+    unknown = replace(separate, complete_source_surface=False)
+
+    payload = inspection_inputs(tmp_path)
+    for index, (case, level) in enumerate([
+        (unknown, "REVERSIBLE_REVIEW"), (separate, "PROTECTED"),
+    ]):
+        ledger = tmp_path / f"followup-{index}.jsonl"
+        result = plan_bounded_followup(
+            memory, case, pair, consequence=level, prior_case=separate,
+            inspection_request=payload, workspace=tmp_path, output_ledger=ledger)
+        assert result.disposition == "SEEK_INDEPENDENT_EVIDENCE"
+        assert result.prior_assessment == (
+            "PRIOR_BASIS_NEEDS_RECHECK" if index == 0 else "NO_CHANGE_IN_LAB_BASIS")
+        assert [s["stage_id"] for s in result.workflow["stages"]] == ["stage-ledger"]
+        assert run_workflow(result.workflow, tmp_path, ledger)["status"] == "COMPLETED"
+        assert result.current.independent_confirmation == "NOT_ESTABLISHED"
+        assert result.authority == "NONE"
+
+    no_pins = plan_bounded_followup(
+        memory, unknown, pair, consequence="PROTECTED",
+        inspection_request={"goal": "Find independent evidence"},
+        workspace=tmp_path, output_ledger=tmp_path / "untouched.jsonl")
+    assert no_pins.workflow is None
+    assert no_pins.next_intervention
+    assert not (tmp_path / "untouched.jsonl").exists()
