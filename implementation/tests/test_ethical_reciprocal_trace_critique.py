@@ -44,8 +44,11 @@ def test_shared_endpoint_blind_spot_repaired_on_fresh_traces():
         assert all(not y["false_events"] and not y["revised_missed_events"] for y in x["cases"])
 
 
-def test_no_validation_without_negative_control():
-    assert run(H[:2])["status"]=="NO_VALIDATED_REVISION"
+def test_no_validation_without_negative_control_for_each_probe():
+    r=run(H[:2])
+    assert {x["kind"]:x["status"] for x in r["results"]}=={
+        "ABOVE_START":"BOUNDED_TRACE_IMPROVEMENT",
+        "STEP_REBOUND":"NOT_VALIDATED"}
 
 
 def test_reused_trace_or_ref_cannot_validate():
