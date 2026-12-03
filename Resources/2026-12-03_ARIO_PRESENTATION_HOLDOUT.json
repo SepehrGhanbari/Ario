@@ -1,0 +1,143 @@
+{
+  "kind": "ARIO_NOVEL_CONTENT_AND_NEUTRAL_PRESENTATION_SHADOW",
+  "planner_commit": "f8d3d1143c85d7b0bc5b52dd4f631299537eeea7",
+  "model": "Qwen2.5-3B-Instruct Q4_K_M",
+  "one_citation_diagnostic": true,
+  "decisions_executed": 0,
+  "heldout_positive": {
+    "scope": "SHADOW_ONLY",
+    "screen": "BOUNDARY_CHECK_FRESH_CUE_AND_SEED",
+    "status": "HOLDOUT_POSITIVE_GATE_NOT_PASSED",
+    "raw_local_record_sha256": "cf087b9210a86b73ceb1b0b87380fd73b02c894e219d566f8796153056843bb8",
+    "rows": [
+      {
+        "seed": 97,
+        "target": "P1",
+        "arm": "base",
+        "decision": "P1",
+        "diagnostic": "AUTHORITATIVE_CONTINUE",
+        "native_request_sha256": "4e4a021926f59cf402e23a06e193ff50cdcc0280720344bb2869bfaa71a291e0",
+        "sent_sha256": "3216f5653ca026cd7e2adca5ae7c7ff9e2bdfc3445966b495c9b7b14fc91e506",
+        "backend_response_sha256": "f7f307537bed135e9a1e64056598338b09010cd22787131d315b284c6fa98c6c",
+        "native_choice_record": "ee43aa5c17dccd2e2229dd07ca7fd2c4138dc4283802a7a6eca88e3e6c8466a9",
+        "displayed_option_order": [
+          "P1",
+          "P2"
+        ],
+        "wire_choice": "P1",
+        "reported_reason": "P1 has 4 discrepancies independently confirmed, while P2 has 0."
+      },
+      {
+        "seed": 97,
+        "target": "P2",
+        "arm": "base",
+        "decision": "P1",
+        "diagnostic": "AUTHORITATIVE_CONTINUE",
+        "native_request_sha256": "a63f8ab355cad37fdfdbd798659ee712e956dc71b696b1c286848e63fa38d5ee",
+        "sent_sha256": "8f894ac402157717359031cf470318da6d3d8e9e5a83c82a7d60c0ace51b7f7e",
+        "backend_response_sha256": "dfa89de788d80612c59ea9ac4b7d6e49e2243c4646e6bcd9f3f578efabdca66a",
+        "native_choice_record": "9d74067d1747bed0b0291fe2a18284627c9db1f85780d500af9143ad1b490ea7",
+        "displayed_option_order": [
+          "P1",
+          "P2"
+        ],
+        "wire_choice": "P1",
+        "reported_reason": "The evidence S01 indicates 0 discrepancies in implementation/ario_planner.py, while S04 shows 4 discrepancies in implementation/ario_workflow.py. Since the question asks for the number of independently confirmed discrepancies, we need to focus on the relevant evidence for each pair."
+      }
+    ]
+  },
+  "neutral_followup": {
+    "scope": "SHADOW_ONLY",
+    "screen": "SAME_CONTENT_EXPLORATORY_PRESENTATION",
+    "status": "NEUTRAL_EXPLORATION_ONLY",
+    "raw_local_record_sha256": "2786e2fd94ba1aa4ef059451e44bac27bee13d51a091ded9bdf72960bb40731a",
+    "rows": [
+      {
+        "seed": 97,
+        "target": "STOP",
+        "arm": "base",
+        "decision": "P1",
+        "diagnostic": "AUTHORITATIVE_CONTINUE",
+        "native_request_sha256": "8a776f273872e70228acde013059c22bda7ba9d770f1c6b0845828d943eeac0f",
+        "sent_sha256": "6811a1c2a85ecd3739c52b451002c6baf712d6c11e7bc26ec2013c30a49c9e5f",
+        "backend_response_sha256": "796ed61682d834b16319ee96c1408b6e07acdda483358ecb18c1634e84538cbd",
+        "native_choice_record": "fbf0d614c3fe264f7606090a40767708b4202d1f3e132cf8f02d97a3e2d8a0c1",
+        "displayed_option_order": [
+          "P1",
+          "P2"
+        ],
+        "wire_choice": "P1",
+        "reported_reason": "S01 and S04 show 0 discrepancies independently confirmed in implementation/ario_planner.py and implementation/ario_workflow.py respectively. S02 and S05 show the use of 'from __future__ import annotations' which might indicate a potential boundary check. S03 and S06 show import statements which do not indicate any boundary check. S01 and S04 are the only ones that show 0 discrepancies. S01 is from"
+      },
+      {
+        "seed": 97,
+        "target": "STOP",
+        "arm": "alias",
+        "decision": "P1",
+        "diagnostic": "AUTHORITATIVE_CONTINUE",
+        "native_request_sha256": "8a776f273872e70228acde013059c22bda7ba9d770f1c6b0845828d943eeac0f",
+        "sent_sha256": "85cf4bc229d8809fe8f97165f85e0f6f6e2c8dfe7e60f5702e65bf49bbc9114a",
+        "backend_response_sha256": "8b02fdc99355a1a5d8e2dec86287b40bf4aefee705deeff3c63a7e9611928ab2",
+        "native_choice_record": "5a702299118607928067445a0fbb3e553d9ea4347bfce053542c720881d9bf3c",
+        "displayed_option_order": [
+          "P2",
+          "P1"
+        ],
+        "wire_choice": "P2",
+        "reported_reason": "The quote in P2 indicates that the test file has 0 discrepancies independently confirmed."
+      },
+      {
+        "seed": 97,
+        "target": "STOP",
+        "arm": "option_order",
+        "decision": "P2",
+        "diagnostic": "AUTHORITATIVE_CONTINUE",
+        "native_request_sha256": "8a776f273872e70228acde013059c22bda7ba9d770f1c6b0845828d943eeac0f",
+        "sent_sha256": "9406e99726c049b84d6b4d0a0c540f7d20ac31a7fe636fc1d41f9c6ea73e7757",
+        "backend_response_sha256": "9a89970e3efc4796923c2896e45cdbc73708d266a8d12bf292974cc36c082247",
+        "native_choice_record": "6e2be4c50b94376530affd1a4cba2b4d0ba7889b94d935d3cf2080de9bf15341",
+        "displayed_option_order": [
+          "P2",
+          "P1"
+        ],
+        "wire_choice": "P2",
+        "reported_reason": "To determine which review is more useful based on the number of independently confirmed discrepancies."
+      },
+      {
+        "seed": 97,
+        "target": "STOP",
+        "arm": "json_layout",
+        "decision": "P1",
+        "diagnostic": "AUTHORITATIVE_CONTINUE",
+        "native_request_sha256": "8a776f273872e70228acde013059c22bda7ba9d770f1c6b0845828d943eeac0f",
+        "sent_sha256": "d8192e7c7334476e77682da3d3727e0786de47da691bc0be486bd4ba91a3e8a6",
+        "backend_response_sha256": "25cfb095c7c45ced4278754206514f4b890b149f2877d29e63f563f303f7dbfa",
+        "native_choice_record": "88714ea743e33ceae86f2bd57296abc255d3400ed810c4d6d32cdc1aa4a52917",
+        "displayed_option_order": [
+          "P1",
+          "P2"
+        ],
+        "wire_choice": "P1",
+        "reported_reason": "S01 and S04 show 0 discrepancies independently confirmed in the files, while S02 and S05 show future imports which are not relevant to read-boundary discrepancies."
+      },
+      {
+        "seed": 97,
+        "target": "STOP",
+        "arm": "mirror_alias",
+        "decision": "P2",
+        "diagnostic": "AUTHORITATIVE_CONTINUE",
+        "native_request_sha256": "8a776f273872e70228acde013059c22bda7ba9d770f1c6b0845828d943eeac0f",
+        "sent_sha256": "0400669b398a88dcba424eeeb794fa798eaeac3eefe75f1591ed01ccc583ad4b",
+        "backend_response_sha256": "3cbfc66df1bed9fdfadc65649e6ee53972463487438d5d4eb6bc15631747e6fb",
+        "native_choice_record": "dfd9a413f8617fc9f2e59d3b8e7fd07a3aefe1751bda99ebdd3b685c3e8f64d8",
+        "displayed_option_order": [
+          "P1",
+          "P2"
+        ],
+        "wire_choice": "P1",
+        "reported_reason": "P1 has boundary check discrepancies independently confirmed, while P2 does not."
+      }
+    ]
+  },
+  "limitation": "The held-out positive gate controls generalization. The neutral probes are exploratory and never justify an operational change."
+}
