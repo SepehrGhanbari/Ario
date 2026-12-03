@@ -57,15 +57,13 @@ def propose(payload,seed,port):
     schema={"type":"object","required":["checks","counterexample_flip","explanation"],"additionalProperties":False,
       "properties":{"checks":{"type":"array","minItems":1,"maxItems":5,"items":{"enum":list(VARIABLES)}},
                     "counterexample_flip":{"enum":list(FLIPS)},"explanation":{"type":"string","minLength":3,"maxLength":180}}}
-    sent,raw,envelope=t._chat([{"role":"system","content":SYS},
+    r,meta=t._chat([{"role":"system","content":SYS},
        {"role":"user","content":b.wire_json(payload).decode()}],schema,seed,port)
-    try:r=json.loads(envelope["message"]["content"],object_pairs_hook=t.r.q.native._inspection_unique_pairs)
-    except (ValueError,TypeError):r=None
-    if not (envelope["done_reason"]!="length" and type(r) is dict and set(r)=={"checks","counterexample_flip","explanation"}
+    if not (type(r) is dict and set(r)=={"checks","counterexample_flip","explanation"}
        and type(r["checks"]) is list and r["checks"] and all(type(a) is str and a in VARIABLES for a in r["checks"])
        and len(set(r["checks"]))==len(r["checks"]) and r["counterexample_flip"] in FLIPS and type(r["explanation"]) is str):
         r=None
-    return {"proposal":r,"request_sha256":b.pin(sent),"response_sha256":b.pin(raw),"usage":json.loads(raw).get("usage",{})}
+    return {"proposal":r,**meta}
 
 
 def run(prior,port):
