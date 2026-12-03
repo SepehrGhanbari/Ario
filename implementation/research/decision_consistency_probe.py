@@ -14,6 +14,7 @@ import re
 import subprocess
 import tempfile
 from time import monotonic
+from urllib.request import OpenerDirector
 
 import decision_presentation_bias_probe as presentation
 
@@ -108,7 +109,12 @@ def probe_once(exp, source, case, arm, port):
             if branch["properties"]["evidence"].get("minItems") == 1:
                 branch["properties"]["evidence"]["maxItems"] = 1
         start = monotonic()
-        sent, raw, envelope = chat(actual, allowed, trial_seed, port)
+        original_open = OpenerDirector.open
+        def extend_deadline(client, request, *args, **kwargs):
+            kwargs["timeout"] = 180
+            return original_open(client, request, *args, **kwargs)
+        with b.patch.object(OpenerDirector,"open",extend_deadline):
+            sent, raw, envelope = chat(actual, allowed, trial_seed, port)
         wire["model_seconds"] = round(monotonic()-start, 3)
         backend = json.loads(raw)
         wire["usage"] = {k: v for k,v in backend.get("usage",{}).items()
@@ -142,7 +148,7 @@ def summarize(rows):
     return out
 
 
-def run(port, stage_file):
+def run(port, stage_file, resume=False):
     checkout=Path(native.__file__).resolve().parents[1]
     def git(*args):
         return subprocess.check_output(["git","-C",str(checkout),*args])
@@ -153,11 +159,19 @@ def run(port, stage_file):
     trials=[(case,arm) for case in CASES for arm in ARMS]
     random.Random(50446673).shuffle(trials)
     rows=[]
+    if resume:
+        rows=[json.loads(line) for line in stage_file.read_text().splitlines() if line.strip()]
+        prefix=[(case[0],arm) for case,arm in trials[:len(rows)]]
+        if (len(rows)>len(trials) or [(r["context"],r["arm"]) for r in rows]!=prefix
+            or any(len(r.get(k,""))!=64 for r in rows
+                   for k in ("sent_sha256","backend_response_sha256","native_choice_record"))):
+            raise ValueError("checkpoint not a pinned ordered prefix")
+    previous=len(rows)
     with tempfile.TemporaryDirectory(prefix="ario-consistency-") as d:
         base=Path(d); workspace=base/"workspace"; workspace.mkdir()
         exp=b.Experience(base/"history",workspace,base/"unexecuted.jsonl",BASE_GOAL)
         try:
-            for case,arm in trials:
+            for case,arm in trials[previous:]:
                 row=probe_once(exp,source,case,arm,port)
                 rows.append(row)
                 if stage_file:
@@ -169,14 +183,15 @@ def run(port, stage_file):
         exp=b.Experience(base/"history",workspace,base/"unexecuted.jsonl",BASE_GOAL)
         try:
             records={r["sha256"]:r["payload"] for r in exp.rows}
-            assert len(records)==len(rows)
-            for row in rows:
+            assert len(records)==len(rows)-previous
+            for row in rows[previous:]:
                 assert records[row["native_choice_record"]]["choice"]["self_check_shadow"]=={
                     k:v for k,v in row.items() if k!="native_choice_record"}
             assert not exp.ledger.exists()
         finally:
             exp.close()
     return {"scope":"PLAN_ONLY","planner_commit":b.HEAD,"model_choices_executed":0,
+            "checkpoint_prefix_count":previous,
             "summary":summarize(rows),"trials":rows}
 
 
@@ -184,7 +199,10 @@ if __name__=="__main__":
     cli=argparse.ArgumentParser()
     cli.add_argument("--port",type=int,default=17869)
     cli.add_argument("--stage-file",type=Path)
+    cli.add_argument("--resume",action="store_true")
     args=cli.parse_args()
-    if args.stage_file and args.stage_file.exists():
+    if args.resume and args.stage_file is None:
+        raise ValueError("an explicit stage file is required to resume")
+    if not args.resume and args.stage_file and args.stage_file.exists():
         raise ValueError("fresh local output required")
-    print(json.dumps(run(args.port,args.stage_file),ensure_ascii=False,indent=2))
+    print(json.dumps(run(args.port,args.stage_file,args.resume),ensure_ascii=False,indent=2))

@@ -4,6 +4,7 @@ import json
 from pathlib import Path
 import subprocess
 import tempfile
+from urllib.request import OpenerDirector
 
 import decision_consistency_probe as p
 from research import ario_mci_critique as critique
@@ -59,8 +60,13 @@ def run(path,port):
         # quote, duplicate IDs and absence of fabricated authority, not truth.
         schema={"type":"object","required":["assessments"],"additionalProperties":False,
                 "properties":{"assessments":critique.assessment_schema(body,observation)}}
-        sent,backend,envelope=p.b._local_chat([{"role":"system","content":SYS},
-            {"role":"user","content":p.b.wire_json(payload).decode()}],schema,291,port)
+        original_open=OpenerDirector.open
+        def extend_deadline(client, request, *args, **kwargs):
+            kwargs["timeout"]=180
+            return original_open(client,request,*args,**kwargs)
+        with p.b.patch.object(OpenerDirector,"open",extend_deadline):
+            sent,backend,envelope=p.b._local_chat([{"role":"system","content":SYS},
+                {"role":"user","content":p.b.wire_json(payload).decode()}],schema,291,port)
         try:
             shape=json.loads(envelope["message"]["content"],object_pairs_hook=p.native._inspection_unique_pairs)
             proposed=shape["assessments"] if envelope["done_reason"]!="length" else None
