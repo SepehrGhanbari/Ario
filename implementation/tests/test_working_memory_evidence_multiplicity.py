@@ -25,7 +25,7 @@ from witness_provenance_experiment import CANDIDATE
 
 def memory_inputs(root):
     ledger = root / "agent.jsonl"
-    (root / "sample.txt").write_text("bounded test fixture\n", encoding="utf-8")
+    (root / "sample.txt").write_bytes(b"bounded test fixture\n")
     result = run_task({"task_id": "report-controls", "goal": "Observe two read results", "actions": [
         {"step_id": "read-a", "tool": "file_fingerprint", "path": "sample.txt"},
         {"step_id": "read-b", "tool": "file_fingerprint", "path": "sample.txt"},
