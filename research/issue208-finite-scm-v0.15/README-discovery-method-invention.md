@@ -20,7 +20,7 @@ and failed choices cannot become support. The full roster evaluation
 counts all costs and does not represent a single-budget execution.
 No auto-adoption. A selected success is local to the declared roster.
 
-Ten synthetic tests. The sample-count contrast is deliberately engineered:
+Eleven synthetic tests. Source-order sensitivity is not automatically excluded; swapping source roles can be a separate falsifier. Undefined arithmetic propagates abstention. The sample-count contrast is deliberately engineered:
 it is not evidence that larger or asymmetric samples inherently transfer.
 Model calls use scripted doubles; independent data, real-model invention,
 broader research question families, actual instrument creation and durable

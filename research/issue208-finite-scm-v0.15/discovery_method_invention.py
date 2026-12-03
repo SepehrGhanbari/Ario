@@ -40,6 +40,7 @@ def expr(e,m,depth=0):
     a=e["args"];op=e["op"]
     require(type(a) is list and len(a)==(1 if op=="abs" else 2),"bad arity")
     v=[expr(x,m,depth+1) for x in a]
+    if any(z is None for z in v):return None
     if op=="abs":return abs(v[0])
     if op=="add":return v[0]+v[1]
     if op=="sub":return v[0]-v[1]

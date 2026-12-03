@@ -93,6 +93,11 @@ class MethodInventionTests(unittest.TestCase):
         m,f,t=setup([x])
         self.assertEqual(f["record"]["methods"][0]["answers"],[None]*4)
 
+    def test_nested_undefined_abstains(self):
+        x=q();x["left"]={"op":"abs","args":[{"op":"div","args":[{"field":"source_a_count"},{"constant":0}]}]}
+        m,f,t=setup([x])
+        self.assertEqual(f["record"]["methods"][0]["answers"],[None]*4)
+
     def test_tamper_and_evidence_reuse(self):
         m,f,t=setup();bad=copy.deepcopy(t)
         bad["record"]["decisions"][0]["selected"]="a-narrow"
