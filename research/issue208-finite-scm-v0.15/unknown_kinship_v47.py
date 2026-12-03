@@ -76,10 +76,24 @@ def freeze(bundles,*,target,role_definitions):
         d["unknown_cases"]=unknown
     common=sorted(common)
     supports=[sorted({r[i] for r in common}) for i in range(4)]
-    question="Do the aligned experimental factors constrain these distinct unanswered mechanisms by a shared response law?"
+    # Derive the next question from the surviving structural contrasts,
+    # not from a target-domain outcome or a supplied name for the mechanism.
+    contrasts=[{"rule":list(r),"factor_0_effect_at_1_zero":r[2]-r[0],
+                "factor_0_effect_at_1_one":r[3]-r[1],
+                "interaction":r[3]-r[2]-r[1]+r[0]} for r in common]
+    if contrasts and all(x["factor_0_effect_at_1_zero"]*x["factor_0_effect_at_1_one"]<0 for x in contrasts):
+        question="Does the direction of the first factor's response effect reverse when the second factor changes, across these distinct domains?"
+        question_kind="SHARED_EFFECT_REVERSAL"
+    elif contrasts and all(x["interaction"]!=0 for x in contrasts):
+        question="Does the response to the first factor depend on the second factor across these distinct domains?"
+        question_kind="SHARED_INTERACTION"
+    else:
+        question="Do the aligned experimental factors constrain these distinct unanswered mechanisms by a shared response law?"
+        question_kind="UNRESOLVED_SHARED_LAW"
+
     rec={"schema":SCHEMA,"role_definitions":role_definitions,"target":target,"domains":domains,
          "source_rules":source_rules,"common_rules":[list(r) for r in common],"target_predictive_supports":supports,
-         "higher_question":question,"rivals":["SHARED_RESPONSE_LAW","DOMAIN_SPECIFIC_LAWS","SAME_LAW_DIFFERENT_MECHANISMS"],
+         "higher_question":question,"question_kind":question_kind,"source_contrasts":contrasts,"rivals":["SHARED_RESPONSE_LAW","DOMAIN_SPECIFIC_LAWS","SAME_LAW_DIFFERENT_MECHANISMS"],
          "status":"SHARED_LAW_CANDIDATES" if common else "NO_SHARED_LAW_IN_DECLARED_GRAMMAR",
          "used_ids":sorted(used_ids),"used_refs":sorted(used_refs),"action_authorized":False}
     rec=json.loads(json.dumps(rec))
