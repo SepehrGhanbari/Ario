@@ -1,16 +1,26 @@
-# Main signer integration: exact-byte handoff (first candidate)
- 
-Status: TEST_ONLY / NO AUTHORITY / NO LIVE DISPATCH. Source baseline: main 443d5d9ee6e08432e540c7c5483f32c9f2e1362e, merged #497. This is a deliberately small integration step while physical TPM activation awaits a Linux live boot.
+# Main signer handoff before Linux Live USB
 
-The existing v5 operation already authenticates a payload hash and a pinned floor using two synthetic governance approvals and three presence proofs. The existing Planner emits a local, unattested choice and a bounded workflow, not a cryptographic approval. A CONTINUE, PLAN_READY or COMPLETED field is never itself a governance signature. The new data-only adapter binds exact action, decision and evidence bytes through the existing payload_sha256, and delegates authorization validation to the existing v5 verifier. It does not create keys, issue approvals, operate a TPM, read the live archive, perform an action, or establish custody, latestness or independent identity.
+**TEST_ONLY. AIK_TRUST=NOT_ESTABLISHED. PRODUCTION_AUTHORITY=NONE. Genesis inactive.**
 
-## Execution sequence for the remaining integration
+## Decision contract
 
-1. Finalize the operational policy from the existing founder/Ario veto design, not from model text. Preauthorized low-risk work must continue without positive human approval. Protected effects require the applicable policy and authenticated decision; the current lab's dual-approval/presence contract remains TEST_ONLY. STOP/ambiguous/unresolved choice never becomes a grant. Witness/custodian/broker roles are evidence-only, not governance voters.
-2. Use the existing Planner/workflow output and its exact retained evidence bytes at the boundary; do not modify other windows' Planner work. Use the new adapter only in a disposable rehearsal. Confirm actual artifacts match the authenticated request and returned receipt. Require explicit no-effect behavior for stale policy, missing/invalid proof, veto, payload substitution and unknown state. Recheck actual dispatch inputs and policy under the existing reservation protocol at effect time; preflight is not a lock or an execution grant.
-3. Reuse the existing durable journal, external witness and custodian interfaces, separate role pins and versioned key history. Demonstrate real distinct custody, not just different accounts on a common host; map the existing real Markovian receipt separately from production quorum readiness. Keep old keys, evidence and dispositions unchanged.
-4. When the USB arrives, separately attempt exact existing AIK credential activation via a documented Linux path, preserving the parent binding and original creation evidence. No TPM Clear, auth/policy bypass, replacement key merely to repeat a failed path, disclosure of device identity to Microsoft, or private-key export. A successful credential response is not independent custody of the actual Ario decision signer.
-5. Real key initialization and enrollment, the durable public trust roster, scoped policy activation, recovery/revocation and Genesis require their distinct explicit authority and verified evidence. Do not promote synthetic proofs or this candidate to those states.
+| Operation | Required evidence and outcome |
+| --- | --- |
+| Bounded source review | Planner may run previously authorized read-only work without a new Founder vote. Explicit STOP, ambiguity or incomplete output ends that invocation. |
+| Ordinary Founder publication | The existing OWNER_RELEASE route uses the scoped publication ballot and LAPTOP, USB and CLOUD. Its requester, signer, digest, generation, predecessor and expiry constrain new use. |
+| Protected Planner receipt | Ario's local structured CONTINUE selects one source/test review. The protected effect is a receipt for that completed review. Founder and Ario independently APPROVE the same v5 statement; LAPTOP, USB, HDD and CLOUD prove presence. Each role has its own pinned Ed25519 public key. A veto, absent role or expired authorization blocks new signing. |
+| Receipt key rotation and retirement | Use the existing native transition on the exact verified floor. Both governance ballots, all four factors, the retiring binding and new possession are required. The transition preserves generation/head, advances signer epoch and records the retired SPKI. Historical receipt verification uses the epoch that issued it. |
+| Owner recovery | Original R2 reconstructs only the owner recovery-request signer with four of five shares. Its public stage verifier requires the independent Ario ballot, two witnesses and replacement possession. Either veto blocks staging. The stage ledger records STAGED_ONLY. This result has no v5 dispatch profile. |
 
-## Acceptance of this change
-Only the data-only binding interface and its test suite are in scope. Exact source and CI results must be read back; no hardware runs or changes to live runtime. The original #497 evidence remains valid within its bounded scope. A new protected dispatcher or live signing endpoint is deliberately not introduced here. 
+Witness reservations and the custodian journal establish retained evidence. They cannot cast either governance vote. A compromised or unavailable signer that cannot complete the authorized retirement stays on HOLD. No off-ledger revocation, one-actor rekey, or production recovery executor is enabled.
+
+## Disposable handoff
+
+1. Run the existing Planner with `--respect-choice --retain-choice-response --execute`, a dedicated read-only source workspace and a fresh ledger. Capture stdout directly to a UTF-8 file and retain the exact bytes and JSONL. This opt-in report includes local model text and source observations. Keep actual reports in the intended custody boundary.
+2. Run `python v5/planner_handoff.py REPORT LEDGER` from the signer directory. It validates the exact response digest, structured choice, selected source/test pair, bounded read outcomes, and all events of one complete review. It returns the protected statement profile and payload digest. Existing v5 roles authorize that digest and their independently pinned current floor. The report has no intrinsic signer identity.
+3. Submit that signed proposal to the existing `NativeJournal.submit(proposal, custodian, planner_inputs=(report_bytes, ledger_bytes))`. Missing or substituted bytes are rejected before journal or witness reservation. Immutable bytes are bound under the shared lock. The latest replayed local floor, pins, live key Name/SPKI, witness chain, counter and authorization window gate a fresh effect. A committed retry returns its original bytes. An uncertain native effect remains on HOLD.
+4. Verify the actual receipt against its exact authorization, original artifact bytes and historical signing key. The integrated CI artifact retains two synthetic report/ledger/authorization/floor/receipt samples spanning a key rotation. Never treat the embedded floor or pins as independently trusted just because they accompany a receipt.
+
+## Pre-activation limits
+
+The November 8 R2 staging interface is `LocalStageLedger.evaluate_and_record` in the Surface archive. Its old owner governance key and replacement are distinct from v5 receipt keys. Its outcome cannot change the v5 roster. The bounded native simulator has two enrolled receipt keys and one rotation. Restoring every witness, custodian and simulator together can roll back the whole system; independent durable latest-floor custody is required before activation. No independent Ario decision-key custody, production enrollment or activation policy has been established. Physical verification of the existing AIK awaits the authorized Live USB workflow.

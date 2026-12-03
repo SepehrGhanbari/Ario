@@ -221,9 +221,18 @@ class NativeJournal(v5.Unified):
             raise epoch.Rejected("UNKNOWN_NATIVE_EVENT")
         flow["phase"] = typ
 
-    def submit(self, proposal, custodian, stop=None):
+    def submit(self, proposal, custodian, stop=None, *, planner_inputs=None):
         proposal = epoch.parse(canonical(proposal))
         with self.lock():
+            statement = proposal.get("statement")
+            if type(statement) is dict and statement.get("profile") == v5.PLANNER_OP:
+                from planner_handoff import planner_payload
+                need(type(planner_inputs) is tuple and len(planner_inputs) == 2, "PLANNER_INPUTS_REQUIRED")
+                # The signed digest covers immutable report and ledger snapshots.
+                payload = planner_payload(*planner_inputs)
+                need(statement.get("payload_sha256") == sha(payload), "PAYLOAD_BINDING")
+            else:
+                need(planner_inputs is None, "PLANNER_PROFILE_REQUIRED")
             loaded = self._load()
             state = loaded[0]
             def append(typ, data):
@@ -289,7 +298,6 @@ class NativeJournal(v5.Unified):
                     milestone("after-issue",stop)
                     state = append("ISSUED",token.hex())
                 need(state["flow"]["policy"] == req,"EXACT_POLICY_REQUEST")
-                self.statements(proposal, state["floor"], int(time.time()))
                 sig.write_bytes(bytes.fromhex(state["flow"]["token"]))
                 tpm.flush_all()
                 tpm.tpm(["tpm2_loadexternal","-C","o","-G","rsa","-u",str(self.base/"public"/"authority.pem"),"-c",str(ctx),"-n",str(auth_name)])
@@ -298,6 +306,7 @@ class NativeJournal(v5.Unified):
                 tpm.flush_all()
                 tpm.start_policy_session(counter=nv,cp_hash=cp,approved_policy=policy,authority_name=auth_name,ticket=ticket,session=session)
                 try:
+                    self.statements(proposal, state["floor"], int(time.time()))
                     append("SIGN_ENTER",sha(msg))
                     milestone("before-sign",stop)
                     tpm.sign_with_session(message,session,output)

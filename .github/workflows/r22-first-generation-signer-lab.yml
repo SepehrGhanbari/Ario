@@ -145,9 +145,11 @@ jobs:
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
         with:
           python-version: '3.13'
-      - name: Atomic creation evidence synthetic regression
+      - name: Install pinned research verifier dependency
+        run: python -m pip install --only-binary=:all: cryptography==46.0.4
+      - name: Atomic and Planner offline regressions
         working-directory: implementation/research/r22_30_integrated_signer/v5
-        run: python -B -m unittest -v test_atomic_aik_creation_evidence
+        run: python -B -m unittest -v test_atomic_aik_creation_evidence test_protected_payload_preflight test_planner_handoff
       - name: Compile offline verifiers
         working-directory: implementation/research/r22_30_integrated_signer/v5
         run: python -m py_compile verify_certify_creation_offline.py verify_ek_chain_offline.py verify_sha256_certify_offline.py verify_sigsum_observation_offline.py

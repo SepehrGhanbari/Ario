@@ -5,7 +5,7 @@ truth, or permission. No key access, execution, network, or durable state writes
 The caller must supply the independently pinned floor, identity, role roster and
 verification time. This does not establish their authenticity or latest status.
 """
-from epoch_transition import canonical, hexbytes, need, parse, sha, FLOOR_FIELDS
+from epoch_transition import canonical, need, parse, sha
 from unified_journal import validate_operation
 
 PAYLOAD_PROFILE = "ARIO-PROTECTED-PAYLOAD-TEST-v1"
@@ -37,8 +37,6 @@ def preflight_bound_operation(bundle_raw, action_raw, decision_raw, evidence_raw
     No return value permits an effect or means that a live model consented.
     """
     payload = prepare_payload(action_raw, decision_raw, evidence_raw)
-    need(type(floor) is dict and set(floor) == FLOOR_FIELDS, "FLOOR_REQUIRED")
-    hexbytes(floor["policy_sha256"], 32)
     bundle = parse(bundle_raw)
     statement = validate_operation(bundle, floor, role_pins, identity, now)
     need(statement["payload_sha256"] == sha(payload), "PAYLOAD_BINDING")

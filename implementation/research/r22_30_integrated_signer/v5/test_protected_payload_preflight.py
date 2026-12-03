@@ -40,7 +40,7 @@ class PayloadPreflightTests(unittest.TestCase):
         proofs = []
         for role in sorted(epoch.ROLES):
             choice = "APPROVE" if role.endswith("_GOVERNANCE") else "PRESENT"
-            if veto and role == "ARIO_GOVERNANCE":
+            if role == veto:
                 choice = "VETO"
             proofs.append(dict(role=role, decision=choice, signature=self.keys[role].sign(
                 v5.proof_message(role, choice, st)).hex()))
@@ -84,7 +84,9 @@ class PayloadPreflightTests(unittest.TestCase):
 
     def test_veto(self):
         with self.assertRaisesRegex(epoch.Rejected, "OP_CONSENT"):
-            self.check(bundle=self.signed(veto=True))
+            self.check(bundle=self.signed(veto="ARIO_GOVERNANCE"))
+        with self.assertRaisesRegex(epoch.Rejected, "OP_CONSENT"):
+            self.check(bundle=self.signed(veto="SEPEHR_GOVERNANCE"))
 
     def test_missing_proof(self):
         obj = epoch.parse(self.bundle)
@@ -101,6 +103,16 @@ class PayloadPreflightTests(unittest.TestCase):
     def test_expired(self):
         with self.assertRaisesRegex(epoch.Rejected, "OP_FRESHNESS"):
             self.check(now=self.statement["expires_at"])
+
+    def test_even_signed_malformed_floor_is_rejected(self):
+        for change in ({"epoch": True}, {"generation": -1}, {"head": "bad"},
+                       {"signer_spki": "00"*91}, {"prior_transition": ""},
+                       {"retired_spki_sha256": [epoch.sha(bytes.fromhex(self.floor["signer_spki"]))]}):
+            floor = dict(self.floor, **change)
+            st = dict(self.statement, floor_sha256=epoch.sha(epoch.canonical(floor)),
+                      previous=floor["head"], generation=floor["generation"]+1)
+            with self.subTest(change=change), self.assertRaises(epoch.Rejected):
+                self.check(bundle=self.signed(statement=st), floor=floor)
 
     def test_stale_policy_floor(self):
         with self.assertRaisesRegex(epoch.Rejected, "OP_STALE_FLOOR"):
