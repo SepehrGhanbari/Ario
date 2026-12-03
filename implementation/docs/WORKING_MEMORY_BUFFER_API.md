@@ -67,12 +67,34 @@ Output of real-time epistemic self-monitoring:
 class MetacognitiveAssessment:
     verdict: MetacognitiveVerdict
     active_chunk_count: int
-    empirical_ratio: float                 # Ratio of VERIFIED_EMPIRICAL chunks
+    empirical_ratio: float                 # Distinct current empirical records / active slots
     average_salience: float                # Mean attentional weight
     contradiction_count: int               # Count of detected conflicting pairs
     recommended_action: str                # Actionable directive for agent loop
     diagnostics: List[str]                 # Diagnostic strings and telemetry
 ```
+
+For metacognitive readiness, the numerator counts one record per exact
+`(tool, target, exit code, execution-lock digest, stdout digest)` among
+currently guard-admitted empirical chunks. Reusing the record under different
+concept labels or attribution IDs leaves its contribution at one; occupied
+slots still count in the denominator. A duplicate remains available for recall
+and is reported as `DUPLICATE_EMPIRICAL_OBSERVATIONS`. This is not a test of
+source independence or authenticity. Reports, recalled material and recovered
+historical labels do not gain current empirical status from this calculation.
+
+The optional [TB-003 lab composition](../research/working_memory_witness_readiness.py)
+keeps a separate, explicit ordered pair of currently eligible records. Artifact
+references in the lab graph must match those exact record digests. Shared
+origins, shared control, missing lineage, or an unbound pair request further
+review, even when the local score says sufficient. Distinct roots and controls
+under the declared lab assumptions can recommend a bounded read-only review
+only; they are not confirmation that the two records establish the same
+phenomenon, proof of causal independence in the world, or authority to execute.
+The acceptance test compares both branches using the existing Planner inspection
+compiler and native executor; this research composition is not wired into the
+deployed Planner.
+
 
 ---
 
