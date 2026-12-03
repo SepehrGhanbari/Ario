@@ -1,5 +1,6 @@
 """No TPM or external keys: exercise the existing v5 verifier with fixtures."""
 import copy
+import json
 import unittest
 from cryptography.hazmat.primitives.asymmetric import ec, ed25519
 from cryptography.hazmat.primitives import serialization
@@ -124,8 +125,10 @@ class PayloadPreflightTests(unittest.TestCase):
                     self.check(action=bad)
 
     def test_unsigned_planner_report_is_not_a_bundle(self):
+        # Isolate bundle-shape rejection from the separate encoding check.
+        unsigned_report = epoch.canonical(json.loads(self.decision))
         with self.assertRaisesRegex(epoch.Rejected, "OP_BUNDLE"):
-            self.check(bundle=self.decision)
+            self.check(bundle=unsigned_report)
 
 
 if __name__ == "__main__":
