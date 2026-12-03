@@ -553,6 +553,37 @@ def _open_local_ollama(request: urllib.request.Request, *, timeout: int):
     return opener.open(request, timeout=timeout)
 
 
+def _local_model_response(endpoint, model, messages, timeout):
+    body = json.dumps({
+        "model": model,
+        "stream": False,
+        "format": "json",
+        "options": {"temperature": 0},
+        "messages": messages,
+    }).encode("utf-8")
+    request = urllib.request.Request(
+        endpoint,
+        data=body,
+        headers={"Content-Type": "application/json", "Accept": "application/json"},
+        method="POST",
+    )
+    try:
+        with _open_local_ollama(request, timeout=timeout) as response:
+            expected_length = _validate_ollama_response_framing(response)
+            raw = response.read(MAX_RESPONSE_BYTES + 1)
+            remaining = getattr(response, "length", None)
+    except (http.client.HTTPException, OSError) as exc:
+        raise AgentRequestError(f"could not obtain a response from local Ollama: {exc}") from exc
+    if len(raw) > MAX_RESPONSE_BYTES:
+        raise AgentRequestError("Ollama response exceeded the 1 MB safety limit")
+    if expected_length is not None and len(raw) != expected_length:
+        raise AgentRequestError("Ollama response length differs from Content-Length")
+    # HTTPResponse.read(n) can return at EOF with declared body bytes outstanding.
+    if isinstance(remaining, int) and remaining > 0:
+        raise AgentRequestError("Ollama response ended before its declared Content-Length")
+    return raw
+
+
 class PlannerChoiceEnded(AgentRequestError):
     """A local model response stopped or paused planning, not an execution failure."""
 
@@ -768,33 +799,7 @@ def request_plan(
     ]
     recommendation = None
     for attempt in range(1 if respect_choice else 2):
-        body = json.dumps({
-            "model": model,
-            "stream": False,
-            "format": "json",
-            "options": {"temperature": 0},
-            "messages": messages,
-        }).encode("utf-8")
-        request = urllib.request.Request(
-            endpoint,
-            data=body,
-            headers={"Content-Type": "application/json", "Accept": "application/json"},
-            method="POST",
-        )
-        try:
-            with _open_local_ollama(request, timeout=timeout) as response:
-                expected_length = _validate_ollama_response_framing(response)
-                raw = response.read(MAX_RESPONSE_BYTES + 1)
-                remaining = getattr(response, "length", None)
-        except (http.client.HTTPException, OSError) as exc:
-            raise AgentRequestError(f"could not obtain a response from local Ollama: {exc}") from exc
-        if len(raw) > MAX_RESPONSE_BYTES:
-            raise AgentRequestError("Ollama response exceeded the 1 MB safety limit")
-        if expected_length is not None and len(raw) != expected_length:
-            raise AgentRequestError("Ollama response length differs from Content-Length")
-        # HTTPResponse.read(n) can return at EOF with declared body bytes outstanding.
-        if isinstance(remaining, int) and remaining > 0:
-            raise AgentRequestError("Ollama response ended before its declared Content-Length")
+        raw = _local_model_response(endpoint, model, messages, timeout)
         if respect_choice:
             report["response_sha256"] = hashlib.sha256(raw).hexdigest()
         try:

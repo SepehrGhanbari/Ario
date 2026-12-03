@@ -20,6 +20,7 @@ from historical_attribution import verify_receipt, LEGACY
 PROFILE='ARIO-UNIFIED-SIGNER-JOURNAL-TEST-v1'
 OP='ARIO-UNIFIED-OPERATION-TEST-v1'
 PLANNER_OP='ARIO-PLANNER-SOURCE-REVIEW-RECEIPT-TEST-v1'
+DECISION_OP='ARIO-PLANNER-DECISION-LOCAL-LAB-v1'
 RECEIPT='ARIO-UNIFIED-RECEIPT-TEST-v1'
 ROTATE='RECEIPT_SIGNER_ROTATION'
 RESERVE='OPERATION_RESERVED'
@@ -36,7 +37,7 @@ def validate_operation(bundle,floor,pins,identity,now):
     need(type(identity) is str and bool(identity.strip()), "OP_SCOPE")
     need(type(bundle) is dict and set(bundle)=={'statement','proofs'},'OP_BUNDLE')
     s=bundle['statement'];need(type(s) is dict and set(s)=={'profile','scope','authority','identity','operation_epoch','signer_epoch','generation','previous','floor_sha256','nonce','payload_sha256','issued_at','expires_at'},'OP_SCHEMA')
-    need(s['profile'] in (OP, PLANNER_OP) and s['scope']=='TEST_ONLY' and s['authority']=='NONE' and s['identity']==identity,'OP_SCOPE')
+    need(s['profile'] in (OP, PLANNER_OP, DECISION_OP) and s['scope']=='TEST_ONLY' and s['authority']=='NONE' and s['identity']==identity,'OP_SCOPE')
     need(type(s['operation_epoch']) is int and s['operation_epoch']==1 and type(s['signer_epoch']) is int and s['signer_epoch']==floor['epoch'],'OP_EPOCH')
     need(uint(s['generation']) and s['generation']==floor['generation']+1 and s['previous']==floor['head'] and s['floor_sha256']==sha(canonical(floor)),'OP_STALE_FLOOR')
     for k in ('nonce','payload_sha256'):hexbytes(s[k],32)
@@ -168,7 +169,7 @@ class Unified:
         Existing historical receipts are returned without a signer callback.
         """
         bundle=parse(canonical(bundle));need(type(bundle) is dict and type(bundle.get('statement')) is dict,'OP_BUNDLE');nonce=bundle['statement'].get('nonce');hexbytes(nonce,32)
-        need(bundle['statement'].get('profile') != PLANNER_OP, 'NATIVE_ENTRYPOINT_REQUIRED')
+        need(bundle['statement'].get('profile') not in (PLANNER_OP, DECISION_OP), 'NATIVE_ENTRYPOINT_REQUIRED')
         need(spki(custodian)==self.custodian_spki,'CUSTODIAN_PIN')
         with self.lock():
             loaded=self._load();state=loaded[0];original=None

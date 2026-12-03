@@ -48,8 +48,14 @@ class Lab:
                 profile, digest = v5.PLANNER_OP, sha(planner_payload(*planner_inputs))
             st = dict(shared, profile=profile,identity=self.journal.identity,operation_epoch=1,signer_epoch=floor["epoch"],
                       generation=floor["generation"]+1,previous=floor["head"],payload_sha256=digest)
+        return self.proofs_for(st, rotate=rotate, veto=veto)
+
+    def proofs_for(self, st, *, rotate=False, veto=False, ario_vote=None):
         proofs=[]
         for role in sorted(epoch.ROLES):
+            if role == "ARIO_GOVERNANCE" and ario_vote is not None:
+                proofs.append(ario_vote)
+                continue
             decision = "APPROVE" if role.endswith("_GOVERNANCE") else "PRESENT"
             if veto and role=="ARIO_GOVERNANCE":
                 decision="VETO"
@@ -73,7 +79,7 @@ class Lab:
 
 
 @contextmanager
-def lab(bridge):
+def lab(bridge, *, runtime_public=None, runtime_pins=None):
     with legacy.fixture(bridge) as (base,pins):
         trace=base/"native-counts"
         trace.touch()
@@ -107,7 +113,9 @@ def lab(bridge):
             key=serialization.load_pem_public_key((base/"public"/(uid+".pem")).read_bytes())
             roles[role]=key.public_bytes(serialization.Encoding.Raw,serialization.PublicFormat.Raw).hex()
         custodian=ec.generate_private_key(ec.SECP256R1())
-        n.enroll(base,roles,v5.spki(custodian),b["proofs"])
+        if runtime_public is not None:
+            roles["ARIO_GOVERNANCE"] = runtime_public
+        n.enroll(base,roles,v5.spki(custodian),b["proofs"],decision_pins=runtime_pins)
         journal=n.open_enrollment(base)
         TpmLab.sign_with_session=counted
         try:
@@ -203,6 +211,38 @@ def sequence(bridge):
                     clear_epoch=0,nv=state["nv"],head=sha(final),rotation_limit=1)
 
 
+def decision_custody(bridge):
+    from test_decision_ballot import runtime_fixture, model_transport
+    import decision_ballot as decision
+    with runtime_fixture() as (root, pins, runtime), lab(
+            bridge, runtime_public=runtime.public, runtime_pins=pins) as case:
+        journal = case.journal
+        floor = journal.read()[0]["floor"]
+        with patch.object(decision.planner, "_open_local_ollama", side_effect=model_transport):
+            st, vote, inputs = runtime.decide("Review the planner", root, journal.identity, floor)
+        bundle = case.proofs_for(st, ario_vote=vote)
+        rejects("DECISION_ENROLLMENT_PROFILE", lambda: case.submit(case.proposal()))
+        rejects("DECISION_INPUTS_REQUIRED", lambda: case.submit(bundle))
+        rejects("PAYLOAD_BINDING", lambda: case.submit(bundle, planner_inputs=(*inputs[:2], inputs[2]+b" ")))
+        rejects("DECISION_REQUEST_BINDING", lambda: case.submit(
+            dict(bundle, statement=dict(st, floor_sha256="aa"*32)), planner_inputs=inputs))
+        wrong_role = next(p for p in bundle["proofs"] if p["role"] == "SEPEHR_GOVERNANCE")
+        replaced = [dict(p, signature=wrong_role["signature"]) if p["role"] == decision.ROLE else p
+                    for p in bundle["proofs"]]
+        rejects("OP_PROOF", lambda: case.submit(dict(bundle, proofs=replaced), planner_inputs=inputs))
+        assert not case.trace() and journal.read()[0]["floor"] == floor
+        receipt = case.submit(bundle, planner_inputs=inputs)
+        journal.verify_commit(json.loads(receipt), bundle, floor)
+        assert n.open_enrollment(case.base).submit(bundle, case.custodian, planner_inputs=inputs) == receipt
+        assert case.trace() == ["entry", "return"]
+        return dict(profile=st["profile"], custody="HOST_CONTROLLED_TEST_ONLY", role_public=runtime.public,
+                    environment=pins, statement=st, ballot=vote, receipt=json.loads(receipt),
+                    floor=floor, role_pins=journal.pins, authorization=bundle,
+                    report_hex=inputs[0].hex(), ledger_hex=inputs[1].hex(),
+                    decision_response_hex=inputs[2].hex(),
+                    sign_entries=1, retry="IDENTICAL", independence="NOT_ESTABLISHED")
+
+
 def crash_matrix(bridge):
     rows=[]
     for point in ("before-intent","after-intent","after-quorum","before-issue","after-issue","before-sign",
@@ -254,8 +294,9 @@ if __name__=="__main__":
     bridge=Path(sys.argv[1]).resolve(strict=True)
     dest=Path(sys.argv[2])
     evidence=sequence(bridge)
+    evidence["disposable_decision"]=decision_custody(bridge)
     evidence["crashes"]=crash_matrix(bridge)
     evidence["expiry_recovery"]=expiry_recovery(bridge)
     with dest.open("xb") as out:
         out.write(canonical(evidence))
-    print("NATIVE_EPOCH_PASS", sha(dest.read_bytes()), "4 native Sign returns, 4 witness roots, 11 fault points")
+    print("NATIVE_EPOCH_PASS", sha(dest.read_bytes()), "rotation scope: 4 native Sign returns, 4 witness roots; separate decision scope: 1 Sign return; 11 fault points")
