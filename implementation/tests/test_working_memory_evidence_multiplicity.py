@@ -286,3 +286,65 @@ def test_unknown_dependence_is_not_inert_and_protected_decision_is_not_granted(t
     assert no_pins.workflow is None
     assert no_pins.next_intervention
     assert not (tmp_path / "untouched.jsonl").exists()
+
+
+@pytest.mark.parametrize("control", ["swapped_pair", "insufficient_coverage"])
+def test_native_revision_success_does_not_bind_witness_basis(tmp_path, control):
+    """Holding RERE history fixed, vary the evidence needed for a lineage claim."""
+    import json
+
+    from ario_agent import AgentRequestError
+
+    memory, pair, separate, shared = followup_inputs(tmp_path)
+    revision = inspection_inputs(tmp_path)["revision"]
+    request = {"goal": "Inspect a pinned history extension", "revision": revision}
+    if control == "swapped_pair":
+        baseline = assess_lab_readiness(memory, shared, pair)
+        assert baseline.reason == "COMMON_SOURCE"
+        proposed_case, proposed_pair = shared, pair[::-1]
+        expected = "PAIR_NOT_BOUND"
+    else:
+        baseline = assess_lab_readiness(memory, separate, pair)
+        assert baseline.decision == "RECOMMEND_BOUNDED_READ_ONLY_REVIEW"
+        proposed_case = replace(separate, complete_source_surface=False)
+        proposed_pair = pair
+        expected = "LINEAGE_NOT_ESTABLISHED"
+    candidate = assess_lab_readiness(memory, proposed_case, proposed_pair)
+    assert candidate.decision == "REVIEW_MORE"
+    assert candidate.reason == expected
+    assert candidate.source_relation == "UNKNOWN"
+    assert candidate.independent_confirmation == "NOT_ESTABLISHED"
+
+    history_files = {tmp_path / revision[key]: (tmp_path / revision[key]).read_bytes()
+                     for key in ("prior_path", "path")}
+    for label, judgement in (("baseline", baseline), ("control", candidate)):
+        output = tmp_path / f"{label}.jsonl"
+        workflow = plan_inspections(request, tmp_path, output)
+        result = run_workflow(workflow, tmp_path, output)
+        assert result["status"] == "COMPLETED"
+        observation = result["stages"][0]["task_result"]["steps"][0]["observation"]
+        assert observation["revision_status"] == "VERIFIED_EXTENSION"
+        assert observation["withdrawn_assessment_count"] == 1
+        assert observation["evidence_authorized_for_real_memory"] is False
+        assert "source_relation" not in observation
+        if label == "baseline":
+            baseline_observation = observation
+        else:
+            assert observation == baseline_observation
+
+        # A real observed result can be persisted yet still have no causal link
+        # to the two working-memory observations evaluated above.
+        assert any(json.loads(line).get("observation") == observation
+                   for line in output.read_text(encoding="utf-8").splitlines())
+        assert judgement.authority == "NONE"
+
+    assert all(path.read_bytes() == original for path, original in history_files.items())
+
+    unmapped_output = tmp_path / "unmapped.jsonl"
+    with pytest.raises(AgentRequestError, match="revision has an invalid shape"):
+        plan_inspections({**request, "revision": {
+            **revision, "witness_pair_refs": [
+                record_ref(memory.current_empirical_execution_records()[chunk_id])
+                for chunk_id in proposed_pair],
+        }}, tmp_path, unmapped_output)
+    assert not unmapped_output.exists()
