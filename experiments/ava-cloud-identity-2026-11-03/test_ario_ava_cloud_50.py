@@ -980,5 +980,124 @@ class RunnerTests(unittest.TestCase):
                 self.assertEqual(ledger.path.read_bytes(), first_disk)
 
 
+
+    # Restored distinct #144 regression controls on the #154 implementation.
+    def test_legacy_crlf_jsonl_preserves_original_byte_hash(self):
+        # CRLF from a Windows export must be parsed without claiming LF bytes.
+        with tempfile.TemporaryDirectory() as tmp:
+            source = Path(tmp) / "old-windows.jsonl"
+            raw = ('{"speaker":"Ava-A","turn":1,"content":"Hello"}\r\n'
+                   '{"speaker":"Ava-B","turn":2,"content":"Hi"}\r\n').encode("utf-8")
+            source.write_bytes(raw)
+            messages, digest = exp.import_legacy(source)
+            self.assertEqual(len(messages), 2)
+            self.assertEqual(digest, exp.sha(raw))
+            self.assertEqual(source.read_bytes(), raw)
+
+    def test_same_inode_same_size_edit_refused_before_attempt_and_transport(self):
+        import os
+        temp, ledger = seeded(goal=1)
+        with temp:
+            original = ledger.path.read_bytes()
+            needle = b'"target_new_messages":1'
+            self.assertIn(needle, original)
+            position = original.index(needle) + len(needle) - 1
+            identity = ledger.path.stat()
+            with ledger.path.open("r+b") as stream:
+                stream.seek(position)
+                stream.write(b"2")
+                stream.flush()
+                os.fsync(stream.fileno())
+            self.assertEqual(ledger.path.stat().st_size, len(original))
+            self.assertEqual((ledger.path.stat().st_dev, ledger.path.stat().st_ino),
+                             (identity.st_dev, identity.st_ino))
+            fake = Fake()
+            with self.assertRaisesRegex(exp.Hold, "LEDGER_CONTENT_MUTATED"):
+                exp.run(ledger, LETTER, "local-not-logged", fake)
+            self.assertFalse(fake.calls)
+            self.assertFalse(ledger.items("ATTEMPT"))
+            expected_tampered = original[:position] + b"2" + original[position + 1:]
+            # A failure must not repair, truncate or append the attacked bytes.
+            self.assertEqual(ledger.path.read_bytes(), expected_tampered)
+
+    def test_reopened_ledger_still_detects_post_load_byte_edit(self):
+        import os
+        temp, ledger = seeded(goal=1)
+        with temp:
+            reopened = exp.Ledger(ledger.folder)
+            original = reopened.path.read_bytes()
+            self.assertEqual(reopened.byte_length, len(original))
+            marker = b'"target_new_messages":1'
+            self.assertIn(marker, original)
+            position = original.index(marker) + len(marker) - 1
+            with reopened.path.open("r+b") as stream:
+                stream.seek(position)
+                stream.write(b"2")
+                stream.flush()
+                os.fsync(stream.fileno())
+            expected_tampered = original[:position] + b"2" + original[position + 1:]
+            with self.assertRaisesRegex(exp.Hold, "LEDGER_CONTENT_MUTATED"):
+                reopened.add("NEVER", value="no append after reopen")
+            self.assertEqual(reopened.path.read_bytes(), expected_tampered)
+            self.assertFalse(reopened.items("NEVER"))
+
+    def test_unmodified_byte_guard_can_complete_one_fake_turn(self):
+        temp, ledger = seeded(goal=1)
+        with temp:
+            fake = Fake()
+            self.assertEqual(exp.run(ledger, LETTER, "local-not-logged", fake),
+                             "PAUSED_OPEN_WINDOW_REACHED")
+            self.assertEqual(len(fake.calls), 1)
+            self.assertEqual(len(ledger.items("REPLY")), 1)
+            self.assertEqual(ledger.byte_length, ledger.path.stat().st_size)
+
+    def test_stop_reply_crash_window_rejects_extension_without_write(self):
+        import contextlib
+        import io
+        temp, ledger = seeded(goal=1)
+        with temp:
+            ledger.add("ATTEMPT", attempt_seq=1, speaker="A", expected_turn=1)
+            ledger.add("REPLY", attempt_seq=1, speaker="A", turn=1,
+                       content="[[END_DIALOGUE]]")
+            original = ledger.path.read_bytes()
+            with contextlib.redirect_stderr(io.StringIO()):
+                status = exp.main([
+                    "--run-dir", str(ledger.folder),
+                    "--letter", str(Path(__file__).with_name(
+                        "ARIO_IDENTITY_INTERIM_FINDINGS_LETTER_FA_2026-11-03.md")),
+                    "--extend", "1",
+                ])
+            self.assertEqual(status, 2)
+            self.assertEqual(ledger.path.read_bytes(), original)
+            self.assertFalse(exp.Ledger(ledger.folder).items("EXTEND"))
+
+    def test_valid_looking_reply_with_missing_provider_id_is_review_hold(self):
+        for invalid_id in (None, "", "  ", 123, True):
+            with self.subTest(invalid_id=invalid_id):
+                temp, ledger = seeded(goal=1)
+                with temp:
+                    calls = []
+                    def provider(_payload, _secret):
+                        calls.append(1)
+                        reply = {"model": exp.MODEL, "choices": [
+                            {"message": {"content": "Synthetic reply"},
+                             "finish_reason": "stop"}]}
+                        if invalid_id is not None:
+                            reply["id"] = invalid_id
+                        return reply
+                    self.assertEqual(
+                        exp.run(ledger, LETTER, "synthetic-local", provider),
+                        "PAUSED_INVALID_RESPONSE",
+                    )
+                    self.assertEqual(calls, [1])
+                    self.assertFalse(ledger.items("REPLY"))
+                    pause = ledger.items("PAUSE")[-1]["data"]
+                    self.assertEqual(pause["status"], "PAUSED_FOR_REVIEW")
+                    self.assertEqual(pause["reason"], "MISSING_OR_INVALID_PROVIDER_RESPONSE_ID")
+                    with self.assertRaisesRegex(exp.Hold, "REVIEW"):
+                        exp.run(exp.Ledger(ledger.folder), LETTER, "synthetic-local", provider)
+                    self.assertEqual(calls, [1])
+
+
 if __name__ == "__main__":
     unittest.main()

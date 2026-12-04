@@ -515,6 +515,25 @@ def verify_attempt_bindings(ledger: Ledger, baseline_count: int) -> None:
         raise Hold("DISPATCH_UNKNOWN_UNRESOLVED_ATTEMPT")
 
 
+def ensure_safe_resume(ledger: Ledger, base: int) -> None:
+    """Check stop, ambiguous dispatch and attempt binding before any resume mutation."""
+    if any(e["kind"] in ("VOLUNTARY_STOP", "PAUSED_LOOP") for e in ledger.events):
+        raise Hold("PREVIOUS_STOP_OR_LOOP_REQUIRES_REVIEW")
+    if any(e["kind"] == "PAUSE" and (
+           e["data"].get("status") == "PAUSED_FOR_REVIEW" or
+           e["data"].get("reason") in ("INVALID_PROVIDER_JSON", "HTTP_ERROR")
+           ) for e in ledger.events):
+        # Older ledgers recorded INVALID_PROVIDER_JSON without a status.
+        # This legacy event is still ambiguous and must never auto-resume.
+        raise Hold("PREVIOUS_UNRESOLVED_REVIEW_PAUSE")
+    if any(isinstance(e["data"].get("content"), str) and
+           explicit_stop(e["data"]["content"]) for e in ledger.items("REPLY")):
+        # A crash after REPLY but before VOLUNTARY_STOP may leave a stop
+        # request persisted without its separate stop event.
+        raise Hold("PREVIOUS_STOP_MARKER_REQUIRES_REVIEW")
+    verify_attempt_bindings(ledger, base)
+
+
 def run(ledger: Ledger, letter: str, key: str | None,
         transport=send, max_new_calls: int | None = None,
         writer_lock: ExclusiveRunLock | None = None) -> str:
@@ -544,21 +563,7 @@ def _run_single_owner(ledger: Ledger, letter: str, key: str | None,
     for e in exts:
         target += e["data"]["additional"]
     achieved = len(previous) - base
-    if any(e["kind"] in ("VOLUNTARY_STOP", "PAUSED_LOOP") for e in ledger.events):
-        raise Hold("PREVIOUS_STOP_OR_LOOP_REQUIRES_REVIEW")
-    if any(e["kind"] == "PAUSE" and (
-           e["data"].get("status") == "PAUSED_FOR_REVIEW" or
-           e["data"].get("reason") in ("INVALID_PROVIDER_JSON", "HTTP_ERROR")
-           ) for e in ledger.events):
-        # Older ledgers recorded INVALID_PROVIDER_JSON without a status.
-        # This legacy event is still ambiguous and must never auto-resume.
-        raise Hold("PREVIOUS_UNRESOLVED_REVIEW_PAUSE")
-    if any(isinstance(e["data"].get("content"), str) and
-           explicit_stop(e["data"]["content"]) for e in ledger.items("REPLY")):
-        # A crash after REPLY but before VOLUNTARY_STOP may leave a stop
-        # request persisted without its separate stop event.
-        raise Hold("PREVIOUS_STOP_MARKER_REQUIRES_REVIEW")
-    verify_attempt_bindings(ledger, base)
+    ensure_safe_resume(ledger, base)
     # Never report a completed window while a persisted stop, pause or
     # unresolved dispatch still needs review after a crash.
     if achieved >= target:
@@ -637,9 +642,17 @@ def _run_single_owner(ledger: Ledger, letter: str, key: str | None,
                        content_sha256=sha(content.encode()) if isinstance(content, str) else None,
                        status="PAUSED_FOR_REVIEW")
             return "PAUSED_INCOMPLETE_OR_MODEL_MISMATCH"
+       response_id = raw.get("id")
+        if not isinstance(response_id, str) or not response_id.strip():
+            # A valid-looking message with no provider request identifier
+            # cannot be counted as a corroborated provider reply.
+            ledger.add("PAUSE", attempt_seq=attempt_seq,
+                       reason="MISSING_OR_INVALID_PROVIDER_RESPONSE_ID",
+                       status="PAUSED_FOR_REVIEW")
+            return "PAUSED_INVALID_RESPONSE"
         ledger.add("REPLY", attempt_seq=attempt_seq, speaker=who, turn=len(previous) + 1,
                    content=content, finish_reason=finish, returned_model=returned_model,
-                   response_id=raw.get("id"), usage=raw.get("usage"),
+                   response_id=response_id, usage=raw.get("usage"),
                    provider=raw.get("provider"), raw_response_sha256=sha(canonical(raw)),
                    raw_response=raw)
         previous.append({"turn": len(previous) + 1, "speaker": who, "content": content})
@@ -703,6 +716,7 @@ def main_locked(args, ledger: Ledger, letter: str, writer_lock=None) -> int:
             if not 1 <= args.extend <= 500:
                 raise Hold("INVALID_EXTENSION")
             init, replies = current(ledger)
+            ensure_safe_resume(ledger, init["baseline_count"])
             window = init["target_new_messages"] + sum(e["data"]["additional"] for e in ledger.items("EXTEND"))
             if len(replies) - init["baseline_count"] < window:
                 raise Hold("CANNOT_EXTEND_BEFORE_WINDOW_REACHED")
