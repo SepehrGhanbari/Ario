@@ -156,9 +156,11 @@ def snapshot(api, reader_factory, number, index):
             "inventory": inventory, "samples": samples}
 
 
-def select(api, index, requested=0):
+def select(api, index, requested=0, requested_window=0):
     if requested:
-        return requested, 0
+        if type(requested_window) is not int or not 0 <= requested_window <= 100000:
+            raise ValueError("invalid requested source window")
+        return requested, requested_window
     inventory = api._pages("/pulls?state=open&sort=created&direction=asc&per_page=20&page=", 65)
     rows = [x for x in inventory if x.get("state") == "open" and supported(x)
             and "DO NOT MERGE" not in str(x.get("title","")).upper()]
@@ -246,7 +248,7 @@ def infer(snap):
             "temperature":0.2,"max_tokens":2000,"response_format":{"type":"json_object"},"stream":False}).encode(),
         headers={"Content-Type":"application/json"}, method="POST")
     opener = urllib.request.build_opener(urllib.request.ProxyHandler({}), p.audit._NoRedirect())
-    with opener.open(request, timeout=1500) as response:
+    with opener.open(request, timeout=2400) as response:
         result = guard.strict_json(read_bounded_body(response, 100_000))
     return validate(guard.strict_json(result["choices"][0]["message"]["content"].encode()), snap)
 
@@ -462,7 +464,8 @@ def main():
     api = p.API(token)
     reader = lambda n: source.SourceReader(token,n)
     if os.environ["ARIO_SEMANTIC_MODE"] == "prepare":
-        number, index = select(api, int(os.environ["GITHUB_RUN_NUMBER"]), int(os.environ.get("ARIO_PR_NUMBER") or 0))
+        number, index = select(api, int(os.environ["GITHUB_RUN_NUMBER"]), int(os.environ.get("ARIO_PR_NUMBER") or 0),
+                               int(os.environ.get("ARIO_PR_WINDOW") or 0))
         if not number:
             print('{"status":"NO_OPEN_PR"}')
             return

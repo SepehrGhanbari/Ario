@@ -323,3 +323,12 @@ def test_behavioral_scope_does_not_include_engine_or_trust_code():
                  "implementation/research/r63_signer.py",
                  ".github/workflows/ario-semantic-critique.yml"):
         assert not m.behavioral_scope(path)
+
+
+def test_explicit_source_window_can_target_nonfirst_anchor():
+    import pytest
+    assert m.select(None,99,485,1)==(485,1)
+    assert m.select(None,99,485)==(485,0)
+    for invalid in (-1,100001,True):
+        with pytest.raises(ValueError,match="source window"):
+            m.select(None,99,485,invalid)
