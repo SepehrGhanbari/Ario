@@ -111,3 +111,58 @@ def test_nonbot_and_nonadvisory_replacement_rejected(api):
     api.user={"login":"someone","id":1}
     with pytest.raises(ValueError,match="eligible"):
         m.context(api,lambda n:Reader(),8)
+
+
+def test_empty_queue_is_not_blocked(api,monkeypatch):
+    monkeypatch.setattr(api,"_pages",lambda *a: [])
+    blocked=[]
+    ctx=m.choose(api,lambda n:Reader(),blocked=blocked)
+    assert m.selection_report(ctx,blocked)=={
+        "status":"NO_UNREVIEWED_BEHAVIORAL_DRAFT","selected":None,"blocked_checks":[]}
+
+
+def test_invalid_retained_report_is_not_empty_queue(api):
+    api.report=dict(REPORT,after_sha256="0"*64)
+    blocked=[]
+    ctx=m.choose(api,lambda n:Reader(),blocked=blocked)
+    assert m.selection_report(ctx,blocked)=={
+        "status":"DRAFT_CHECKS_BLOCKED","selected":None,
+        "blocked_checks":[{"number":8,"phase":"CONTEXT","reason":"ValueError"}]}
+
+
+def test_comment_read_failure_is_not_empty_queue(api,monkeypatch):
+    def unavailable(n):
+        raise OSError("private diagnostic must not be emitted")
+    monkeypatch.setattr(api,"comments",unavailable)
+    blocked=[]
+    ctx=m.choose(api,lambda n:Reader(),blocked=blocked)
+    report=m.selection_report(ctx,blocked)
+    assert report=={"status":"DRAFT_CHECKS_BLOCKED","selected":None,
+                    "blocked_checks":[{"number":8,"phase":"COMMENT_HISTORY","reason":"OSError"}]}
+    assert "private diagnostic" not in json.dumps(report)
+
+
+def test_blocked_draft_does_not_prevent_later_valid_review(api,monkeypatch):
+    valid=api.get("/pulls/8")
+    first=dict(valid,number=9)
+    monkeypatch.setattr(api,"_pages",lambda *a:[first,valid])
+    real_context=m.context
+    def check(a,r,n):
+        if n==9:
+            raise ValueError("retained tests differ")
+        return real_context(a,r,n)
+    monkeypatch.setattr(m,"context",check)
+    blocked=[]
+    ctx=m.choose(api,lambda n:Reader(),blocked=blocked)
+    assert m.selection_report(ctx,blocked)=={
+        "status":"DRAFT_SELECTED_WITH_BLOCKED_CHECKS","selected":8,
+        "blocked_checks":[{"number":9,"phase":"CONTEXT","reason":"ValueError"}]}
+
+
+def test_already_reviewed_queue_remains_distinct(api):
+    ctx=m.context(api,lambda n:Reader(),8)
+    api.history.append({"body":m.MARK+m.guard.digest(ctx)+" old-result -->","user":api.user})
+    blocked=[]
+    selected=m.choose(api,lambda n:Reader(),blocked=blocked)
+    assert m.selection_report(selected,blocked)["status"]=="NO_UNREVIEWED_BEHAVIORAL_DRAFT"
+    assert not blocked
