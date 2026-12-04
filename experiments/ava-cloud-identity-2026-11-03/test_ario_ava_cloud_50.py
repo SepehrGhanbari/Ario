@@ -288,6 +288,21 @@ class RunnerTests(unittest.TestCase):
             self.assertFalse(ledger.items("WINDOW_REACHED_OPEN"))
 
 
+    def test_resume_after_repeated_reply_before_loop_pause(self):
+        temp, ledger = seeded(goal=8)
+        with temp:
+            for turn in range(1, 6):
+                speaker = "A" if turn % 2 else "B"
+                ledger.add("ATTEMPT", attempt_seq=turn, speaker=speaker, expected_turn=turn)
+                ledger.add("REPLY", attempt_seq=turn, speaker=speaker, turn=turn,
+                           content="repeat" if speaker == "A" else str(turn))
+            original = ledger.path.read_bytes()
+            provider = Fake()
+            with self.assertRaisesRegex(exp.Hold, "LOOP.*REVIEW"):
+                exp.run(exp.Ledger(ledger.folder), LETTER, "local-not-logged", provider)
+            self.assertEqual(provider.calls, [])
+            self.assertEqual(ledger.path.read_bytes(), original)
+
     def test_invalid_provider_shape_requires_review_before_retry(self):
         temp, ledger = seeded(goal=2)
         with temp:
