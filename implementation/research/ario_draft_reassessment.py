@@ -111,23 +111,38 @@ def context(api, reader_factory, number):
             "draft_body_hash":p.sha256(body.encode())}
 
 
-def choose(api, reader_factory, requested=0):
+def choose(api, reader_factory, requested=0, *, blocked=None):
     if requested:
         return context(api,reader_factory,requested)
     rows=api._pages("/pulls?state=open&sort=created&direction=asc&per_page=20&page=",65)
     for row in rows:
         if not eligible(row):
             continue
+        phase="CONTEXT"
         try:
             ctx=context(api,reader_factory,row["number"])
             key=guard.digest(ctx)
+            phase="COMMENT_HISTORY"
             if any(p.bot(x) and (x.get("body") or "").startswith(MARK+key+" ")
                    for x in api.comments(row["number"])):
                 continue
             return ctx
-        except (ValueError,KeyError,TypeError,OSError):
+        except (ValueError,KeyError,TypeError,OSError) as exc:
+            if blocked is not None:
+                # Do not log exception text: remote responses can contain untrusted data.
+                blocked.append({"number":row["number"],"phase":phase,
+                                "reason":type(exc).__name__})
             continue
     return None
+
+
+def selection_report(ctx, blocked):
+    if ctx is None:
+        status="DRAFT_CHECKS_BLOCKED" if blocked else "NO_UNREVIEWED_BEHAVIORAL_DRAFT"
+    else:
+        status="DRAFT_SELECTED_WITH_BLOCKED_CHECKS" if blocked else "DRAFT_SELECTED"
+    return {"status":status,"selected":None if ctx is None else ctx["number"],
+            "blocked_checks":blocked}
 
 
 def validate(raw,ctx):
@@ -197,9 +212,10 @@ def main():
     reader=lambda n:source.SourceReader(token,n)
     mode=os.environ["ARIO_SEMANTIC_MODE"]
     if mode=="prepare":
-        ctx=choose(api,reader,int(os.environ.get("ARIO_DRAFT_NUMBER") or 0))
+        blocked=[]
+        ctx=choose(api,reader,int(os.environ.get("ARIO_DRAFT_NUMBER") or 0),blocked=blocked)
+        print(json.dumps(selection_report(ctx,blocked)),flush=True)
         if ctx is None:
-            print('{"status":"NO_UNREVIEWED_BEHAVIORAL_DRAFT"}')
             return
         result=infer(ctx)
         bundle=guard.canonical({"context":ctx,"result":result})
