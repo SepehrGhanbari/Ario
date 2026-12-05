@@ -15,7 +15,7 @@
 
 ---
 
-Thank you for considering contributing to **Ario - Auditable Epistemic Framework for AI**! 
+Thank you for considering contributing to **Ario — Auditable Epistemic and Cognitive Architecture for AI**! 
 We welcome contributions from everyone, regardless of experience level.
 
 ---

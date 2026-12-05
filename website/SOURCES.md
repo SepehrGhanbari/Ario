@@ -36,7 +36,7 @@ Owner approval (2026-10-13): English-first / Persian-second publication and Pers
 
 ## Identity disambiguation — 2026-10-13
 
-The public research descriptor **Ario — Auditable Epistemic Framework for AI** (Persian: **آریو — چارچوب معرفتی ممیزی‌پذیر برای هوش مصنوعی**) follows the project's stated scope in [README.md](../README.md) and [implementation/M0_STRUCTURAL_CORE_DESIGN_V1.md](../implementation/M0_STRUCTURAL_CORE_DESIGN_V1.md).
+The current public research descriptor **Ario — Auditable Epistemic and Cognitive Architecture for AI** (Persian: **آریو — معماری معرفتی و شناختی ممیزی‌پذیر برای هوش مصنوعی**) follows the scope and maturity boundaries in [README.md](../README.md). The original M0 foundations remain documented in [implementation/M0_STRUCTURAL_CORE_DESIGN_V1.md](../implementation/M0_STRUCTURAL_CORE_DESIGN_V1.md); historical publication titles are unchanged.
 
 It is a descriptive project identifier, not a statement of exclusive rights to “Ario”, registered trademark ownership, or affiliation with other same-name products. Ario here is a research framework, not a commercial personal AI assistant or robotics dataset.
 
@@ -174,3 +174,13 @@ This metadata-only clarification does not change the underlying research, test o
 - **Separate record:** Related [7 November 2026 Zenodo preprint](https://doi.org/10.5281/zenodo.24041161) has a different displayed title and its own DOI; manuscript-byte identity has not been established.
 - **Limits:** SSRN approval is not independent peer review, historical source authentication, or validation of Ario test results. This update modifies publication references only, not security, keys, runtime, ledger, archived snapshots, or existing deposited manuscripts.
 
+
+
+## 5 December 2026 — public identity and recent research
+
+The site uses the founder-approved generated Ario logo (web-sized JPEG derivative of the supplied original). The homepage, research and progress pages link to the dated research overview. Source reports: #451, #460, #466, #495, #497, #498, #499, #504, #507–#510 and #513, including stages 37–40 and §9.4/§9.6. These links are source attribution, not a new experimental reproduction or live acceptance. The November source archive and its download rewrites retain their original pins. No runtime or CSP changes.
+
+
+### Expanded public research narrative — 5 December 2026
+
+Seven bilingual explanatory chapters on the public research page link to #451, #466, #504, #460, #513 (§9.4, §9.6, stages 37–40), #495, #498 (pinned 19434edacba96cc48f11ff0d803d6941ef8d5a5a: epistemic symmetry, causal affect, selfhood and proactive care), #510, #509, #508 and #497. Examples are illustrative; reported counts are attributed to the existing reports, not new test execution. No archive, runtime or authority changes.
