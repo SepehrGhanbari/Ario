@@ -191,7 +191,7 @@ function readState(dir) {
     head = item.head;
     events.push(item.signed);
   }
-  return {dir: resolved, pin, seq, head, events, consumedNonces, lastAcceptedAt};
+  return {dir: resolved, pin, seq, head, events, consumedNonces, lastAcceptedAt, journalBytes: Buffer.byteLength(raw,'utf8')};
 }
 function evaluate(state, candidate) {
   if (!isRecord(candidate) || Object.keys(candidate).join(',') !== 'events' || !Array.isArray(candidate.events) ||
@@ -200,6 +200,8 @@ function evaluate(state, candidate) {
   let seq = state.seq;
   let head = state.head;
   const lines = [];
+  let prospectiveBytes = state.journalBytes;
+  if (!Number.isSafeInteger(prospectiveBytes) || prospectiveBytes < 1 || prospectiveBytes > MAX_BYTES) fail('HOLD_JOURNAL_LIMIT');
   const consumedNonces = new Set(state.consumedNonces);
   let lastAcceptedAt = state.lastAcceptedAt;
   for (const signed of candidate.events) {
@@ -213,7 +215,10 @@ function evaluate(state, candidate) {
     lastAcceptedAt = payload.accepted_at;
     seq = payload.seq;
     head = payload.head;
-    lines.push(canonical({v: 1, kind: 'ADVANCE', seq, head, signed}) + '\n');
+    const line = canonical({v: 1, kind: 'ADVANCE', seq, head, signed}) + '\n';
+    prospectiveBytes += Buffer.byteLength(line,'utf8');
+    if (seq > MAX_EVENTS || prospectiveBytes > MAX_BYTES) fail('HOLD_JOURNAL_LIMIT');
+    lines.push(line);
   }
   return {status: 'MINIMUM_ADVANCED_SYNTHETIC_ONLY', lines, seq, head};
 }
@@ -233,7 +238,9 @@ function audit(dir, candidate, commit = false) {
     const result = evaluate(fresh, candidate);
     if (result.lines.length) {
       const current = safeRead(fresh.dir, 'minimum.jsonl');
-      atomicReplace(path.join(fresh.dir, 'minimum.jsonl'), current + result.lines.join(''), fresh.dir);
+      const prospective = current + result.lines.join('');
+      if (Buffer.byteLength(prospective,'utf8') > MAX_BYTES) fail('HOLD_JOURNAL_LIMIT');
+      atomicReplace(path.join(fresh.dir, 'minimum.jsonl'), prospective, fresh.dir);
     }
     const after = readState(fresh.dir);
     return {...result, status: result.lines.length ? 'MINIMUM_ADVANCED_SYNTHETIC_ONLY' : result.status,

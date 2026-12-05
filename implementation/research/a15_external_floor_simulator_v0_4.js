@@ -8,6 +8,7 @@ const EPOCH = 'a15-research-epoch-v0.4';
 const DOMAIN = 'ARIO_A15_AUTHORIZATION_V0_4';
 const ZERO = '0'.repeat(64);
 const HEX = /^[0-9a-f]{64}$/;
+const validNonce = x => typeof x==='string' && x.length===64 && HEX.test(x);
 const B64 = /^[A-Za-z0-9+/]{86}==$/;
 const MAX_EVENTS = 1000;
 const MAX_BYTES = 1048576;
@@ -101,7 +102,7 @@ function validAuthorityStructure(authorization,request,seq,prev,head,requestSha,
     if(p.v!==1||p.domain!==DOMAIN||p.kind!=='ADVANCE_AUTHORIZATION'||
       typeof p.principal!=='string'||!p.principal.trim()||p.principal.length>128||
       p.scope!=='floor.advance'||p.policy_version!==request.policy_version||
-      !HEX.test(p.nonce)||!Number.isSafeInteger(p.issued_at)||!Number.isSafeInteger(p.expires_at)||
+      !validNonce(p.nonce)||!Number.isSafeInteger(p.issued_at)||!Number.isSafeInteger(p.expires_at)||
       p.issued_at<0||p.expires_at<=p.issued_at||p.expires_at-p.issued_at>300000||
       p.seq!==seq||p.prev!==prev||p.head!==head||p.request_sha!==requestSha)return false;
     const sig=Buffer.from(authorization.signature,'base64');
@@ -132,7 +133,7 @@ function verifyAdvance(signed,floorPub,authorityPub,authorityPin){
   }catch{return false;}
 }
 function nonceKey(auth, authorityPin){
-  if(!isRecord(auth?.payload)||!HEX.test(authorityPin))fail('HOLD_NONCE_INVALID');
+  if(!isRecord(auth?.payload)||!validNonce(auth.payload.nonce)||!validNonce(authorityPin))fail('HOLD_NONCE_INVALID');
   const p=auth.payload;
   return sha256(canonical({authority_sha256:authorityPin,principal:p.principal,scope:p.scope,nonce:p.nonce}));
 }
@@ -218,6 +219,14 @@ function openFloor(dir,config){
       if(at<s.lastAcceptedAt)return hold('HOLD_CLOCK_ROLLBACK');
       if(!verifyFreshAuthorization(input.authorization,input.request,input.seq,input.prev,head,requestSha,
         pin.authority_public_key,pin.authority_sha256,at))return hold('HOLD_AUTHORITY_NOT_ESTABLISHED');
+      // Reserve capacity before consuming a nonce. An Ed25519 signature is always
+      // 88 base64 characters; the last eligible tick bounds timestamp length.
+      const makePayload=accepted_at=>({v:1,kind:'FLOOR_ADVANCE',epoch:EPOCH,seq:input.seq,prev:input.prev,head,request_sha:requestSha,
+        request:input.request,authorization:input.authorization,accepted_at});
+      const makeRow=signed=>({v:1,kind:'ADVANCE',seq:input.seq,head,nonce_key:nKey,submission_sha:submissionSha,signed});
+      const current=readFile(s.dir,'floor-journal.jsonl');
+      const reserved=canonical(makeRow({payload:makePayload(input.authorization.payload.expires_at-1),signature:'A'.repeat(86)+'=='}))+'\n';
+      if(Buffer.byteLength(current,'utf8')+Buffer.byteLength(reserved,'utf8')>MAX_BYTES)return hold('HOLD_JOURNAL_LIMIT');
       const intent={v:1,key:nKey,submission_sha:submissionSha,seq:input.seq,prev:input.prev,head,request_sha:requestSha};
       createDurable(path.join(s.dir,'intent-'+nKey+'.json'),canonical(intent),s.dir);
       // Any crash/error after durable intent must HOLD, not sign again on restart.
@@ -227,11 +236,13 @@ function openFloor(dir,config){
       if(signAt<at)return hold('HOLD_CLOCK_ROLLBACK');
       if(!verifyFreshAuthorization(input.authorization,input.request,input.seq,input.prev,head,requestSha,
         pin.authority_public_key,pin.authority_sha256,signAt))return hold('HOLD_AUTHORITY_EXPIRED_DURING_INTENT');
-      const payload={v:1,kind:'FLOOR_ADVANCE',epoch:EPOCH,seq:input.seq,prev:input.prev,head,request_sha:requestSha,
-        request:input.request,authorization:input.authorization,accepted_at:signAt};
+      const payload=makePayload(signAt);
       const signed={payload,signature:crypto.sign(null,Buffer.from(canonical(payload)),config.floorPrivateKey).toString('base64')};
-      const row={v:1,kind:'ADVANCE',seq:input.seq,head,nonce_key:nKey,submission_sha:submissionSha,signed};
-      replaceDurable(path.join(s.dir,'floor-journal.jsonl'),readFile(s.dir,'floor-journal.jsonl')+canonical(row)+'\n',s.dir);
+      const prospective=current+canonical(makeRow(signed))+'\n';
+      // Defensive exact-byte check. If intent already exists, leave it pending.
+      if(Buffer.byteLength(prospective,'utf8')>MAX_BYTES)return hold('HOLD_JOURNAL_LIMIT');
+      if(readFile(s.dir,'floor-journal.jsonl')!==current)return hold('HOLD_JOURNAL_CHANGED');
+      replaceDurable(path.join(s.dir,'floor-journal.jsonl'),prospective,s.dir);
       if(typeof config.testOnlyFaultHook==='function')config.testOnlyFaultHook('AFTER_DURABLE_RECEIPT');
       return {...hold('FLOOR_RECORDED_SYNTHETIC_ONLY'),advanced:true,signed,head};
     }catch(e){return hold(e.code?.startsWith('HOLD_')?e.code:'HOLD_FLOOR_INTEGRITY_OR_IO');}
