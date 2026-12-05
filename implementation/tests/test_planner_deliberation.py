@@ -84,14 +84,12 @@ def test_no_useful_work_is_valid_stop(tmp_path, monkeypatch, capsys):
     assert not ledger.exists() and transport.call_count == 1
 
 
-@pytest.mark.parametrize("kind", ["invented_quote", "outside_path", "no_prior", "same_claim", "no_work_continue"])
+@pytest.mark.parametrize("kind", ["outside_path", "no_prior", "same_claim", "no_work_continue"])
 def test_unresolved_deliberation_cannot_execute(tmp_path, monkeypatch, capsys, kind):
     ledger = prepare(tmp_path)
     extra = []
     data = payload("INITIATIVE")
-    if kind == "invented_quote":
-        data = payload("INITIATIVE", basis={**BASIS, "quote": "Invented proof of defect"})
-    elif kind == "outside_path":
+    if kind == "outside_path":
         data = payload("INITIATIVE", basis={**BASIS, "path": "../outside.py"})
     elif kind == "no_prior":
         data = payload("CORRECTION", replacement="changed")
@@ -115,4 +113,33 @@ def test_bad_dissent_basis_does_not_override_stop(tmp_path, monkeypatch, capsys)
     result = json.loads(capsys.readouterr().out)
     assert result["status"] == "STOPPED_BY_AGENT_OUTPUT"
     assert result["choice"]["deliberation"]["status"] == "UNRESOLVED"
+    assert not ledger.exists() and transport.call_count == 1
+
+
+def test_unmatched_initiative_basis_permits_only_provisional_read(tmp_path, monkeypatch, capsys):
+    ledger = prepare(tmp_path)
+    data = payload("INITIATIVE", basis={**BASIS, "quote": "Unmatched hypothesis to investigate"})
+    transport, _ = reply(monkeypatch, data)
+    before = {p: p.read_bytes() for p in (tmp_path / "implementation").rglob("*.py")}
+    assert invoke(tmp_path, ledger, "--execute") == 0
+    result = json.loads(capsys.readouterr().out)
+    detail = result["choice"]["deliberation"]
+    assert result["status"] == result["execution_result"]["status"] == "COMPLETED"
+    assert detail["status"] == "UNRESOLVED"
+    assert detail["diagnostic"] == "BASIS_NOT_IN_SENT_CONTEXT"
+    assert detail["review_disposition"] == "PROVISIONAL_READ_ONLY"
+    assert detail["basis"] is None and detail["claim_truth"] == detail["benefit_verified"] == "UNKNOWN"
+    assert {p: p.read_bytes() for p in before} == before
+    assert transport.call_count == 1
+    assert json.loads(ledger.read_text(encoding="utf-8").splitlines()[-1])["event"] == "WORKFLOW_FINISHED"
+
+
+def test_unmatched_basis_does_not_admit_invalid_recommendation(tmp_path, monkeypatch, capsys):
+    ledger = prepare(tmp_path)
+    data = payload("INITIATIVE", basis={**BASIS, "quote": "Unmatched hypothesis to investigate"})
+    data["recommendation"] = {**REC, "test_path": "../outside.py"}
+    transport, _ = reply(monkeypatch, data)
+    assert invoke(tmp_path, ledger, "--execute") == 1
+    result = json.loads(capsys.readouterr().out)
+    assert result["status"] == "PAUSED_FOR_REVIEW"
     assert not ledger.exists() and transport.call_count == 1
