@@ -564,3 +564,555 @@ Limits: this corrects exception consistency, not an established evidence-admissi
 - Pin sources: GitHub Git tag API at change time: actions/checkout@v4 => 11d5960a326750d5838078e36cf38b85af677262; actions/setup-python@v5 => a26af69be951a213d495a4c3e4e4022e16d87065. Both target objects were commits; mutable tags retained only as comments.
 - Evidence: prior exact-head Windows advisory succeeded on pull_request, and skipped intentionally on push; skipped is NOT a test PASS. The new workflow does not become a trusted external test harness. Original files backed up with verified Git blob hashes.
 - Parent HEAD: 1a53f58560a0e96a9a253fcc0be2e13e5e2aba8b. Fresh hosted GitHub CI required. No independent audit or local test execution asserted for this two-reference change.
+
+
+## 2026-11-21 — W37 pinned synthetic receipt / ledger observation boundary (Draft PR #299)
+
+- **Authorization and state:** Owner authorized the previously specified narrow W37 Draft PR scope with "برو". RESEARCH_ONLY / DRAFT / HOLD / NO_MERGE / GENESIS=NO_GO / TRUST_ACTIVATION=NO_GO / PRODUCTION=NO_GO. This record is an append-only engineering report, not a trust decision.
+- **Repository base:** `main` `f2771f56345f76fa111f92c0edb64045464fa37f` (including preceding PR #298). Published research branch `research/w37-readonly-receipt-ledger-20261121`, [PR #299](https://github.com/SepehrGhanbari/Ario/pull/299).
+- **Change scope:** Exactly nine new public/synthetic research, fixture, test and documentation files under `implementation/`, plus this append-only log section. No existing `implementation/` files, private keys, ledger history, memory, signer, governance rules, or main branch were modified.
+- **Commits on research branch:** `717ad5b429433db7cba090d0108e3430ae6d2807` (original 9 files), `a81c5c0471890875581290d5c18ae6aaf58fbe19` (Windows CRLF Git checkout transport repair in 3 newly added files), `d9b8578551b62924eda651a6fecc210a30fe8896` (idempotent CRLF test-fixture generation). The direct W36 cryptographic byte verifier and all W35 pins remain unchanged.
+- **Preserved RED:** [initial PR run 44906787274](https://github.com/SepehrGhanbari/Ario/actions/runs/44906787274) — Windows 7 W37 tests failed on checkout CRLF byte-hash mismatch; [second run 44907148776](https://github.com/SepehrGhanbari/Ario/actions/runs/44907148776) — Windows 2 tests failed because the new test fixture converted already-CRLF bytes a second time. These failures were not relabelled as successful.
+- **Fresh exact-head GREEN:** [PR run 44907277157](https://github.com/SepehrGhanbari/Ario/actions/runs/44907277157) on `d9b8578551b62924eda651a6fecc210a30fe8896`: Linux **1570 passed, 2 skipped, 2 warnings, 213 subtests passed** (11.85s); Windows **1570 passed, 2 skipped, 2 warnings, 213 subtests passed** (22.92s). The two runtime HTTP diagnostic warnings do not attest authenticated source custody or external historical events. Separately, two local fixture transport profiles (pre-LF and pre-CRLF) each passed 35/35 W37 focused tests.
+- **Cryptographic and epistemic limit:** W35 receipt proves inclusion of one exact public *synthetic* W35 checkpoint under a pinned Sigsum **test policy**, not W37 JSONL history. Even successful `OBSERVED` byte checks remain separate; `cross_artifact_binding=NOT_ESTABLISHED`, `historical_event_truth=UNKNOWN`, `evidence_admission=NOT_EVALUATED`, `use_disposition=SUSPENDED`, `may_use=false`. No M0 Evidence/Assessment was created and no trusted origin, historical completeness, or production authority established.
+- **Preservation:** All previous `ENGINEERING_LOG.md` content preserved as an exact prefix. Original Git blob preimage `bd1e45dfc767fd375cbe66b204cf4f9944f5f837` is recoverable from the unchanged branch parent/base history; no force-push, deletion, or history rewrite.
+- **Decision:** Keep PR #299 DRAFT/HOLD. Passing CI is an engineering compatibility result only; no merge, activation or claim of complete security review. Source/design review is still required.
+
+
+
+## 2026-11-21 — W37 PR #299 review finding: W36 optional numeric parsing fail-closed patch
+
+- **Source:** Owner-provided independent review of PR #299 at \`b534155cffdd6598b77b93d3a46ac548ae6dd25e\`, finding **Low** in \`implementation/research/w36_pinned_sigsum_v0_1.py\` when \`strict_proof_pin=False\`. Review itself reported no Critical, High, or Medium issue; this conclusion is limited to inspected cases.
+- **Reproduction before fix (RED):** Both \`size\` and \`leaf_index\` set to 5000 decimal digits in an otherwise public synthetic W35 proof resulted in uncaught Python \`ValueError\` from \`int()\`, not a structured invalid receipt. This path is not reached in the default strict-pin W37 observation; no admission or authority was granted.
+- **Narrow correction (GREEN):** research commit \`358545b422443eef77c7c0934908b85dda03fafb\`: amend only the W36 research-only verifier and W37 focused test file. Require nonempty ASCII decimal \`size\` and \`leaf_index\` strings at most 19 characters before parsing, and convert integer parsing failures to \`CheckFailure('MALFORMED_TREE_POSITION')\`. Preserve exact proof and policy pins, positive pinned receipt, W37 interface, and immutable non-authority outputs.
+- **Tests:** Three added regression methods cover 5000-digit fields, valid receipts in strict and opt-out modes, and malformed/out-of-bound decimal values. Local scoped copy (matching original W36 Git blob \`6dc374294482cd035b46f54afceb76d295cc7a1e\`) passed 35 focused methods including the three new regressions; the three focused methods additionally passed under manually prepared LF and CRLF fixture representations. Local test environment used archived W37 modules, so this local result is not represented as current full-repo coverage.
+- **Exact PR-head GitHub CI:** [run 44918635761](https://github.com/SepehrGhanbari/Ario/actions/runs/44918635761), HEAD \`358545b422443eef77c7c0934908b85dda03fafb\`: **Linux 1591 passed, 2 skipped, 2 warnings, 227 subtests passed** (10.36s); **Windows 1591 passed, 2 skipped, 2 warnings, 227 subtests passed** (19.08s). Existing warnings remain visible; CI does not establish historical completeness or production authority.
+- **Preservation:** Preimage log blob \`d3fc43f6167c96aedf75718af8e4dbe70da16db3\` preserved as exact prefix in the appended log; former commits, failed runs, prior review material, historical bytes, and root trust configuration unchanged. No original \`main\` file was modified.
+- **Review state:** PR #299 remains **DRAFT / HOLD / NO_MERGE / TRUST_ACTIVATION=NO_GO / GENESIS=NO_GO / PRODUCTION=NO_GO**. The Low numeric exception has focused regression and CI evidence; external event-history provenance, freshness, and other previously untested controls remain **UNKNOWN**. Publication/merge requires a separate review decision.
+
+
+## 2026-11-21 — PR #299 W36 floor-helper malformed-numeric input: independent REVISE -> narrow code/test correction
+
+- **Reviewed source / issue:** [independent final source review](https://github.com/SepehrGhanbari/Ario/pull/299#issuecomment-7066435102) at `406577f4a4392bf1f3c6caf3525d617bf9dcd2c6`. It independently reproduced `TypeError` for optional `evaluate_floor` with string/null/object floor sizes and improper `MOCK_FLOOR_MATCH` for matching float. Review recommendation was **REVISE**, not final approval.
+- **Approved narrow scope:** Founder explicitly authorized ordinary fixes and even merges when appropriate. This commit changes only the previously new research verifier `implementation/research/w36_pinned_sigsum_v0_1.py` and adds `implementation/tests/test_w36_floor_input_validation_v0_1.py`; no memory, original ledger, key, signer or trust policy changes.
+- **Fix commit:** `940d2b823801077d5cf64e488461d52cc78a3b88`. Require floor shape exactly `dict`, `independently_retained is True`, and `type(floor['size']) is int` within `[1,2**63]` before numeric comparisons; return `UNKNOWN_MALFORMED_FLOOR` or `UNKNOWN_MALFORMED_FLOOR_SIZE` on malformed data. Valid pinned synthetic positive, equal/older/newer integer-size semantics remain unchanged. `may_use` is always false in the verifier; W37 does not call this optional helper.
+- **Exact source preimages and local candidate:** old verifier Git blob `5cb0252793336786c8d5ca7989ae4e7ee93de0f6`, new blob `6118269c468eb644367d92db747c37b2eb0f03df`, new test blob `34e2bb70ecba7b538327cf26ae9371c2a38a4204`. Git tree compared with original parent: exactly these two blob entries changed, no unrelated paths.
+- **Scoped local tests:** in the isolated candidate module copy, `python -B -m pytest -q -p no:cacheprovider tests/test_w36_floor_input_validation_v0_1.py` -> **28 passed**. A combined W36/W37 test invocation in that *partial candidate folder* could not collect W37 because the original repository's `ledger_observation_adapter` was not present in the isolated local scratch; this is a scratch-environment import limitation, not a PR-head CI failure.
+- **Full exact-head CI:** [PR run 44931334816](https://github.com/SepehrGhanbari/Ario/actions/runs/44931334816) for `940d2b823801077d5cf64e488461d52cc78a3b88`: Linux **1619 passed, 2 skipped, 2 warnings, 227 subtests passed**, Windows **1619 passed, 2 skipped, 2 warnings, 227 subtests passed**. No failures; existing diagnostic warnings and skips remain.
+- **Remaining epistemic / engineering limitations:** Tests do not authenticate historical Ario event truth, detect ledger rollback without an independent floor, prove source custody, or fully address receipt-directory symlink and TOCTOU races on attacker-writable filesystems. Reviewer-local vs hosted-CI test count disagreement remains `UNKNOWN`; no false inference of complete security from CI.
+- **Preservation:** This `ENGINEERING_LOG.md` addition is append-only, with prior Git blob `90bba2f17e221c7dc25fdd41de82607092819dd2` preserved as an unchanged prefix. Prior independent reviews and RED runs remain accessible from Git history and PR comments. No force-push, branch history rewrite or real-key use.
+- **Decision point:** The only specifically reproduced blocking defect in the most recent review now has a minimal regression-tested fix. Any research-only merge decision must stay explicitly separate from `TRUST_ACTIVATION`, `GENESIS`, `PRODUCTION`, actual historical event authenticity, and security-hardware custody.
+
+
+
+## 2026-11-21 — W38 receipt path TOCTOU controlled RED and candidate guard (RESEARCH_ONLY / DRAFT)
+
+- **Base:** \`main\` \`c7088b69d170df09fa196a1ac1adc7d84e444752\` and original W37 source blob \`180e8fa86297a832acfa84c110197efc6fc26f55\`. Existing W37 checked \`Path.is_symlink()\`/\`Path.is_file()\` then separately \`Path.open()\`.
+- **Controlled synthetic RED:** an attacker-substituted symlink inserted at the \`Path.open()\` call after the prior path checks caused the **old reader** to read the temporary outside file's bytes \`b'outside-secret'\`. This experiment does not prove disclosure of production data or trust activation.
+- **Candidate change scope:** W37 imports the new \`research/w38_receipt_fd_guard.py\` reader; add \`tests/test_w38_receipt_fd_guard_v0_1.py\` and \`W38_RECEIPT_PATH_HARDENING_RESEARCH_V0_1.md\`. No other W37 data fields, signer, ledger, memory or authority paths touched.
+- **Local isolated Linux validation:** \`PYTHONPATH=/mnt/data/w38/implementation python -m pytest -q /mnt/data/w38/implementation/tests/test_w38_receipt_fd_guard_v0_1.py\` => **15 passed**. Exact two injected \`os.open\` symlink races (leaf and parent) rejected in the candidate. Baseline synthetic ordinary/CRLF bytes and exact capacity preserved. This does not establish complete security.
+- **Platform boundary:** POSIX uses descriptor-relative O_NOFOLLOW for directory components and leaf. Windows uses native \`CreateFileW\` with no-follow final leaf, opened-handle attribute and final-path checks. **Windows was not tested in the Linux scratch**, and concurrent ancestor swap races, hardlink provenance, and ledger observer races remain not proved closed.
+- **Research-only obligations:** run GitHub exact-head Linux/Windows CI and independent adversarial source review; do not merge research until the candidate has evidence. Keep all previous engineering log bytes as an exact prefix, no force-push and no source history rewrite. Trust, Genesis, signer and production remain NO_GO.
+
+
+## 2026-11-21 — W38 exact-head hosted CI (after local controlled RED-to-GREEN)
+
+- **Research candidate HEAD:** \`e8c338ead286cd275def9cff888e955a7bc1b595\` / PR #300.
+- **Exact-head PR regression:** [GitHub Actions run 44936106437](https://github.com/SepehrGhanbari/Ario/actions/runs/44936106437) **SUCCESS**. Linux Python 3.13: 1634 passed / 2 skipped / 2 warnings / 227 subtests passed. Windows Python 3.13: 1631 passed / 5 skipped / 2 warnings / 227 subtests passed. Python 3.14 differential advisory: SUCCESS. The extra 3 Windows skips are explicitly POSIX-only test methods (openat file/dir race injection and FIFO nonblocking refusal), not unexplained drops.
+- **Preserved limitations:** Windows ancestor replacement during the precheck-to-open interval is NOT_PROVEN_CLOSED. Any concurrent file content changes are not atomically snapshotted. A successful pinned synthetic W35 receipt does not prove Ario historical truth, provenance, freshness, or independent cross-artifact authorization. Remain RESEARCH_ONLY; no real signer/trust/Genesis/production effects.
+- **Preservation:** append-only log; previous log blob \`ba1036bc45ef0dd4edc2a207a48ed58a1ea40fc1\` retained verbatim; no unrelated files changed. Final exact-head CI is required after the accompanying documentation change.
+
+
+## 2026-11-21 — W40 JSONL ledger adapter bounded FD snapshot candidate (DRAFT / RESEARCH_ONLY)
+
+- Source main `3d2e17374359eb28778fbd74ec520215c0bb2a6b`; original adapter blob `5d3082570fbbbf9ea62b17030c21eac53a11a26b`. Before the patch: `target.is_symlink()` checked separately from `target.open("rb")`; the path could be substituted between operations.
+- Narrow research change: `implementation/ledger_observation_adapter.py` delegates one bounded regular-file read to the previously merged W38 descriptor guard; parses the in-memory bytes via `BytesIO` without reopening the path. Add synthetic race tests and W40 research notes. `ledger_audit_bridge.py`, known event envelope and permission state unchanged.
+- Scope remains a local byte observation. This does NOT establish atomic content snapshot under simultaneous writes, historical truth, monotonicity, Windows ancestor path safety, memory admission, signer or trust. Separate W39 Windows probe is independent.
+- Exact-head PR Linux/Windows CI required before any merge; source, tests, notes and this append-only entry retain all previous log bytes unchanged.
+
+## 2026-11-21 — W40 exact-head CI and bounded snapshot research results
+
+- Head `83097b0bc0dbd947037e9a5733e0216fb3006026`; [PR regression run 44938375544](https://github.com/SepehrGhanbari/Ario/actions/runs/44938375544) completed **SUCCESS**: Linux CPython 3.13 **1655 passed, 2 skipped, 2 warnings, 273 subtests passed**; Windows CPython 3.13 **1650 passed, 7 skipped, 2 warnings, 273 subtests passed**; CPython 3.14 advisory **SUCCESS**. Extra Windows skips include POSIX-only filesystem race and FIFO probes; these skips are not evidence of a Windows atomic fix.
+- [Published TXT Restore Security run 44938375585](https://github.com/SepehrGhanbari/Ario/actions/runs/44938375585): all 10 jobs **SUCCESS**. None of these tests prove historic event truth or concurrency-safe in-place file snapshots.
+- Two separately scoped PRs remain distinct: W39 [#302](https://github.com/SepehrGhanbari/Ario/pull/302) demonstrated **1 expected-failed Win32 ordinary-directory replacement** with original W38 reader (native Windows CI). W40 [#303](https://github.com/SepehrGhanbari/Ario/pull/303) reuses W38's still-limited Windows reader for JSONL, so the Windows ancestor defect is **NOT_CLOSED** here.
+- Previous log retained byte-for-byte as unchanged prefix, no unrelated file or trust code modified. This CI result is source-pinned and does not constitute deployment, signer, Genesis, memory or epistemic authority.
+
+
+
+## 2026-11-21 — W41 held Windows directory HANDLE candidate for W39 RED (RESEARCH_ONLY)
+
+- Grounded source: `main` `4ffc649af47270fc6ff87d5c8216b17162ce325c`; W38 original blob `175462932cbc3f0d89d69318e2faa01f625b6284`; W39 native Windows failure recorded at PR #302.
+- W41 replaces only W38 Windows path reader with a delegated native `NtCreateFile` component-by-component handle-relative reader. The existing POSIX code, W35 proof pins, W40 ledger parser and authority states stay unchanged. Windows directory rename regression replays W39 via `NtCreateFile` and demands actual refusal after an observed injected rename; absence of injection cannot silently PASS.
+- No actual Windows test result is claimed by this initial candidate. Native API runtime behavior, unsupported Windows filesystems and concurrent in-place writes stay UNKNOWN until exact-head runner results and review.
+- Original ENGINEERING_LOG.md retained as a literal byte prefix; no force push, real credentials, source-history rewrite, key or trust activation.
+
+
+## 2026-11-21 — W41 native Windows W39 replay verified GREEN on exact head
+
+- Candidate runtime source head `fd95ae36511c766014ee8119277cf8f8aa53fdfa` (W38 Windows delegation plus W41 RootDirectory HANDLE reader). W39 original RED remains in separate draft PR #302.
+- [Implementation Regression 44939412453](https://github.com/SepehrGhanbari/Ario/actions/runs/44939412453) exact-head **SUCCESS**: Windows Python 3.13 `1653 passed, 7 skipped, 2 warnings, 273 subtests passed`; Linux Python 3.13 `1655 passed, 5 skipped, 2 warnings, 273 subtests passed`; Python 3.14 advisory also `1655 passed, 5 skipped, 2 warnings, 273 subtests passed`.
+- All 3 new W41 native Windows tests PASS: bounded ordinary read, invalid Windows name failure, and W39's ordinary parent rename precisely before leaf NtCreateFile with an enforced refusal. The test fails if the interception did not execute; it only skips on host inability to rename. **0 newly skipped W41 Windows tests**, no xfailed W41 tests.
+- [Published TXT Restore Security 44939412467](https://github.com/SepehrGhanbari/Ario/actions/runs/44939412467) all **10 jobs SUCCESS**.
+- This closes the **tested W39 ancestor substitution** on the candidate Windows runner, not all possible Windows races or epistemic provenance questions. No real signer, trust, Genesis, production or memory admission changes. Earlier log prefix and review/RED evidence preserved; independent broader security review still welcome.
+
+## 2026-11-21 — owner-requested CodeRabbit quiet mode (integration noise only)
+
+- Owner explicitly requested that CodeRabbit stop posting repeated automatic PR comments stating that Ario has fewer than ten stars. Confirmed bot `coderabbitai[bot]` status comment on PR #305; no relationship between stars and Ario research validity.
+- Before change: `.coderabbit.yaml` Git blob `3ed41a54d51843a6989dbc191c20b42599b5ad2a`, auto_review.enabled=true, reviews.high_level_summary=true, default review_status=true. Configuration controls selected from CodeRabbit schema (auto_review.enabled, ignore_usernames, review_status, high_level_summary, commit_status).
+- Narrow change only to repository CodeRabbit settings: disable automatic review for all PRs, incremental review, review status messages, high-level summaries and CodeRabbit commit statuses; explicitly skip owner `SepehrGhanbari` PRs. Other technical review instructions in file remain; no repository source, tests, CI required status, branch protection, trust, identity, signer, keys, Genesis or production state changed.
+- This is a best-effort repository-config silence, not verified removal of the installed GitHub App. Complete cessation of GitHub App webhook comments is only guaranteed by restricting repository access or uninstalling CodeRabbit in GitHub's Installed GitHub Apps settings. The GitHub connector exposed no CodeRabbit installation-admin mutation action. Do not claim CodeRabbit uninstalled.
+- Existing `ENGINEERING_LOG.md` entries remain byte-for-byte as a prefix; verify the diff and branch CI before a normal PR merge. No history rewrite.
+
+
+## 2026-11-21 — W42 same-file concurrent modification RED diagnostic (DRAFT / RESEARCH_ONLY)
+
+- Base `d60688c68a746a48881897050adb7c7063d6c6aa`. Original W38 POSIX reader and W41 Windows handle-based reader untouched in this first diagnostic commit.
+- New native experiments: POSIX `os.read` old-prefix/new-suffix torn JSONL on a single original file identity; Windows existing writer handle and a writer-open attempt inside native ReadFile. Intentional xfail labels denote **verified baseline weakness**, not security success. All bytes are public synthetic, files are temporary; no real ledger or signer touched.
+- Source contract and research goals in `implementation/W42_CONCURRENT_INPLACE_RESEARCH.md`. Previous ENGINEERING_LOG.md remains unchanged as an exact prefix. Remediation and adversarial recheck must be separate commits with exact-head CI.
+
+
+## 2026-11-21 — W42 baseline RED observed, scoped POSIX/Windows in-place-content guard candidate
+
+- Baseline W42 diagnostic commit `9b25eee8757ebdaf1b6355cb3ed7c360df6eb5ba`. [PR CI 44942236535](https://github.com/SepehrGhanbari/Ario/actions/runs/44942236535): Linux two-native-read torn JSONL led to expected failure `W42_VERIFIED_RED_POSIX`; Windows confirmed a live writer-handle conflict accepted (xfail) and **1 actual failure** when a new writer opened during native `ReadFile`. This RED CI is intentionally retained as evidence; not described as PASS.
+- Correction changes only `research/w38_receipt_fd_guard.py` POSIX byte acquisition and `research/w41_windows_root_relative.py` leaf share mode, plus this append-only log and W42 notes. New W42 tests remain byte-for-byte unchanged from RED.
+- POSIX now takes pre/mid/post fstat fingerprints and two identical reads from the same held FD; any detectable mutation returns `CONCURRENT_MODIFICATION_DETECTED`. Windows NtCreateFile leaf uses `FILE_SHARE_READ`, while directory ancestors retain share-all for W39. No historical event, real key, signer, trust, Genesis, memory or production paths touched.
+- Cross-platform GREEN and current-head full CI must be verified separately. Not guaranteed: uncooperative privileged writes, ABA/timestamp spoofing, memory-mapped changes, remote volume semantics, external witness provenance, or atomic history.
+
+
+## 2026-11-21 — W42 native Linux+Windows synthetic in-place RED→GREEN exact-head evidence
+
+- Baseline RED head `9b25eee8757ebdaf1b6355cb3ed7c360df6eb5ba`: [CI 44942236535](https://github.com/SepehrGhanbari/Ario/actions/runs/44942236535). Linux **1656 passed, 7 skipped, 1 xfailed, 273 subtests** (W42_VERIFIED_RED_POSIX torn JSONL accepted); Windows **1 failed, 1654 passed, 8 skipped, 1 xfailed, 273 subtests** (writer opened during native ReadFile; preexisting writer open also accepted). Historical CI failure retained as reproducible negative evidence.
+- Bounded correction head `174bcec886139fe86475916994dfb9dea55a6571`: [CI 44942451503](https://github.com/SepehrGhanbari/Ario/actions/runs/44942451503) **SUCCESS** Linux 1657 passed/7 skipped/2 warnings/273 subtests; Windows 1656 passed/8 skipped/2 warnings/273 subtests; CPython 3.14 1657 passed/7 skipped/2 warnings/273 subtests. Both W42 negative controls now PASS without test source edits (Git test blob `3f5ad1e2eab028fdd9ec9ef79d010725621f1c26` unchanged).
+- The fix monitors POSIX fstat identity, size, mtime/ctime and two read images, and uses Windows leaf SHARE_READ to refuse normal competing writers. These narrow tests DO NOT prove atomicity for arbitrary in-place or privileged/mapped writes or historical event truth, freshness, memory admission, signer or trust authority. Old log prefix and original RED code/tests remain in Git history.
+- No unrelated code, parser, real event ledger, memory, signature pin, governance or production changes. Follow-up must check exact final-head CI and TXT security workflows before research-only merge.
+
+
+## 2026-11-23 — PR #298 post-merge residual structured-error corrections (research only)
+
+- Independent Codex report and patch reviewed against the real `main` commit `15ebc65ca97f26396c152811a94646f86cbbfffe`; original #298 already merged on 2026-11-21 (final historical head `850e17d0`). Do not reinterpret the historical `92e30739` verdict as the verdict for the merged tree.
+- Three narrow residuals: truncated Ollama HTTP response may raise `http.client.HTTPException` outside the structured planner input outcome; non-string planner recommendation paths may throw at a set lookup; non-string task terminal status may throw during history inspection.
+- Two production-source files plus one focused test file changed; new negative tests preserve `UNKNOWN / exit 2`, bounded correction, no ledger creation on planner failures, and unchanged ledger bytes on read-only task inspection.
+- Source patch SHA-256: `0ca52f97c71141893b685fe4fc6d3b2ceebe6a90f9f84627a6d1aa7759bc68cc`. Codex reports 3/3 targeted tests on Windows Python 3.12.14 and 3.13.16, and 4 relevant existing positives on 3.13.16. Those results belong to the locally patched base, not to newly created GitHub PR CI.
+- `#336` addresses non-finite JSON in the isolated V15.3 historical reader; it does not replace these changes nor establish a general `bounded_json.py` finite-only policy.
+- Status: `RESEARCH_ONLY / DRAFT / HOLD / NO_AUTOMATIC_MERGE / NO_TRUST_ACTIVATION / NO_PRODUCTION`; fresh exact-head Linux and Windows CI, independent review and explicit owner merge decision remain separate gates.
+
+
+## 2026-11-23 — PR #340 HTTP Content-Length follow-up (research-only stacked draft)
+
+- Found during independent Codex review of #340 at head `15e189104dc61e1e1fe862e2a692cbaf5782fb74`. HTTPResponse.read(MAX_RESPONSE_BYTES + 1) can return at EOF with bytes still outstanding against a declared Content-Length, without raising IncompleteRead when a size argument is used. A syntactically valid truncated body could otherwise proceed to JSON decoding.
+- Minimal synthetic-only candidate captures `response.length` immediately after bounded read, rejects positive outstanding bytes before `loads_bounded`, and retains valid full-length and unknown-length handling. No live Ollama, private data, signer, trust, or production test.
+- Owner-uploaded Codex candidate files (CRLF) SHA-256: `ario_planner.py` `23de2063ee6c6cd1d2c3a980df823f3406625386b9b81aa1ab7d06c7bd401b61`; `test_planner_runtime.py` `e4b4fec91f23f036e3a1eae0f411f792bfffcafc5819aabf33e6e8995b3b0b7e`. Git branch uses LF line endings consistent with existing files, with post-change Git blob SHAs `fc0468215da305bd2bcb7a34d2985ad735f0249d` and `2a697cb9aa7b55b10fd62e855605d1b11ae73917`. Bytes differ by line-ending normalization only.
+- Independent isolated Python 3.13.5 check reproduced incomplete known-length response (2 bytes read of 3 declared; remaining=1), complete known-length (remaining=0), and unknown-length (remaining=None). Uploaded targeted tests passed 2/2 using explicit minimal stubs; **not full Ario integration CI**. Codex separately reported focused Python 3.12 and 3.13 success on its local candidate, not verified here.
+- Separate stacked PR against #340's source branch for review. Parent #340 remains unmodified and unmerged. New exact-head Linux/Windows CI and independent review remain required. No broad HTTP/parser policy, ruleset, historical data, keys, trust activation, signer, or automatic merge.
+
+Status: RESEARCH_ONLY / DRAFT / HOLD / NO_MERGE / NO_TRUST_ACTIVATION / NO_PRODUCTION.
+
+ 
+## 2026-11-23 — Grok adversarial review of #340/#341: strict HTTP framing follow-up
+
+- Independent review pinned #340 head `15e189104dc61e1e1fe862e2a692cbaf5782fb74` (PASS narrowly) and #341 original head `d22d73575e5874e84d10026280d230880b7a8033` (REVISE). Its local synthetic tests showed that conflicting/duplicate Content-Length, invalid Content-Length such as negative or comma-combined values, and ambiguous Transfer-Encoding framing could bypass the original #341 guard. Two earlier exact-head PR-triggered CI workflows were green but did not cover those negative cases.
+- This append-only correction applies **only** to the #341 source branch and its planner test file. With actual `email.message.Message` headers from HTTPResponse / urllib, reject duplicate Content-Length even if identical; reject invalid or overlong numeric values, non-chunked/duplicate Transfer-Encoding, and simultaneous Content-Length plus Transfer-Encoding; compare the full decoded body byte count with a single accepted Content-Length. Keep existing 1 MB cap and outstanding-read check. Missing length and valid single chunked transfer remain supported. Existing synthetic MagicMock doubles without real HTTP header metadata retain their prior compatibility behavior.
+- New regression tests use real stdlib `http.client.HTTPResponse` via an in-memory fake socket, with and without the `urllib.response.addinfourl` wrapper; 14 malformed/short cases in two wrappers must yield UNKNOWN/exit 2 before JSON decode or workflow execution, without ledger creation. Four positive framing forms in two wrappers must still produce valid plans.
+- Independent isolated Python 3.13.5 stubbed-dependency tests: **RED** on prior #341 candidate (malformed framing accepted or unreliably handled); **GREEN** on revised candidate (new tests + existing fixed-length/valid-plan controls, 5/5 test methods passing). This is **not** a full-repository test, Windows confirmation, live Ollama run, or production security proof. Fresh GitHub exact-head CI and independent review remain required.
+- No historical, private, memory, signer, trust, Genesis, ruleset or production changes. `#340` remains unchanged and draft. `#341` remains HOLD with no automatic merge, no signer, no real keys, no trust activation or production.
+
+RESEARCH_ONLY / DRAFT / HOLD / NO_AUTOMATIC_MERGE / NO_TRUST_ACTIVATION / NO_PRODUCTION.
+
+ 
+## 2026-11-23 — Grok V0 follow-up: strict HTTP chunk-data delimiter (PR #341)
+
+- Grok's independent revised-head review of `bb50177fadd7e5fae3dd89584921e6198c03f54f` reported **REVISE**. Old duplicate/ambiguous Content-Length bypasses were closed, but CPython 3.13.17 HTTPResponse.read() silently discarded arbitrary two bytes after each chunk. Replacing required CRLF with `XX` in a synthetic chunked body led to `COMPLETED/exit 0` and a synthetic 7-event ledger under `--execute`. No live Ollama or real authority was tested.
+- Reproduced the underlying issue independently on local CPython 3.13.5. A response with chunk-data terminator `XX` was accepted by the stock HTTPResponse and rejected by a strict subclass, while a valid CRLF-terminated response remained accepted. A synthetic 127.0.0.1 HTTP test additionally confirmed the replacement HTTPHandler selects the strict HTTPConnection.response_class in normal urllib transport and fails on the malformed response.
+- Limited correction: a dedicated response subclass checks exactly `b"\\r\\n"` at the private CPython chunk-boundary method, before returning decoded body bytes. A fixed loopback-only urllib opener installs the strict connection for real HTTP responses; existing no-proxy/no-redirect rules are retained. Existing HTTPException catches continue yielding structured UNKNOWN rather than execution.
+- Additional compatibility correction: accept decimal Content-Length with any count of leading zeroes within HTTP parser bounds. Compare significant decimal digits to the 1 MB limit *before* numeric conversion, avoiding the historical `{1,20}` false rejection and Python large-int conversion; malformed or oversized lengths still reject.
+- New regressions: malformed per-chunk delimiters with direct HTTPResponse-subclass and urllib addinfourl wrapper, including two-chunk variants; valid two-chunk behavior; explicit transport class installation; and 32+ leading zeroes. They assert rejection before JSON and no ledger/workflow execution for malformed cases. Existing #341 tests still cover duplicated/invalid Content-Length and Transfer-Encoding policy.
+- Independent reproduction on 3.13.5 covers HTTPResponse subclass and a local mock server only, not real Ollama, nor an exact-head GitHub CI run. Fresh CI, checks for private HTTP parsing changes on other Python versions, and independent re-review are still required. This is RESEARCH_ONLY / DRAFT / HOLD / NO_AUTOMATIC_MERGE / NO_REAL_KEYS / NO_TRUST_ACTIVATION / NO_PRODUCTION.
+
+ 
+## 2026-11-23 — Independent review of #341: additional RFC 9112 chunk framing bypasses
+
+- Independent read-only review of head `7dbbd678684fc7c182183ec4ad5739c259da732d` on local CPython 3.13.5 established: the existing `_get_chunk_left` fix correctly rejects malformed chunk-data CRLF, but CPython default `_read_next_chunk_size` accepts LF-only size lines, whitespace/signed hex values, LF-only final-chunk syntax, absent final CRLF, and malformed trailer termination. Both direct HTTPResponse and urllib addinfourl wrappers reproduced acceptance. RFC 9112 requires proper CRLF chunk framing; existing #341 CI did not exercise those cases.
+- Minimal source-side repair in this same draft PR: retain the strict chunk-data delimiter, and additionally override chunk-size-line and trailer parsing to reject malformed/ambiguous line endings and syntax, enforce a 4096-byte size-line budget, 5000 chunk limit, <=1 MB decoded body budget, and 32-field/64KiB trailer bounds. Valid HTTP token/quoted-string chunk extensions and properly formed benign trailers are supported; framing fields in trailers are rejected. No real network integration, trust/signing code, private memory, or historical file changed.
+- Independent isolated Python 3.13.5 candidate harness checked 16 wire patterns (10 malformed / 6 valid) in direct and wrapped HTTPResponse forms, 32/32 expected classifications. Original source gap reproduction and proposed correction were tested without live Ollama or real keys. Added repository regression methods validate UNKNOWN/exit 2, decode not called, and no workflow/ledger on bad framing, with valid extension, valid trailer and multi-chunk positives and over-chunk limit negative.
+- This revises the previous candidate, not a CI finding; **new exact-head Linux, Windows and Python 3.14 CI and independent re-review still required**. Private CPython HTTPResponse subclassing is a maintenance dependency, and an isolated test is not a general security proof. No merge / no automatic approval.
+
+RESEARCH_ONLY / DRAFT / HOLD / NO_REAL_KEYS / NO_TRUST_ACTIVATION / NO_PRODUCTION.
+
+
+## 2026-11-23 — Codex R4 independent review: valid Transfer-Encoding trailing OWS
+
+- At PR #341 head `cad58c40ebebcb2b7e59cc473be568631fbd10ea`, Codex found a low-severity interoperability issue: Python's standard `http.client.HTTPResponse.begin()` can leave a valid, unambiguous `Transfer-Encoding: chunked ` or `ChUnKeD\t` response marked as non-chunked. Our later validator already trims OWS but rejected the response because the underlying decoder chose the wrong read mode. This is a false rejection, not a demonstrated authorization bypass.
+- Codex supplied a two-file narrow patch `pr341-r4-ows.patch`, SHA-256 `448f8166bf96b0e5e4b1fc15eeb8f28afbb1ba7773d9a1ee07e2c949d2ef3d98`; its exact preimage Git blobs are `1aebd77011ec1b3df60f906bd0eb62cea3b442bc` / `468ec2f1d9c79fddb4d4ee8af9a39b6ccbd35617`.
+- Minimal fix overrides `_StrictOllamaHTTPResponse.begin` to recognize one unambiguous chunked field after normal HTTP parsing, only when not already chunked, no declared body length, and no Content-Length field. It initializes chunk state and recomputes connection-close behavior. Existing duplicate/framing rejection and strict chunk-size, CRLF, and trailer checks remain intact.
+- Regression adds valid trailing-space and trailing-tab Transfer-Encoding variants to normal two-chunk tests; direct response and actual local urllib opener were independently exercised by Codex on Windows CPython 3.12.14, 3.13.16, and 3.14.10. Codex reports all 4 previous failure variants passing, 34/34 independent boundary/socket checks and 39/39 repository tests per interpreter after patch. Those were local candidate runs, not GitHub CI for this new branch head.
+- Independent additional CPython 3.13.5 in-memory `HTTPResponse` experiment reproduced stock-reader misdecoding and corrected decoding with the patched `begin()` logic. No full local repository test, no live Ollama, no real key, and no production certification was established here.
+- Previous exact-head GitHub CI at `cad58c40ebebcb2b7e59cc473be568631fbd10ea` was 13/13 successful jobs, but only a fresh new-head CI can validate this candidate. Keep PR #341 Draft/HOLD and #340 unchanged pending review and explicit owner disposition. Historical evidence and original RED behavior remain in Git history.
+
+RESEARCH_ONLY / DRAFT / HOLD / NO_AUTOMATIC_MERGE / NO_REAL_KEYS / NO_TRUST_ACTIVATION / NO_PRODUCTION.
+
+## 2026-11-24 — bounded release, checkout and DOI verification admission
+
+- Owner explicitly authorized admission and merge after CI of the already tested tools. Base `d12d511e0ae1a19560a13dadaafb77a700fd20ef`. New paths: three root Windows launchers `RUN_VERIFIED_DOWNLOAD.cmd`, `RUN_DOI_CATALOG.cmd`, `RUN_DOI_FULL_VALIDATION.cmd`; `scripts/{ario_verified_release,ario_verify_coverage,run_doi_bulk,test_ario_verified_release,test_ario_verify_coverage,test_run_doi_bulk}.py`; `docs/ARIO_VERIFIED_RELEASE.md`, `docs/ARIO_EXPANDED_COVERAGE.md`, six evidence files under `docs/verification-coverage-evidence/`. Append-only documentation changes to root README, historical release README, and this log. Existing exact preimages retained by the base commit; old blobs verified before append. No other paths modified.
+- Exact reviewed R1.4 source retained unchanged, SHA-256 `fac354c46e8fc8ce68edf6202980aa974ab3f0319cfe0e8272b5c688330b432b`. All three input ZIP manifests verified (8, 15, 8 entries). The six Python source/test files are the already tested bytes, not a new implementation. Fresh focused Linux execution: 41/41 tests passed (11 + 25 + 5). No fresh Linux live HTTPS claim.
+- Owner-supplied Windows evidence: 3/3 pinned GitHub release assets MATCH; 456/456 checkout files and 96,284,142 bytes at the exact base matched, no extra paths; 79/79 files across 15 listed DOI records match two Zenodo HTTPS observations. 54/79 mapping by Git SHA-1 blob ID and size; 25 without match in this tree are not corrupt. Public reports redact local path and normalize JSON, original SHA-256 and size retained in ORIGINAL_HASHES.json. Independent GitHub tree lookup confirmed mapping consistency for all 79 report entries. No direct GitHub SHA-256 comparison, identity/custody guarantee, mode/history check, or hostile-runtime/atomic snapshot guarantee. Default fixed checkout pin stays at the tested base; later revisions require exact commit selection.
+- Backup/preservation: old README/log bytes retained in immutable Git objects at the base above, original ZIPs and user reports retained in the conversation; admission package manifest in `docs/verification-coverage-evidence/ADMISSION_MANIFEST.json`. CI on the new branch is required before merge. No history rewriting, changed governance, keys, memory, signer, production integration, historical publication replacement, auto-execution or trust activation.
+
+RESEARCH_ONLY / PASS_BOUNDED / NO_REAL_KEYS / NO_TRUST_ACTIVATION / NO_PRODUCTION / NO_AUTOMATIC_MERGE.
+
+## 2026-11-24 — Integrity Gate V1 bounded admission
+
+- Owner explicitly authorized admission and merge after CI. Base `89ef7ba466db2e7a267ee7780df348ee9e5920e6`. Scope: new `RUN_INTEGRITY_GATE.cmd`, `scripts/ario_integrity_gate.py`, `scripts/test_ario_integrity_gate.py`, `docs/ARIO_INTEGRITY_GATE_V1.md` and 11 files under `docs/integrity-gate-v1-evidence/`; append-only root README and ENGINEERING_LOG.md. Original exact preimages retained in Git at the base commit. No other changes.
+- Candidate ZIP manifest 11/11 verified. Exact three dependency copies match existing Git blobs `42c03a3d9a1aa854f57d74aea0a8eafbe45e2ceb`, `03a96c723b4516fd5f0d525a3b686ea3b319470c`, `1558d496d25cc7407561ceee049388dc5f61f5f0`; unchanged. Gate SHA-256 `b89ccb4d715eb00a847a2d30a56c2ec285fedf9355d0cb8dc58b887c032d4c67`. Fresh admission Linux focused tests 28/28. Candidate logs preserve prior 41/41 regression and live UNKNOWN. All new blobs verified against the admission bundle. No fresh Linux live success.
+- Owner-supplied Windows startup-probe: MATCH_RESEARCH_STARTUP_PROBE, exit 0, 473/473 files and 96,396,968 bytes, no problems/extras, fixed synthetic M0 verdict UNKNOWN, no ledger. Download-restore: MATCH_PREPARATION_ONLY, exit 0, historical ZIP SHA-256 matched GitHub reference, 204/204 restored files and 16,183,258 bytes matched pinned source tree. Reports publicly redacted only for local stage paths and normalized JSON; original hashes and ZIP hash in ORIGINAL_HASHES.json. Original materials retained in conversation. TXT restore and gate DOI mode have synthetic rather than new live Windows evidence.
+- The gate is an explicitly invoked research entrypoint, not a universal first-start enforcement mechanism, sandbox, cryptographic signature, identity/custody or freshness proof. Fixed startup pin remains the tested pre-admission base. No changes to legacy runtime, memory, signer, real keys, governance, prior verifiers or historical publication assets. CI required before owner-authorized merge.
+
+RESEARCH_ONLY / PASS_BOUNDED / NO_REAL_KEYS / NO_TRUST_ACTIVATION / NO_PRODUCTION / NO_AUTOMATIC_MERGE.
+
+
+## 2026-11-22 — V15.3 historical reader rejects overflowing JSON float exponents
+
+- Finding: Python's default JSON float parser converts syntactically valid exponent values such as `1e999` and `-1e999` to non-finite `inf` / `-inf`. The existing `parse_constant` guard rejected literal `NaN` / `Infinity` tokens but did not cover this numeric-overflow path.
+- Bounded change is isolated on `fix/v153-json-nonfinite-floats`, based on main commit `15ebc65ca97f26396c152811a94646f86cbbfffe`. Only `implementation/core/legacy_v153_historical_view.py`, its focused test file, and this append-only log are in scope.
+- Parser now supplies a `parse_float` hook and rejects any converted value for which `math.isfinite` is false, using the existing constant failure code `HOLD_NONFINITE_JSON`. Finite large exponent `1e308` remains accepted.
+- Focused tests now cover `NaN`, `Infinity`, `-Infinity`, `1e999`, `-1e999`, plus the finite positive control. Synthetic fixtures only.
+- No private archive, conversation history, working-memory cache, runtime, signer, credentials, or trust state was accessed or changed. No PR has been opened and no merge has occurred at the time of this entry; validation is pending.
+
+
+## 2026-11-24 — PR #336 bounded follow-up: fail closed on JSON numeric underflow
+
+- Independent review on PR #336 HEAD `4acb25416de7f8d7ebc9e389b4be76e6bf70ff2a` found an additional finite-underflow path: nonzero `1e-10000` and `-1e-10000` were decoded as `0.0` / `-0.0`. This is silent reinterpretation of archive source text.
+- In the same `fix/v153-json-nonfinite-floats` branch, the bounded `parse_float` guard now distinguishes nonzero significands that round to zero, holding them with `HOLD_JSON_FLOAT_UNDERFLOW`. Exact zero lexemes remain valid; representable finite subnormal `5e-324` and `1e308` remain allowed. Existing explicit NaN/Infinity and overflow controls are preserved.
+- Added three synthetic regression methods for five underflow variants, four legitimate zero forms, and one representable subnormal; no private backup is used. `ENGINEERING_LOG.md` was append-only; previous content is an exact prefix.
+- This retains the historical read-only boundary: no model integration, no recall of private user data, no independent source custody or evidence admission, no signer/trust activation. Local test execution was not established by this log entry; verify exact new-head CI and independent review before merge.
+
+
+## 2026-11-26 — #336 reconcile current main
+
+- Kept current main engineering log as an exact prefix; imported only the two #336 numeric parser history entries from the preserved branch. Source and test blobs are exactly the reviewed #336 versions. Main's source/test blobs were unchanged from the original base. New-head CI required; no historical data or authority changes.
+
+
+## 2026-11-26 — V15.3 paired-answer lookup fix from #351
+
+- Extracted only the reviewed paired-answer eligibility correction from #351 (source 9900bc63b7ae3bc8c32a87bc9b95aeec40e530d4). The main reader accepts content records with a user field but no Ario reply, then previously treated them as answers: false recall/currentness metadata, potential KeyError on reveal and false ambiguity. Restrict recall and selfcheck to validated paired user/Ario rows; preserve content records and existing reveal API unchanged. No other #351 boundary or custody research integrated.
+- Two existing synthetic regression cases adapted to the current main API. Existing log preserved as exact prefix; no private archive, model, trust or runtime integration. Exact-head CI pending.
+
+## 2026-11-27 — M0 structural audit consumer in bounded Agent / Workflow
+
+- Scope: implementation/ario_agent.py, implementation/ario_workflow.py, implementation/m0_agent_audit.py, implementation/tests/test_m0_agent_audit.py, implementation/ARIO_BOUNDED_AGENT_RUNTIME_V1.md; append this record only. Base e35dc829aac729554fc6fe8863abf111a7846a0b; unchanged historical blobs recoverable by Git. Explicit opt-in structural read-only action reuses ario_cli.execute_request and existing EAG guards (#263, #75). No local chat, memory migration, keys or governance changes. Acceptance: exact-input hash binding; agent/workflow execution and persisted observation; structural PASS, collision FAIL, empty UNKNOWN, bad input fail closed; regular regression CI. Local checkout unavailable; exact-head CI pending. No claim of independent authority, runtime installation or production readiness.
+
+## 2026-11-27 — RERE-01 revision consumer in bounded Agent / Workflow
+
+- Scope: implementation/ario_agent.py, implementation/ario_workflow.py, implementation/rere_agent_revision.py, implementation/tests/test_rere_agent_revision.py, implementation/ARIO_BOUNDED_AGENT_RUNTIME_V1.md; append this record only. Base 8ba8275771d6936c0b13bc40cb3d3c0ba2c4bbb5; prior blobs retained by Git. Reuse #430 restore_history/append_history and merged W38/W41 bounded reader. Compare two caller-pinned synthetic snapshots, reconstruct exact append-only successor and record bounded summary. No history writer, real memory admission, generalized belief revision, signer, governance or local machine change. Acceptance: actual Agent and Workflow calls, preserved prior bytes, withdrawal and UNKNOWN retained, replay/rollback/alteration refused or reported according to contract, schema/path preflight and regular regression CI. Exact-head CI pending.
+
+## 2026-11-27 — Prior ledger verification consumer
+
+- Scope: implementation/ario_agent.py, implementation/ario_workflow.py, implementation/agent_ledger_verification.py, implementation/tests/test_agent_ledger_verification.py, implementation/ARIO_BOUNDED_AGENT_RUNTIME_V1.md; append this record only. Base 0d2521ec093deac61e0b4e0180da0248300343c2; retain prior Git blobs. Reuse #299/#300/#303/#305 reader and existing ledger observation bridge. Explicit pinned manifest and nominated previous ledger, read-only status/digest/count output, reject active output at preflight. Acceptance: actual prior Agent execution ledger, persisted match, tamper/deletion/incomplete refusal, manifest pin/duplicate refusal, workspace/active output preflight, Workflow diagnostic; exact-head regression CI. No local memory, signer, evidence admission, trust or production change. CI pending.
+
+## 2026-11-27 — Deterministic inspection Planner integration
+
+- Scope: implementation/ario_planner.py, implementation/tests/test_planner_inspections.py, implementation/ARIO_LOCAL_OLLAMA_PLANNER_V1.md; append this record only. Base ace027278f9f3b46c2146e126bc5c3fc79dc5630; retain historical Git blobs. Reuse #431/#432/#433 Agent/Workflow actions. Data-only request maps explicit pinned input groups to fixed ordered read-only stages, with plan-only default and opt-in execution. No Ollama prompt expansion, arbitrary model action, live memory, keys, governance or production change. Acceptance: real combined workflow, stop after failed ledger, reject injected action/missing pin/escaped or active path/empty request/duplicate member, CLI plan-only and explicit execute. Exact-head regression CI pending.
+
+## 2026-11-27 — Native Agent observation lineage in cognitive-memory bridge
+
+- Scope: implementation/core/ledger_memory_bridge.py, implementation/tests/test_native_agent_memory_lineage.py, implementation/ARIO_BOUNDED_AGENT_RUNTIME_V1.md; append this record only. Base a43ec2cb5e915507fa0cb64cfd1e58dc9bbdb5bd; retain historical Git blobs and ledger bytes. Native STEP_OBSERVED records emitted by ario_agent use observation; previous bridge read result and silently recorded {}. Preserve native observation with its existing line digest and LEDGER_REPORT attribution, namespace by task/step to avoid comparing unrelated results, retain exact prior empty projections on replay and count them rather than rewriting history. Three merged inspection tools are report-only, separate from empirical allowlist; injected guard defaults unchanged. No private memory, automatic admission, signer, governance or production change. Acceptance: actual Planner/Workflow outputs through bridge, joint snapshot recovery/replay, prior projection preservation, ambiguity rollback, distinct step separation and no empirical authority. Exact-head regression CI pending.
+
+## 2026-11-27 — Preserve contested memory during recall
+
+- Scope: implementation/core/working_memory.py, implementation/tests/test_recall_contested_lineage.py, implementation/ARIO_BOUNDED_AGENT_RUNTIME_V1.md; append this record only. Base 16db2b23f3628ecead6e0c99b93f5a1088965e2f; retain historical Git blobs and existing memory records. The existing LTM recall route retained node ID but omitted status/hash snapshots, and metacognition recognized only string-level conflicts. Preserve historical status/hash at recall, consult current exact semantic parent at assessment, count unresolved historical contested concepts once in addition to local pairs, report unresolved parent as needing recall, never treat caller metadata or recalled material as evidence. Acceptance: capacity-one recall, later contestation, joint recovery, missing parent, untrusted metadata. Existing status vocabulary and no-reconsolidation boundary preserved. No new memory engine, private memory, keys, governance or production change. Exact-head regression CI pending.
+
+## 2026-11-27 — Working memory source/claim binding and transferable recall identity
+
+- Scope: implementation/core/working_memory.py, implementation/tests/test_working_memory_source_binding.py, implementation/ARIO_BOUNDED_AGENT_RUNTIME_V1.md; append this record only. Base f164879672c544cf68b4382eab564750a9d79aa6; retain historical Git blobs and existing snapshots. Guarded WM previously accepted an unrelated assertion attached to a canonical source; ordinary ingestion into a second buffer also lost the internally tracked recalled identity and could create a new event hash. Bind guarded claim text before mutation, refresh current canonical revision on rehearsal, recognize the existing recall_<parent> convention across buffers without treating it as proof, preserve original ledger identity and let existing missing-parent assessment refuse sufficiency. No change to snapshot format, event identity, unguarded legacy assertion normalization, source admission authority, local memory, keys or governance. Acceptance: mismatch atomic refusal, revision refresh with retained history, guarded/unguarded transfer, recovered transfer, absent parent. Exact-head regression CI pending.
+
+## 2026-11-27 — Resolve recalled historical source references
+
+- Scope: implementation/core/working_memory.py, implementation/tests/test_recalled_source_resolution.py, implementation/ARIO_BOUNDED_AGENT_RUNTIME_V1.md; append only. Base b7ca45c73a8f161c4da6042c7a9694c8f708dcfb; retain historical Git blobs and snapshots. Reuse unchanged WM event hash/payload construction for bounded read-only recall lineage inspection; exact stable payload digest and source revision match required. Report ledger attribution IDs as references only, unmatched hashes UNKNOWN and indistinguishable historical revisions ambiguous. No new storage format, retroactive attribution, source admission, local memory or key changes. Acceptance: historical revision after joint recovery, real ledger reference, unmatched hash, ambiguous revisions, bounded work; existing regression suite verifies unchanged event identity. CI pending.
+
+## 2026-11-27 — Close runtime lineage inspection through existing memory CLI
+
+- Scope: implementation/core/working_memory.py, implementation/ario_memory_cli.py, implementation/tests/test_memory_lineage_cli.py, implementation/COGNITIVE_MEMORY_ARCHITECTURE_V0_1.md; append only. Base 042b49786f510bce2db66681bbe11dfcf9788edb; retain history and input formats. Reuse #438 lineage logic for exact semantic node inspection without recall mutation; expose existing bridge and joint recovery via explicit caller-pinned CLI with bounded node index and clear UNKNOWN/partial exit. No live memory restore, production keys, authority or governance changes. Acceptance: real Agent ledger through CLI, historical WM snapshot through CLI, invalid pins and missing node, no recall side effects; required exact-head CI. This closes the repository-side inspection consumer chain, not live local-chat integration or external independent custody.
+
+- Follow-up on same PR: the new CLI's pinned ledger route uses an optional explicit pin in the existing bridge, W38/W41 bounded regular-file read and SHA-256 comparison before parsing or state mutation. Existing unpinned legacy API unchanged. Added focused preparse pin rejection test.
+
+- CI 45981977057 exposed W38's existing 16 MiB maximum versus the 32 MiB snapshot codec bound. Limit only the new CLI read to the smaller cap; retain existing snapshot API and security reader limits. Add an oversized input refusal regression.
+
+## 2026-11-27 — Integrity Gate to explicit runtime M0 consumer
+
+- Scope: scripts/ario_integrity_gate.py, scripts/test_ario_integrity_gate.py, docs/ARIO_INTEGRITY_GATE_V1.md, README.md, .github/workflows/restore-txt-security.yml; append this record only. Base f158695b60bd2c10061531f6cc56e2ed12db1ca0; retain old gate pin and historical bytes. Reuse #366/#357 acquisition, full tracked byte checks and the merged existing M0 CLI. Fixed separately selected runtime tree (636 blobs / 97,610,980 bytes); bounded data-only request with digest, verify before execution; no generic launcher or arbitrary pin execution. Run the existing gate tests in the existing Linux/Windows manifest CI job. Acceptance: actual M0 execution, clone/check/audit ordering, exact pin, bad input/tree refusal, cleanup, CLI pin selection. No memory, signer, deployment or new trust authority. Live clone/HTTPS coverage of this new pin not yet observed; CI tests exercise existing acquisition with mocks and real local M0 subprocess. Stop after scoped checks and ordinary PR review/CI.
+
+- CI 45984193493: Linux gate suite 34/34 passed; Windows failed in setup due to pinned helper bytes differing after checkout. Preserve the two original blobs and SHA-256 pins, add narrowly scoped `-text` checkout attributes for those helper paths; no hash normalization or bypass. Re-run the existing matrix on the corrected head.
+
+## 2026-11-27 — Complete verified release bundle consumer
+
+- Scope: scripts/ario_integrity_gate.py, scripts/test_ario_integrity_gate.py, docs/ARIO_INTEGRITY_GATE_V1.md, docs/ARIO_VERIFIED_RELEASE.md; append this record only. Base 2bb7845881c54371d6e1b7b64716a3b2c686bdae. Reuse #323/#357/#366 exact pinned release verifier and restore implementations, without changing helper blobs/pins or historical publications. Add explicit restore-bundle consumer for existing three-asset download, check all exact local bytes before reference comparison, use supplied manifest for TXT, restore selected archive and postcheck source tree. Preserve input and refuse partial handoff. Acceptance: both selected formats on existing synthetic fixtures, tampered unselected asset, missing manifest, reference/postcheck failure cleanup, CLI. Existing cross-platform CI; no new live network evidence claimed. No memory, signer, deployment or new trust authority.
+
+## 2026-11-27 — Existing review evidence diagnostic through audit CLI
+
+- Scope: implementation/ario_cli.py, implementation/tests/test_review_evidence_cli_integration.py, implementation/research/REVIEW_EVIDENCE.md; append only. Base 0b294e846cbd1d44d5bd591eba402186b341f2a8; retain historical #301 diagnostic and #290 parser code/semantics. Add explicit offline review mode to existing audit CLI, bounded input byte reads and exact observed SHA-256 references. Do not mix with M0 Evidence, ledger, memory, approval, signer or production. Preserve original HOLD/UNKNOWN authority, exit 1. Acceptance: same original diagnostic on its existing fixture, exact byte hashes, changed and invalid capture UNKNOWN, ledger refusal. No live collector or independent custody claim. Exact-head CI pending.
+
+## 2026-11-27 — Combined candidate dossier and admission review screening
+
+- Scope: implementation/ario_cli.py, implementation/evidence_dossier_workflow.py, implementation/tests/test_evidence_dossier_workflow.py, implementation/EVIDENCE_ADMISSION_CONTRACT_V0_1.md, implementation/ADMISSION_REVIEW_POLICY_V0_1.md; append only. Base 362616c571fd8d4d5dee65b667e7b8e53002e050; retain original EA-0.1 and ARP-0.1 modules, contracts and historical ledger bytes. Compose existing builder and evaluator in explicit read-only main CLI; strict request shape, separate proposal/review, observed manifest/request hashes, preserved stage results and re-observation, no M0 ledger. Acceptance: actual Agent execution ledger, original output equality, scope escalation/forbidden decision/candidate injection, mutation before/between stages, malformed request and output option refusal. No evidence admission, reviewer authority, live memory, signer, deployment or new trust; exact-head regression CI pending.
+
+## 2026-11-27 — Optional reviewer grant preflight in dossier screening
+
+- Scope: implementation/ario_cli.py, implementation/evidence_dossier_workflow.py, implementation/tests/test_evidence_dossier_workflow.py, implementation/REVIEWER_AUTHORIZATION_CONTRACT_V0_1.md, implementation/ADMISSION_REVIEW_POLICY_V0_1.md; append only. Base c7bb0c0907900dbfca878883ea9f6edf6142bfff. Reuse merged #62 preflight unchanged as optional separate diagnostic, retain existing #443 no-grant path. Read bounded grant bytes and report digest, detect declared identity/scope/grant-reference mismatch, stop on adverse or unreadable supplied records. Eleven cases: nominal remains UNKNOWN, six adverse/mismatch cases, three unavailable/invalid grant cases, CLI option separation. No RAC Gate C/D, no actual authorization or M0 admission, no memory, signer, deployment or new trust. Exact-head CI pending.
+
+## 2026-11-27 — Existing PR claim audit through main CLI
+
+- Scope: implementation/ario_cli.py, implementation/pr_claim_audit_log_parser_v0_8.py, implementation/tests/test_pr_claim_audit_cli_integration.py, implementation/PR_CLAIM_AUDIT_VERSION_PROVENANCE_V0_8.md; append only. Base 7edb2f0214424c162769e61bfde8cf385a9b6d36; retain historical default parser and v0.1 schema. Reuse #290 offline v0.8 comparison with explicit bounded CLI and observed input digests. Actual #444 CI summary includes xfailed (unsupported by default), so opt in to a distinct extended-count schema, preserving xfailed/xpassed/warnings separately from declared fields and legacy behavior. Ten focused cases including actual summary excerpt, mismatches and invalid inputs. No M0 ledger, collector, memory, signer, new authority or execution attestation. Existing CI required.
+
+## 2026-11-27 — Reference-conditioned source-dependence report consumer
+
+- Scope: implementation/ario_cli.py, implementation/source_dependence_diagnostic.py, implementation/tests/test_source_dependence_diagnostic.py, implementation/UNDECLARED_COPY_DEPENDENCE_PROBE_V0_1.md; append only. Base eeb154f5adef93fa38de000877f901fd89d07208. Reuse #250 pairwise agreement and fixed synthetic generator; preserve historical negative results. Explicit caller reference, strict bounded alignment, shared discordance diagnostic instead of agreement-only downgrade, no automatic M0 evidence or status changes. Fixed thresholds (8 joint/8 shared/0.5 fraction) selected for bounded engineering demonstration, not calibrated policy. Acceptance: 100 fixed-seed synthetic worlds including minority, false-reference counterexample, alignment and CLI read-only behavior. No live reference authentication, memory, signer, deployment or new trust. Exact-head CI pending.
+
+## 2026-11-27 — Explicit planner choice consumer
+
+- Scope: implementation/ario_planner.py, implementation/tests/test_planner_explicit_choice.py, implementation/PLANNER_EXPLICIT_CHOICE.md; append only. Base 491c8fc1a14769c2abb894ab775e542a710e54c0. Reuse #127 termination decision at existing local-model planning boundary, opt-in mode with one request and no retry on STOP/ambiguity; preserve existing validation and legacy path. Motivated by #135/#150/#155/#297/#413. Test stop, malformed/ambiguous/duplicate/truncated response, invalid continue, valid plan-only, option separation. No live dialogue runner, real model trial, authenticated consent, governance, memory, signer or trust activation. Exact-head CI pending.
+
+## 2026-11-27 — Grounded dissent, correction and bounded initiative in Planner
+
+- Scope: implementation/ario_planner.py, implementation/tests/test_planner_deliberation.py, implementation/PLANNER_EXPLICIT_CHOICE.md; append only. Base 41ad864de685dacab734c14878d7d5fd36024415; reuse #447 choice and existing source-review workflow. Opt-in deliberation with exact quote matching against sent context, preserve caller-attributed prior/replacement, refuse unresolved continuing requests without retries, permit explicit idle stop. Existing modes unchanged. Ten focused cases including actual read-only workflow, disagreement, correction and invalid evidence. No claim of semantic proof, verified benefit, real model trial, memory, signer, governance or authority change. Exact-head CI pending.
+
+## 2026-11-27 — Result-driven revision of bounded Planner source review
+
+- Scope: implementation/ario_planner.py, implementation/tests/test_planner_result_revision.py, implementation/PLANNER_EXPLICIT_CHOICE.md; append only. Base 6871a16e1794c6a7163a64fc7f4db87f3fba6ad9; reuse #447/#448 choice/deliberation and existing Agent/Workflow results. Explicit opt-in execution, one concrete failed read feedback, grounded correction with disjoint paths, max one alternative read-only workflow, preserve initial failure and ledger. No raw file/error content in feedback, no retry after success or unresolved failure, no independent repair claim. Eight focused tests on real fixture execution, repeated source refusal, STOP, second failure, missing observation and option validation. No live model, memory, signer, deployment or new trust; exact-head CI pending.
+
+
+
+## 2026-11-22 — #295 R17 manual diagnostic validator adversarial RED-to-patch (DRAFT / HOLD)
+
+- **Authorized scope:** founder-approved limited change to
+  \`implementation/research/guard_v2_manual_report.py\`,
+  \`implementation/tests/test_guard_v2_manual_report_r17.py\`, this
+  append-only \`ENGINEERING_LOG.md\`, and
+  \`implementation/research/GUARD_V2_TRUSTED_EXECUTION_LAB.md\`.
+  No merge, push to \`main\`, destructive cleanup, review gate activation,
+  key, signer, trust, Genesis or production. #306 remains untouched.
+- **Verified recovery anchors:** source HEAD
+  \`bfb24113af2f0c43072c9f254983f3d1e4424ce7\`;
+  original validator immutable Git blob
+  \`09dd41d5f2b878a82f731068b9a9dc2d12b11ff1\`;
+  original engineering log blob
+  \`f31e040666f53891f9141b767ebfbe9aaa5d2f58\`;
+  original research lab blob
+  \`91e843ce6b793c489c74e59846773c2df6d1b245\`.
+  Existing files and older revisions are preserved via Git parent history.
+- **Independent review:** R17 supplied by Perplexity includes one
+  \`r17_proposed.patch\`, 12 test cases and a written report. Reviewer
+  states Python 3.14.8 patch+tests green locally; these are
+  reviewer-reported results, **not** our remote CI.
+- **Actual hosted RED:** first append-only test commit
+  \`9200eb5a8fc090da749227c6ceb5d5464424ec43\`, original test Git
+  blob \`cf2dc9f174dbb6cffd84d5dd2a964a27ea9eded9\`
+  (the original uploaded bytes). Actions push run 44956804464:
+  **9 failed, 1853 passed, 7 skipped, 273 subtests passed**. The
+  failures are four top-level unknown/homoglyph keys, raw non-ASCII,
+  extra nested \`live_identity\` key, and three noncanonical PR numbers;
+  three legitimate reader-shaped cases remain positive controls.
+- **Correction:** apply only the three R17 patch hunks; patched
+  validator Git blob \`1956f99275e7da94fed234e2c418f43f4088f7c3\`.
+  Closed top-level/identity key sets, ASCII report check and plain decimal
+  CLI arguments. Keep the report **HOLD**; job-green does not mean
+  source truth or merge authority. Matching SHA-256-looking fields are
+  not independently recomputed or authenticated.
+- **Validation:** require exact-head Linux Python 3.13/3.14, Windows,
+  focused R17, existing 160 advisory tests, and 10 restore/manifest jobs.
+  The independent provider GraphQL read and branch-ref dispatch ambiguity
+  are explicitly **UNKNOWN** until a separately authorized test.
+
+
+## 2026-11-22 — #295 R19 independent value-shape validation RED→GREEN (DRAFT/HOLD)
+
+- Owner authorized **immediate**, bounded research changes to:
+  `implementation/research/guard_v2_manual_report.py`,
+  `implementation/tests/test_guard_v2_manual_report_r17.py`,
+  new `implementation/tests/test_guard_v2_manual_report_r19.py`,
+  `implementation/research/GUARD_V2_TRUSTED_EXECUTION_LAB.md`, and
+  this append-only `ENGINEERING_LOG.md`. No other paths or production surfaces.
+- Before any change, #295 was OPEN/DRAFT at `7577b7c8440d31d6934a98b1d7e0bb99292e30af`;
+  main was `9dd4dda2784fe90e8dda0bb5142ea81167a64869`.
+  Original recoverable Git blobs: validator `1956f99275e7da94fed234e2c418f43f4088f7c3`,
+  R17 `cf2dc9f174dbb6cffd84d5dd2a964a27ea9eded9`,
+  research doc `7c2bed5889aad62f9d7ea2a238d5f806c2cb8fea`,
+  log `c3da873e6ced6b47b3eaa063c73cce8f851205e0`.
+- R19 input from independent Perplexity reviewer: 17 pytest cases and
+  `r19_proposed.patch`; all 17 cases preserved byte-identically as Git blob
+  `0c7e3476143fefa4b9e6f35363271933e527787e`.
+  Test-only RED commit `a5dec0890f8d4b178be848b0f9e6c492ecb0f03b`,
+  Actions push run 44958673546: **8 failed / 1871 passed / 7 skipped /
+  273 subtests passed**. No attempt to conceal/redesign the negative cases.
+- R19 source patch applied byte-for-byte to validator, whose Git blob becomes
+  `614e6317af90b02058ac9c9c59eac8c7ea450fde`, plus exactly one correction
+  to the R17 positive case, new blob `e52f02c387acc4ee6050e3f556b7314f91e9057d`.
+  Only allowed-key *values* are tightened. Report remains HOLD/no authority.
+- Research note above records the scope and unresolved token-shaped-but-
+  semantically-false reason strings, unverified historical digests, branch/ref
+  source custody and non-atomic review sampling.
+- Validation required: exact-head hosted Linux 3.13/3.14, Windows, 160
+  synthetic advisory tests and Restore/Manifest 10-job matrix. Do not claim
+  successful GREEN unless each exact SHA/run is checked independently.
+- No force-push, merge, secret exposure, ruleset change, signer, trust, Genesis,
+  Check publication, history deletion, production or #306 modification.
+
+
+
+## 2026-11-28 — #295 bounded fingerprint dependency correction (research only)
+
+- Founder directed consolidation rather than duplicate #306 work. Exact parent `14f9da37673b04f7fce90b720a94c27144c15667` retains the prior Guard V2 files and evidence. The existing focused review identified an unchanged dependency: file_fingerprint read the whole file before rejecting over 20,000 bytes. Confirmed the same code in #295, its #348 successor and current main at inspection. Do not repeat already completed Guard V2 tests as a separate project.
+- Scope: replace only that read with a single bounded binary read (limit + one byte); add a regression to existing test_agent_runtime.py covering empty, exact-limit, oversized files, read argument, hash and unchanged input. Append this log. No memory, signing, workflow, ruleset, authority or production change. Existing lexical file checks are retained; descriptor/path race protection is not claimed by this patch.
+- Local reduced mechanism probe using the exact fingerprint block with a simplified path resolver and real temporary files: old read requests -1 for all three sizes; proposed read requests 20,001 bytes for all three sizes, with identical accepted hashes and oversized refusal. This was NOT the full repository test. Full local checkout unavailable (GitHub DNS failure in isolated container). Hosted exact-head regression remains to be observed; no PASS claim for new commit.
+- Preserve parent Git objects, no force push. Existing #295 DRAFT / RESEARCH_ONLY / HOLD / NO_MERGE and nonauthoritative semantics unchanged. #348 remains a separate existing stacked research continuation; do not silently transfer its CI results to a new head.
+
+## 2026-11-28 — #295 integration conflict resolution (RESEARCH_ONLY / HOLD)
+
+- Scope: merge current main 4e4efe0e9685d2f8ed6de683cab3fe1ca8fdcd3f into existing #295 head dd7dea0fed708916aa1a88184ab225591923b807 only. Preserve both parents and all existing engineering-log entries: retain main byte prefix and append the PR-only suffix from merge base 9dd4dda2784fe90e8dda0bb5142ea81167a64869. Carry all 29 PR paths, retaining the original bounded-read fix in the updated agent and the existing regression test. No new research PR, no #306/#348 repetition, no main write, no memory/signer changes relative to main, no workflow modifications relative to the existing PR. Source tree comparisons checked overlap limited to log and agent; exact integration CI remains pending. No trust, authority or production activation; owner disposition of workflow installation remains open.
+
+## 2026-11-28 — Guard V2 event-driven evidence advisory (RESEARCH_ONLY)
+
+- Founder requested automatic review with merge authority separate. Base 9df9841cce17e5fc6ac477cee40b494ed0d08320. New protected-main-only workflow, unprivileged review-event signal, bounded event/CI/graph advisory module and focused tests. Reuse existing read-only REST/GraphQL/CI observers; no changes to manual workflow or validator. Exact PR ID/head/base, single run association, two complete graph samples, no unresolved threads or observed changes-requested; positive result REVIEWABLE_ONLY (sampled metadata), not formal approval or code correctness. No PR checkout, artifacts, dependency installation, write token, required check, auto-merge, memory, signer or trust activation. Missing associations and races HOLD. Old #348 research remains separate; no claim of atomicity, latest-run completeness or independent custody. GitHub PR CI and real main-event execution pending; no live result claimed.
+
+## 2026-11-28 — #454 bounded follow-through before independent review
+
+- On head 60ef2c44c3d9c01545cb40dd8fb47cbd6905089a, real GitHub PR run 46177891872 and push run 46177879421 both reported m0-regression on the same SHA, but only the PR run had exact native PR/head/base association. Preserve a projected provider-metadata replay (two named checks, three PR runs; not a complete raw API archive), use real audit.observe, deny push-only evidence. Auto advisory now samples selected CI twice around the graph samples, including run attempt, number and job identity. Multiple canonical regression runs on the same head are conservatively HOLD rather than silently selecting an older success; no implementation or re-run of #348 canonical pagination research. Added focused tests for a second pending run, changed attempt, changed job, and projected real metadata. Non-atomic, no historical attestation or formal approval, no write permissions, no main install or live execution claimed. Exact new CI pending.
+
+## 2026-11-28 — #454 final independent review: bounded REVISE corrections
+
+- Two independent AI reviews on 0a20035b04ca4ad1255642030de12a715975f05e: one PASS, one REVISE. Prior exact-head CI green (Linux 2686, Windows 2665; 382 subtests each), not authorization. REVISE demonstrated a stable synthetic unknown review-state positive, not a live GitHub malformed response; source inspection confirmed. Guard auto advisory now rejects states outside the five documented GraphQL PullRequestReviewState values before any positive. Shared graph/manual validator unchanged. Add converted_to_draft routing (live draft HOLD), and a main-only workflow_dispatch fresh advisory for canonical PR number plus exact head, resolving native ID via live REST. Results explicitly POINT_IN_TIME_ONLY; ordinary PR comments/thread resolution and missed events require a fresh dispatch, not reliance on old green. No new write scope, formal approval, required check, merge, trust, memory or signer changes. Focused regressions include malformed state, known states, draft conversion and valid/stale/malformed manual targets. Hosted CI on this new head pending; live default-main delivery/dispatch remains unverified. References: https://docs.github.com/en/graphql/reference/pulls and https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows .
+
+## 2026-11-25 - governance merge-protection research audit
+
+- Read-only audit of `main` at `5ce5d4fb69a1e0fb97fd8dc4db9ea4267d377b14` (local branch `research/governance-merge-protection-20261125`). Reused prior Guard V2 and review-evidence research; no push, merge, ruleset change, policy change, history rewrite, real key or trust activation.
+- Live rulesets: `24782645` "Protect main" requires 1 approval plus CODEOWNERS but carries bypass actor `104393545` (`User`, `bypass_mode=pull_request`, `current_user_can_bypass=pull_requests_only`); `27201221` "Protect main - no-bypass baseline PR and status" requires 0 approvals and only context `m0-regression` from `integration_id=15368` with strict up-to-date checks and no bypass. Both are active. `dismiss_stale_reviews_on_push`, `require_last_push_approval` and `required_review_thread_resolution` are all false. Merge, squash and rebase are all allowed and `delete_branch_on_merge=false`.
+- Empirical bypass evidence: 25 of 25 recent merged PRs (#366, #357, #345, #341, #340, #332, #329, #326, #323, #318, #317, #316, #315, #314, #313, #310, #309, #308, #307, #305, #303, #301, #300, #299, #298) had zero `APPROVED` reviews. PR #298 also modified the required-check workflow `.github/workflows/implementation-regression.yml` (11 additions, 0 deletions, PR-number-conditional steps) and merged as `f2771f56345f76fa111f92c0edb64045464fa37f` with head `850e17d0cb421701a6b87c03db6d62d054c20cfd`.
+- PR-scoped CI ambiguity reproduced on real metadata: head `c91300a3e4430ddbb4f60ab5fb23513be23d3b1e` had two successful `m0-regression` check runs with `app=github-actions`, one from `pull_request` run `45460415487` (check run `138681144591`) and one from `push` run `45460397514` (check run `138681081235`). Both REST check-runs and Actions runs returned an empty `pull_requests` field, so name-plus-SHA matching cannot distinguish PR CI from branch push CI.
+- Reviewed-HEAD binding loss reproduced: PR #345 head `7c9a1250a51da235dcfeef6fa55415087174f669` was squashed into `a98be4c06d06247e5f7fa56a3491287bc983e8cf`, whose only parent is `67327dfdcbe786235e76c89b1ab03baef241bb1c`; trees are equal (`85529dab8985c91ddf23e41c3357f7732450aac5`) but the reviewed commit is not an ancestor of `main`. By contrast merge `5ce5d4fb` for PR #366 has reviewed head `c91300a3` as its second parent.
+- Exact limits of the unmerged `review_evidence_gate.py` (branch `governance/review-evidence-gate-v1-20261103`, PR #133 open and dirty): it inspects only filenames, not patch/deletions; append-only is only `ENGINEERING_LOG.md` present; `implementation/AGENTS.md` and nested policy text are not protected by its marker heuristic; bot `COMMENTED`/`APPROVED` at head is accepted without identity proof; the green run requires name, head SHA and branch but not `event=pull_request`; it is not a required check on `main`.
+- Open-PR surface at audit time: 67 open, 60 draft, 7 ready. Draft #381 (head `38204d103`) and draft #385 (head `22f54103`, base `research/foundation-recovery-20261125`) modify `AGENTS.md`; #385 also adds `GOVERNANCE/OWNER_DELEGATION_2026-11-25.md`, whose merge conditions forbid bypassing branch protection while the live ruleset grants exactly that bypass to actor `104393545`. Ready-but-dirty #282 and draft #210 modify the required workflow. The prior review-evidence gate (#133) and the two-week focus note (#376) remain unmerged.
+- `ENGINEERING_LOG.md` append-only is convention, not enforcement. Five commits removed exactly one line each (`53f1e85d`, `6c85fcab`, `4ecdedf5`, `bb2d482f`, `b94f2a0b`); each removed line reappears identically among additions, consistent with end-of-file newline normalization. No semantic evidence deletion was found, but no machine check rejects truncation.
+- Added research-only `implementation/research/governance_merge_guard.py` and `implementation/tests/test_governance_merge_guard.py` (41 tests) with `implementation/research/GOVERNANCE_MERGE_PROTECTION_AUDIT_FA.md`. The evaluator checks reviewed-HEAD binding, stale/self approvals, PR-scoped CI provenance, trusted workflow/app identity, workflow self-modification, protected policy paths including nested `AGENTS.md`, append-only evidence, squash/rebase HEAD loss and bypass-actor merges. It always returns `merge_authorized=false`, `trust_activated=false`, authority `NON_AUTHORITATIVE_RESEARCH_ONLY`, and its CLI always exits nonzero so it cannot be a green required gate.
+- Local verification: `python -m pytest -q tests/test_governance_merge_guard.py` -> 41 passed, 8 subtests passed; `python -m unittest tests.test_governance_merge_guard` -> 41 tests OK. Full `python -m pytest -q tests` -> 1747 passed, 15 skipped, 367 subtests passed, 2 errors from `tests/w4c_lab/test_w4b_profile_lab.py` caused by the Windows 32767-character environment-variable limit, unrelated to this branch. Local Python 3.15.0 with pytest 9.1.1 and cryptography 46.0.4; CI parity on Python 3.13.16 not established here.
+- Limitations: caller-supplied metadata only, no live re-read or TOCTOU protection, no reviewer identity or signature verification, no trusted executor, no production or general security proof. Real REST evidence has an empty check-run `pull_requests` field, so explicit PR links cannot be established from that endpoint; the guard can only record an `EVENT_AND_BRANCH_ONLY` partial basis.
+
+RESEARCH_ONLY / NON_AUTHORITATIVE / NO_REAL_KEYS / NO_TRUST_ACTIVATION / NO_PRODUCTION / NO_AUTOMATIC_MERGE.
+
+## 2026-11-26 - separated-role governance trust-boundary verification
+
+- Scope: read-only Stage 2 of the governance merge-protection research on local branch `research/governance-merge-protection-20261125`, base `f0bd5672b291c5bdb5c99748477f0680e0d631b6`. Added `implementation/research/trusted_merge_verifier/{__init__,git_objects,trust,pin,verifier,cli}.py`, `policy.json`, this Persian research note, and `implementation/tests/test_trusted_merge_verifier.py`. Stage 1 files, its 41 tests, and its ten caller-trust limitations remain unchanged in history; no push, merge, ruleset change, `main` policy change, history rewrite, real key or trust activation.
+- Trust boundary: the operator pins a `trust_root.json` outside the candidate tree containing SHA-256 of the exact verifier `*.py` bytes and `policy.json`. `verify_trust` rejects changed, missing, extra or symlinked pinned files, and refuses a verifier directory or trust root inside the candidate. The candidate may freely edit its own checker, policy, workflow, log and claim JSON; those edits do not change the pinned policy because `assess` never imports candidate code and never re-reads policy from candidate HEAD.
+- Git-derived evidence: `git_objects.py` disables hooks, replace objects, external diff and textconv; derives commit/tree/parents from `rev-list`, per-path blobs via `ls-tree --full-tree -- :(literal)<path>`, A/M/D/R/T plus blob identities from `diff-tree -r -z -M --raw`, blob bytes via `cat-file`, ancestry via `merge-base`, and re-reads refs before and after extraction. Declared files, tree, workflow source blob, merge parents, and `ENGINEERING_LOG.md` append bytes are compared with those objects; the log check is an exact byte-prefix comparison, not a filename-presence heuristic.
+- Guards now load-bearing: repository identity, ref/claim match, head tree, base ancestor, merge base, diff declaration, protected paths and workflow source, log prefix and append hash, reviewer identity by numeric id, distinct-approver counting, CI repo/event/head/branch/workflow/app/check binding, explicit PR association (HOLD otherwise), workflow source revision binding, merge method, pre/post-merge shape, bypass actor, requested-mode consistency, and ref stability.
+- Adversarial lab: 80 disposable synthetic Git repositories with a separately pinned verifier copy exercise the ten Stage 1 caller-trust limitations: caller-supplied policy, filename-only diff, log-presence append-only, row-counted approvals, claimed-HEAD review binding, non-PR CI, heuristic PR association, claimed workflow identity, claimed squash shape, and no TOCTOU re-read. Candidate self-modification (forged policy/checker/trust root/workflow/log) is rejected while a clean claim still reaches `PASS_PROCESS`.
+- Mutation testing: removing exactly one guard from the pinned bytes flips its attack from HOLD to `PASS_PROCESS` for `log_prefix`, `protected_paths` (rename and workflow), `reviewer_identity`, `required_approvals`, `ci_identity`, `ci_pr_association`, `workflow_binding`, `diff_declaration`, `head_tree`, `mode_consistency`, `repository_identity`, `bypass_actor`, `postmerge_shape`, and `refs_stable`, proving each regression depends on that guard. Even the mutated pass keeps `merge_authorized=false` and `trust_activated=false`.
+- Local verification: `python -m pytest -q tests/test_trusted_merge_verifier.py` -> 80 passed; `python -m unittest tests.test_trusted_merge_verifier` -> 80 tests OK. Full `python -m pytest -q tests` -> 1827 passed, 15 skipped, 367 subtests passed, 2 errors from the pre-existing Windows 32767-character environment-variable limit in `tests/w4c_lab/test_w4b_profile_lab.py`. Local Python 3.15.0, pytest 9.1.1, git 2.56.0.windows.4; CI parity on Python 3.13.16 not established here.
+- Limits: candidate and verifier run under the same OS administrator and repository, so separation is logical/process-level, not independent custody; that administrator can rewrite the pin together with the verifier. Reviewer identity, signature, GitHub authenticity, trusted executor, live API re-read, and production readiness are not established. `PASS_PROCESS` is process consistency only; `merge_authorized` is always false and the CLI always exits 1, so this verifier cannot become a green required gate or an authorization to merge.
+- Reproduction: `cd implementation`; focused tests above; `python -m research.trusted_merge_verifier.pin --verifier-dir <outside copy> --out <outside>/trust_root.json`; `python -m research.trusted_merge_verifier.cli --candidate <repo> --claim <claim.json> --trust-root <trust_root.json> --verifier-dir <outside copy> --mode PRE_MERGE`.
+
+RESEARCH_ONLY / NON_AUTHORITATIVE / NO_REAL_KEYS / NO_TRUST_ACTIVATION / NO_PRODUCTION / NO_AUTOMATIC_MERGE.
+
+
+## 2026-11-22 — R22 Guard V2 current-run selection + explicit success reason (DRAFT / HOLD)
+
+- Scope is limited to two reproduced #295 false-green paths. Exact base: \`14f9da37673b04f7fce90b720a94c27144c15667\`; final R22 head: \`22a18b9cee00dbab2d86a8e5c4df62256fcfc30b\`; separate Draft PR #333 stacks on the #295 research branch, not main.
+- **RED retained:** test-only head \`1d3577a49217fb6a4bc522158cf786541a08a951\`; [Actions #45063527252](https://github.com/SepehrGhanbari/Ario/actions/runs/45063527252) had 5 targeted false-green failures / 1,959 passes / 7 skips / 273 subtests. The old green was incorrectly accepted while a newer same-workflow same-head PR run was queued, running or failed; the manual validator accepted success with \`review_graph_reason\` absent.
+- **Run freshness correction:** require workflow_id/run_number/run_attempt, validate PR association shape and target identity, reject ambiguous duplicate run numbers, and only accept the named check from the newest PR-linked run of the same workflow. Missing/empty/mismatched PR association is UNKNOWN. Other-workflow runs do not shadow the target workflow.
+- **Manual report correction:** reader exit 0 requires explicit \`review_graph_reason=TWO_COMPLETE_GRAPH_SAMPLES_MATCH\`; nonzero early-failure HOLD may omit it. Added real-reader positive/negative controls and corrected the complete workflow-report fixture.
+- Compatibility regressions found during the first GREEN attempt were fixed in test fixtures, not by relaxing source validation. The mismatched PR link test now expects fail-closed UNKNOWN.
+- **Final exact-head CI:** [PR Implementation Regression #45064906338](https://github.com/SepehrGhanbari/Ario/actions/runs/45064906338) 3/3 success — Linux 3.13 **1,968 passed / 7 skipped**, Linux 3.14 **1,968 / 7**, Windows 3.13 **1,948 / 27**; each 273 subtests, two warnings. [TXT Restore Security #45064906383](https://github.com/SepehrGhanbari/Ario/actions/runs/45064906383) **10/10 success**; [self-audit advisory #45064906350](https://github.com/SepehrGhanbari/Ario/actions/runs/45064906350) success. Windows skip count reflects a different executed subset.
+- Remaining: GitHub API samples are non-atomic; post-last-sample freshness and provider/source custody are not established. Job-to-rerun-attempt binding is not independently fetched. A green read remains metadata, never authority. Node 20 → 24 and two test warnings remain.
+- No change to #295 branch, main, rulesets, required checks, keys, signer, Trust, Genesis, memory admission or production. #333 remains Draft / RESEARCH_ONLY / NO_MERGE.
+
+
+## 2026-11-23 — R22.1 canonical workflow identity + exact attempt binding (DRAFT / HOLD)
+
+- **Stacked scope:** child PR #335 is based on the unchanged R22 branch in Draft PR #333. Code/test head: `501733937f26d68e96c4f4708ab259c3cdd337dc`. R22's earlier `22a18b9…` reference is the implementation-source head; `638507c…` is the final PR #333 head after its documentation commit. The prior entry is preserved verbatim.
+- **RED:** test-only head `9334c1baa664712d261210ad0966a050ed412c85`; [Implementation Regression 45067690679](https://github.com/SepehrGhanbari/Ario/actions/runs/45067690679). Three targeted failures reproduced in each environment: Linux Python 3.13 (1,968 passed / 7 skipped), Linux Python 3.14 (1,968 / 7), Windows Python 3.13 (1,948 / 27); 273 subtests passed in each. Cases: noncanonical same-named workflow, wrong path for canonical ID, and previous-attempt check when latest attempt owns another job ID.
+- **Correction:** pin Workflow ID `379498305`, path `.github/workflows/implementation-regression.yml`, job `m0-regression`, and Actions app ID `15368`. Read the attempt-specific jobs endpoint from the fixed allowlist; require complete unique job collection and bind the unique canonical job's ID, run ID, run attempt, head SHA, status and conclusion to the selected check and workflow run. Expose separate non-authoritative workflow/attempt observations. No trust or merge authority.
+- **Compatibility:** update the Guard V2 live-link synthetic fixture to the actual canonical workflow ID/path and attempt-specific job response. Correct the endpoint-order assertion to account for the final PR reread. No Guard V2 decision logic was broadened.
+- **GREEN:** code/test head `501733937f26d68e96c4f4708ab259c3cdd337dc`; [Implementation Regression 45068021771](https://github.com/SepehrGhanbari/Ario/actions/runs/45068021771) success: Linux Python 3.13 **1,983 passed / 7 skipped**, Linux Python 3.14 **1,983 / 7**, Windows Python 3.13 **1,963 / 27**; each 273 subtests passed and 2 warnings. [Ario Repo Self Audit Research 45068021805](https://github.com/SepehrGhanbari/Ario/actions/runs/45068021805) also succeeded.
+- **Actual API cross-check:** run `45068021771` reports canonical workflow ID/path, PR event, attempt 1, and exact PR #335 head. Attempt-specific jobs response has 3 jobs. `m0-regression` job ID `137348454243` binds to run `45068021771`, attempt 1, exact head, completed/success; matching Check Run ID is `137348454243`, app ID `15368`, with matching job details URL.
+- **Durable report:** `implementation/research/R22_1_CANONICAL_WORKFLOW_ATTEMPT_BINDING_2026-11-23.md` contains scope, RED/GREEN runs, exact IDs, API binding evidence, and remaining limitations.
+- **Limitations:** API sampling is not atomic/permanent; GitHub Actions metadata is not independent execution attestation; owner-controlled workflow/source and source custody remain limitations. No claim of external witness, freshness after final sample, trust activation, Genesis, memory admission or production authority.
+- **Governance:** RESEARCH_ONLY / NO_REAL_KEYS / NO_TRUST_ACTIVATION / NO_PRODUCTION / NO_AUTOMATIC_MERGE. PR #335 and parent #333 remain Draft/HOLD. `main` unchanged; no merge, required-check/ruleset change, keys, signatures, or production actions.
+
+## 2026-11-23 — independent #335 adversarial review: rerun TOCTOU RED → bounded recheck GREEN (DRAFT / HOLD)
+
+- **Target under review:** #335 exact head `205ede3307608aadf36937b5af1b0a6c9cdc58f7`. Independent review/fix PR #337 is stacked on #335; branch `research/r22-1-independent-adversarial-review-20261123`. Code/test head `2b0604988600007fcbc21c5aba65c038cd63b3e9`.
+- **RED:** test-only head `32074a39c6ca07cb681560831f9632c295623829`; [Implementation Regression 45068723310](https://github.com/SepehrGhanbari/Ario/actions/runs/45068723310): Linux 3.13 **1,992 passed / 1 failed / 7 skipped**, Linux 3.14 **1,992 / 1 / 7**, Windows 3.13 **1,972 / 1 / 27**; 273 subtests each. One exact attack: after initial checks/run samples, attempt 2 starts in progress while the attempt-1 jobs endpoint returns the old green job. #335 returned `REPORTED_SUCCESS_BY_LINKED_PR_RUN` without re-sampling current check/run state. This is a reproduced TOCTOU false-green, not an inferred risk. [Self-audit advisory 45068723289](https://github.com/SepehrGhanbari/Ario/actions/runs/45068723289) reproduced 1 failed / 194 passed. [TXT Restore Security 45068723326](https://github.com/SepehrGhanbari/Ario/actions/runs/45068723326) 10/10 success.
+- **Test-quality correction:** #335's original prior-attempt test did not isolate `run_attempt`; it failed earlier on check/job ID mismatch. The corrected test uses matching check/job IDs and same run ID/head, with only job attempt 1 versus selected run attempt 2.
+- **Bounded fix:** after an otherwise-green attempt-specific job read, re-read the Check Runs collection, require bounded completeness and exact equality with the first sample; then re-read the workflow-run collection last, also require bounded completeness and exact equality. Any drift returns UNKNOWN (`CHECKS_CHANGED_DURING_OBSERVATION` / `RUNS_CHANGED_DURING_OBSERVATION`). Three adversarial controls mutate checks only, runs only, or both during the job request. Also add missing-field, duplicate workflow/run-number, >100 jobs, and duplicate job-ID controls. No authority or write behavior.
+- **GREEN:** code/test head `2b0604988600007fcbc21c5aba65c038cd63b3e9`; [Implementation Regression 45069047655](https://github.com/SepehrGhanbari/Ario/actions/runs/45069047655) **3/3 success** — Linux 3.13 **1,994 passed / 7 skipped**, Linux 3.14 **1,994 / 7**, Windows 3.13 **1,974 / 27**; 273 subtests each. [Self-audit advisory 45069047692](https://github.com/SepehrGhanbari/Ario/actions/runs/45069047692) success; [TXT Restore Security 45069047656](https://github.com/SepehrGhanbari/Ario/actions/runs/45069047656) **10/10 success**.
+- **Actual API cross-check:** final run `45069047655` reports canonical workflow ID/path, PR #337, exact head, attempt 1; the attempt-specific response contains 3 jobs. `m0-regression` Job ID `137351648715` matches Check Run ID `137351648715`, app ID `15368`, run ID/attempt/head, completed/success, and details URL.
+- **Residual:** the re-reads narrow but do not eliminate the final non-atomic GitHub API race after the last run-list sample. Exact full-object comparison may conservatively return UNKNOWN on unrelated metadata changes. GitHub metadata is not independent execution attestation or custody.
+- **Durable report:** `implementation/research/R22_1_ADVERSARIAL_REVIEW_2026-11-23.md` records RED, test correction, bounded fix, GREEN, live API IDs, and residual limits.
+- **Governance:** RESEARCH_ONLY / NO_REAL_KEYS / NO_TRUST_ACTIVATION / NO_PRODUCTION / NO_AUTOMATIC_MERGE. #337, #335 and parent #333 remain Draft/HOLD. No main, merge, force-push, ruleset, required-check, key, signer, trust, Genesis, memory-admission or production changes.
+
+## 2026-11-23 — second independent adversarial pass against #337: final-sample ordering and false UNKNOWN
+
+- **RED:** test head `cdabf1f5ea08bdd5445a8c733bed2c7661aad9d7`; [Implementation Regression 45069759321](https://github.com/SepehrGhanbari/Ario/actions/runs/45069759321): 4 failed / 1,994 passed / 7 skipped / 273 subtests. A rerun beginning during the second/final PR identity GET, after the previous code's final check/run reads, escaped and left a stale success. Three variants (checks, runs, both) reproduced. A benign reorder + presentation-metadata mutation also caused false `NOT_CONFIRMED` under raw whole-object equality.
+- **Fix:** final PR identity sample moved before the rechecks; Check Runs re-read is normalized to canonical checks tied to the selected run/check; workflow-run re-read is normalized to the latest PR-linked run of the pinned canonical workflow. All records remain validated for completeness, IDs, state coherence, workflow/run-number uniqueness and PR association; unrelated checks/runs, stale canonical checks and presentation-only fields no longer create false drift. Final workflow-run collection is the last network request.
+- **Residual explicitly modeled:** a rerun beginning after the final workflow-run GET has already returned its response cannot be observed by a sequential non-atomic reader. The output exposes `workflow_freshness: SAMPLED_NOT_ATOMIC`; the overall status remains UNKNOWN, merge authority false and execution attestation NOT_ESTABLISHED. No permanent freshness or atomic snapshot claim.
+- **GREEN final head:** `7e35262f9e13bd3a35d3e10325d61df5baf00369`. [Implementation Regression 45070448595](https://github.com/SepehrGhanbari/Ario/actions/runs/45070448595): Linux 3.13 **2,003 passed / 7 skipped**, Linux 3.14 **2,003 / 7**, Windows 3.13 **1,983 / 27**; 273 subtests each; 3/3 jobs SUCCESS. [Self Audit Research 45070448681](https://github.com/SepehrGhanbari/Ario/actions/runs/45070448681) SUCCESS. [TXT Restore Security 45070448683](https://github.com/SepehrGhanbari/Ario/actions/runs/45070448683) **10/10 SUCCESS**.
+- **API cross-check:** run `45070448595`, canonical workflow ID/path, PR #337, run number 3640, attempt 1, exact final head; 3 attempt jobs. Job ID `137355997196` exactly matches Check Run ID `137355997196`, app ID 15368, head/run/attempt/status/conclusion/details URL.
+- **Durable report:** `implementation/research/R22_1_ADVERSARIAL_REVIEW_2026-11-23.md`, section 8.
+- **Governance:** PR #337 remains Draft/HOLD stacked on #335; #335 and #333 remain Draft/HOLD. No merge/main/ruleset/key/signature/trust/Genesis/memory/production action. `RESEARCH_ONLY / NO_REAL_KEYS / NO_TRUST_ACTIVATION / NO_PRODUCTION / NO_AUTOMATIC_MERGE`.
+
+## 2026-11-23 — final R22.1 verification: PR-revision residual explicitly tested
+
+- Added a second explicit non-atomic boundary control: PR head changes immediately after the second PR identity GET returns. The sequential reader cannot observe it in later old-SHA Check/Workflow queries. Expected disposition is `SAMPLED_NOT_ATOMIC`, overall UNKNOWN, merge false, execution attestation NOT_ESTABLISHED. This is a documented limitation, not a claimed fix.
+- **Final code/test head:** `67c480ed9becf4d57669fed6909401af1a23289c`. [Implementation Regression 45070794094](https://github.com/SepehrGhanbari/Ario/actions/runs/45070794094): Linux 3.13 **2,004 passed / 7 skipped**, Linux 3.14 **2,004 / 7**, Windows 3.13 **1,984 / 27**; 273 subtests each; 3/3 SUCCESS. [Self Audit 45070794130](https://github.com/SepehrGhanbari/Ario/actions/runs/45070794130) SUCCESS. [TXT Restore Security 45070794022](https://github.com/SepehrGhanbari/Ario/actions/runs/45070794022) **10/10 SUCCESS**.
+- **Actual API cross-check:** canonical workflow ID/path, PR #337, run number 3653, attempt 1, exact head; 3 jobs. `m0-regression` Job ID `137357047100` exactly matches Check Run ID `137357047100`, app ID 15368, exact run/attempt/head and completed/success.
+- **Durable report:** `implementation/research/R22_1_ADVERSARIAL_REVIEW_2026-11-23.md`, section 9.
+- **Governance:** #337, #335, #333 remain Draft/HOLD. No merge/main/ruleset/key/signature/trust/Genesis/memory/production action. `RESEARCH_ONLY / NO_REAL_KEYS / NO_TRUST_ACTIVATION / NO_PRODUCTION / NO_AUTOMATIC_MERGE`.
+
+## 2026-11-24 — R22.2 Claude offline adversarial handoff: Link next-page fail-closed (DRAFT / HOLD)
+
+- Independent Claude account had no GitHub or Notion connection. It verified the 13-file offline manifest, reviewed PR #337 at `491a22a89899a6a12c5b4c46d37983e69afad05a` and returned four review artifacts: independent Markdown report, 241-case synthetic test module, a narrowly scoped patch, and test-run notes. Claude was unable to run real pytest; its 182/241 counts came from a stand-in runner and are explicitly not pytest evidence.
+- Local independent verification with real pytest 9.0.2 / Python 3.13.5: the unchanged #337 code yielded **225 passed / 16 failed** in the new 241-case suite. All 16 red cases exercised `Link: rel="next"` ignored despite a self-consistent `total_count`. A scratch copy with the proposed patch passed **430/430** (241 independent cases plus 182 existing focused tests plus 7 new targeted tests).
+- Bounded fix in this separate stacked branch: reject a response advertising next-page Link with `PAGINATION_NEXT_LINK_PRESENT` without widening the GET allowlist, adding a retry, or treating source success as trust. New 7-case regression coverage added to the canonical self-audit tests.
+- **Real GitHub reachability UNKNOWN:** contradictory Link and first-page count were modelled, not observed on GitHub. Official docs establish that GitHub's REST Link headers advertise pagination: https://docs.github.com/en/rest/using-the-rest-api/using-pagination-in-the-rest-api?apiVersion=2022-11-28
+- Other handoff findings held separately: cache replay and API sampling are non-atomic; transport error metadata is discarded; strict enum/PR association shapes create conservative UNKNOWN; owner must decide whether a later rerun of an older run should outrank a higher numbered run. No new authority established.
+- Full report: `implementation/research/R22_2_CLAUDE_LINK_PAGINATION_REVIEW_2026-11-24.md`. Only a new Draft/HOLD PR targeting #337 is allowed. No automatic merge, main change, ruleset/check change, signer/key action, trust/Genesis/memory admission or production.
+
+
+## 2026-11-24 — R22.3 independent Link parsing falsification and bounded correction
+
+- **Pinned baseline:** PR #344 at `75426fad2337a604339ddc202a73af6272e04fe9`, Draft/HOLD; separate stacked branch `research/r22-3-link-header-parser-20261124` and PR #347. The 26-file offline R22.3 handoff contains 12 GitHub source files pinned by hashes; no credential or access to Claude/v0 was required.
+- **Original HEAD RED:** Python 3.13 / real pytest on six focused modules: **198 passed / 5 failed**. Four valid Link-header cases were false UNKNOWN due to whole-header substring matching: query `rel=next`, title `rel=next`, `next-foo`, and `not-next`. The fifth handoff expectation (accept a Link with no `rel`) contradicts RFC 8288 §3.3: absence of `rel` is malformed and must fail closed, not count as a fixed bug.
+- **Correction:** a bounded Link relationship parser in `implementation/ario_repo_self_audit.py`, handling quoted strings, angle-enclosed URI, multiple Link fields, comma-separated links and exact `next` relation tokens; malicious/malformed/duplicate rel and oversized headers yield `PAGINATION_LINK_INVALID` rather than false GREEN. No link target is fetched. R21a REST reason allowlist extended in `implementation/research/guard_v2_manual_report.py`.
+- **New deterministic offline controls:** `implementation/tests/test_r22_3_link_header_parser.py`. Scratch focused suite excluding the invalid original handoff assertion: **219 passed**. Initial GitHub push CI briefly failed due to an incorrect quoted-pair escape in a newly authored *test fixture*, corrected at `417ac2496fa212bc7558710b9c37934652ec2ee4`. [Implementation Regression 45411741200](https://github.com/SepehrGhanbari/Ario/actions/runs/45411741200) on that code/test head was **3/3 SUCCESS**: Linux 3.13 and Linux 3.14 each **2,037 passed / 7 skipped**, Windows 3.13 **2,017 passed / 27 skipped**, 273 subtests each.
+- **Policy intentionally separate:** a later failed rerun of an older numbered run does not override max `(run_number,run_attempt)`; current Check Run endpoint defaults to `filter=latest`; neither current-read nor repeated GET proves history or atomic freshness. Policy comparison documented in `implementation/research/R22_3_RUN_RERUN_POLICY_OPTIONS_2026-11-24.md`. No semantic selection change, no filter=all, no automatic retry.
+- **Evidence report:** `implementation/research/R22_3_LINK_HEADER_FALSIFICATION_2026-11-24.md`. Research-only diagnostic output remains `UNKNOWN`, no merge, no signer/key, no Genesis, no memory admission, no production, no ruleset change.
+
+
+## 2026-11-24 — R22.4 sampled canonical run consistency (#348)
+
+- Read-only connector API comparison on pinned #347/#344/#337: default/latest/all counts 19/19/20, 22/22/23, 21/21/21. Second explicit latest/all sample 22/23, 22/23, 21/21; omitted Vercel Check IDs 138508305830 and 138007767965 were stable. Canonical Check IDs unchanged across views in first sample. No observed canonical false green; no complete historical or atomic guarantee.
+- Tests-only head `2b32ce88cd2be8a2617531b2df4745f2425cbbf9`, [RED run 45413311421](https://github.com/SepehrGhanbari/Ario/actions/runs/45413311421), Linux 3.13: **5 failed / 2039 passed / 7 skipped**, 273 subtests. Older canonical run changes (rerun, failure, deletion, addition, path) escaped the latest-only recheck.
+- Bounded correction `b197c3300b838f4b2544898f538ecaa76921bed0`: compare all returned canonical PR-linked run binding tuples; preserve max(run_number,run_attempt) selection and existing failure reason. Stable historical failure and harmless presentation changes remain positive sampled observations only. No new request or policy granting authority. Full report: `implementation/research/R22_4_SAMPLED_CANONICAL_RUN_CONSISTENCY_2026-11-24.md`.
+- Draft/HOLD; exact-head CI must be checked. No keys, merge, main change, ruleset, memory admission, trust activation or production.
+
+
+## 2026-11-29 — R22/R21B backlog consolidation (research only)
+
+- R22.4 #348 original head `c7cc8ccdece383492312b23968abad119e5b5920` and base `14f9da37673b04f7fce90b720a94c27144c15667` retained. All 15 non-log changed blobs carried unchanged onto main `1ce1507a0bb0fff269b1a005ceeab90fabcb9471`; original dated R22 entries appended to current ENGINEERING_LOG.md, without replacing current history.
+- R21B #324 exact head `d5718b26d86ebd991ffa88d80e8b336df8a3a740`: three original research reports carried byte-identically into #348. The separate shadow adapter, tests, and three probe workflows are NOT installed or transplanted; their original source, RED/GREEN evidence and live probe history remain available on the #324 branch and exact commit. The V2 attribution sidecar is not equivalent to the R22 CI reader, is not activated, and is archived rather than presented as a fixed or integrated feature.
+- Existing Guard #454/#456 remains advisory-only. R22 touches a shared reader and requires fresh integration tests with that installed Guard; previous research CI is not evidence for the combined revision. No signer, memory, ruleset, trust or production activation. GENESIS=NO_GO / TRUST_ACTIVATION=NO_GO / PRODUCTION=NO_GO.
+
+
+## 2026-11-26 — Self-Audit R2.4 adversarial verification of R2.3-D logs
+
+- R2.3-D owner-supplied report and six local raw log samples were cross-checked against repeated GitHub job-log reads. Three job pairs matched byte-for-byte; fixed observations: M0 22,782 bytes / SHA-256 def5b16d547b34ed2fe14fb31a1068cb105d91291a783f821ebfd6bae2c181b4; Python 3.14 24,017 bytes / SHA-256 48dd555debd9377944b0380f3a7d00dd11208b31881c34f743af55b255991763; Windows 24,059 bytes / SHA-256 5d5a634095767b714b62e29961b7380e5209fce43938529d1b6361c8de406045.
+- Added offline bounded verifier at scripts/ario_self_audit_r24.py, 19 focused adversarial tests at scripts/test_ario_self_audit_r24.py, Windows launcher RUN_SELF_AUDIT_R2_4.cmd, dedicated read-only workflow .github/workflows/ario-self-audit-r24.yml, and source-backed documentation/evidence under docs/self-audit-r2-4-evidence/.
+- The verifier checks fixed raw-byte pins, run/job/file mapping, transport event chain, expected checkout fetch and git-log output, runner/Python markers, exact pytest command and exact summary. Adversarial tests cover byte tampering, report re-pinning, wrong commit, fabricated success claims, swapped jobs, identity/event tampering, duplicate JSON keys, missing files and symlink paths.
+- Fresh Linux focused suite: 19/19 PASS. Actual historical logs were inspected via GitHub connector for the same expected checkout, command, runner/Python marker and summary. Windows execution of R2.4 itself remains pending owner-side run.
+- Metadata associates the three job IDs with run 45460415487 and records completed/success. The run appears in pull-request-triggered commit-run results for PR #366 head c91300a3e4430ddbb4f60ab5fb23513be23d3b1e. Exclusive run-to-PR association, execution attestation, source custody, freshness and correctness remain NOT_ESTABLISHED.
+- No change to operational runtime, memory, ledger, signer, governance, historical logs, trust activation or production. No merge performed.
+
+RESEARCH_ONLY / PASS_BOUNDED / NO_REAL_KEYS / NO_TRUST_ACTIVATION / NO_PRODUCTION / NO_AUTOMATIC_MERGE.
+
+
+
+## 2026-11-29 — strict report validation follow-up
+
+Historical 19-test baseline verified in run 45825482515. Four new test methods on exact RED commit `c7a1062bc1c09f5398d8aebcae730907e6eb7577` (run 46193660211) reproduced 10 errors and 10 failed subcases in the prior validator: non-object transport events, unhashable job names, numeric type coercion, and boolean/integer substitution. The corrective revision checks report field types, validates job names before dictionary indexing, and requires object-shaped transport records. Existing byte pins and authority flags are unchanged. The existing read-only workflow now runs the focused suite on Linux and Windows; results are pending. This tests the verifier, not interactive Windows launcher execution or a live provider run. Local evidence remains a controlled-directory experiment: parent directory redirection, hostile concurrent filesystem changes and independent custody are not proven excluded.

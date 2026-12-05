@@ -11,10 +11,19 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
+from bounded_json import loads_bounded
+from bounded_json import load_json_file_bounded
+from ledger_streaming import LedgerLineLimitExceeded, iter_bounded_ledger_lines
+
 
 MAX_STEPS = 8
 MAX_READ_BYTES = 20_000
-ALLOWED_TOOLS = {"inspect_directory", "read_text", "file_fingerprint", "inspect_backup", "recovery_preflight", "git_status", "compile_python", "run_tests", "replace_text", "restore_backup", "verify_text"}
+# Lock PID is an OS process identifier, not an unbounded JSON integer.
+# Bound to the portable 32-bit unsigned PID representation on Windows/Linux.
+MAX_LOCK_PID = (1 << 32) - 1
+# Research-only history budget; legitimate bounded agent tasks emit <= 26 lifecycle events.
+MAX_TASK_HISTORY_EVENTS = 128
+ALLOWED_TOOLS = {"inspect_directory", "read_text", "file_fingerprint", "inspect_backup", "recovery_preflight", "git_status", "compile_python", "run_tests", "replace_text", "restore_backup", "verify_text", "audit_m0", "inspect_rere_revision", "verify_ledger_manifest"}
 
 
 RUN_TEST_MODULES = {
@@ -28,6 +37,20 @@ RUN_TEST_MODULES = {
 
 class AgentRequestError(ValueError):
     pass
+
+
+def _integers_fit_json_output(value: Any) -> bool:
+    """Check decimal output without building a second serialized report."""
+    if isinstance(value, dict):
+        return all(_integers_fit_json_output(item) for item in value.values())
+    if isinstance(value, list):
+        return all(_integers_fit_json_output(item) for item in value)
+    if isinstance(value, int):
+        try:
+            int.__repr__(value)  # The standard JSON encoder uses the base int representation.
+        except ValueError:
+            return False
+    return True
 
 
 def _test_target(action: dict) -> str:
@@ -85,7 +108,7 @@ def parse_task(payload: Any) -> dict:
     seen: set[str] = set()
     normalized = []
     for index, action in enumerate(actions):
-        if not isinstance(action, dict) or set(action) - {"step_id", "tool", "path", "content", "expected_sha256", "backup_path", "expected_text", "start_line", "expected_next_start_line", "expected_truncated", "test_module"}:
+        if not isinstance(action, dict) or set(action) - {"step_id", "tool", "path", "content", "expected_sha256", "backup_path", "expected_text", "start_line", "expected_next_start_line", "expected_truncated", "test_module", "prior_path", "prior_sha256", "manifest_path"}:
             raise AgentRequestError(f"actions[{index}] has an invalid shape")
         if not {"step_id", "tool"} <= set(action):
             raise AgentRequestError(f"actions[{index}] requires step_id and tool")
@@ -97,12 +120,39 @@ def parse_task(payload: Any) -> dict:
         if tool not in ALLOWED_TOOLS:
             raise AgentRequestError(f"actions[{index}].tool is not allowlisted")
         _test_target(action)
-        if tool in {"inspect_directory", "read_text", "file_fingerprint", "inspect_backup", "recovery_preflight", "compile_python", "replace_text", "restore_backup", "verify_text"}:
+        if tool in {"inspect_directory", "read_text", "file_fingerprint", "inspect_backup", "recovery_preflight", "compile_python", "replace_text", "restore_backup", "verify_text", "audit_m0", "inspect_rere_revision", "verify_ledger_manifest"}:
             if not isinstance(action.get("path"), str):
                 raise AgentRequestError(f"actions[{index}] requires a relative path")
         elif "path" in action:
             raise AgentRequestError(f"actions[{index}] does not accept path")
-        if tool == "replace_text":
+        if tool != "inspect_rere_revision" and ("prior_path" in action or "prior_sha256" in action):
+            raise AgentRequestError(f"actions[{index}] prior fields are valid only for inspect_rere_revision")
+        if tool != "verify_ledger_manifest" and "manifest_path" in action:
+            raise AgentRequestError("manifest_path is valid only for verify_ledger_manifest")
+        if tool == "verify_ledger_manifest":
+            if set(action) != {"step_id", "tool", "path", "manifest_path", "expected_sha256"}:
+                raise AgentRequestError("verify_ledger_manifest requires ledger path, manifest path and manifest SHA-256")
+            if not all(isinstance(action.get(k), str) and action[k].strip() for k in ("path", "manifest_path")):
+                raise AgentRequestError("ledger and manifest paths must be nonempty strings")
+            pin = action.get("expected_sha256")
+            if not isinstance(pin, str) or len(pin) != 64 or any(c not in "0123456789abcdefABCDEF" for c in pin):
+                raise AgentRequestError("expected_sha256 must be a SHA-256 hex digest")
+        elif tool == "inspect_rere_revision":
+            if set(action) != {"step_id", "tool", "path", "expected_sha256", "prior_path", "prior_sha256"}:
+                raise AgentRequestError(f"actions[{index}] inspect_rere_revision requires exactly two paths and two SHA-256 pins")
+            if not all(isinstance(action.get(k), str) and action[k].strip() for k in ("path", "prior_path")):
+                raise AgentRequestError(f"actions[{index}] revision paths must be nonempty strings")
+            for key in ("expected_sha256", "prior_sha256"):
+                pin = action.get(key)
+                if not isinstance(pin, str) or len(pin) != 64 or any(ch not in "0123456789abcdefABCDEF" for ch in pin):
+                    raise AgentRequestError(f"actions[{index}].{key} must be a SHA-256 hex digest")
+        elif tool == "audit_m0":
+            expected = action.get("expected_sha256")
+            if not isinstance(expected, str) or len(expected) != 64 or any(ch not in "0123456789abcdefABCDEF" for ch in expected):
+                raise AgentRequestError(f"actions[{index}].expected_sha256 must be a 64-character SHA-256 hex digest")
+            if any(field in action for field in ("content", "backup_path", "expected_text")):
+                raise AgentRequestError(f"actions[{index}] audit_m0 accepts only path and expected_sha256")
+        elif tool == "replace_text":
             if not isinstance(action.get("content"), str):
                 raise AgentRequestError(f"actions[{index}].content must be a string")
             expected = action.get("expected_sha256")
@@ -134,6 +184,8 @@ def parse_task(payload: Any) -> dict:
             start_line = action["start_line"]
             if isinstance(start_line, bool) or not isinstance(start_line, int) or start_line < 1:
                 raise AgentRequestError(f"actions[{index}].start_line must be a positive integer")
+            if not _integers_fit_json_output(start_line):
+                raise AgentRequestError(f"actions[{index}].start_line exceeds the integer output limit")
         if "expected_next_start_line" in action or "expected_truncated" in action:
             if tool != "read_text":
                 raise AgentRequestError(f"actions[{index}] chunk expectations are valid only for read_text")
@@ -144,11 +196,13 @@ def parse_task(payload: Any) -> dict:
             expected_next = action["expected_next_start_line"]
             if isinstance(expected_next, bool) or not isinstance(expected_next, int) or expected_next < 1:
                 raise AgentRequestError(f"actions[{index}].expected_next_start_line must be a positive integer")
+            if not _integers_fit_json_output(expected_next):
+                raise AgentRequestError(f"actions[{index}].expected_next_start_line exceeds the integer output limit")
             if not isinstance(action["expected_truncated"], bool):
                 raise AgentRequestError(f"actions[{index}].expected_truncated must be a boolean")
         seen.add(step_id)
         normalized_action = {"step_id": step_id, "tool": tool}
-        for field in ("path", "content", "expected_sha256", "backup_path", "expected_text", "start_line", "expected_next_start_line", "expected_truncated", "test_module"):
+        for field in ("path", "content", "expected_sha256", "backup_path", "expected_text", "start_line", "expected_next_start_line", "expected_truncated", "test_module", "prior_path", "prior_sha256", "manifest_path"):
             if field in action:
                 normalized_action[field] = action[field]
         normalized.append(normalized_action)
@@ -190,7 +244,7 @@ def parse_task(payload: Any) -> dict:
         })
         diagnostic_tools = {
             "inspect_directory", "read_text", "file_fingerprint", "inspect_backup",
-            "recovery_preflight", "git_status", "compile_python", "run_tests", "verify_text",
+            "recovery_preflight", "git_status", "compile_python", "run_tests", "verify_text", "audit_m0", "inspect_rere_revision", "verify_ledger_manifest",
         }
         for index, action in enumerate(diagnostic_task["actions"]):
             if action["tool"] not in diagnostic_tools:
@@ -411,11 +465,27 @@ def _validate_read_text_observation(action: dict, observation: dict) -> dict:
 def execute_action(action: dict, root: Path, backup_root: Path | None = None) -> dict:
     test_target = _test_target(action)
     tool = action["tool"]
+    if tool == "verify_ledger_manifest":
+        from agent_ledger_verification import verify_pinned_manifest
+        return verify_pinned_manifest(
+            _inside(root, action["manifest_path"]), action["expected_sha256"],
+            _inside(root, action["path"]),
+        )
+    if tool == "inspect_rere_revision":
+        from rere_agent_revision import inspect_revision
+        return inspect_revision(
+            _inside(root, action["prior_path"]), action["prior_sha256"],
+            _inside(root, action["path"]), action["expected_sha256"],
+        )
+    if tool == "audit_m0":
+        from m0_agent_audit import audit_request_file
+        return audit_request_file(_inside(root, action["path"]), action.get("expected_sha256"), max_bytes=MAX_READ_BYTES)
     if tool == "file_fingerprint":
         target = _inside(root, action["path"])
         if not target.is_file() or target.is_symlink():
             raise AgentRequestError("file_fingerprint requires an existing regular file")
-        raw = target.read_bytes()
+        with target.open("rb") as stream:
+            raw = stream.read(MAX_READ_BYTES + 1)
         if len(raw) > MAX_READ_BYTES:
             raise AgentRequestError(f"file_fingerprint is limited to {MAX_READ_BYTES} bytes")
         return {"ok": True, "path": action["path"], "bytes": len(raw),
@@ -587,30 +657,45 @@ def _append_event(ledger: Path, event: dict) -> None:
 
 
 def _ensure_task_id_unused(ledger: Path, task_id: str) -> None:
-    """Refuse duplicate task IDs before any task action or ledger append."""
+    """Refuse duplicate task IDs before any action, without loading the entire ledger."""
     if not ledger.exists():
         return
     try:
-        lines = ledger.read_text(encoding="utf-8-sig").splitlines()
+        for line_number, line in iter_bounded_ledger_lines(ledger):
+            if not line.strip():
+                continue
+            try:
+                event = loads_bounded(line)
+            except json.JSONDecodeError as exc:
+                raise AgentRequestError(
+                    f"existing ledger is malformed at line {line_number}; refusing to start a task"
+                ) from exc
+            if not isinstance(event, dict):
+                raise AgentRequestError(
+                    f"existing ledger has an invalid event at line {line_number}; refusing to start a task"
+                )
+            if event.get("task_id") == task_id:
+                raise AgentRequestError(
+                    f"task_id {task_id!r} already exists in the ledger; refusing duplicate execution"
+                )
     except OSError as exc:
         raise AgentRequestError(f"cannot inspect existing ledger before execution: {exc}") from exc
-    for line_number, line in enumerate(lines, start=1):
-        if not line.strip():
-            continue
-        try:
-            event = json.loads(line)
-        except json.JSONDecodeError as exc:
-            raise AgentRequestError(
-                f"existing ledger is malformed at line {line_number}; refusing to start a task"
-            ) from exc
-        if not isinstance(event, dict):
-            raise AgentRequestError(
-                f"existing ledger has an invalid event at line {line_number}; refusing to start a task"
-            )
-        if event.get("task_id") == task_id:
-            raise AgentRequestError(
-                f"task_id {task_id!r} already exists in the ledger; refusing duplicate execution"
-            )
+    except UnicodeError as exc:
+        raise AgentRequestError("existing ledger has invalid UTF-8; refusing to start a task") from exc
+    except LedgerLineLimitExceeded as exc:
+        raise AgentRequestError(str(exc)) from exc
+
+
+def _preflight_ledger_verification(action: dict, root: Path, active_ledger: Path) -> None:
+    if action["tool"] != "verify_ledger_manifest":
+        return
+    target = _inside(root, action["path"])
+    manifest = _inside(root, action["manifest_path"])
+    for path in (target, manifest):
+        if path == active_ledger or (path.exists() and active_ledger.exists() and path.samefile(active_ledger)):
+            raise AgentRequestError("verify_ledger_manifest cannot inspect the active output ledger")
+    if target == manifest or (target.exists() and manifest.exists() and target.samefile(manifest)):
+        raise AgentRequestError("ledger and manifest must be distinct files")
 
 
 def run_task(payload: Any, workspace: str | Path, ledger_path: str | Path) -> dict:
@@ -619,12 +704,18 @@ def run_task(payload: Any, workspace: str | Path, ledger_path: str | Path) -> di
     if not root.is_dir():
         raise AgentRequestError("workspace must be an existing directory")
     # Validate all declared goal paths before acquiring the lock or running any action.
+    for action in (*task["actions"], *task.get("failure_diagnostics", [])):
+        if action["tool"] == "inspect_rere_revision":
+            _inside(root, action["path"])
+            _inside(root, action["prior_path"])
     for criterion in task.get("success_criteria", []):
         _inside(root, criterion["path"])
     for diagnostic in task.get("failure_diagnostics", []):
         if "path" in diagnostic and diagnostic["tool"] not in {"inspect_backup"}:
             _inside(root, diagnostic["path"])
     ledger = Path(ledger_path).resolve()
+    for action in (*task["actions"], *task.get("failure_diagnostics", [])):
+        _preflight_ledger_verification(action, root, ledger)
     ledger.parent.mkdir(parents=True, exist_ok=True)
     lock_path = ledger.with_name(ledger.name + ".lock")
     try:
@@ -809,7 +900,7 @@ def inspect_execution_lock(ledger_path: str | Path) -> dict:
         ),
     }
     try:
-        record = json.loads(raw.decode("utf-8"))
+        record = loads_bounded(raw.decode("utf-8"))
     except (UnicodeDecodeError, json.JSONDecodeError):
         result["status"] = "UNKNOWN"
         result["error"] = "lock content is not valid UTF-8 JSON"
@@ -819,6 +910,7 @@ def inspect_execution_lock(ledger_path: str | Path) -> dict:
         or not isinstance(record.get("pid"), int)
         or isinstance(record.get("pid"), bool)
         or record["pid"] <= 0
+        or record["pid"] > MAX_LOCK_PID
         or not isinstance(record.get("task_id"), str)
         or not record["task_id"].strip()
         or not isinstance(record.get("started_at"), str)
@@ -839,27 +931,36 @@ def inspect_task_history(task_id: str, ledger_path: str | Path) -> dict:
     if not isinstance(task_id, str) or not task_id.strip():
         raise AgentRequestError("task_id must be a non-empty string")
     ledger = Path(ledger_path)
+    events = []
+    # Retain only fields used by lifecycle validation/output. Large observation
+    # payloads must not accumulate in memory while scanning historical events.
+    relevant_fields = (
+        "event", "status", "step_id", "tool", "timestamp", "goal",
+        "step_ids", "success_criteria_ids", "criterion_id",
+    )
     try:
-        raw_lines = ledger.read_text(encoding="utf-8-sig").splitlines()
-    except OSError as exc:
+        for line_number, line in iter_bounded_ledger_lines(ledger):
+            if not line.strip():
+                continue
+            try:
+                event = loads_bounded(line)
+            except json.JSONDecodeError:
+                return {"task_id": task_id, "status": "UNKNOWN",
+                        "error": f"malformed JSONL ledger at line {line_number}",
+                        "automatic_resume": False, "write_performed": False}
+            if not isinstance(event, dict) or not isinstance(event.get("event"), str):
+                return {"task_id": task_id, "status": "UNKNOWN",
+                        "error": f"invalid event shape at line {line_number}",
+                        "automatic_resume": False, "write_performed": False}
+            if event.get("task_id") == task_id:
+                if len(events) >= MAX_TASK_HISTORY_EVENTS:
+                    return {"task_id": task_id, "status": "UNKNOWN",
+                            "error": "task history event-count limit exceeded",
+                            "automatic_resume": False, "write_performed": False}
+                events.append({key: event[key] for key in relevant_fields if key in event})
+    except (OSError, UnicodeError, LedgerLineLimitExceeded) as exc:
         return {"task_id": task_id, "status": "UNKNOWN", "error": str(exc),
                 "automatic_resume": False, "write_performed": False}
-    events = []
-    for line_number, line in enumerate(raw_lines, start=1):
-        if not line.strip():
-            continue
-        try:
-            event = json.loads(line)
-        except json.JSONDecodeError:
-            return {"task_id": task_id, "status": "UNKNOWN",
-                    "error": f"malformed JSONL ledger at line {line_number}",
-                    "automatic_resume": False, "write_performed": False}
-        if not isinstance(event, dict) or not isinstance(event.get("event"), str):
-            return {"task_id": task_id, "status": "UNKNOWN",
-                    "error": f"invalid event shape at line {line_number}",
-                    "automatic_resume": False, "write_performed": False}
-        if event.get("task_id") == task_id:
-            events.append(event)
     starts = [event for event in events if event["event"] == "TASK_STARTED"]
     finishes = [event for event in events if event["event"] == "TASK_FINISHED"]
     steps = [event for event in events if event["event"] == "STEP_OBSERVED"]
@@ -881,7 +982,7 @@ def inspect_task_history(task_id: str, ledger_path: str | Path) -> dict:
                 "event_count": len(events), "automatic_resume": False, "write_performed": False}
     if finishes:
         final_status = finishes[0].get("status")
-        if final_status not in {"COMPLETED", "STOPPED"}:
+        if final_status not in ("COMPLETED", "STOPPED"):
             return {"task_id": task_id, "status": "UNKNOWN",
                     "error": "unrecognized terminal status in ledger",
                     "event_count": len(events), "automatic_resume": False, "write_performed": False}
@@ -957,7 +1058,7 @@ def inspect_task_history(task_id: str, ledger_path: str | Path) -> dict:
     else:
         status = "INCOMPLETE"
         next_state = "UNKNOWN"
-    return {
+    report = {
         "task_id": task_id,
         "status": status,
         "goal": starts[0].get("goal"),
@@ -977,6 +1078,25 @@ def inspect_task_history(task_id: str, ledger_path: str | Path) -> dict:
             "Execution may have stopped between an action and its ledger observation. Inspect actual workspace and backup state before creating a new task; never replay the old task automatically."
         ),
     }
+    if not _integers_fit_json_output(report):
+        return {"task_id": task_id, "status": "UNKNOWN",
+                "error": "task history contains an integer exceeding the output limit",
+                "event_count": len(events), "automatic_resume": False, "write_performed": False}
+    return report
+
+
+def _write_inspection_json(value: dict) -> None:
+    """Write one legacy-compatible JSON line without building a full JSON string.
+
+    The inspection report can retain 128 projected metadata entries.  Creating
+    a second, monolithic JSON string before print() can sharply increase peak
+    process memory.  JSONEncoder.iterencode preserves the exact canonical
+    ensure_ascii=False/sort_keys=True text and streams fragments to stdout.
+    """
+    encoder = json.JSONEncoder(ensure_ascii=False, sort_keys=True)
+    for fragment in encoder.iterencode(value):
+        sys.stdout.write(fragment)
+    sys.stdout.write("\n")
 
 
 def main(argv=None) -> int:
@@ -995,11 +1115,11 @@ def main(argv=None) -> int:
             return 0 if result["status"] in {"NO_LOCK", "LOCK_PRESENT"} else 2
         if args.inspect_task_id is not None:
             result = inspect_task_history(args.inspect_task_id, args.ledger)
-            print(json.dumps(result, ensure_ascii=False, sort_keys=True))
+            _write_inspection_json(result)
             return 0 if result["status"] in {"COMPLETED", "STOPPED"} else 2
         if not args.workspace:
             parser.error("--workspace is required with --task")
-        payload = json.loads(Path(args.task).read_text(encoding="utf-8-sig"))
+        payload = load_json_file_bounded(args.task)
         result = run_task(payload, args.workspace, args.ledger)
         print(json.dumps(result, ensure_ascii=False, sort_keys=True))
         return 0 if result["status"] == "COMPLETED" else 2
