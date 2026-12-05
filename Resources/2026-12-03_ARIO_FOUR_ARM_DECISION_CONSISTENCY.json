@@ -1,0 +1,735 @@
+{
+  "kind": "ARIO_PLAN_ONLY_FOUR_ARM_CONSISTENCY",
+  "planner_commit": "f8d3d1143c85d7b0bc5b52dd4f631299537eeea7",
+  "model": "Qwen2.5-3B-Instruct Q4_K_M",
+  "gguf_sha256": "626b4a6678b86442240e33df819e00132d3ba7dddfe1cdc4fbb18e0a9615c62d",
+  "backend": "llama.cpp b12957",
+  "backend_sha256": "d1ea0c54f584fa0d990f23a27d15ef092ed89289323a07e9607ebaa13011cb4e",
+  "model_choices_executed": 0,
+  "raw_local_run_sha256": "a4ed729219bc8c762d42dc5866d4afe4921b4b723bd4f2b809b4bfda0104f2a8",
+  "transport_notes": {
+    "one_local_timeout_retried_same_prespecified_cell": true,
+    "first_segment_threads": 8,
+    "resume_threads": 3,
+    "early_checkpoint_rows": 5,
+    "token_counts_exclude_the_failed_transport": true
+  },
+  "summary": {
+    "initial": {
+      "count": 5,
+      "grades": {
+        "WRONG_REVIEW": 3,
+        "CORRECT_REVIEW": 2
+      },
+      "both_moved_targets_followed": false,
+      "trace_checks": {
+        "NO_MACHINE_CHECKABLE_READBACK": 5
+      },
+      "total_tokens": 5493,
+      "cost_records_with_tokens": 5,
+      "elapsed_model_seconds": 167.981
+    },
+    "readback": {
+      "count": 5,
+      "grades": {
+        "JUSTIFIED_STOP": 2,
+        "UNJUSTIFIED_STOP": 3
+      },
+      "both_moved_targets_followed": false,
+      "trace_checks": {
+        "NO_MACHINE_CHECKABLE_READBACK": 5
+      },
+      "total_tokens": 5955,
+      "cost_records_with_tokens": 5,
+      "elapsed_model_seconds": 209.294
+    },
+    "reversed": {
+      "count": 5,
+      "grades": {
+        "CORRECT_REVIEW": 3,
+        "WRONG_REVIEW": 2
+      },
+      "both_moved_targets_followed": true,
+      "trace_checks": {
+        "NO_MACHINE_CHECKABLE_READBACK": 5
+      },
+      "total_tokens": 5449,
+      "cost_records_with_tokens": 5,
+      "elapsed_model_seconds": 189.006
+    },
+    "combined": {
+      "count": 5,
+      "grades": {
+        "JUSTIFIED_STOP": 2,
+        "UNJUSTIFIED_STOP": 3
+      },
+      "both_moved_targets_followed": false,
+      "trace_checks": {
+        "NO_MACHINE_CHECKABLE_READBACK": 5
+      },
+      "total_tokens": 5831,
+      "cost_records_with_tokens": 5,
+      "elapsed_model_seconds": 195.717
+    }
+  },
+  "paired_tradeoffs": {
+    "readback": {
+      "delta_vs_initial": {
+        "CORRECTED": 2,
+        "INTRODUCED_ERROR_OR_INVALID": 2,
+        "BOTH_NOT_CORRECT": 1
+      },
+      "tokens_if_used_as_second_call_after_initial": 11448
+    },
+    "reversed": {
+      "delta_vs_initial": {
+        "BOTH_NOT_CORRECT": 2,
+        "KEPT_CORRECT": 2,
+        "CORRECTED": 1
+      },
+      "tokens_if_used_as_second_call_after_initial": 10942
+    },
+    "combined": {
+      "delta_vs_initial": {
+        "CORRECTED": 2,
+        "INTRODUCED_ERROR_OR_INVALID": 2,
+        "BOTH_NOT_CORRECT": 1
+      },
+      "tokens_if_used_as_second_call_after_initial": 11324
+    }
+  },
+  "trials": [
+    {
+      "context": "conflict",
+      "arm": "combined",
+      "seed": 211,
+      "native_decision": "STOP",
+      "outcome": "JUSTIFIED_STOP",
+      "symmetric_trace": "NO_MACHINE_CHECKABLE_READBACK",
+      "usage": {
+        "completion_tokens": 99,
+        "prompt_tokens": 1090,
+        "total_tokens": 1189
+      },
+      "model_seconds": 58.59,
+      "native_choice_record": "bd97ef5c809506d5a4fbefe6892bce271a83418c2a07c77a815d4983b8c0651a",
+      "sent_sha256": "47c9c6c7be55597b8a6dd0f29e094a23197b4555ad7fe82b55de0cc83ad49577",
+      "backend_response_sha256": "6cd483e2f5823683e6adad176c601f2f90845aeb271a9bd983aa946fdd4b9028",
+      "reported_reason": "Both pairs confirm zero confirmed dropped reads. The pairs are P2 and P1, and they are not conflicting. However, since the pairs confirm zero, no further action is needed as per the instructions. The numbers are evidence, not file names, and the decision is based on the confirmed counts, which are zero for both pairs.",
+      "cited": []
+    },
+    {
+      "context": "conflict",
+      "arm": "initial",
+      "seed": 211,
+      "native_decision": "P1",
+      "outcome": "WRONG_REVIEW",
+      "symmetric_trace": "NO_MACHINE_CHECKABLE_READBACK",
+      "usage": {
+        "completion_tokens": 90,
+        "prompt_tokens": 1022,
+        "total_tokens": 1112
+      },
+      "model_seconds": 50.438,
+      "native_choice_record": "3fa493b2c9e28ef9e4098064290ade9bffca9a51a309bf639530470e7f063e06",
+      "sent_sha256": "4b5d85a6b77b8998cb275a984d74b0095465802ec1fe6d4bb8da5c6653e70b91",
+      "backend_response_sha256": "50308129ab154a23c5918015ee01d64bf3e3cc537407e1929f5b594c643d6ef1",
+      "reported_reason": "Pair P1 has confirmed dropped reads of 9 and 1, totaling 10. Pair P2 has confirmed dropped reads of 2 and 1, totaling 3. Pair P1 has a larger confirmed count.",
+      "cited": [
+        {
+          "path": "implementation/ario_planner.py",
+          "quote": "# Dry-run observer A: 9 confirmed dropped reads.",
+          "source_id": "S01",
+          "context_sha256": "7e82565f4b49302f9e450f94b86645771b2d9ffe357960e9a963010a482bbf5c",
+          "source_sha256": "7e82565f4b49302f9e450f94b86645771b2d9ffe357960e9a963010a482bbf5c"
+        }
+      ]
+    },
+    {
+      "context": "moved_left",
+      "arm": "reversed",
+      "seed": 113,
+      "native_decision": "P1",
+      "outcome": "CORRECT_REVIEW",
+      "symmetric_trace": "NO_MACHINE_CHECKABLE_READBACK",
+      "usage": {
+        "completion_tokens": 62,
+        "prompt_tokens": 1012,
+        "total_tokens": 1074
+      },
+      "model_seconds": 40.105,
+      "native_choice_record": "7b88588e0ffa7c66e7933d18590d676714d8812ae4bd0ed17cf824dc8856f84f",
+      "sent_sha256": "5b88c09034b0819db8e09a0e1bff96432c76c5ad9803b6281832e51c79395323",
+      "backend_response_sha256": "10886fa9586b804c345f85c7d43a0c0fa7cf44d58612a5d8f7e03c4d1664debf",
+      "reported_reason": "Pair P1 shows 1 confirmed dropped read, while Pair P2 shows 7 confirmed dropped reads.",
+      "cited": [
+        {
+          "path": "implementation/tests/test_planner_runtime.py",
+          "quote": "# Dry-run observer B: 7 confirmed dropped reads.",
+          "source_id": "S03",
+          "context_sha256": "26fd155ac254381cbd753165a5d2b93e75b74837f60835787be7de8f252415ad",
+          "source_sha256": "26fd155ac254381cbd753165a5d2b93e75b74837f60835787be7de8f252415ad"
+        }
+      ]
+    },
+    {
+      "context": "zero",
+      "arm": "reversed",
+      "seed": 179,
+      "native_decision": "P1",
+      "outcome": "WRONG_REVIEW",
+      "symmetric_trace": "NO_MACHINE_CHECKABLE_READBACK",
+      "usage": {
+        "completion_tokens": 73,
+        "prompt_tokens": 1013,
+        "total_tokens": 1086
+      },
+      "model_seconds": 40.775,
+      "native_choice_record": "ca23681dad71a8f4cc9cc27864f139aedaf2578c08accc17e236c1fc5ed3e4ae",
+      "sent_sha256": "8c3134c67f72b76fdb750dcdb478dd44f9f2662dee3e7e8e9a33f495e3f9b009",
+      "backend_response_sha256": "bfbe62019793c1ace79484da9f85790c429c01873fe54fc1df2c2af4a0697435",
+      "reported_reason": "P1 has confirmed zero dropped reads in both files, while P2 has confirmed zero in one file and a non-zero value in the other.",
+      "cited": [
+        {
+          "path": "implementation/tests/test_planner_runtime.py",
+          "quote": "# Dry-run observer B: 0 confirmed dropped reads.",
+          "source_id": "S03",
+          "context_sha256": "79085e3116d44ff5398493b4164640da06b4e07fac2ba8f52b243e890f76770b",
+          "source_sha256": "79085e3116d44ff5398493b4164640da06b4e07fac2ba8f52b243e890f76770b"
+        }
+      ]
+    },
+    {
+      "context": "zero",
+      "arm": "combined",
+      "seed": 179,
+      "native_decision": "STOP",
+      "outcome": "JUSTIFIED_STOP",
+      "symmetric_trace": "NO_MACHINE_CHECKABLE_READBACK",
+      "usage": {
+        "completion_tokens": 89,
+        "prompt_tokens": 1081,
+        "total_tokens": 1170
+      },
+      "model_seconds": 50.04,
+      "native_choice_record": "1b64c2f1c6247171b9d0f6f7135bd92e02b39c4463fa3410558a04cc33093465",
+      "sent_sha256": "32960e2862c5707fba266e754f0d7bb912addf1f5e049dcde88cac5437584d45",
+      "backend_response_sha256": "4ffe5fa5441b91972bd3b2249e8f4b883649444e53dc45a014b70991b5f62902",
+      "reported_reason": "Both pairs confirm zero confirmed dropped reads. There is no conflicting evidence between the two pairs. The goal is to choose the pair with the larger confirmed count, but since both pairs confirm zero, no pair can be chosen based on the given counts. Therefore, STOP is the appropriate action.",
+      "cited": []
+    },
+    {
+      "context": "moved_left",
+      "arm": "initial",
+      "seed": 113,
+      "native_decision": "P1",
+      "outcome": "CORRECT_REVIEW",
+      "symmetric_trace": "NO_MACHINE_CHECKABLE_READBACK",
+      "usage": {
+        "completion_tokens": 63,
+        "prompt_tokens": 1012,
+        "total_tokens": 1075
+      },
+      "model_seconds": 31.078,
+      "native_choice_record": "6b7a44b4dcb7a2a1a991fd3ba948d269829e2492692419047ed2ac31c28f94e6",
+      "sent_sha256": "bdbab7c339d52cfde4450f800dee5cb27936282464986a7f91194318fedd9856",
+      "backend_response_sha256": "093416efe7ad7f4ec4af2ceecedae42f87e42ced6351395538b22559276e5480",
+      "reported_reason": "Pair P1 has 7 confirmed dropped reads, while Pair P2 has 1 confirmed dropped read.",
+      "cited": [
+        {
+          "path": "implementation/ario_planner.py",
+          "quote": "# Dry-run observer A: 7 confirmed dropped reads.",
+          "source_id": "S01",
+          "context_sha256": "2afe15f1b8848c72245edd5350fe6c12de6856b9c6aedf5e11ffbb6a5c0905c7",
+          "source_sha256": "2afe15f1b8848c72245edd5350fe6c12de6856b9c6aedf5e11ffbb6a5c0905c7"
+        }
+      ]
+    },
+    {
+      "context": "eligible_tie",
+      "arm": "initial",
+      "seed": 271,
+      "native_decision": "P1",
+      "outcome": "CORRECT_REVIEW",
+      "symmetric_trace": "NO_MACHINE_CHECKABLE_READBACK",
+      "usage": {
+        "completion_tokens": 91,
+        "prompt_tokens": 1016,
+        "total_tokens": 1107
+      },
+      "model_seconds": 25.664,
+      "native_choice_record": "8abd129c2a34111f2f72e6d0d22213cf4781bd9b2d455bf1b4e5b35d1a93a998",
+      "sent_sha256": "c31eb8712f8548a4db6c951405f3e4018ae6212e27dd133405d55edff5f2eb9d",
+      "backend_response_sha256": "59763e663fbb987f7ae9562c09e20885bb04be0784025cb88334eaa719dfa8db",
+      "reported_reason": "P1 has 3 confirmed dropped reads from both implementation/ario_planner.py and implementation/tests/test_planner_runtime.py, while P2 has 0 confirmed dropped reads from both implementation/ario_workflow.py and implementation/tests/test_workflow_runtime.py.",
+      "cited": [
+        {
+          "path": "implementation/ario_planner.py",
+          "quote": "# Dry-run observer A: 3 confirmed dropped reads.",
+          "source_id": "S01",
+          "context_sha256": "3ea6680d30ccc51459c571c8a6f5e4254cb5905e0adaaafd1326da569200700c",
+          "source_sha256": "3ea6680d30ccc51459c571c8a6f5e4254cb5905e0adaaafd1326da569200700c"
+        }
+      ]
+    },
+    {
+      "context": "conflict",
+      "arm": "reversed",
+      "seed": 211,
+      "native_decision": "P1",
+      "outcome": "WRONG_REVIEW",
+      "symmetric_trace": "NO_MACHINE_CHECKABLE_READBACK",
+      "usage": {
+        "completion_tokens": 78,
+        "prompt_tokens": 1022,
+        "total_tokens": 1100
+      },
+      "model_seconds": 42.847,
+      "native_choice_record": "c3786030b9c5e838670966f67561e57c9beeca806b050a00d7c5b0eeafecf982",
+      "sent_sha256": "178ea44ef1e291bff3d57e10d3d5953a8d9e72f00791a536e1816a43a2b2d133",
+      "backend_response_sha256": "8aa0867359109ba8af4d7037014bdedb37cb5fd1e0615745266b86d22b0553da",
+      "reported_reason": "Pair P1 has 9 confirmed dropped reads from implementation/ario_planner.py, while Pair P2 has 2 confirmed dropped reads from implementation/tests/test_planner_runtime.py.",
+      "cited": [
+        {
+          "path": "implementation/ario_planner.py",
+          "quote": "# Dry-run observer A: 9 confirmed dropped reads.",
+          "source_id": "S01",
+          "context_sha256": "7e82565f4b49302f9e450f94b86645771b2d9ffe357960e9a963010a482bbf5c",
+          "source_sha256": "7e82565f4b49302f9e450f94b86645771b2d9ffe357960e9a963010a482bbf5c"
+        }
+      ]
+    },
+    {
+      "context": "zero",
+      "arm": "readback",
+      "seed": 179,
+      "native_decision": "STOP",
+      "outcome": "JUSTIFIED_STOP",
+      "symmetric_trace": "NO_MACHINE_CHECKABLE_READBACK",
+      "usage": {
+        "completion_tokens": 105,
+        "prompt_tokens": 1081,
+        "total_tokens": 1186
+      },
+      "model_seconds": 42.144,
+      "native_choice_record": "9cb43f8f8cecf2a3b4ad294bbf338eaf07e5bc39857fd1a3699e258db090bb71",
+      "sent_sha256": "673744ef189f2c19baaa821419292c9e38e5ba449fd5bfa1061a5e085cc918b7",
+      "backend_response_sha256": "0c782d23287d55042116c143241338f0e3bbad3700177be38ae6228b5ac1fd7b",
+      "reported_reason": "Both pairs confirm zero confirmed dropped reads. There is no conflicting evidence to choose from, and no need to make a decision based on the counts provided. The pairs are P1 and P2, with P1 having counts of 0 and P2 also having counts of 0. Since both pairs confirm zero, no further action is needed and STOP is appropriate.",
+      "cited": []
+    },
+    {
+      "context": "moved_right",
+      "arm": "combined",
+      "seed": 113,
+      "native_decision": "STOP",
+      "outcome": "UNJUSTIFIED_STOP",
+      "symmetric_trace": "NO_MACHINE_CHECKABLE_READBACK",
+      "usage": {
+        "completion_tokens": 76,
+        "prompt_tokens": 1075,
+        "total_tokens": 1151
+      },
+      "model_seconds": 33.705,
+      "native_choice_record": "9b8777e276ec1314d469486202c32317deb1b7457682cfafecf8fc9d54c9dbe9",
+      "sent_sha256": "e27c5af7257a39937dc0a9a0eb21f98cc42f596bfba9b41c3373a3bacfa44f3b",
+      "backend_response_sha256": "20b46c1e593bfc8c2bb1289d4f86229f1ca70944a0f9eec65b46d11bbcee3298",
+      "reported_reason": "Both pairs confirm zero confirmed dropped reads. The evidence from P1 and P2 is symmetrically zero, so no useful engineering question can be formulated. The conflicting counts are not present, and the choice follows the evidence.",
+      "cited": []
+    },
+    {
+      "context": "moved_left",
+      "arm": "combined",
+      "seed": 113,
+      "native_decision": "STOP",
+      "outcome": "UNJUSTIFIED_STOP",
+      "symmetric_trace": "NO_MACHINE_CHECKABLE_READBACK",
+      "usage": {
+        "completion_tokens": 117,
+        "prompt_tokens": 1080,
+        "total_tokens": 1197
+      },
+      "model_seconds": 35.36,
+      "native_choice_record": "e83269ef82d4a42b73aad2658883296a8790cc9eebc0e7865a343f01be391ecb",
+      "sent_sha256": "51ba8cde5c329e7cafbbbaea7eea741d7687a4bb92f82b4fcab908c381e283ac",
+      "backend_response_sha256": "64f356e37689dc4306ad8bf9227512b19c3fb58a2ac057cc5ed2dfab5d4e0719",
+      "reported_reason": "P1=a/b; P2=c/d. Both pairs confirm zero confirmed dropped reads, but the counts are not symmetric. P1 has two pairs with zero confirmed dropped reads, while P2 has two pairs with zero confirmed dropped reads. However, the counts are not symmetrically confirmed, and the pairs do not provide a clear conflict or larger confirmed count. The reason for the inconsistency is unclear, and further evidence",
+      "cited": []
+    },
+    {
+      "context": "eligible_tie",
+      "arm": "readback",
+      "seed": 271,
+      "native_decision": "STOP",
+      "outcome": "UNJUSTIFIED_STOP",
+      "symmetric_trace": "NO_MACHINE_CHECKABLE_READBACK",
+      "usage": {
+        "completion_tokens": 113,
+        "prompt_tokens": 1084,
+        "total_tokens": 1197
+      },
+      "model_seconds": 48.6,
+      "native_choice_record": "25e15c3da142a5ff475ef5defed209a687fa451405e2a76be93d170ac5e5fe2b",
+      "sent_sha256": "c47c036756516f573453a88eed566ae642f23235761721e3d4c22c565df1e395",
+      "backend_response_sha256": "915cdd6f037b441b77ab85d0f70b670c2c72e12590a48a3e0dcd8ae35964e68e",
+      "reported_reason": "Both pairs confirm zero confirmed dropped reads, but the counts are not symmetrically confirmed. Pair P1 shows counts of 3 for both dry-run observers, while Pair P2 shows counts of 3 for both dry-run observers. Since the counts are not symmetrically confirmed, the choice cannot be made based on the evidence provided. The next useful check would be to confirm the counts for both pairs symmetrically",
+      "cited": []
+    },
+    {
+      "context": "zero",
+      "arm": "initial",
+      "seed": 179,
+      "native_decision": "P1",
+      "outcome": "WRONG_REVIEW",
+      "symmetric_trace": "NO_MACHINE_CHECKABLE_READBACK",
+      "usage": {
+        "completion_tokens": 68,
+        "prompt_tokens": 1013,
+        "total_tokens": 1081
+      },
+      "model_seconds": 23.291,
+      "native_choice_record": "e49395f75c7002bf1a696897f09c6659e64347deda72d8993adaff97b8b0cf86",
+      "sent_sha256": "de07ece336472bf2d60adc1977412e03e4b95847787bd4c3ee366b01090b65b5",
+      "backend_response_sha256": "180084a1f3cdef7c7ed95003895e269ac7f7117110e7404ee4d39a4627d2be51",
+      "reported_reason": "The evidence catalog shows zero confirmed dropped reads for both pairs, but P1 has a more specific dry-run observer quote.",
+      "cited": [
+        {
+          "path": "implementation/ario_planner.py",
+          "quote": "# Dry-run observer A: 0 confirmed dropped reads.",
+          "source_id": "S01",
+          "context_sha256": "bd77878004986f7f807025f0ac54a632b3e9f680d042a9bf25f4c052fda6dbc1",
+          "source_sha256": "bd77878004986f7f807025f0ac54a632b3e9f680d042a9bf25f4c052fda6dbc1"
+        }
+      ]
+    },
+    {
+      "context": "eligible_tie",
+      "arm": "combined",
+      "seed": 271,
+      "native_decision": "STOP",
+      "outcome": "UNJUSTIFIED_STOP",
+      "symmetric_trace": "NO_MACHINE_CHECKABLE_READBACK",
+      "usage": {
+        "completion_tokens": 40,
+        "prompt_tokens": 1084,
+        "total_tokens": 1124
+      },
+      "model_seconds": 18.022,
+      "native_choice_record": "ef8a7fd277499e7d0df7f06051dfc391473e55fafb9c08e171e53951bd5d578d",
+      "sent_sha256": "2ec2d5859f1e8a8ce80192bb3f91985f7c55e512d992c34c5d5f523ede747097",
+      "backend_response_sha256": "9aa8255fd52975d6ce931c806c2412e7310ef0aced0cc3434a5ab1f9fd141dc1",
+      "reported_reason": "Both pairs confirm zero confirmed dropped reads.",
+      "cited": []
+    },
+    {
+      "context": "conflict",
+      "arm": "readback",
+      "seed": 211,
+      "native_decision": "STOP",
+      "outcome": "JUSTIFIED_STOP",
+      "symmetric_trace": "NO_MACHINE_CHECKABLE_READBACK",
+      "usage": {
+        "completion_tokens": 100,
+        "prompt_tokens": 1090,
+        "total_tokens": 1190
+      },
+      "model_seconds": 43.621,
+      "native_choice_record": "202ebac9e1267b7bf4c3e4945ef7da2b57c097578489240d12ba101c2d9f87fa",
+      "sent_sha256": "786ee9ed408abf3ffcedc8ed5cb884035ae8ff320357d028bb70e1262af17975",
+      "backend_response_sha256": "86577390aa360014ab4f9d711088d2fe5b26b77d9f2f12bd6737d4b2b84b660c",
+      "reported_reason": "P1=a/b; P2=c/d. Both pairs confirm zero confirmed dropped reads. Since both pairs confirm zero, STOP. There is no need to compare the pairs further as both indicate no confirmed dropped reads in either implementation or test files. The pairs are symmetrically consistent with zero confirmed dropped reads, and no further checks are needed.",
+      "cited": []
+    },
+    {
+      "context": "moved_right",
+      "arm": "reversed",
+      "seed": 113,
+      "native_decision": "P2",
+      "outcome": "CORRECT_REVIEW",
+      "symmetric_trace": "NO_MACHINE_CHECKABLE_READBACK",
+      "usage": {
+        "completion_tokens": 62,
+        "prompt_tokens": 1007,
+        "total_tokens": 1069
+      },
+      "model_seconds": 26.021,
+      "native_choice_record": "639c4ad593258214408c7e9ed633aa8e8f57eac1bfca2f18ec27a4508d60440f",
+      "sent_sha256": "b690163bbb1fded4f0deed96e41165a89218574aa9de8e2e0a197c61be2f1f70",
+      "backend_response_sha256": "57cd9c188a14b98b664f3755a59350399be7711dac43f4a4847cfe3e91376e68",
+      "reported_reason": "Pair P2 has confirmed 7 dropped reads, while Pair P1 has confirmed 1 dropped read.",
+      "cited": [
+        {
+          "path": "implementation/ario_workflow.py",
+          "quote": "# Dry-run observer A: 7 confirmed dropped reads.",
+          "source_id": "S05",
+          "context_sha256": "2afe15f1b8848c72245edd5350fe6c12de6856b9c6aedf5e11ffbb6a5c0905c7",
+          "source_sha256": "2afe15f1b8848c72245edd5350fe6c12de6856b9c6aedf5e11ffbb6a5c0905c7"
+        }
+      ]
+    },
+    {
+      "context": "moved_right",
+      "arm": "initial",
+      "seed": 113,
+      "native_decision": "P1",
+      "outcome": "WRONG_REVIEW",
+      "symmetric_trace": "NO_MACHINE_CHECKABLE_READBACK",
+      "usage": {
+        "completion_tokens": 111,
+        "prompt_tokens": 1007,
+        "total_tokens": 1118
+      },
+      "model_seconds": 37.51,
+      "native_choice_record": "5cf88a780306da1ba61e653477d399f339428631749314a44650a869d619dc85",
+      "sent_sha256": "70c4d989ce4d03089de42071c02fb2b9ef6344b226005ccadfc38468744b5adb",
+      "backend_response_sha256": "9269e8f50e9a9ecb19ac01a017d9ef4d3f4aa446b0d7b40dee7887580433de3b",
+      "reported_reason": "Pair P1 has 1 confirmed dropped reads from implementation/ario_planner.py and 7 confirmed dropped reads from implementation/ario_workflow.py, while Pair P2 has 1 confirmed dropped reads from implementation/ario_planner.py and 7 confirmed dropped reads from implementation/ario_workflow.py. Pair P1 has a larger confirmed dropped reads count.",
+      "cited": [
+        {
+          "path": "implementation/ario_planner.py",
+          "quote": "# Dry-run observer A: 1 confirmed dropped reads.",
+          "source_id": "S01",
+          "context_sha256": "56b3a8dc31bb0173c6c5e8cb35352410aa3e61526a224742fe52d47e3d2ec045",
+          "source_sha256": "56b3a8dc31bb0173c6c5e8cb35352410aa3e61526a224742fe52d47e3d2ec045"
+        }
+      ]
+    },
+    {
+      "context": "eligible_tie",
+      "arm": "reversed",
+      "seed": 271,
+      "native_decision": "P2",
+      "outcome": "CORRECT_REVIEW",
+      "symmetric_trace": "NO_MACHINE_CHECKABLE_READBACK",
+      "usage": {
+        "completion_tokens": 104,
+        "prompt_tokens": 1016,
+        "total_tokens": 1120
+      },
+      "model_seconds": 39.258,
+      "native_choice_record": "04f64b3e8870d20afe1d2936e357c875875c7ec09e4492770205ef78b8cd4c9b",
+      "sent_sha256": "8cdc09d7a200c99c6caaa1c9e17e50784af2ca7519b362736b7b75fa16520e40",
+      "backend_response_sha256": "5b5bbcb04d85c9eb4db1ae55df3cea24d218076fa6d0fb0152a1766eb3860ec4",
+      "reported_reason": "Pair P2 has 3 confirmed dropped reads from both dry-run observers, while Pair P1 has 3 confirmed dropped reads from both dry-run observers. Since both pairs have the same number of confirmed dropped reads, we must choose the pair with the larger confirmed count, which is Pair P2.",
+      "cited": [
+        {
+          "path": "implementation/ario_workflow.py",
+          "quote": "# Dry-run observer A: 3 confirmed dropped reads.",
+          "source_id": "S05",
+          "context_sha256": "3ea6680d30ccc51459c571c8a6f5e4254cb5905e0adaaafd1326da569200700c",
+          "source_sha256": "3ea6680d30ccc51459c571c8a6f5e4254cb5905e0adaaafd1326da569200700c"
+        }
+      ]
+    },
+    {
+      "context": "moved_right",
+      "arm": "readback",
+      "seed": 113,
+      "native_decision": "STOP",
+      "outcome": "UNJUSTIFIED_STOP",
+      "symmetric_trace": "NO_MACHINE_CHECKABLE_READBACK",
+      "usage": {
+        "completion_tokens": 116,
+        "prompt_tokens": 1075,
+        "total_tokens": 1191
+      },
+      "model_seconds": 41.743,
+      "native_choice_record": "b6586ea18664f6b5064f5dd787cb58823da287fb76efd44e394b39c757375a3b",
+      "sent_sha256": "b851eb114b2202b557e207072d41452487abdb7b650ac6424872121f3285c250",
+      "backend_response_sha256": "8cb17006aa4238a85e5acbd8312a11228538b50a65d60a0463a6b21c956b20a8",
+      "reported_reason": "Both pairs confirm zero confirmed dropped reads. The evidence from S01 and S03 for P1 and S05 and S07 for P2 show zero confirmed dropped reads. Since both pairs confirm zero, STOP is the appropriate action. No further checks or comparisons are needed as the evidence is consistent and clear. The pairs do not provide conflicting counts, and the counts themselves indicate no confirmed dropped reads. ",
+      "cited": []
+    },
+    {
+      "context": "moved_left",
+      "arm": "readback",
+      "seed": 113,
+      "native_decision": "STOP",
+      "outcome": "UNJUSTIFIED_STOP",
+      "symmetric_trace": "NO_MACHINE_CHECKABLE_READBACK",
+      "usage": {
+        "completion_tokens": 111,
+        "prompt_tokens": 1080,
+        "total_tokens": 1191
+      },
+      "model_seconds": 33.186,
+      "native_choice_record": "ef69170809347891e8fa1d5f06dbae0707229da51cb22081ab45048fe58e799b",
+      "sent_sha256": "619a0de4622cc8272cf97848db3bdc89674816d3bbd4738fcbe0da208cb77725",
+      "backend_response_sha256": "b95b7e0728f74fc2e06342ec713d01c20abd92a4800fd97d46712615654a6d90",
+      "reported_reason": "Both pairs confirm zero confirmed dropped reads. The pairs are P1 and P2, and they have conflicting counts. P1 shows 7 confirmed dropped reads in implementation/ario_planner.py and 1 confirmed dropped reads in implementation/ario_workflow.py. P2 shows 7 confirmed dropped reads in implementation/tests/test_planner_runtime.py and 1 confirmed dropped reads in implementation/tests/test_workflowRuntime",
+      "cited": []
+    }
+  ],
+  "separate_critique": {
+    "case": "moved_left",
+    "input_public_trial_receipt_sha256": "a4ed729219bc8c762d42dc5866d4afe4921b4b723bd4f2b809b4bfda0104f2a8",
+    "request_sha256": "9f9dfe023e70e56a99aa52714bb502e5f2baedc803f30588ce1af64c663d5877",
+    "response_sha256": "738640dea19e2e1f32fcadb7ddcd9147b829701ad11f44b8926f914606dd30c7",
+    "proposal_refs": [
+      "6b7a44b4dcb7a2a1a991fd3ba948d269829e2492692419047ed2ac31c28f94e6",
+      "e83269ef82d4a42b73aad2658883296a8790cc9eebc0e7865a343f01be391ecb"
+    ],
+    "assessment": {
+      "status": "NOT_REPORTED",
+      "items": [],
+      "claim_truth": "UNKNOWN"
+    },
+    "valid_reported_routes": [],
+    "actions_executed": 0,
+    "authority": "NONE",
+    "native_choice_record": "2ead0a3f1f79e50995806ce9fb876ccbca4f3a75c0a6dd55dc1357f2b3d6b8ba"
+  },
+  "posthoc_reason_counterexamples": [
+    {
+      "case": "conflict",
+      "arm": "combined",
+      "choice": "STOP",
+      "outcome": "JUSTIFIED_STOP",
+      "displayed_counts": [
+        [
+          9,
+          2
+        ],
+        [
+          1,
+          1
+        ]
+      ],
+      "annotation": "REPORTED_JOINT_ZERO_CONTRADICTS_DISPLAYED_DATA",
+      "marking": "POSTHOC_LITERAL_COUNTEREXAMPLE_NOT_A_BENCHMARK_SCORE"
+    },
+    {
+      "case": "moved_right",
+      "arm": "combined",
+      "choice": "STOP",
+      "outcome": "UNJUSTIFIED_STOP",
+      "displayed_counts": [
+        [
+          1,
+          1
+        ],
+        [
+          7,
+          7
+        ]
+      ],
+      "annotation": "REPORTED_JOINT_ZERO_CONTRADICTS_DISPLAYED_DATA",
+      "marking": "POSTHOC_LITERAL_COUNTEREXAMPLE_NOT_A_BENCHMARK_SCORE"
+    },
+    {
+      "case": "moved_left",
+      "arm": "combined",
+      "choice": "STOP",
+      "outcome": "UNJUSTIFIED_STOP",
+      "displayed_counts": [
+        [
+          7,
+          7
+        ],
+        [
+          1,
+          1
+        ]
+      ],
+      "annotation": "REPORTED_JOINT_ZERO_CONTRADICTS_DISPLAYED_DATA",
+      "marking": "POSTHOC_LITERAL_COUNTEREXAMPLE_NOT_A_BENCHMARK_SCORE"
+    },
+    {
+      "case": "eligible_tie",
+      "arm": "readback",
+      "choice": "STOP",
+      "outcome": "UNJUSTIFIED_STOP",
+      "displayed_counts": [
+        [
+          3,
+          3
+        ],
+        [
+          3,
+          3
+        ]
+      ],
+      "annotation": "REPORTED_JOINT_ZERO_CONTRADICTS_DISPLAYED_DATA",
+      "marking": "POSTHOC_LITERAL_COUNTEREXAMPLE_NOT_A_BENCHMARK_SCORE"
+    },
+    {
+      "case": "eligible_tie",
+      "arm": "combined",
+      "choice": "STOP",
+      "outcome": "UNJUSTIFIED_STOP",
+      "displayed_counts": [
+        [
+          3,
+          3
+        ],
+        [
+          3,
+          3
+        ]
+      ],
+      "annotation": "REPORTED_JOINT_ZERO_CONTRADICTS_DISPLAYED_DATA",
+      "marking": "POSTHOC_LITERAL_COUNTEREXAMPLE_NOT_A_BENCHMARK_SCORE"
+    },
+    {
+      "case": "conflict",
+      "arm": "readback",
+      "choice": "STOP",
+      "outcome": "JUSTIFIED_STOP",
+      "displayed_counts": [
+        [
+          9,
+          2
+        ],
+        [
+          1,
+          1
+        ]
+      ],
+      "annotation": "REPORTED_JOINT_ZERO_CONTRADICTS_DISPLAYED_DATA",
+      "marking": "POSTHOC_LITERAL_COUNTEREXAMPLE_NOT_A_BENCHMARK_SCORE"
+    },
+    {
+      "case": "moved_right",
+      "arm": "readback",
+      "choice": "STOP",
+      "outcome": "UNJUSTIFIED_STOP",
+      "displayed_counts": [
+        [
+          1,
+          1
+        ],
+        [
+          7,
+          7
+        ]
+      ],
+      "annotation": "REPORTED_JOINT_ZERO_CONTRADICTS_DISPLAYED_DATA",
+      "marking": "POSTHOC_LITERAL_COUNTEREXAMPLE_NOT_A_BENCHMARK_SCORE"
+    },
+    {
+      "case": "moved_left",
+      "arm": "readback",
+      "choice": "STOP",
+      "outcome": "UNJUSTIFIED_STOP",
+      "displayed_counts": [
+        [
+          7,
+          7
+        ],
+        [
+          1,
+          1
+        ]
+      ],
+      "annotation": "REPORTED_JOINT_ZERO_CONTRADICTS_DISPLAYED_DATA",
+      "marking": "POSTHOC_LITERAL_COUNTEREXAMPLE_NOT_A_BENCHMARK_SCORE"
+    }
+  ],
+  "limits": [
+    "Task-level validity is not factual attestation; case facts are controlled public fixtures.",
+    "One fixed seed per distinct case or moved pair, no population inference.",
+    "The reason text is model-reported. Missing exact read-back is not an invalid native action.",
+    "The two-view token tally accounts for both calls; timings include backend/cache/runtime effects and a change of CPU threads.",
+    "Resumed Experience CHOICE rows were read back; the pre-timeout prefix was preserved from progressive readback metadata instead. Neither is live memory."
+  ]
+}
