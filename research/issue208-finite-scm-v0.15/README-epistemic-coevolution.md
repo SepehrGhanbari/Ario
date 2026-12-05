@@ -9,7 +9,7 @@ repairs that borrow a prediction from another prior-generation frame.
 At least two diagnostic gains, no diagnostic regressions or additional
 errors, and no regressions or additional errors on the retained root and
 round archive are required. Choose the highest diagnostic gain per family,
-using a deterministic digest tie-break. Historical screening is not fresh
+preferring fewer standalone teacher errors on the diagnostic roster before a deterministic digest tie-break. Historical screening is not fresh
 validation. Teachers refer only to frozen prior versions, not cyclic
 same-round predictions. All candidates and controls remain inspectable.
 

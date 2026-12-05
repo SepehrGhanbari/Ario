@@ -83,12 +83,14 @@ def freeze_round(state,h,diagnostic):
                     eligible=(len(d["gains"])>=2 and not d["regressions"] and
                               d["wrong_after"]<=d["wrong_before"] and not hist["regressions"] and
                               hist["wrong_after"]<=hist["wrong_before"])
+                    teacher_errors=sum(prediction(r,versions,tid) not in (None,r["label"]) for r in diagnostic)
                     item={"id":ident,"version":v,"diagnostic":d,"retrospective":hist,
+                          "teacher_diagnostic_errors":teacher_errors,
                           "eligible":eligible}
                     candidates.append(item)
                     if eligible:choices.append(item)
         if choices:
-            selected[family]=min(choices,key=lambda x:(-len(x["diagnostic"]["gains"]),x["id"]))["id"]
+            selected[family]=min(choices,key=lambda x:(-len(x["diagnostic"]["gains"]),x["teacher_diagnostic_errors"],x["id"]))["id"]
     return seal({"schema":ROUND,"state_sha256":h,"diagnostic":diagnostic,
                  "candidates":candidates,"selected":selected,"diagnostic_ids":sorted(ids),
                  "diagnostic_refs":sorted(refs),"status":"REPAIRS_FROZEN" if selected else
