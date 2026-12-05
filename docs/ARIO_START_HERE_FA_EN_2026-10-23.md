@@ -7,6 +7,18 @@
 **Author and principal researcher:** Sepehr Ghanbari · https://orcid.org/0009-0006-4710-3914  
 **Documented book continuation:** https://doi.org/10.5281/zenodo.23600820
 
+## Updated research identity — 5 December 2026
+
+**Ario — Auditable Epistemic and Cognitive Architecture for AI**
+
+Ario is an independent, open-source research project investigating how artificial cognitive systems can develop, examine, revise and extend their understanding of themselves, others and the world while remaining accountable to evidence, uncertainty and the consequences of their actions. Research spans causal cognition, continuous memory, metacognition, self-revision, identity, agency, emergent dynamics, intuition, creativity, value formation, collective cognition and ethical coexistence, grounded in evidence provenance, independent verification and auditability. These are research directions, not a claim that all capabilities are integrated or operational. Implementations, bounded experiments, proposals and unresolved hypotheses are distinguished. Ario does not establish machine consciousness, subjective emotion, autonomy or universal AI safety.
+
+**آریو — معماری معرفتی و شناختی ممیزی‌پذیر برای هوش مصنوعی**
+
+آریو پروژه‌ای مستقل و متن‌باز برای پژوهش دربارهٔ این است که سامانه‌های شناختی مصنوعی چگونه می‌توانند شناخت خود از خویشتن، دیگری و جهان را شکل دهند، بررسی کنند، بازنگری کنند و گسترش دهند، در حالی که نسبت به شواهد، عدم‌قطعیت و پیامدهای کنش‌هایشان پاسخ‌گو می‌مانند. گسترهٔ پژوهش شامل شناخت علّی، حافظهٔ پیوسته، فراشناخت، بازنگری، هویت، عاملیت، پویایی نوظهور، شهود، خلاقیت، شکل‌گیری ارزش‌ها، شناخت جمعی و اخلاق همزیستی است؛ با تکیه بر منشأ شواهد، راستی‌آزمایی مستقل و ممیزی‌پذیری. این‌ها مسیرهای پژوهشی‌اند، نه ادعای یکپارچه یا عملیاتی بودن همهٔ قابلیت‌ها. پیاده‌سازی، آزمایش محدود، پیشنهاد و فرضیهٔ حل‌نشده از هم متمایزند. آریو اثبات آگاهی ماشین، احساس ذهنی، خودمختاری یا ایمنی همگانی هوش مصنوعی را ادعا نمی‌کند.
+
+[Current research scope and evidence](../README.md#research-scope-and-maturity--گستره-و-بلوغ-پژوهش--5-december-2026). The original October media kit is retained below.
+
 ## English: Understand Ario in two minutes
 
 **The question:** When an AI says something, can it show **what it knows, why it thinks so, which independent source supports it, and what changed when it made a mistake**?
