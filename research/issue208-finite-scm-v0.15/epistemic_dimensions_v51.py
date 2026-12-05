@@ -103,11 +103,18 @@ def evaluate(plan,expected_digest,holdout):
     baseline=score(holdout,p["training"],"OLD")
     counts=score(holdout,p["training"],"UNORDERED_COUNTS")
     results=[{"axis":n,**score(holdout,p["training"],n)} for n in p["survivors"]]
-    supported=[x["axis"] for x in results if x["wrong"]==0 and x["abstained"]==0 and x["correct"]>max(baseline["correct"],counts["correct"])]
+    target_cells=defaultdict(set)
+    for r in holdout:
+        if r["quality"]=="DECLARED_USABLE" and None not in r["trace"]:
+            target_cells[(r["domain"],r["old"])].add(r["label"])
+    witnessed_domains={d for (d,o),values in target_cells.items() if values=={0,1}}
+    complete_distinctions=witnessed_domains=={r["domain"] for r in holdout}
+    supported=[x["axis"] for x in results if complete_distinctions and x["wrong"]==0 and x["abstained"]==0 and x["correct"]>max(baseline["correct"],counts["correct"])]
     status=("NO_FROZEN_AXIS" if not results else
             "AXIS_TRANSFER_SUPPORTED" if supported else "AXIS_TRANSFER_NOT_SUPPORTED")
     return {"status":status,"plan_sha256":expected_digest,"holdout_sha256":digest(holdout),
             "old":baseline,"unordered_counts":counts,"results":results,"supported":supported,
+            "target_distinction_domains":sorted(witnessed_domains),
             "novelty":"RELATIVE_TO_DECLARED_REPRESENTATION_ONLY","causal_status":"NOT_ESTABLISHED",
             "adoption_authorized":False,"action_authorized":False}
 
@@ -130,5 +137,6 @@ def reproject(plan,expected_digest,archive):
                     "status":"NO_ARCHIVE_EVIDENCE" if not items else "NO_USABLE_ARCHIVE_EVIDENCE" if missing==len(items) else "PARTIAL_COVERAGE" if missing else "DECLARED_READOUTS_AVAILABLE",
                     "possible_coordinates":{a:sorted(v) for a,v in values.items()}})
     return {"plan_sha256":expected_digest,"archive_sha256":digest(archive),"questions":out,
-            "scope":"DECLARED_QUESTION_ROSTER_ONLY","use":"RETROSPECTIVE_NOT_FRESH_VALIDATION",
+            "scope":"DECLARED_QUESTION_ROSTER_ONLY","axis_status":"PROVISIONAL_FROZEN_CANDIDATES",
+            "use":"RETROSPECTIVE_NOT_FRESH_VALIDATION",
             "adoption_authorized":False,"action_authorized":False}
