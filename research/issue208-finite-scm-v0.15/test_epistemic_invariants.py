@@ -46,6 +46,12 @@ class InvariantTests(unittest.TestCase):
         r,s,d,q=setup(False)
         self.assertEqual(d["record"]["dependency_audit"]["status"],"SHARED_DECLARED_DEPENDENCY_RISK")
 
+    def test_intrinsic_synthesis_dependency_cannot_be_omitted(self):
+        r,s,d,q=setup(False);l=lineage(False);l["graph"]["s"]=[]
+        a=discover(r,r["sha256"],s,s["sha256"],l)["record"]["dependency_audit"]
+        self.assertEqual(a["status"],"SHARED_DECLARED_DEPENDENCY_RISK")
+        self.assertTrue(any("a" in x["shared"] for x in a["stages"][0]["pair_overlap"]))
+
     def test_independent_probe_survives_not_universal(self):
         r,s,d,q=setup();t=plan(r,s,d,q)
         x=run(r,s,d,t)

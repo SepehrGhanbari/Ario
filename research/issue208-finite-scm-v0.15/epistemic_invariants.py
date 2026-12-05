@@ -38,7 +38,11 @@ def dependency_audit(lineage,s,stages):
     def deps(ident,depth=0):
         require(depth<=6,"version depth")
         v=s["versions"][ident]
-        if v["kind"]=="ROOT":return _closure(families[v["family"]],g)
+        if v["kind"]=="ROOT":
+            own=_closure(families[v["family"]],g)
+            if v["family"]=="SYNTHESIS":
+                own|=set().union(*(_closure(families[n],g) for n in v["question"]["parents"]))
+            return own
         return deps(v["parent"],depth+1)|deps(v["teacher"],depth+1)
     paths={i:deps(i) for active,_ in stages for i in active.values()}
     reference_paths=[_closure(x,g) for x in refs]
