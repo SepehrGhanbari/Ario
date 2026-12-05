@@ -81,3 +81,55 @@ def test_tamper_and_determinism():
                       expected_design_sha256=p["record_sha256"])["status"]=="UNKNOWN"
     assert run()["action_authorization"]=="NONE"
     assert run()["cross_domain_transfer"]=="NOT_TESTED"
+
+
+def meta():
+    common,h,p=setup()
+    e=k.evaluate(*common,D,p,F,expected_parent_sha256=h,expected_design_sha256=p["record_sha256"])
+    args=(*common,D,p,F)
+    kw=dict(expected_parent_sha256=h,expected_design_sha256=p["record_sha256"],
+            expected_evaluation_sha256=e["record_sha256"])
+    return args,kw,k.diagnose(*args,**kw)
+
+
+NEW=(trace("meta-early",2,3,18,1,0),
+     reverse_interior(trace("meta-late",2,4,19,1,0)),
+     trace("meta-wide",2,17,18,1,0))
+
+
+def check_meta(rows=NEW):
+    args,kw,p=meta()
+    return k.validate_diagnosis(*args,p,rows,expected_diagnosis_sha256=p["record_sha256"],**kw)
+
+
+def test_meta_diagnoses_identities_and_predictor_collision():
+    _,_,p=meta()
+    assert p["status"]=="RESEARCH_REVISION_CANDIDATE"
+    assert [x["kind"] for x in p["diagnoses"]]==[
+        "STRUCTURAL_IDENTITY","STRUCTURAL_IDENTITY","PREDICTOR_COLLISION"]
+    assert len(p["collisions"])==1
+    assert p["revision"]["uncovered"]=="ABSTAIN"
+    assert all(not x["independent_discovery"] for x in p["diagnoses"][:2])
+
+
+def test_meta_revision_checked_on_third_roster():
+    r=check_meta()
+    assert r["status"]=="BOUNDED_REPRESENTATION_REVISION_SUPPORTED"
+    assert r["score"]==dict(answered=2,abstained=1,wrong=0,
+                           baseline_wrong_on_answered=1,regressions=0,improvements=1)
+    assert r["action_authorization"]=="NONE"
+
+
+def test_meta_requires_controls_and_disjoint_evidence():
+    assert check_meta(NEW[:2])["status"]=="INSUFFICIENT_VALIDATION_COVERAGE"
+    assert check_meta(F)["status"]=="UNKNOWN"
+    alias=replace(q._perturb(F[0],1,3),case_id="meta-alias",source_ref="meta-alias-ref")
+    assert check_meta((alias,NEW[1],NEW[2]))["status"]=="UNKNOWN"
+
+
+def test_meta_replay_and_no_installation():
+    args,kw,p=meta()
+    assert check_meta()==check_meta(tuple(reversed(NEW)))
+    p["revision"]["scope"]="ALL_TRACES"
+    assert k.validate_diagnosis(*args,p,NEW,expected_diagnosis_sha256=p["record_sha256"],**kw)["status"]=="UNKNOWN"
+    assert not check_meta()["runtime_rule_installed"]

@@ -165,3 +165,156 @@ def evaluate(args,kw,question_plan,prior_holdout,discovery,design,holdout,*,
          "semantics":"IDEALIZED_ACCEPTED_PAIR_REUSE_EXCLUDES_SEARCH_AND_READOUT_COST"}
     r["status"]="SHARED_PROBE_LINKS_SUPPORTED" if len(r["supported_links"])>=2 else "NO_MULTIQUESTION_LINK_ESTABLISHED"
     return _seal(r)
+
+
+# Meta-research continuation: diagnose a failure before expanding a method.
+META_PROFILE = "ARIO-KINSHIP-RESEARCH-DIAGNOSIS-0.1"
+
+
+def _temporal_features(measurements, contrasts):
+    by={(x["case_id"],tuple(x["swap"])):x for x in contrasts}
+    rows=[]
+    for m in measurements:
+        c=by[m["case_id"],tuple(m["swap"])]
+        a=critique.Trace(m["case_id"],"derived",tuple(tuple(s) for s in c["original"]))
+        b=critique.Trace(m["case_id"],"derived",tuple(tuple(s) for s in c["perturbed"]))
+        aligned=a if joint._relation(a,"COINCIDENT_PEAK") else b
+        peaks=joint._peaks(aligned)
+        single=c["aligned"]["high_sample_counts"]==[1,1]
+        late=None
+        if single and len(peaks[0])==len(peaks[1])==1 and peaks[0]==peaks[1]:
+            late=peaks[0][0]>=len(aligned.states)//2
+        rows.append({"case_id":m["case_id"],"swap":m["swap"],
+            "old_predictor":m["delta"]["OVERLAP"],
+            "marginal_counts":c["aligned"]["high_sample_counts"],
+            "aligned_peak_late":late,
+            "late_change":m["delta"]["LATE_OVERLAP"]})
+    return rows
+
+
+def _collisions(rows):
+    # Collision in the *tested predictor*, not the entire earlier trace
+    # representation. Multiple contrasts of a single case cannot establish
+    # a cross-case collision on their own.
+    cells={}
+    for x in rows:
+        key=(x["old_predictor"],tuple(x["marginal_counts"]))
+        cells.setdefault(key,[]).append(x)
+    return [{"predictor":key[0],"marginal_counts":list(key[1]),
+             "witnesses":group}
+        for key,group in sorted(cells.items())
+        if any(a["case_id"]!=b["case_id"] and a["late_change"]!=b["late_change"]
+               for a in group for b in group)]
+
+
+def _predict_late(row):
+    # This deliberately limited representation does NOT look at the
+    # late-overlap outcome. Broader peaks and ties remain unresolved.
+    if row["aligned_peak_late"] is None:
+        return None
+    return row["old_predictor"] if row["aligned_peak_late"] else 0
+
+
+def diagnose(args,kw,question_plan,prior_holdout,discovery,design,holdout,*,
+             expected_parent_sha256,expected_design_sha256,expected_evaluation_sha256):
+    """Reuse kinship evidence; freeze an additive research-method candidate."""
+    r={"profile":META_PROFILE,"status":"UNKNOWN","parent_sha256":expected_evaluation_sha256,
+       "diagnoses":[],"collisions":[],"revision":None,"unresolved":[],
+       "root_cause":"NOT_IDENTIFIED","action_authorization":"NONE",
+       "runtime_rule_installed":False}
+    e=evaluate(args,kw,question_plan,prior_holdout,discovery,design,holdout,
+               expected_parent_sha256=expected_parent_sha256,
+               expected_design_sha256=expected_design_sha256)
+    if e["record_sha256"]!=expected_evaluation_sha256 or e["status"]=="UNKNOWN":
+        r["unresolved"].append("KINSHIP_EVALUATION_REPLAY_NOT_ESTABLISHED")
+        return _seal(r)
+    # These identities follow algebraically from fixed marginal counts.
+    # Do not count two dependent readouts as two independent discoveries.
+    for name,m in (("UNION_HIGH",-1),("EXCLUSIVE_HIGH",-2)):
+        x=next((x for x in e["results"] if x["readout"]==name and x["multiplier"]==m),None)
+        if x is not None and x["status"]=="SUPPORTED_WITHIN_DECLARED_CONTRASTS":
+            r["diagnoses"].append({"readout":name,"kind":"STRUCTURAL_IDENTITY",
+                "route":"DERIVE_AND_AUDIT_SHARED_MEASUREMENT",
+                "basis":"FIXED_MARGINAL_CARDINALITIES","independent_discovery":False})
+        elif x is not None and x["status"]=="REFUTED":
+            r["diagnoses"].append({"readout":name,"kind":"IDENTITY_CONTRADICTION",
+                 "route":"AUDIT_MEASUREMENT_OR_INVARIANT"})
+        else:
+            r["diagnoses"].append({"readout":name,"kind":"INSUFFICIENT_EVIDENCE",
+                 "route":"COMPLETE_MATCHED_CONTROLS"})
+    rows=_temporal_features(design["measurements"],design["contrasts"])+_temporal_features(
+        e["measurements"],e["contrasts"])
+    r["collisions"]=_collisions(rows)
+    late=next((x for x in e["results"] if x["readout"]=="LATE_OVERLAP"),None)
+    if late is None or late["status"]!="REFUTED":
+        r["diagnoses"].append({"readout":"LATE_OVERLAP","kind":"NO_TESTED_REFUTATION",
+                              "route":"RETAIN_OR_COLLECT_MORE_EVIDENCE"})
+    elif not r["collisions"]:
+        r["diagnoses"].append({"readout":"LATE_OVERLAP","kind":"RULE_REFUTED_WITHOUT_COLLISION",
+                              "route":"COMPARE_ALTERNATIVE_RULES"})
+    else:
+        r["diagnoses"].append({"readout":"LATE_OVERLAP","kind":"PREDICTOR_COLLISION",
+                              "route":"REFINE_REPRESENTATION",
+                              "scope":"OVERLAP_CHANGE_AND_MARGINAL_COUNTS_ONLY"})
+        usable=[x for x in rows if _predict_late(x) is not None]
+        if (len({x["case_id"] for x in usable})>=2 and
+                {x["aligned_peak_late"] for x in usable}=={False,True} and
+                all(_predict_late(x)==x["late_change"] for x in usable)):
+            spec={"operation":"ADD_ALIGNED_PEAK_POSITION_KEEP_ORIGINAL_READOUTS",
+                  "scope":"ONE_HIGH_SAMPLE_PER_COORDINATE",
+                  "question":"Does the aligned peak fall in the late sample window?",
+                  "condition":"INDEX_AT_LEAST_FLOOR_LENGTH_OVER_TWO",
+                  "uncovered":"ABSTAIN","training_cases":sorted({x["case_id"] for x in usable}),
+                  "parent_sha256":expected_evaluation_sha256}
+            spec["revision_id"]=prevention._digest(spec)
+            r["revision"]=spec
+    r["status"]="RESEARCH_REVISION_CANDIDATE" if r["revision"] else "DIAGNOSIS_WITHOUT_REVISION"
+    return _seal(r)
+
+
+def validate_diagnosis(args,kw,question_plan,prior_holdout,discovery,design,holdout,
+                       diagnosis,fresh_rows,*,expected_parent_sha256,expected_design_sha256,
+                       expected_evaluation_sha256,expected_diagnosis_sha256):
+    """Evaluate the frozen new representation on a third disjoint roster."""
+    r={"profile":META_PROFILE,"status":"UNKNOWN","diagnosis_sha256":expected_diagnosis_sha256,
+       "predictions":[],"unresolved":[],"action_authorization":"NONE",
+       "runtime_rule_installed":False,"generalization":"UNVERIFIED"}
+    call=dict(expected_parent_sha256=expected_parent_sha256,
+              expected_design_sha256=expected_design_sha256)
+    replay=diagnose(args,kw,question_plan,prior_holdout,discovery,design,holdout,
+                    expected_evaluation_sha256=expected_evaluation_sha256,**call)
+    if replay!=diagnosis or replay["record_sha256"]!=expected_diagnosis_sha256 or replay["revision"] is None:
+        r["unresolved"].append("DIAGNOSIS_REPLAY_NOT_ESTABLISHED")
+        return _seal(r)
+    try:
+        prior=_prior(args,kw,question_plan,prior_holdout,expected_parent_sha256)
+        e=evaluate(args,kw,question_plan,prior_holdout,discovery,design,holdout,**call)
+        rows=_fresh(args,prior_holdout,fresh_rows,tuple(discovery)+tuple(holdout))
+        measurements,contrasts,controls=_measure(rows)
+        blocked=(_blocked(args,question_plan,prior_holdout,prior)|
+                 _signatures(discovery,design["contrasts"])|_signatures(holdout,e["contrasts"]))
+        if _signatures(rows,contrasts)&blocked:
+            raise ValueError("REUSED_TRACE_OR_TRANSFORMATION")
+    except (ValueError,TypeError,KeyError,AttributeError,IndexError) as exc:
+        r["unresolved"].append(str(exc))
+        return _seal(r)
+    features=_temporal_features(measurements,contrasts)
+    for x in features:
+        r["predictions"].append({**x,"prediction":_predict_late(x),
+                                 "baseline_prediction":0})
+    answered=[x for x in r["predictions"] if x["prediction"] is not None]
+    errors=[x for x in answered if x["prediction"]!=x["late_change"]]
+    regression=[x for x in errors if x["baseline_prediction"]==x["late_change"]]
+    wins=[x for x in answered if x["prediction"]==x["late_change"] and
+          x["baseline_prediction"]!=x["late_change"]]
+    r["score"]={"answered":len(answered),"abstained":len(features)-len(answered),
+                "wrong":len(errors),"baseline_wrong_on_answered":sum(x["late_change"]!=0 for x in answered),
+                "regressions":len(regression),"improvements":len(wins)}
+    complete=({x["aligned_peak_late"] for x in answered}=={False,True} and
+              len({x["case_id"] for x in answered})>=2 and
+              any(x["prediction"] is None for x in r["predictions"]) and
+              all(x["sham_unchanged"] for x in controls))
+    r["status"]=("REVISION_REFUTED" if errors else
+                 "BOUNDED_REPRESENTATION_REVISION_SUPPORTED" if complete and wins
+                 else "INSUFFICIENT_VALIDATION_COVERAGE")
+    return _seal(r)
