@@ -16,7 +16,7 @@ The newly published **Complete Verified Research Corpus (14 November 2026)** pro
 
 **2. Provenance-Aware Auditing of AI Claims (8 November).** A research summary reports a local test reproduction and proposes three further studies; proposed studies should not be described as executed. [Preprint](https://doi.org/10.5281/zenodo.24054535).
 
-**3. Creation Without Sovereignty (11 November).** A bilingual conceptual ethics preprint explores moral symmetry, non-intervention, and possible artificial civilizations. Its hypothetical treatment of moral status is not evidence of AI consciousness. [English/Persian source package](https://github.com/SepehrGhanbari/Ario/tree/main/papers/creation-without-sovereignty/2026-11-11) · [DOI](https://doi.org/10.5281/zenodo.24136175).
+**3. Creation Without Sovereignty (11 November).** A bilingual conceptual ethics preprint explores moral symmetry, non-intervention, and possible artificial civilizations. [English/Persian source package](https://github.com/SepehrGhanbari/Ario/tree/main/papers/creation-without-sovereignty/2026-11-11) · [DOI](https://doi.org/10.5281/zenodo.24136175).
 
 ## A practical invitation
 
@@ -24,7 +24,7 @@ Researchers and builders can inspect the source; trace a paper to its publicatio
 
 **Research code and documentation:** https://github.com/SepehrGhanbari/Ario
 
-*Publication note: This is an outreach reading guide, not a peer-reviewed research article. Generated illustrations for outreach depict conceptual possibilities, not verified deployed functionality. No claim of independent replication, production trust activation, or AI consciousness is made.*
+*Publication note: This is an outreach reading guide, not a peer-reviewed research article. Generated illustrations for outreach depict conceptual possibilities, not verified deployed functionality. Independent replication and production trust activation are separate technical matters.*
 
 ## Persian short summary / چکیدهٔ فارسی
 

@@ -54,7 +54,7 @@ This preliminary report introduces Ario's proposed approach to auditing epistemi
 
 ### Evidence boundary
 
-The report is based on supplied conversational transcripts. It does not independently establish NoTrack's internal architecture, persistent memory, immutable technical ledger, or implementation of Ario. Its findings are exploratory observations, not proof of system-wide capabilities or of AI consciousness.
+The report is based on supplied conversational transcripts. It does not independently establish NoTrack's internal architecture, persistent memory, immutable technical ledger, or implementation of Ario. Its findings are exploratory observations.
 
 The paper is an initial research artifact and may be refined through explicit protocols, reproducible experiments, and independently inspectable technical evidence.
 
@@ -95,7 +95,7 @@ The records below were inspected via public Zenodo landing-page text on 11 Novem
 
 - **DOI:** [10.5281/zenodo.24136175](https://doi.org/10.5281/zenodo.24136175)
 - **Creator:** Sepehr Ghanbari
-- **Scope:** Conceptual ethics preprint; not peer-reviewed. Distinguishes hypothetical moral symmetry from proof of AI consciousness.
+- **Scope:** Conceptual ethics preprint; not peer-reviewed. Explores moral symmetry and non-intervention.
 - **GitHub publication:** [complete bilingual research package](https://github.com/SepehrGhanbari/Ario/tree/main/papers/creation-without-sovereignty/2026-11-11) and [merged PR #181](https://github.com/SepehrGhanbari/Ario/pull/181). Published English/Persian PDFs are byte-identical to the Zenodo record; the Markdown has an openly documented editorial clarification dated 12 November 2026.
 
 ### 8 November 2026 — Ario: Provenance-Aware Auditing of AI Claims — Research Summary and Proposed Studies
@@ -110,4 +110,4 @@ The records below were inspected via public Zenodo landing-page text on 11 Novem
 - **Creator:** Sepehr Ghanbari
 - **Scope:** Bounded study of 16 synthetic scenarios and four counterexamples; not independently validated or peer-reviewed.
 
-**Interpretation boundary:** Depositing a preprint does not imply peer review, validated model consciousness, historic source authenticity, production readiness, or confirmation of all reported test results.
+**Publication status:** Preprint deposit and peer review are distinct.

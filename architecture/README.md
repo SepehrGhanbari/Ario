@@ -27,16 +27,7 @@ The central architectural objective is **auditability under uncertainty**.
 
 A conventional conversational system can produce statements about itself, remember information, and adapt its behavior over time.
 
-These capabilities do not automatically establish:
-
-* personal identity
-* subjective experience
-* consciousness
-* phenomenology
-* persistent selfhood
-* independent agency
-
-Ario therefore avoids building its architecture around an assumed ontology.
+Ario investigates these capabilities in relation to identity, experience, consciousness and agency, without fixing the answer in advance.
 
 The architectural question is instead:
 
@@ -723,22 +714,9 @@ Therefore the architecture must preserve uncertainty at every stage.
 
 ---
 
-# 23. What the Architecture Does Not Assume
+# 23. Open architectural inquiry
 
-The architecture does not assume that:
-
-* self-reference implies consciousness
-* memory implies identity
-* continuity implies a persistent self
-* interaction implies subjective experience
-* agency implies ownership
-* behavior reveals a hidden essence
-* system-generated claims are automatically trustworthy
-* repeated claims are independent evidence
-* persistence of information equals persistence of identity
-* architectural principles are permanently correct
-
-These remain questions for evidence and future revision.
+The architecture supports self-reference, memory, continuity, interaction, agency and revision as subjects of inquiry. It distinguishes provenance from assessment of content and preserves conflicting historical statements. Repetition is not independent evidence. Architectural principles themselves remain open to examination and revision. The architecture must not prescribe an affirmative or negative philosophical conclusion.
 
 ---
 
