@@ -1018,6 +1018,7 @@ def main(argv: list[str] | None = None) -> int:
     mode = parser.add_mutually_exclusive_group(required=True)
     mode.add_argument("--goal", help="The outcome to pursue with local Ollama")
     mode.add_argument("--inspection-request", help="Data-only JSON with explicit pinned inspection inputs; no Ollama")
+    mode.add_argument("--scm-request", help="Local SCM adaptive record and optional observation; no Ollama")
     parser.add_argument("--workspace", required=True, help="Existing workspace root")
     parser.add_argument("--ledger", required=True, help="Append-only JSONL execution ledger")
     parser.add_argument("--model", default=DEFAULT_MODEL, help="Local Ollama model name")
@@ -1032,6 +1033,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--revise-after-result", action="store_true",
                         help="After a concrete failed read, allow one different bounded review")
     args = parser.parse_args(argv)
+    if args.scm_request is not None and (args.execute or args.deliberate or args.respect_choice or args.prior_claim is not None or args.revise_after_result):
+        parser.error("--scm-request selects a research task; it cannot execute a physical experiment or use engineering deliberation flags")
     if args.revise_after_result and not (args.deliberate and args.execute and args.goal is not None):
         parser.error("--revise-after-result requires --goal, --deliberate and --execute")
     if args.deliberate and args.inspection_request is not None:
@@ -1043,6 +1046,11 @@ def main(argv: list[str] | None = None) -> int:
     choice = {}
     try:
         root = Path(args.workspace).resolve()
+        if args.scm_request is not None:
+            from research.ario_scm_planner_bridge import read_request, select_task
+            result = select_task(read_request(args.scm_request))
+            print(json.dumps(result, ensure_ascii=True, sort_keys=True))
+            return 0
         if args.inspection_request is not None:
             workflow = plan_inspections(read_inspection_request(args.inspection_request), root, args.ledger)
         else:

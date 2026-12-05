@@ -1,0 +1,118 @@
+{
+  "status": "DESIGN_SELECTED_WITHIN_DECLARED_ASSUMPTIONS",
+  "selected": "x1_y",
+  "designs": [
+    {
+      "id": "passive",
+      "evsi": "0",
+      "net_evsi": "0",
+      "accuracy_gain": "0",
+      "min_pair_tv": "0",
+      "min_decision_pair_tv": "0",
+      "cost": "0",
+      "harm": "0",
+      "eligible": true,
+      "reasons": []
+    },
+    {
+      "id": "x0_y",
+      "evsi": "1/256",
+      "net_evsi": "0",
+      "accuracy_gain": "1/32",
+      "min_pair_tv": "1/16",
+      "min_decision_pair_tv": "1/16",
+      "cost": "1/256",
+      "harm": "1",
+      "eligible": true,
+      "reasons": []
+    },
+    {
+      "id": "x1_y",
+      "evsi": "3/256",
+      "net_evsi": "1/128",
+      "accuracy_gain": "3/32",
+      "min_pair_tv": "3/16",
+      "min_decision_pair_tv": "3/16",
+      "cost": "1/256",
+      "harm": "1",
+      "eligible": true,
+      "reasons": []
+    },
+    {
+      "id": "x1_my",
+      "evsi": "1/64",
+      "net_evsi": "1/256",
+      "accuracy_gain": "1/8",
+      "min_pair_tv": "1/4",
+      "min_decision_pair_tv": "1/4",
+      "cost": "3/256",
+      "harm": "1",
+      "eligible": true,
+      "reasons": []
+    },
+    {
+      "id": "x1_y_twice",
+      "evsi": "75/4096",
+      "net_evsi": "11/4096",
+      "accuracy_gain": "75/512",
+      "min_pair_tv": "75/256",
+      "min_decision_pair_tv": "75/256",
+      "cost": "1/64",
+      "harm": "2",
+      "eligible": true,
+      "reasons": []
+    },
+    {
+      "id": "m1_y_high_harm",
+      "evsi": "5/256",
+      "net_evsi": "5/256",
+      "accuracy_gain": "5/32",
+      "min_pair_tv": "5/16",
+      "min_decision_pair_tv": "5/16",
+      "cost": "0",
+      "harm": "3",
+      "eligible": false,
+      "reasons": [
+        "HARM_BUDGET_EXCEEDED"
+      ]
+    },
+    {
+      "id": "unknown_harm",
+      "evsi": "5/256",
+      "net_evsi": "5/256",
+      "accuracy_gain": "5/32",
+      "min_pair_tv": "5/16",
+      "min_decision_pair_tv": "5/16",
+      "cost": "0",
+      "harm": null,
+      "eligible": false,
+      "reasons": [
+        "HARM_UNKNOWN"
+      ]
+    },
+    {
+      "id": "unknown_feasibility",
+      "evsi": "5/256",
+      "net_evsi": "5/256",
+      "accuracy_gain": "5/32",
+      "min_pair_tv": "5/16",
+      "min_decision_pair_tv": "5/16",
+      "cost": "0",
+      "harm": "0",
+      "eligible": false,
+      "reasons": [
+        "FEASIBILITY_NOT_ESTABLISHED"
+      ]
+    }
+  ],
+  "pareto": [
+    "passive",
+    "x1_my",
+    "x1_y",
+    "x1_y_twice"
+  ],
+  "baseline_value": "0",
+  "candidate_set_completeness": "UNVERIFIED",
+  "assumptions_verified": false,
+  "action_authorized": false
+}

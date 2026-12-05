@@ -1,0 +1,7 @@
+# v0.21 — Method evolution and competition
+
+Replay v0.20's frozen rejection before constructing a child. For each observed profile outside the parent span, derive the XOR residual relative to a nearest parent function. Join residual and parent bases to form a new symbolic method; retain lineage and original rejection digest. This is a bounded algebraic composition, not autonomous code rewriting.
+
+Portfolio routes through parent, child, degree-two or unrestricted as evidence eliminates classes. Residual and conjunction remain shadow competitors. Every portfolio method receives the same measured rows, not separate budgets. When parent is active, forecast using the broader child consensus; probe parent ambiguity first, then child disagreement. Static parent/child/degree-two/conjunction/unrestricted controls use the same unit budget. Retain a tie with child-only as a negative result for claims of routing superiority. Validation requires complete correct predictions on the declared roster and at least as many correct unseen labels as all controls. No runtime registration.
+
+Limits: same-author synthetic exact SCM profiles, including fresh shared-noise mechanisms and an out-of-span constant discrimination profile; declared binary role alignment, finite GF(2) grammar, uniform probe costs, no independent holdout or universal superiority. Parent/child rank growth is bounded. A successful child can fail outside its span; broader fallback may abstain. No action authority or main/runtime/Planner/memory/signer changes. Earlier negative results retained.
