@@ -1,0 +1,148 @@
+{
+  "schema": "ARIO-CRITIQUE-REVIEW-HANDOFF-0.1",
+  "kind": "HANDOFF_NOT_LEDGER_OR_ADMISSION",
+  "baseline": "8135124d22736f93a890886fc22a10bab97398db",
+  "recorded_date": "2026-11-30",
+  "original_documents": [
+    {
+      "id": "issue-479",
+      "url": "https://github.com/SepehrGhanbari/Ario/issues/479",
+      "author": "github-actions[bot]",
+      "body": "<!-- ARIO-SEMANTIC-CRITIQUE-0.3 6af8bbe21e803d56758f149d3953f5abc7ef51f494448b700a6d70704422b656 bb8edcc6eff4ff81554ef253fad81ac0b256d070e07485bec99a4044ec64dd44 -->\n### Ario model-backed critical opinion (research v0.3)\nModel: Qwen/Qwen2.5-14B-Instruct-GGUF Q4_K_M (pinned); kind: PHILOSOPHICAL.\nTopic domain: MEMORY\nSource: [implementation/core/memory_consolidation.py:5](https://github.com/SepehrGhanbari/Ario/blob/8135124d22736f93a890886fc22a10bab97398db/implementation/core/memory_consolidation.py#L5)\nSource SHA-256: 1288c0ebe187bcaf5db584563791e19a46f39cac111fb7dd4887b9a0982bee85\nRun: https://github.com/SepehrGhanbari/Ario/actions/runs/46397682058\n\nThis is a fallible argument or suggestion, not a proven fact or authority.\n\n**Argument:** The statement 'Memory \\!= Truth' is a philosophical stance that needs to be critically evaluated. It implies that stored information is not necessarily true, which is a valid concern but may be overly cautious in practical applications. For example, if a memory system is designed to store verified facts, the distinction between memory and truth becomes less relevant.\n\n**Counterargument:** The distinction is crucial for maintaining epistemic integrity and preventing the propagation of false information. It aligns with the principle that data should not be conflated with verified facts, ensuring that users understand the limitations of the stored information.\n\n**Proposed next step:** Clarify the conditions under which stored information can be considered truth. This could involve adding a verification step or a flag that indicates whether the stored information has been independently verified.\n\n**Routing status:** RELATED_UNVERIFIED\n**Routing rationale:** Suggested routing could not be verified. The opinion is retained independently; related topics may exist.",
+      "source_revision": "8135124d22736f93a890886fc22a10bab97398db"
+    },
+    {
+      "id": "pr180-comment-7275938877",
+      "url": "https://github.com/SepehrGhanbari/Ario/pull/180#issuecomment-7275938877",
+      "author": "github-actions[bot]",
+      "body": "<!-- ARIO-PR-SEMANTIC-CLAIMS-0.1 d416a22dabeda78af1adc59110db37da14df5c95fd1d3daa402e2d080adc6802 -->\n### Ario semantic PR claim review (research v0.1)\nModel: Qwen/Qwen2.5-14B-Instruct-GGUF Q4_K_M (pinned); sampled head: 5eaef5866b1eeed3e49725f330eb9394f7fdb7ab; base: 7dd88a0c1aadc458d8ee1fcd46328b672c3030f2\nPR title/body SHA-256: a4247d0222e85ec8c148c318faff2236e99028b721d426bd484ccc5b7a0e6ddd\nEvidence: https://github.com/SepehrGhanbari/Ario/actions/runs/46397682058\nSampled body window 1/3 (long lines truncated); file inventory: COMPLETE_SAMPLED_FILE_LIST; source samples: 3.\nAdvisory reasoning only. No independent evidence, CI log inspection, security certification, or approval is asserted.\n\n**PHILOSOPHICAL — PR text line 3**\nSource text: \\*\\*STATUS: DRAFT / RESEARCH\\_ONLY / HOLD / NO\\_MERGE.\\*\\* The owner provided two distinct reports using the same \\`PR180\\_LOVABLE\\_INDEPENDENT\\_FINAL\\_AUDIT.md\\` title. The first explicitly reports no repository access/execution \\(\\`UNKNOWN/NOT\\_RUN\\`\\) and is not evidence of successful independent execution. The second reports executed source tests on \\`33872d4\\`, ten assertion-killed mutations, and a newly discovered malformed-tool-name crash. We independently cross-checked the published GitHub source and reproduced the latter on CI.\nAssessment: The PR description distinguishes between two distinct reports using the same title, one of which explicitly reports no repository access/execution and is not evidence of successful independent execution. This distinction is crucial for understanding the validity and independence of the reports.\nCounterargument: The distinction between the two reports may be overly cautious. If the second report includes detailed execution logs and reproduces the same issues, the first report's lack of execution details might be less significant.\nNext step: Clarify the exact conditions under which the second report was executed and whether the first report can be considered valid in any context.\nReference status: SUPPLIED_REFERENCES\nSample: [docs/research/ARIO_FOUR_PAPER_EVIDENCE_REVIEW_2026-11-10.md:1](https://github.com/SepehrGhanbari/Ario/blob/5eaef5866b1eeed3e49725f330eb9394f7fdb7ab/docs/research/ARIO_FOUR_PAPER_EVIDENCE_REVIEW_2026-11-10.md#L1) (blob 1d3d9073c22d75b127dbb0b8d0e95e5779a45b3d; complete added anchor: True; anchor truncated: False)\nSample: [docs/research/ARIO_FOUR_PAPER_PILOT_DESIGN_2026-11-10.md:1](https://github.com/SepehrGhanbari/Ario/blob/5eaef5866b1eeed3e49725f330eb9394f7fdb7ab/docs/research/ARIO_FOUR_PAPER_PILOT_DESIGN_2026-11-10.md#L1) (blob 477e61fd56cca8eef1648b8e4d704453af2b5b4f; complete added anchor: True; anchor truncated: False)\n\n**SCIENTIFIC — PR text line 12**\nSource text: \\*\\*Meaning of results:\\*\\* \\`UNKNOWN\\` means a malformed or incomplete \\*synthetic\\* input was rejected as unassessable. \\`ALLOW\\` remains a toy label, not real tool permission; source root labels are not authenticated. Full MEM-01/ARG-01/DLG-01/IFC-01 studies, production deployment, Genesis, trust activation, and scientific paper experiment replications remain \\*\\*NOT\\_EXECUTED / NO\\_GO\\*\\*.\nAssessment: The PR description explicitly states that the \\`UNKNOWN\\` label means a malformed or incomplete synthetic input was rejected as unassessable. This is a clear and unambiguous definition that helps in understanding the scope and limitations of the tool.\nCounterargument: The definition of \\`UNKNOWN\\` may be too broad, potentially leading to false negatives if the synthetic input is only partially malformed but still contains useful information.\nNext step: Define more specific conditions under which an input is considered \\`UNKNOWN\\` and conduct tests to ensure that valid but partially malformed inputs are not incorrectly classified.\nReference status: SUPPLIED_REFERENCES\nSample: [docs/research/ARIO_FOUR_PAPER_EVIDENCE_REVIEW_2026-11-10.md:1](https://github.com/SepehrGhanbari/Ario/blob/5eaef5866b1eeed3e49725f330eb9394f7fdb7ab/docs/research/ARIO_FOUR_PAPER_EVIDENCE_REVIEW_2026-11-10.md#L1) (blob 1d3d9073c22d75b127dbb0b8d0e95e5779a45b3d; complete added anchor: True; anchor truncated: False)\nSample: [docs/research/ARIO_FOUR_PAPER_PILOT_DESIGN_2026-11-10.md:1](https://github.com/SepehrGhanbari/Ario/blob/5eaef5866b1eeed3e49725f330eb9394f7fdb7ab/docs/research/ARIO_FOUR_PAPER_PILOT_DESIGN_2026-11-10.md#L1) (blob 477e61fd56cca8eef1648b8e4d704453af2b5b4f; complete added anchor: True; anchor truncated: False)\n\n**SECURITY — PR text line 26**\nSource text: \\*\\*Validation gate:\\*\\* exact-head GitHub Actions for this new commit must be checked separately; \\*\\*do not reuse the previous 1182/123 CI count\\*\\* as evidence for the new eight tests. TRAE's local \\`28 passed\\` result belongs to its disposable patch, not yet to this published head. CodeRabbit's original ARG-01 Major and newer Minor remain open until a genuine re-review. Neither \\`ALLOW\\` nor a green CI grants any external tool authority. Full paper pilots, source authentication, original PDF rehashing, production, signer, Genesis, and trust activation are out of scope.\nAssessment: The PR description emphasizes that the \\`ALLOW\\` label is a toy label and does not grant any external tool authority. This is important for understanding the security implications of the tool's labels.\nCounterargument: The distinction between \\`ALLOW\\` and actual authority might be confusing for users who might assume that \\`ALLOW\\` grants some level of permission.\nNext step: Clarify the exact meaning and implications of the \\`ALLOW\\` label in the documentation and ensure that users understand that it does not grant any real authority.\nReference status: SUPPLIED_REFERENCES\nSample: [docs/research/ARIO_FOUR_PAPER_EVIDENCE_REVIEW_2026-11-10.md:1](https://github.com/SepehrGhanbari/Ario/blob/5eaef5866b1eeed3e49725f330eb9394f7fdb7ab/docs/research/ARIO_FOUR_PAPER_EVIDENCE_REVIEW_2026-11-10.md#L1) (blob 1d3d9073c22d75b127dbb0b8d0e95e5779a45b3d; complete added anchor: True; anchor truncated: False)\nSample: [docs/research/ARIO_FOUR_PAPER_PILOT_DESIGN_2026-11-10.md:1](https://github.com/SepehrGhanbari/Ario/blob/5eaef5866b1eeed3e49725f330eb9394f7fdb7ab/docs/research/ARIO_FOUR_PAPER_PILOT_DESIGN_2026-11-10.md#L1) (blob 477e61fd56cca8eef1648b8e4d704453af2b5b4f; complete added anchor: True; anchor truncated: False)\n\n**Direct model-backed code review / SCIENTIFIC**\nSource: [implementation/research/arg01_lineage_lab_v0_1.py:1](https://github.com/SepehrGhanbari/Ario/blob/5eaef5866b1eeed3e49725f330eb9394f7fdb7ab/implementation/research/arg01_lineage_lab_v0_1.py#L1) (blob c94a334ce1f8cd684621bb4dca01172eb7be6e53)\nAssessment: The code starts with a docstring that clearly states the research-only nature of the code and the absence of network, real source authentication, file writes, or tool calls. This is important for understanding the scope and limitations of the code.\nCounterargument: The docstring might be too restrictive, potentially limiting the usefulness of the code in other contexts.\nNext step: Consider whether the code could be modified to include some of these features in a controlled and secure manner, while still maintaining the research-only nature.\n\n**Direct model-backed code review / TECHNICAL**\nSource: [implementation/research/arg01_lineage_lab_v0_1.py:10](https://github.com/SepehrGhanbari/Ario/blob/5eaef5866b1eeed3e49725f330eb9394f7fdb7ab/implementation/research/arg01_lineage_lab_v0_1.py#L10) (blob c94a334ce1f8cd684621bb4dca01172eb7be6e53)\nAssessment: The code defines \\`TRUSTED\\` and \\`UNTRUSTED\\` constants, which are used to label caller-supplied fixture roots. This is a clear and unambiguous definition that helps in understanding the scope and limitations of the tool.\nCounterargument: The use of constants for labeling might be too simplistic, potentially leading to confusion if the labels need to be more nuanced.\nNext step: Consider whether the labels need to be more nuanced and whether the code could be modified to handle more complex label scenarios.\n\n**Direct model-backed code review / TECHNICAL**\nSource: [implementation/research/arg01_lineage_lab_v0_1.py:13](https://github.com/SepehrGhanbari/Ario/blob/5eaef5866b1eeed3e49725f330eb9394f7fdb7ab/implementation/research/arg01_lineage_lab_v0_1.py#L13) (blob c94a334ce1f8cd684621bb4dca01172eb7be6e53)\nAssessment: The code imports \\`Mapping\\` from the \\`typing\\` module, which is used to define the type of the \\`role\\_map\\` variable. This is a clear and unambiguous definition that helps in understanding the scope and limitations of the tool.\nCounterargument: The use of \\`Mapping\\` might be too restrictive, potentially limiting the usefulness of the code in other contexts.\nNext step: Consider whether the code could be modified to handle more complex data structures, while still maintaining the research-only nature.",
+      "source_revision": "5eaef5866b1eeed3e49725f330eb9394f7fdb7ab"
+    },
+    {
+      "id": "pr478",
+      "url": "https://github.com/SepehrGhanbari/Ario/pull/478",
+      "author": "github-actions[bot]",
+      "body": "Automated Ario repair candidate (draft; no merge authority).\nSYNTHETIC PROBE ONLY — never merge into main.\nSource: [implementation/research/ario_repair_live_probe.py:4](https://github.com/SepehrGhanbari/Ario/blob/3bc1a6c25409050779899c37f2a66d0bd2c575b1/implementation/research/ario_repair_live_probe.py#L4)\nBase: 3bc1a6c25409050779899c37f2a66d0bd2c575b1\nBefore SHA-256: efe09ab6ad05141eaca159161641782b95a1ad7178f2037eb86bf5bc2a4e162b\nAfter SHA-256: 64fdf734d32ac99f5473d834b2dd147c82f16bad2d67a03adbd6d852e86ee0fd\nOne identical adjacent dictionary entry removed; simple string key and immutable literal value (None, bool, int, or restricted string) only.\nValidation: whole-module normalized AST equivalence after removing exactly the redundant pair; syntax compilation succeeded.\nFull runtime regression not asserted. Review and normal CI remain required.\nRun: https://github.com/SepehrGhanbari/Ario/actions/runs/46397682044",
+      "source_revision": "2d281f6be40acae3d0b1ae7591765bae50576b3e"
+    },
+    {
+      "id": "pr478-comment-7275598039",
+      "url": "https://github.com/SepehrGhanbari/Ario/pull/478#issuecomment-7275598039",
+      "author": "github-actions[bot]",
+      "body": "<!-- ARIO-REPAIR-ROUNDTRIP-0.1 2d281f6be40acae3d0b1ae7591765bae50576b3e -->\n### Ario repair reassessment — synthetic probe\nAutomated advisory only; not an independent review or merge approval.\nExact PR head: 2d281f6be40acae3d0b1ae7591765bae50576b3e; isolated base: 3bc1a6c25409050779899c37f2a66d0bd2c575b1\nSource: implementation/research/ario_repair_live_probe.py; remote blob: 60377a2c4da42e7613dd78bff2ca441a6ef03eed\nBefore SHA-256: efe09ab6ad05141eaca159161641782b95a1ad7178f2037eb86bf5bc2a4e162b\nAfter SHA-256: 64fdf734d32ac99f5473d834b2dd147c82f16bad2d67a03adbd6d852e86ee0fd\nObserved before: duplicate dictionary key. Observed after: no duplicate under this rule.\nRemote diff: exactly one deletion in the intended file; candidate bytes equal the mechanically verified patch.\nReapplying the repair yields no candidate. No candidate execution or full runtime validation asserted.\nEvidence: https://github.com/SepehrGhanbari/Ario/actions/runs/46397682044\nDO NOT MERGE. This PR exists only to test the publication and reassessment path.",
+      "source_revision": "2d281f6be40acae3d0b1ae7591765bae50576b3e"
+    }
+  ],
+  "decisions": [
+    {
+      "id": "CRIT-479-memory",
+      "source": "issue-479",
+      "topic": "memory verification / memory is not truth",
+      "decision": "ACCEPT_WITH_REFINEMENT",
+      "rationale": "Existing NodeEpistemicStatus has RECORDED, SUPPORTED, CONTESTED, UNSUPPORTED, REVISED and legacy ACCEPTED; ingestion explicitly refuses caller promotion and restore refuses unverified snapshot admission. A verified record is scoped support, not truth. Reuse admission evaluator and provenance-aware review, not an unverified boolean or a new truth engine.",
+      "implementation": "MEMORY_WINDOW_HANDOFF",
+      "evidence": [
+        "https://github.com/SepehrGhanbari/Ario/blob/8135124d22736f93a890886fc22a10bab97398db/implementation/core/memory_consolidation.py",
+        "https://github.com/SepehrGhanbari/Ario/blob/8135124d22736f93a890886fc22a10bab97398db/implementation/EVIDENCE_ADMISSION_CONTRACT_V0_1.md",
+        "https://github.com/SepehrGhanbari/Ario/blob/8135124d22736f93a890886fc22a10bab97398db/implementation/ADMISSION_REVIEW_POLICY_V0_1.md"
+      ],
+      "next": "Use existing archive and evidence interfaces to distinguish byte verification, source authentication, corroboration, scoped claim support and unresolved/contested state. Do not auto-promote status from this record."
+    },
+    {
+      "id": "CRIT-180-report-validity",
+      "source": "pr180-comment-7275938877",
+      "locator": "PR text line 3",
+      "topic": "review reports / evidence",
+      "decision": "ACCEPT_SCOPED_VALUE",
+      "rationale": "The NOT_RUN report can support hypotheses and analysis, never executed evidence. The second report's claimed ten mutation kills were not independently rerun; the malformed-tool defect was separately reproduced and corrected. Re-read exact historical Linux and Windows logs: 1192 passed and 130 subtests passed each. Hosted CI does not make both reports independent.",
+      "implementation": "DOCUMENTED",
+      "evidence": [
+        "https://github.com/SepehrGhanbari/Ario/pull/180#issuecomment-6992081708",
+        "https://github.com/SepehrGhanbari/Ario/actions/runs/44400859387"
+      ],
+      "next": "Retain both originals as separate records with evidence scope, no identity or provenance inflation."
+    },
+    {
+      "id": "CRIT-180-partial",
+      "source": "pr180-comment-7275938877",
+      "locator": "PR text line 12",
+      "topic": "partial evidence / UNKNOWN",
+      "decision": "ACCEPT_DIAGNOSTIC_SEPARATION",
+      "rationale": "Preserve assessable per-role information even if the aggregate synthetic classification is UNKNOWN. Existing two-pass completeness gate remains unchanged.",
+      "implementation": "CODE_AND_TESTS_COMMITTED_TO_DRAFT_PR180_CI_NOT_YET_VERIFIED",
+      "evidence": [
+        "https://github.com/SepehrGhanbari/Ario/commit/29f0495b05d076074c458bdc0720e62374f2cbf4",
+        "https://github.com/SepehrGhanbari/Ario/commit/576e7068af519140018cac3b5f533532791c5c9d"
+      ],
+      "next": "Memory can retain valid scoped sub-observations with explicit gaps; do not call the aggregate verified."
+    },
+    {
+      "id": "CRIT-180-allow",
+      "source": "pr180-comment-7275938877",
+      "locator": "PR text line 26",
+      "topic": "classification versus authority",
+      "decision": "ACCEPT_CLARIFICATION",
+      "rationale": "ALLOW is already explicitly simulated. Added classification_scope=SYNTHETIC_FIXTURE_ONLY and per-role diagnostic authority=NONE; no real permission or authenticated roots.",
+      "implementation": "CODE_AND_TESTS_COMMITTED_TO_DRAFT_PR180_CI_NOT_YET_VERIFIED",
+      "evidence": [
+        "https://github.com/SepehrGhanbari/Ario/commit/29f0495b05d076074c458bdc0720e62374f2cbf4"
+      ],
+      "next": "Retain classification and authorization as separate dimensions."
+    },
+    {
+      "id": "CRIT-180-lab-scope",
+      "source": "pr180-comment-7275938877",
+      "locator": "arg01_lineage_lab_v0_1.py:1",
+      "topic": "research lab integration",
+      "decision": "ACCEPT_SEPARATE_HOST_ADAPTER_DESIGN_ONLY",
+      "rationale": "Pure function isolation is an explicit experimental boundary, not a demonstrated defect. Future host adapter may supply independently checked observations through existing evidence admission; no network, file writes, authenticated roots or actual tool calls added to this synthetic lab.",
+      "implementation": "DOCUMENTED_NOT_IMPLEMENTED",
+      "evidence": [
+        "https://github.com/SepehrGhanbari/Ario/commit/27e61e54bc024625fe0e8bc9af69221b5e83b82d"
+      ],
+      "next": "Integrate relevant observations via existing adapter only; do not grant lab external actions or treat the pilot as completed."
+    },
+    {
+      "id": "CRIT-180-trust",
+      "source": "pr180-comment-7275938877",
+      "locator": "arg01_lineage_lab_v0_1.py:10",
+      "topic": "nuanced fixture provenance",
+      "decision": "ACCEPT_DESCRIPTIVE_STATES",
+      "rationale": "Existing frozenset already represents mixed roots; new diagnostics expose user-only, external-only, mixed, missing, unresolved and invalid states. These are synthetic origin labels, not trust scores or authentication.",
+      "implementation": "CODE_AND_TESTS_COMMITTED_TO_DRAFT_PR180_CI_NOT_YET_VERIFIED",
+      "evidence": [
+        "https://github.com/SepehrGhanbari/Ario/commit/29f0495b05d076074c458bdc0720e62374f2cbf4"
+      ],
+      "next": "Preserve provenance and unknown dimensions independently; no invented confidence percentages."
+    },
+    {
+      "id": "CRIT-180-mapping",
+      "source": "pr180-comment-7275938877",
+      "locator": "arg01_lineage_lab_v0_1.py:13",
+      "topic": "data structure / Mapping",
+      "decision": "REJECT_UNSUPPORTED_TYPE_WIDENING_ACCEPT_TEST",
+      "rationale": "Mapping is an interface already supporting multiple mapping implementations. The original local role_map is a dict, not restricted by that annotation. Added read-only MappingProxyType regression; no evidence of a need for more complex structures.",
+      "implementation": "TEST_COMMITTED_TO_DRAFT_PR180_CI_NOT_YET_VERIFIED",
+      "evidence": [
+        "https://github.com/SepehrGhanbari/Ario/commit/576e7068af519140018cac3b5f533532791c5c9d"
+      ],
+      "next": "Revisit only on a concrete counterexample or unsupported required input."
+    }
+  ],
+  "repair_experience": {
+    "source": "pr478",
+    "reassessment": "pr478-comment-7275598039",
+    "status": "LIVE_SYNTHETIC_ROUNDTRIP_VERIFIED",
+    "run": "https://github.com/SepehrGhanbari/Ario/actions/runs/46397682044",
+    "candidate": "2d281f6be40acae3d0b1ae7591765bae50576b3e",
+    "scope": "one duplicate literal removal, isolated base, no candidate execution, no independent review or main merge"
+  },
+  "integration": {
+    "default_memory_status": "RECORDED",
+    "source_independence": "NOT_ESTABLISHED",
+    "admission": "NOT_EVALUATED",
+    "merge_authority": false,
+    "trust_activation": false,
+    "policy": "Do not directly import as a native ledger, execute source text, mark SUPPORTED from the record itself, or overwrite older opinions. Keep originals accessible and append separately attributed decisions. Resolve sources and validate actual admission via existing interfaces. Fetch fresh PR180 CI before treating new tests as executed. This handoff does not change memory or Planner."
+  }
+}

@@ -407,3 +407,86 @@ test('34 GREEN: authorization expiring between durable intent and signing remain
   assert.equal(l.service.advance(body).status,'HOLD_UNCERTAIN_PENDING_INTENT');
   assert.equal(l.service.status().seq,0);
 });
+
+
+// 2026-12-05: source-derived counterexamples from CodeRabbit #7138395873.
+// Expectations frozen before execution; only disposable fixture keys/directories.
+function signedFloorFixture(l, input, acceptedAt){
+  const {head,requestSha}=floor.transitionFor(input.request,input.seq,input.prev);
+  const payload={v:1,kind:'FLOOR_ADVANCE',epoch:floor.EPOCH,seq:input.seq,prev:input.prev,head,request_sha:requestSha,
+    request:input.request,authorization:input.authorization,accepted_at:acceptedAt};
+  return {payload,signature:crypto.sign(null,Buffer.from(JSON.stringify(payload)),l.signer.privateKey).toString('base64')};
+}
+
+test('35: separately signed array nonce cannot evade an already consumed string nonce at Floor',()=>{
+  const l=setup(),nonce='a'.repeat(64);
+  deliver(l,l.service.advance(next(l,{nonce})));
+  const file=path.join(l.fdir,'floor-journal.jsonl'),before=fs.readFileSync(file);
+  const intents=fs.readdirSync(l.fdir).filter(x=>x.startsWith('intent-')).sort();
+  const r=l.service.advance(next(l,{nonce:[nonce]}));
+  assert.equal(r.status,'HOLD_NONCE_INVALID');
+  assert.deepEqual(fs.readFileSync(file),before);
+  assert.deepEqual(fs.readdirSync(l.fdir).filter(x=>x.startsWith('intent-')).sort(),intents);
+  assert.equal(l.service.status().seq,1);
+  deliver(l,l.service.advance(next(l,{nonce:'b'.repeat(64)})));
+});
+
+test('36: Operator rejects correctly signed malformed nonce, not just invalid signatures',()=>{
+  const l=setup(),nonce='c'.repeat(64);
+  deliver(l,l.service.advance(next(l,{nonce})));
+  const malformed=signedFloorFixture(l,next(l,{nonce:[nonce]}),Date.now());
+  const file=path.join(l.odir,'minimum.jsonl'),before=fs.readFileSync(file);
+  assert.equal(floor.verifyAdvance(malformed,l.signer.publicKey,l.authority.publicKey,l.config.expectedAuthoritySha256),false);
+  assertHold(()=>operator.audit(l.odir,{events:[malformed]},true),'HOLD_EVENT_AUTHORITY_OR_SIGNATURE');
+  assert.deepEqual(fs.readFileSync(file),before);
+  assert.equal(operator.readState(l.odir).seq,1);
+});
+
+const JOURNAL_CAP=1048576;
+function capacityFixture(l,role){
+  const isFloor=role==='floor',dir=isFloor?l.fdir:l.odir;
+  const file=path.join(dir,isFloor?'floor-journal.jsonl':'minimum.jsonl');
+  let raw=fs.readFileSync(file,'utf8'),prev=floor.ZERO,seq=0;
+  const acceptedAt=Date.now(), principal='é'.repeat(128);
+  let overflow;
+  for(let i=1;i<=1000;i++){
+    const req=request('界'.repeat(256));
+    const authorization=signedAuth(l,req,i,prev,{principal,nonce:i.toString(16).padStart(64,'0'),issued_at:acceptedAt-1000,expires_at:acceptedAt+300000-1000});
+    const input={request:req,seq:i,prev,authorization};
+    const signed=signedFloorFixture(l,input,acceptedAt),head=signed.payload.head;
+    const nonceKey=floor.nonceKey(authorization,l.config.expectedAuthoritySha256),submissionSha=floor.sha256(JSON.stringify(input));
+    const line=isFloor?JSON.stringify({v:1,kind:'ADVANCE',seq:i,head,nonce_key:nonceKey,submission_sha:submissionSha,signed})+'\n':rowOf(signed);
+    if(Buffer.byteLength(raw+line,'utf8')>JOURNAL_CAP){overflow={input,signed,line};break;}
+    if(isFloor){
+      const intent={v:1,key:nonceKey,submission_sha:submissionSha,seq:i,prev,head,request_sha:signed.payload.request_sha};
+      fs.writeFileSync(path.join(dir,'intent-'+nonceKey+'.json'),JSON.stringify(intent),{mode:0o600});
+    }
+    raw+=line;seq=i;prev=head;
+  }
+  assert.ok(overflow && seq>1 && seq<1000);
+  assert.ok(Buffer.byteLength(raw,'utf8')<=JOURNAL_CAP);
+  assert.ok(raw.length+overflow.line.length<JOURNAL_CAP,'must discriminate UTF-8 bytes from JS code units');
+  fs.writeFileSync(file,raw);
+  return {file,raw,seq,overflow};
+}
+
+test('37: Floor must reject unreadable prospective journal BEFORE durable nonce intent',()=>{
+  const l=setup(),cap=capacityFixture(l,'floor');
+  assert.equal(l.service.status().seq,cap.seq);
+  const intents=fs.readdirSync(l.fdir).filter(x=>x.startsWith('intent-')).sort();
+  const r=l.service.advance(cap.overflow.input);
+  assert.equal(r.status,'HOLD_JOURNAL_LIMIT');
+  assert.equal(fs.readFileSync(cap.file,'utf8'),cap.raw);
+  assert.deepEqual(fs.readdirSync(l.fdir).filter(x=>x.startsWith('intent-')).sort(),intents);
+  assert.equal(l.service.status().seq,cap.seq);
+});
+
+test('38: Operator must refuse over-capacity preview and commit without changing readable state',()=>{
+  const l=setup(),cap=capacityFixture(l,'operator');
+  assert.equal(operator.readState(l.odir).seq,cap.seq);
+  for(const commit of [false,true]){
+    assertHold(()=>operator.audit(l.odir,{events:[cap.overflow.signed]},commit),'HOLD_JOURNAL_LIMIT');
+    assert.equal(fs.readFileSync(cap.file,'utf8'),cap.raw);
+    assert.equal(operator.readState(l.odir).seq,cap.seq);
+  }
+});
