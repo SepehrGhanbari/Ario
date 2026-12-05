@@ -65,3 +65,26 @@ This is a deterministic, authored finite grammar and numeric benchmark,
 not general laws of discovery, empirical causal evidence, or a live
 metacognitive router. No external branch imports or runtime registration.
 Four additional synthetic tests; exact-head CI tracked separately.
+
+
+## Scope closure and consolidation
+
+Compare #460 epistemic_law_scopes_v53 at 2102ce298948bd659f8f80fcb707ac2e40c73907:
+it already learns binary structural selectors across declared worlds. Do not
+duplicate that method. Audit the actual restricted rule above, replaying its
+validation before opening a fourth roster. The asymmetric broad/narrow
+case changes late exposure even with unchanged total overlap; removing
+the singleton guard is falsified. The guarded shortcut remains intact.
+The alternative is a derived two-index membership calculation, not a new
+generic learner. For swapped positions i,j, only the second set's membership
+can change; weighted by first-set membership and the fixed late-window
+indicator, the change is exact under invariant baseline/max/threshold.
+Compare it against direct transformed readout. Test 729 authored five-
+sample traces times three swaps (2187 comparisons) as a separate finite
+grid, including ties and zero-excursion cases. No physical causality or
+unrestricted scope. Other interventions are outside the contract.
+
+This closes the local synthetic research arc for consolidation. See
+ARIO_COGNITIVE_RESEARCH_CONSOLIDATION.md for source-pinned reuse and
+live acceptance criteria. No new runtime engine, policy or memory store.
+Four new synthetic regression tests; exact-head CI separately verified.

@@ -318,3 +318,115 @@ def validate_diagnosis(args,kw,question_plan,prior_holdout,discovery,design,hold
                  "BOUNDED_REPRESENTATION_REVISION_SUPPORTED" if complete and wins
                  else "INSUFFICIENT_VALIDATION_COVERAGE")
     return _seal(r)
+
+
+# Scope audit: retain a restricted rule; use a different exact calculation
+# outside its coverage, rather than silently generalize a learned shortcut.
+SCOPE_PROFILE = "ARIO-KINSHIP-LAW-SCOPE-0.1"
+
+
+def _local_late_swap_delta(trace, i, j):
+    """Exact before-oriented change for one interior transposition.
+
+    The high threshold uses the first value and maximum, both invariant
+    under this operation. Only two positions in the second set can change.
+    Compute the prediction without reading the perturbed late count.
+    """
+    if (type(i) is not int or type(j) is not int or i==j or
+            not 0<i<len(trace.states)-1 or not 0<j<len(trace.states)-1):
+        raise ValueError("OUTSIDE_INTERIOR_SWAP_SCOPE")
+    a,b=inquiry._high_sets(trace)
+    mid=len(trace.states)//2
+    return (int(i in a and i>=mid)*(int(j in b)-int(i in b))+
+            int(j in a and j>=mid)*(int(i in b)-int(j in b)))
+
+
+def _scope_predictions(rows,measurements,contrasts):
+    by={t.case_id:t for t in rows}
+    features=_temporal_features(measurements,contrasts)
+    out=[]
+    for m,x in zip(measurements,features):
+        t=by[m["case_id"]]
+        i,j=m["swap"]
+        u=inquiry._perturb(t,i,j)
+        aligned=u if joint._relation(u,"COINCIDENT_PEAK") else t
+        sign=1 if aligned is u else -1
+        peaks=joint._peaks(aligned)
+        # Deliberate negative control: drop only the singleton-high guard.
+        forced=None
+        if len(peaks[0])==len(peaks[1])==1 and peaks[0]==peaks[1]:
+            forced=x["old_predictor"] if peaks[0][0]>=len(t.states)//2 else 0
+        original=_predict_late(x)
+        local=sign*_local_late_swap_delta(t,i,j)
+        selected=original if original is not None else local
+        out.append({**x,"observed":x["late_change"],"restricted_rule":original,
+                    "unsafe_scope_extension":forced,"local_set_delta":local,
+                    "selected_prediction":selected,
+                    "selected_method":"RETAIN_RESTRICTED_RULE" if original is not None
+                                      else "LOCAL_SET_DELTA",
+                    "scope":"SINGLETON_HIGH" if original is not None else "OUTSIDE_RESTRICTED_RULE",
+                    "before_states":t.states,"perturbed_states":u.states})
+    return out
+
+
+def audit_law_scope(args,kw,question_plan,prior_holdout,discovery,design,holdout,
+                    diagnosis,validated_rows,scope_rows,*,expected_parent_sha256,
+                    expected_design_sha256,expected_evaluation_sha256,
+                    expected_diagnosis_sha256,expected_validation_sha256):
+    """Audit the existing validated shortcut on a fourth disjoint roster.
+
+    The fallback is an authored algebraic derivation, not a learned universal
+    law. It is limited to the actual two-index transformation contract.
+    """
+    r={"profile":SCOPE_PROFILE,"status":"UNKNOWN","validation_sha256":expected_validation_sha256,
+       "predictions":[],"counterexamples":[],"unresolved":[],
+       "action_authorization":"NONE","runtime_rule_installed":False,
+       "root_cause":"NOT_IDENTIFIED","physical_causality":"NOT_ESTABLISHED"}
+    call=dict(expected_parent_sha256=expected_parent_sha256,
+              expected_design_sha256=expected_design_sha256)
+    v=validate_diagnosis(args,kw,question_plan,prior_holdout,discovery,design,holdout,
+                        diagnosis,validated_rows,expected_evaluation_sha256=expected_evaluation_sha256,
+                        expected_diagnosis_sha256=expected_diagnosis_sha256,**call)
+    if (v["record_sha256"]!=expected_validation_sha256 or
+            v["status"]!="BOUNDED_REPRESENTATION_REVISION_SUPPORTED"):
+        r["unresolved"].append("RESTRICTED_METHOD_REPLAY_NOT_ESTABLISHED")
+        return _seal(r)
+    try:
+        prior=_prior(args,kw,question_plan,prior_holdout,expected_parent_sha256)
+        e=evaluate(args,kw,question_plan,prior_holdout,discovery,design,holdout,**call)
+        rows=_fresh(args,prior_holdout,scope_rows,tuple(discovery)+tuple(holdout)+tuple(validated_rows))
+        measurements,contrasts,controls=_measure(rows)
+        _,validated_contrasts,_=_measure(validated_rows)
+        blocked=(_blocked(args,question_plan,prior_holdout,prior)|
+                 _signatures(discovery,design["contrasts"])|
+                 _signatures(holdout,e["contrasts"])|
+                 _signatures(validated_rows,validated_contrasts))
+        if _signatures(rows,contrasts)&blocked:
+            raise ValueError("REUSED_TRACE_OR_TRANSFORMATION")
+        predictions=_scope_predictions(rows,measurements,contrasts)
+    except (ValueError,TypeError,KeyError,AttributeError,IndexError) as exc:
+        r["unresolved"].append(str(exc))
+        return _seal(r)
+    r["scope_roster"]=[asdict(t) for t in rows]
+    r["predictions"]=predictions
+    r["sham_controls"]=controls
+    inside=[x for x in predictions if x["scope"]=="SINGLETON_HIGH"]
+    outside=[x for x in predictions if x["scope"]=="OUTSIDE_RESTRICTED_RULE"]
+    failures=[x for x in predictions if x["local_set_delta"]!=x["observed"]
+              or x["selected_prediction"]!=x["observed"]]
+    r["counterexamples"]=[x for x in outside if x["unsafe_scope_extension"] is not None
+                           and x["unsafe_scope_extension"]!=x["observed"]]
+    r["scope_counts"]={"inside":len(inside),"outside":len(outside),
+                       "restricted_abstentions":len(outside),
+                       "selected_errors":len(failures),
+                       "unsafe_extension_counterexamples":len(r["counterexamples"])}
+    r["method_contract"]={"restricted":"ONE_HIGH_SAMPLE_PER_COORDINATE",
+       "fallback":"LOCAL_SET_DELTA","requires":["EXACT_SINGLE_INTERIOR_SWAP",
+           "INVARIANT_BASELINE_AND_MAXIMUM","FIXED_HIGH_THRESHOLD","FIXED_SAMPLE_WINDOW"],
+       "other_transformations":"UNKNOWN_NOT_EVALUATED","policy":"RESEARCH_ONLY"}
+    complete=bool(inside and outside and r["counterexamples"] and
+                   all(c["sham_unchanged"] for c in controls))
+    r["status"]=("METHOD_REFUTED" if failures else
+                 "SCOPE_BOUNDARY_AND_ALTERNATIVE_SUPPORTED" if complete else
+                 "INSUFFICIENT_SCOPE_WITNESSES")
+    return _seal(r)

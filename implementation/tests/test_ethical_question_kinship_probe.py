@@ -133,3 +133,53 @@ def test_meta_replay_and_no_installation():
     p["revision"]["scope"]="ALL_TRACES"
     assert k.validate_diagnosis(*args,p,NEW,expected_diagnosis_sha256=p["record_sha256"],**kw)["status"]=="UNKNOWN"
     assert not check_meta()["runtime_rule_installed"]
+
+
+SCOPE=(trace("scope-narrow",1,2,20,0,0),
+       reverse_interior(trace("scope-late",1,3,19,0,0)),
+       c.Trace("scope-asymmetric","scope-asymmetric-ref",
+               ((2,2),(17,4),(1,1),(16,19),(0,0))))
+
+
+def check_scope(rows=SCOPE):
+    args,kw,p=meta()
+    v=check_meta()
+    return k.audit_law_scope(*args,p,NEW,rows,
+        expected_diagnosis_sha256=p["record_sha256"],
+        expected_validation_sha256=v["record_sha256"],**kw)
+
+
+def test_scope_boundary_refutes_unguarded_shortcut_and_preserves_valid_scope():
+    r=check_scope()
+    assert r["status"]=="SCOPE_BOUNDARY_AND_ALTERNATIVE_SUPPORTED"
+    assert r["scope_counts"]==dict(inside=2,outside=1,restricted_abstentions=1,
+                                  selected_errors=0,unsafe_extension_counterexamples=1)
+    witness=r["counterexamples"][0]
+    assert witness["old_predictor"]==0
+    assert witness["unsafe_scope_extension"]==0
+    assert witness["observed"]==witness["local_set_delta"]==-1
+    assert witness["restricted_rule"] is None
+
+
+def test_exact_local_delta_matches_direct_readout_over_finite_grid():
+    from itertools import product,combinations
+    for values in product(range(3),repeat=6):
+        t=c.Trace("grid","grid-ref",((0,0),values[:2],values[2:4],values[4:],(0,0)))
+        for i,j in combinations((1,2,3),2):
+            u=q._perturb(t,i,j)
+            observed=k._readouts(u)["LATE_OVERLAP"]-k._readouts(t)["LATE_OVERLAP"]
+            assert k._local_late_swap_delta(t,i,j)==observed
+
+
+def test_local_method_rejects_outside_transformations():
+    import pytest
+    for i,j in ((0,2),(1,4),(2,2),(-1,2)):
+        with pytest.raises(ValueError,match="OUTSIDE_INTERIOR_SWAP_SCOPE"):
+            k._local_late_swap_delta(SCOPE[0],i,j)
+
+
+def test_scope_requires_actual_boundary_and_fresh_replay():
+    assert check_scope(SCOPE[:2])["status"]=="INSUFFICIENT_SCOPE_WITNESSES"
+    assert check_scope(NEW)["status"]=="UNKNOWN"
+    assert check_scope()==check_scope(tuple(reversed(SCOPE)))
+    assert not check_scope()["runtime_rule_installed"]
