@@ -174,3 +174,8 @@ This metadata-only clarification does not change the underlying research, test o
 - **Separate record:** Related [7 November 2026 Zenodo preprint](https://doi.org/10.5281/zenodo.24041161) has a different displayed title and its own DOI; manuscript-byte identity has not been established.
 - **Limits:** SSRN approval is not independent peer review, historical source authentication, or validation of Ario test results. This update modifies publication references only, not security, keys, runtime, ledger, archived snapshots, or existing deposited manuscripts.
 
+
+
+## 5 December 2026 — public identity and recent research
+
+The site uses the founder-approved generated Ario logo (web-sized JPEG derivative of the supplied original). The homepage, research and progress pages link to the dated research overview. Source reports: #451, #460, #466, #495, #497, #498, #499, #504, #507–#510 and #513, including stages 37–40 and §9.4/§9.6. These links are source attribution, not a new experimental reproduction or live acceptance. The November source archive and its download rewrites retain their original pins. No runtime or CSP changes.
