@@ -1,0 +1,45 @@
+name: Ario Proactive Main Audit (research)
+
+on:
+  schedule:
+    - cron: '17 3 * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/ario-proactive-audit.yml'
+      - 'implementation/research/ario_proactive_audit.py'
+
+permissions:
+  contents: read
+  issues: write
+  pull-requests: read
+
+concurrency:
+  group: ario-proactive-main-audit
+  cancel-in-progress: false
+
+jobs:
+  audit:
+    if: github.repository == 'SepehrGhanbari/Ario' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          fetch-depth: 1
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.13'
+      - name: Scan exact main tree and route evidence-backed advisories
+        env:
+          ARIO_PROACTIVE_TOKEN: ${{ github.token }}
+          ARIO_SOURCE_SHA: ${{ github.sha }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$ARIO_SOURCE_SHA"
+          cd implementation
+          python -B -m research.ario_proactive_audit

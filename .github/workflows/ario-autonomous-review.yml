@@ -1,0 +1,51 @@
+name: Ario Autonomous Advisory Review (research)
+on:
+  pull_request_target:
+    branches: [main]
+    types: [opened, synchronize, reopened, ready_for_review, edited]
+  workflow_run:
+    workflows: [Implementation Regression]
+    types: [completed]
+  workflow_dispatch:
+    inputs:
+      pr_number:
+        description: Exact PR number
+        required: true
+        type: string
+      expected_head_sha:
+        description: Exact current PR head SHA
+        required: true
+        type: string
+permissions:
+  contents: read
+  pull-requests: write
+  issues: read
+  actions: read
+  checks: read
+concurrency:
+  group: ario-advisory-review-${{ github.event.pull_request.number || github.event.workflow_run.pull_requests[0].number || inputs.pr_number || github.run_id }}
+  cancel-in-progress: false
+jobs:
+  review:
+    if: github.repository == 'SepehrGhanbari/Ario' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          fetch-depth: 1
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.13'
+      - name: Sample and publish only actionable COMMENT reviews
+        env:
+          ARIO_REVIEW_TOKEN: ${{ github.token }}
+          ARIO_SOURCE_SHA: ${{ github.sha }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$ARIO_SOURCE_SHA"
+          cd implementation
+          python -B -m research.ario_autonomous_review
