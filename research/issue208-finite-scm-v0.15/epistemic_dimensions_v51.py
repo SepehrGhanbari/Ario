@@ -62,10 +62,10 @@ def score(rows,train,name):
             "abstained":sum(p is None for p in pred),
             "predictions":[{"id":r["id"],"prediction":p,"reference":r["label"]} for p,r in zip(pred,rows)]}
 
-def freeze(parent,expected_digest,gap_id,frontier_readings,training):
+def freeze(parent,expected_digest,gap_id,frontier_readings,training,*,inventory_status):
     check(parent,expected_digest,PARENT)
-    rr=review(parent,expected_digest,gap_id,frontier_readings,inventory_status="DECLARED_REVIEWED")
-    require(rr["status"]=="NEW_DISTINCTION_ON_DECLARED_CASES","no supported frontier distinction")
+    rr=review(parent,expected_digest,gap_id,frontier_readings,inventory_status=inventory_status)
+    require(rr["status"]=="NEW_DISTINCTION_ON_DECLARED_CASES" and inventory_status=="DECLARED_REVIEWED","no reviewed frontier distinction")
     p=parent["record"];domains=sorted({x["domain"] for x in p["coverage"]})
     ids0={x["id"] for x in frontier_readings};refs0=set(p["used_refs"])|{x["source_ref"] for x in frontier_readings}
     ids,refs=rows_check(training,domains,ids0,refs0)
