@@ -3,7 +3,6 @@ Separate typed journal; does not invoke or change TPM_CLEAR_RECOVERY.
 The supplied genesis and custodian pin must be trusted independently. Valid-prefix
 rollback remains possible. No runtime signer fencing, real keys or TPM access.
 """
-import fcntl
 import os
 import tempfile
 from pathlib import Path
@@ -71,6 +70,7 @@ class Journal:
         self.custodian_spki=custodian_spki;self.public=p256(custodian_spki)
     @contextmanager
     def lock(self):
+        import fcntl  # Only the POSIX writer needs an OS file lock.
         with self.path.with_suffix('.lock').open('a+b') as f:
             fcntl.flock(f,fcntl.LOCK_EX)
             try:yield
