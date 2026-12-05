@@ -36,7 +36,7 @@ Owner approval (2026-10-13): English-first / Persian-second publication and Pers
 
 ## Identity disambiguation — 2026-10-13
 
-The public research descriptor **Ario — Auditable Epistemic Framework for AI** (Persian: **آریو — چارچوب معرفتی ممیزی‌پذیر برای هوش مصنوعی**) follows the project's stated scope in [README.md](../README.md) and [implementation/M0_STRUCTURAL_CORE_DESIGN_V1.md](../implementation/M0_STRUCTURAL_CORE_DESIGN_V1.md).
+The current public research descriptor **Ario — Auditable Epistemic and Cognitive Architecture for AI** (Persian: **آریو — معماری معرفتی و شناختی ممیزی‌پذیر برای هوش مصنوعی**) follows the scope and maturity boundaries in [README.md](../README.md). The original M0 foundations remain documented in [implementation/M0_STRUCTURAL_CORE_DESIGN_V1.md](../implementation/M0_STRUCTURAL_CORE_DESIGN_V1.md); historical publication titles are unchanged.
 
 It is a descriptive project identifier, not a statement of exclusive rights to “Ario”, registered trademark ownership, or affiliation with other same-name products. Ario here is a research framework, not a commercial personal AI assistant or robotics dataset.
 
