@@ -4,10 +4,8 @@ from dataclasses import replace
 from itertools import product, combinations
 from collections import Counter
 from random import Random
-from pathlib import Path
 sys.dont_write_bytecode=True
-sys.path.insert(0,str(Path(__file__).resolve().parent/'parent'))
-from opportunity import Site, eligible
+from stage40_opportunity_probe import Site, eligible
 
 N=4; BUDGET=7; GRID=tuple(product((0,1),repeat=N))
 SUBSETS=tuple(s for k in range(1,N+1) for s in combinations(range(N),k))

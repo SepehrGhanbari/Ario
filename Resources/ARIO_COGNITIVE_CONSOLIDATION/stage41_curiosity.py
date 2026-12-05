@@ -3,10 +3,8 @@ import json, sys
 from collections import Counter, deque
 from dataclasses import replace
 from random import Random
-from pathlib import Path
 sys.dont_write_bytecode = True
-sys.path.insert(0, str(Path(__file__).resolve().parent/'parent'))
-from opportunity import world, infer, eligible, Site
+from stage40_opportunity_probe import world, infer, eligible, Site
 
 POLICIES=('random','positive','inverse','rolling_all','rolling_sentinel','cumulative_all')
 REGIMES=('informative','misleading','uninformative','null','informative_to_misleading','misleading_to_informative')
