@@ -50,6 +50,18 @@ class DimensionTests(unittest.TestCase):
         p=self.make();h=cases("dimension-holdout",["C"]);h[0]["trace"][0]=None
         self.assertEqual(self.run_eval(p,h)["status"],"AXIS_TRANSFER_NOT_SUPPORTED")
 
+    def test_single_label_target_not_full_distinction(self):
+        p=self.make();h=cases("dimension-holdout",["C"])
+        h=[r for r in h if r["label"]==0]
+        self.assertEqual(self.run_eval(p,h)["status"],"AXIS_TRANSFER_NOT_SUPPORTED")
+
+    def test_tied_axes_retained(self):
+        def edit(t):
+            t[:]=[r for r in t if "".join(r["trace"]) in ("aabb","abab")]
+        p=self.make(edit)
+        self.assertGreater(len(p["record"]["survivors"]),1)
+        self.assertIn("CROSSING_RECURRENCE",p["record"]["survivors"])
+
     def test_no_conflicts_no_axis(self):
         p=self.make(lambda t:[r.update(label=0) for r in t])
         self.assertEqual(p["record"]["status"],"NO_SUPPORTED_AXIS_IN_GRAMMAR")
