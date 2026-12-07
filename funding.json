@@ -1,0 +1,60 @@
+{
+  "$schema": "https://fundingjson.org/schema/v1.1.0.json",
+  "version": "v1.0.0",
+  "entity": {
+    "type": "individual",
+    "role": "owner",
+    "name": "Sepehr Ghanbari",
+    "email": "sepehrqanbari@gmail.com",
+    "description": "Independent researcher and founder of Ario, based in Iran, working on open-source auditable AI architecture. Research and engineering are founder-led and extensively AI-assisted. No institutional affiliation or confirmed institutional funding is claimed.",
+    "webpageUrl": {
+      "url": "https://github.com/SepehrGhanbari"
+    }
+  },
+  "projects": [
+    {
+      "guid": "ario",
+      "name": "Ario — Auditable Epistemic and Cognitive Architecture for AI",
+      "description": "MIT-licensed research software exploring provenance-aware memory, causal reasoning, evidence-sensitive decisions, recursive correction and auditable cognitive integration. The public repository contains source code, research protocols, bounded computational experiments, tests, negative findings and documented limitations. Funding would support integration, reproducibility, independent review and usability. Ario is an active research project; independent production adoption and demonstrated machine consciousness are not claimed. Research dossier: https://doi.org/10.5281/zenodo.24898448",
+      "webpageUrl": {
+        "url": "https://github.com/SepehrGhanbari/Ario"
+      },
+      "repositoryUrl": {
+        "url": "https://github.com/SepehrGhanbari/Ario"
+      },
+      "licenses": [
+        "spdx:MIT"
+      ],
+      "tags": [
+        "artificial-intelligence",
+        "developer-tools",
+        "software-engineering",
+        "research",
+        "open-source"
+      ]
+    }
+  ],
+  "funding": {
+    "channels": [
+      {
+        "guid": "grant-inquiry",
+        "type": "other",
+        "description": "Contact the maintainer using the public correspondence email. Grant eligibility, lawful payment arrangements, banking and tax documentation must be confirmed with the funder before any disbursement. No payment account is represented as verified."
+      }
+    ],
+    "plans": [
+      {
+        "guid": "six-month-research",
+        "status": "active",
+        "name": "Six-month open-source research and sustainability plan",
+        "description": "USD 25,000 requested once for six months of work: founder living and research time $9,000; compute $6,500; AI tools and API access $2,500; independent review and replication $3,000; infrastructure and dissemination $1,500; contingency $2,500. Deliverables: integrated usable research prototype, documented installation and tests, controlled experiments with matched baselines, negative results, independent reproducibility and contributor documentation. Other applications may be pending; the same expense will not be funded twice. Funding and disbursement remain subject to funder eligibility and applicable law.",
+        "amount": 25000,
+        "currency": "USD",
+        "frequency": "one-time",
+        "channels": [
+          "grant-inquiry"
+        ]
+      }
+    ]
+  }
+}
