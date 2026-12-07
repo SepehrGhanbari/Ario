@@ -47,7 +47,7 @@
         "guid": "six-month-research",
         "status": "active",
         "name": "Six-month open-source research and sustainability plan",
-        "description": "USD 25,000 requested once for six months of work: founder living and research time $9,000; compute $6,500; AI tools and API access $2,500; independent review and replication $3,000; infrastructure and dissemination $1,500; contingency $2,500. Deliverables: integrated usable research prototype, documented installation and tests, controlled experiments with matched baselines, negative results, independent reproducibility and contributor documentation. Other applications may be pending; the same expense will not be funded twice. Funding and disbursement remain subject to funder eligibility and applicable law.",
+        "description": "Six months: living/research time $9,000; compute $6,500; AI tools/API $2,500; independent review/replication $3,000; infrastructure/publication $1,500; contingency $2,500. Deliverables: integrated prototype, installation guide, tests, controlled benchmarks, negative results, reproducibility and contributor documentation. No duplicate funding of expenses. Eligibility and lawful disbursement must be confirmed.",
         "amount": 25000,
         "currency": "USD",
         "frequency": "one-time",
