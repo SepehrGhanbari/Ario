@@ -105,4 +105,63 @@ class JointTests(unittest.TestCase):
         c=self.calibration();c["record"]["proposal_id"]="changed"
         with self.assertRaises(ValueError):self.run_eval(c)
 
+
+
+
+class JointLimitTests(unittest.TestCase):
+    def setUp(self):
+        t=JointTests();self.p=t.plan();self.ident=self.p["record"]["proposals"][0]["id"]
+        self.train=measurements(self.ident,"limits-training")
+        self.c=calibrate(self.p,self.p["sha256"],self.ident,self.train)
+        self.h=measurements(self.ident,"limits-fresh")
+        ns=(*READOUTS,"EXCHANGE","REFERENCE")
+        self.lineage={"graph":{n:[] for n in ns},"bindings":{n:[n] for n in ns},"coverage":"DECLARED_COMPLETE"}
+    def run_case(self):
+        from joint_epistemic_v45 import audit_limits
+        return audit_limits(self.p,self.p["sha256"],self.c,self.c["sha256"],self.h,self.lineage)["record"]
+    def test_joint_gain_not_truth(self):
+        r=self.run_case();self.assertEqual(r["status"],"NO_JOINT_LIMIT_WITNESS_IN_DECLARED_CASES")
+        self.assertEqual(r["joint_result"]["scores"][-1]["correct"],8)
+        self.assertEqual(r["reference_truth"],"NOT_AUTHENTICATED")
+    def test_joint_collision(self):
+        self.h[1]["readings"]["JOINT"]=self.h[0]["readings"]["JOINT"]
+        r=self.run_case();self.assertEqual(r["status"],"DECLARED_JOINT_REFERENCE_COLLISION")
+        self.assertEqual([x["status"] for x in r["rows"][:2]],["JOINT_REFERENCE_COLLISION"]*2)
+        self.assertEqual(r["joint_result"]["scores"][-1]["wrong"],1)
+    def test_unseen_signature_not_false(self):
+        self.h[0]["readings"]["JOINT"]="new"
+        r=self.run_case();self.assertEqual(r["rows"][0]["status"],"UNSEEN_JOINT_SIGNATURE")
+        self.assertIsNone(r["rows"][0]["predictions"]["JOINT"])
+    def test_unusable_not_zero(self):
+        self.h[0]["quality"]["JOINT"]="UNKNOWN"
+        self.assertEqual(self.run_case()["rows"][0]["status"],"JOINT_READOUT_UNUSABLE")
+    def test_calibration_collision(self):
+        self.train[1]["readings"]["JOINT"]=self.train[0]["readings"]["JOINT"]
+        self.c=calibrate(self.p,self.p["sha256"],self.ident,self.train)
+        r=self.run_case();self.assertEqual(r["rows"][0]["status"],"CALIBRATION_COLLISION")
+    def test_reference_disagreement(self):
+        for x in self.h:x["readings"]["JOINT"]=str(1-int(x["readings"]["JOINT"]))
+        r=self.run_case();self.assertEqual(r["joint_result"]["scores"][-1]["wrong"],8)
+        self.assertTrue(all(x["status"]=="JOINT_REFERENCE_DISAGREEMENT" for x in r["rows"]))
+    def test_reference_overlap(self):
+        self.lineage["graph"]["REFERENCE"]=["EXCHANGE"]
+        r=self.run_case();self.assertEqual(r["status"],"REFERENCE_DEPENDENCY_REVIEW")
+        self.assertIn("EXCHANGE",r["reference_overlap"]["JOINT"])
+    def test_shared_standalone_root(self):
+        self.lineage["graph"]["ARIO_ONLY"]=["SHAM"];self.lineage["graph"]["OTHER_ONLY"]=["SHAM"]
+        r=self.run_case();self.assertIn("SHAM",r["standalone_overlap"])
+    def test_unknown_coverage(self):
+        self.lineage["coverage"]="UNKNOWN"
+        self.assertEqual(self.run_case()["status"],"DECLARED_LINEAGE_COVERAGE_UNRESOLVED")
+    def test_cycle_rejected(self):
+        self.lineage["graph"]["REFERENCE"]=["JOINT"];self.lineage["graph"]["JOINT"]=["REFERENCE"]
+        with self.assertRaises(ValueError):self.run_case()
+    def test_resealed_calibration_tamper(self):
+        from unknown_variable_v29 import digest
+        self.c["record"]["used_refs"]=[];self.c["sha256"]=digest(self.c["record"])
+        with self.assertRaises(ValueError):self.run_case()
+    def test_no_adoption_or_authority(self):
+        r=self.run_case();self.assertFalse(r["adoption_authorized"]);self.assertFalse(r["action_authorized"])
+        self.assertEqual(r["independence"],"NOT_AUTHENTICATED")
+
 if __name__=="__main__":unittest.main()

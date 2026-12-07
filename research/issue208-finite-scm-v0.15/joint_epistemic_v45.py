@@ -137,3 +137,62 @@ def evaluate(calibration,expected_digest,holdout):
             "scores":scores,"old_equivalence_class_witnesses":witnesses,
             "evidence_status":"DECLARED_NOT_AUTHENTICATED","causal_status":"NOT_ESTABLISHED",
             "adoption_authorized":False,"action_authorized":False}
+
+
+def audit_limits(plan,ph,calibration,ch,holdout,lineage):
+    """Audit residual joint ambiguity and declared provenance, without a truth vote.
+
+    The plan is digest-bound; the calibration is replayed against it.
+    Reference labels and dependency graph are supplied, not authenticated.
+    """
+    from blind_spot_v38 import _closure,_names
+    _check(plan,ph,SCHEMA)
+    _check(calibration,ch,SCHEMA+"_CALIBRATION")
+    c=calibration["record"]
+    require(calibrate(plan,ph,c["proposal_id"],c["training"])==calibration,"calibration replay mismatch")
+    result=evaluate(calibration,ch,holdout)
+    require(type(lineage) is dict and set(lineage)=={"graph","bindings","coverage"},"bad lineage")
+    graph=lineage["graph"];bindings=lineage["bindings"]
+    require(type(graph) is dict and 1<=len(graph)<=128 and all(text(k) and _names(v) for k,v in graph.items()),"bad graph")
+    require(all(set(v)<=set(graph) for v in graph.values()),"unknown dependency")
+    for n in graph:require(n not in _closure(graph[n],graph),"cyclic lineage")
+    names=set(READOUTS)|{"EXCHANGE","REFERENCE"}
+    require(type(bindings) is dict and set(bindings)==names and all(_names(v) and v for v in bindings.values()),"bad bindings")
+    require(lineage["coverage"] in ("DECLARED_COMPLETE","UNKNOWN","INCOMPLETE"),"bad lineage coverage")
+    paths={n:_closure(v,graph) for n,v in bindings.items()}
+    paths["POOLED_CONTROLS"]=set.union(*(paths[n] for n in ("EXCHANGE",*READOUTS[:-1])))
+    # All modes use the exchange signature; do not omit that ancestry.
+    for n in READOUTS:paths[n]|=paths["EXCHANGE"]
+    overlap={n:sorted(paths[n]&paths["REFERENCE"]) for n in MODES}
+    train=defaultdict(set);fresh=defaultdict(set)
+    for row in c["training"]:
+        k=_key(row,"JOINT")
+        if k is not None:train[k].add(row["label"])
+    for row in holdout:
+        k=_key(row,"JOINT")
+        if k is not None:fresh[k].add(row["label"])
+    predictions={x["mode"]:{z["id"]:z["prediction"] for z in x["predictions"]} for x in result["scores"]}
+    rows=[]
+    for row in holdout:
+        k=_key(row,"JOINT");y=predictions["JOINT"][row["id"]]
+        prior=train.get(k,set());now=fresh.get(k,set())
+        status=("JOINT_READOUT_UNUSABLE" if k is None else
+                "JOINT_REFERENCE_COLLISION" if len(now)>1 else
+                "CALIBRATION_COLLISION" if len(prior)>1 else
+                "UNSEEN_JOINT_SIGNATURE" if not prior else
+                "JOINT_REFERENCE_DISAGREEMENT" if y!=row["label"] else "REFERENCE_MATCH")
+        rows.append({"id":row["id"],"reference":row["label"],"predictions":{m:predictions[m][row["id"]] for m in MODES},
+            "status":status,"calibration_labels":sorted(prior),"fresh_labels":sorted(now)})
+    status=("DECLARED_JOINT_REFERENCE_COLLISION" if any(x["status"]=="JOINT_REFERENCE_COLLISION" for x in rows) else
+            "JOINT_LIMIT_OR_CONFLICT_RETAINED" if any(x["status"]!="REFERENCE_MATCH" for x in rows) else
+            "REFERENCE_DEPENDENCY_REVIEW" if overlap["JOINT"] else
+            "DECLARED_LINEAGE_COVERAGE_UNRESOLVED" if lineage["coverage"]!="DECLARED_COMPLETE" else
+            "NO_JOINT_LIMIT_WITNESS_IN_DECLARED_CASES")
+    r={"schema":"ARIO_208_JOINT_LIMITS_V1","plan_sha256":ph,"calibration_sha256":ch,
+       "holdout_sha256":digest(holdout),"lineage":lineage,"joint_result":result,"rows":rows,"status":status,
+       "reference_overlap":overlap,"standalone_overlap":sorted(paths["ARIO_ONLY"]&paths["OTHER_ONLY"]),
+       "dependency_paths":{k:sorted(v) for k,v in paths.items()},
+       "coverage":"FINITE_DECLARED_CASES_ONLY","reference_truth":"NOT_AUTHENTICATED",
+       "independence":"NOT_AUTHENTICATED","causal_origin":"NOT_ESTABLISHED",
+       "adoption_authorized":False,"action_authorized":False}
+    return {"record":r,"sha256":digest(r)}
