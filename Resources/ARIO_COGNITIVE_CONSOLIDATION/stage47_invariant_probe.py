@@ -94,7 +94,7 @@ def run():
     checks=tests();prior=json.loads((Path(__file__).parent/'prior/stage46_results.json').read_text());rows=[];summary={};decision_summary={}
     for ix,row in enumerate(prior['rows']):
         ms,veto=reconstruct(row);world=tuple(row['world']);fam='roster' if world in ROSTER else world[0];amb='multiple' if len(ms)>1 else 'singleton' if len(ms)==1 else 'empty'
-        cl=claims(ms,veto);cs=Counter()
+        cl=claims(ms,veto);cs=Counter();
         for q,g,v in cl:
             d=distribution(world,q);actual=d if g=='distribution' else event(d,g);cs['claims']+=1;cs['false']+=int(actual!=v);cs['distribution' if g=='distribution' else 'marginal']+=1
         rec={'row':ix,'world':world,'family':fam,'ambiguity':amb,'survivors':ms,'veto':veto,'claims':cl,'claim_counts':dict(cs),'decisions':[]}
