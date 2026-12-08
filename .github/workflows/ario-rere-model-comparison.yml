@@ -6,6 +6,12 @@ on:
       - '.github/workflows/ario-rere-model-comparison.yml'
       - 'implementation/research/rere_model_comparison_20261209/**'
   workflow_dispatch:
+    inputs:
+      phase:
+        description: Select bounded research comparison phase
+        type: choice
+        options: [trajectory, original]
+        default: trajectory
 permissions:
   contents: read
 concurrency:
@@ -19,7 +25,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        model: [7b, 14b]
+        model: ${{ fromJSON(inputs.phase == 'original' && '["7b","14b"]' || '["14b"]') }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
@@ -51,7 +57,7 @@ jobs:
             fetch qwen2.5-7b-instruct-q4_k_m-00001-of-00002.gguf dfce12e3862a5283ccfb88221b48480e58745165de856439950d0f22590580db 293ca9a
             fetch qwen2.5-7b-instruct-q4_k_m-00002-of-00002.gguf 539cf93f78e887edea1c04e2d7d8cdaca9d01dae9c9025bcb8accbe29df3d72a 293ca9a
           fi
-      - name: Run six fixed prompts on local CPU server
+      - name: Run fixed prompts on local CPU server
         env:
           MODEL: ${{ matrix.model }}
         shell: bash
@@ -72,7 +78,7 @@ jobs:
             sleep 2
           done
           if test "$ready" != 1; then tail -40 server.log; exit 1; fi
-          python -B "$GITHUB_WORKSPACE/implementation/research/rere_model_comparison_20261209/run.py" "$MODEL"
+          python -B "$GITHUB_WORKSPACE/implementation/research/rere_model_comparison_20261209/run.py" "$MODEL" "${{ inputs.phase || 'trajectory' }}"
       - name: Upload unscored exact requests and responses
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02

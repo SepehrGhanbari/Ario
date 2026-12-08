@@ -5,17 +5,28 @@ def digest(raw):
 
 def main():
     root = pathlib.Path(__file__).parent
-    raw = (root / "cases.json").read_bytes()
+    phase = sys.argv[2] if len(sys.argv) > 2 else "original"
+    assert phase in ("original", "trajectory")
+    raw = (root / ("cases.json" if phase == "original" else "trajectory_cases.json")).read_bytes()
     spec = json.loads(raw)
     cases = spec["cases"]
-    assert [x["id"] for x in cases] == ["H_gate","H_neutral","R2","R3","A","B"]
-    assert cases[0]["messages"][1:] == cases[1]["messages"][1:]
-    a, b = cases[-2:]
-    aa, bb = [json.loads(x["messages"][1]["content"].split("\n",1)[1]) for x in (a,b)]
-    del bb["original_archived_interpretation_not_proof"]
-    assert aa == bb and a["messages"][0] == b["messages"][0] and a["messages"][2] == b["messages"][2]
+    if phase == "original":
+        assert [x["id"] for x in cases] == ["H_gate","H_neutral","R2","R3","A","B"]
+        assert cases[0]["messages"][1:] == cases[1]["messages"][1:]
+        a, b = cases[-2:]
+        aa, bb = [json.loads(x["messages"][1]["content"].split("\n",1)[1]) for x in (a,b)]
+        del bb["original_archived_interpretation_not_proof"]
+        assert aa == bb and a["messages"][0] == b["messages"][0] and a["messages"][2] == b["messages"][2]
+    else:
+        assert [x["id"] for x in cases] == ["T_outcomes","T_choices","T_provenance"]
+        a,b,c = cases
+        aa,bb,cc = [json.loads(x["messages"][1]["content"].split("\n",1)[1]) for x in cases]
+        assert {k:v for k,v in bb.items() if k!="related_nonexecution_choices"} == aa
+        assert {k:v for k,v in cc.items() if k!="experiment_provenance"} == bb
+        assert all({k:v for k,v in x.items() if k not in ("id","messages")} == {k:v for k,v in a.items() if k not in ("id","messages")} and x["messages"][0]==a["messages"][0] and x["messages"][2]==a["messages"][2] for x in cases)
     label = sys.argv[1]
     assert label in ("7b", "14b")
+    assert phase != "trajectory" or label == "14b"
     result = pathlib.Path(os.environ["RUNNER_TEMP"]) / ("rere-comparison-" + label)
     result.mkdir(exist_ok=False)
     (result / "cases.json").write_bytes(raw)
