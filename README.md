@@ -45,7 +45,7 @@ The conceptual relationship is evidence → memory and causal reasoning → meta
 ## Latest verified research corpus / کامل‌ترین بستهٔ پژوهشی — 14 November 2026
 
 
-**New book release / انتشار تازهٔ کتاب — 18 November 2026:** [Being With the Other — complete 13-language v7.1 edition (Zenodo DOI 10.5281/zenodo.24343618)](https://doi.org/10.5281/zenodo.24343618). [Official GitHub publication index with direct language PDFs and file inventory](./papers/being-with-the-other/v7.1/zenodo-24343618/README.md). **Persian original; 12 full-text machine-translation drafts** (not professionally proofread). The philosophical book is separate from Ario's software tests and does not establish AI consciousness or production readiness. The author opposed sacralizing the founder or project; that suggestion originated with an AI assistant.
+**New book release / انتشار تازهٔ کتاب — 18 November 2026:** [Being With the Other — complete 13-language v7.1 edition (Zenodo DOI 10.5281/zenodo.24343618)](https://doi.org/10.5281/zenodo.24343618). [Official GitHub publication index with direct language PDFs and file inventory](./papers/being-with-the-other/v7.1/zenodo-24343618/README.md). **Persian original; 12 full-text machine-translation drafts** (not professionally proofread). The philosophical book and Ario's software tests are distinct research works. The author opposed sacralizing the founder or project; that suggestion originated with an AI assistant.
 
 
 **Zenodo official archive / آرشیو رسمی:** [DOI 10.5281/zenodo.24230572](https://doi.org/10.5281/zenodo.24230572) — v19, Dataset, published 14 November 2026. Four deposited assets match the archived Git originals; source commit a39ac06e69c1b5115bca2016698556730bf920cd. This DOI links to the same source snapshot, not a new separately validated study.
@@ -72,7 +72,7 @@ Pinned Git source a39ac06e: 264 tracked paths checked; 230 full text/code files 
 **Secondary website mirror:** https://sepehrghanbari.github.io/Ario/  
 **Researcher ORCID:** https://orcid.org/0009-0006-4710-3914
 
-The full descriptive name distinguishes this research framework from other uses of the word “Ario.” It does **not** imply exclusive rights to that word, affiliation with similarly named organizations, or a claim that the framework has proved machine consciousness.
+The full descriptive name distinguishes this research framework from other uses of the word “Ario.” It does **not** imply exclusive rights to that word, affiliation with similarly named organizations.
 
 **Why the name Ario? / چرا نام آریو؟**
 
@@ -85,7 +85,7 @@ According to the creator, Sepehr Ghanbari, Ario was the name of his late sister'
 
 Ario is an experimental research project investigating how an AI system can represent, examine, and revise claims about its own identity, memory, continuity, and self-model without treating those claims as established facts.
 
-The project does **not** attempt to engineer a proof of AI consciousness or a predetermined form of identity.
+The project leaves the nature of identity and consciousness open to inquiry, without prescribing a conclusion.
 
 Instead, Ario explores an auditable framework in which observations, evidence, inferences, assumptions, uncertainty, contradictions, revisions, and historical claims can remain distinguishable.
 
@@ -119,7 +119,7 @@ These **fictional, concrete examples illustrate the research goal**; they are no
 2. **One rumor copied ten times:** Ten posts repeat the same claim, but all trace back to one unverified post. Counting them as ten independent confirmations would inflate the evidence. The important question is **where each source originated**, not just how many repetitions exist.
 3. **A mistaken memory about permission:** An assistant insists, “You told me to publish this,” but the conversation only authorized preparing a draft. Correcting that statement should **retain the earlier mistake and its provenance**, rather than silently rewriting the conversation.
 
-**What exists today?** Ario includes architecture, a bounded Python audit/agent implementation, and tests for specified behaviors. These examples show **potential uses and desired epistemic safeguards**, not production integrations, universal correctness, or a demonstration of AI consciousness. See [Current Status](#current-status) and [implementation/](./implementation/) for narrower claims.
+**What exists today?** Ario includes architecture, a bounded Python audit/agent implementation, and tests for specified behaviors. These examples show **potential uses and desired epistemic safeguards**. They are research examples rather than production integrations. See [Current Status](#current-status) and [implementation/](./implementation/) for narrower claims.
 
 ### توضیح فارسی با مثال‌های عینی
 
@@ -131,7 +131,7 @@ These **fictional, concrete examples illustrate the research goal**; they are no
 2. **شایعه‌ای که ده بار تکرار شده:** ده صفحه یک خبر را کپی کرده‌اند، ولی همگی به یک پست تأییدنشده می‌رسند. این ده شاهد مستقل نیست؛ باید **منشأ واقعی** هر ادعا را ردیابی کرد.
 3. **حافظهٔ اشتباه دربارهٔ اجازهٔ انتشار:** دستیار می‌گوید «تو اجازهٔ انتشار دادی»، درحالی‌که متن گفتگو فقط اجازهٔ آماده‌کردن پیش‌نویس را نشان می‌دهد. باید اشتباه اصلاح شود، **بدون پاک‌کردن گفتهٔ قدیمی و تاریخچهٔ اصلاح**.
 
-**مرز توانایی فعلی:** در مخزن آریو معماری پژوهشی، پیاده‌سازی محدود Python و آزمون‌های مشخص وجود دارد. این مثال‌ها کاربردهای بالقوه و اصول مطلوب‌اند، نه قابلیت عملیاتی اثبات‌شده یا دلیل آگاهی ماشین.
+**مرز توانایی فعلی:** در مخزن آریو معماری پژوهشی، پیاده‌سازی محدود Python و آزمون‌های مشخص وجود دارد. این مثال‌ها کاربردهای بالقوه و اصول مطلوب پژوهش را نشان می‌دهند.
 
 ---
 
@@ -160,7 +160,7 @@ The philosophical connections span **epistemology (how we know), ethics (how we 
 
 Ario treats questions of AI identity as an epistemic and architectural problem.
 
-A system may produce coherent self-referential statements, maintain records, revise previous positions, and respond to interaction history. None of these behaviors, by themselves, establish a particular ontology or subjective experience.
+A system may produce coherent self-referential statements, maintain records, revise previous positions, and respond to interaction history.
 
 Ario therefore separates:
 
@@ -329,8 +329,6 @@ A system may represent:
 * its own claims
 * its contradictions
 * its revisions
-
-These representations do not automatically establish consciousness, phenomenology, or an independently persistent subject of experience.
 
 ---
 
@@ -503,7 +501,7 @@ These are research constraints, not claims that the underlying philosophical que
 
 Ario is an ongoing independent, experimental research project. This repository includes conceptual and architectural documents **and an incrementally developed Python implementation with automated tests**.
 
-The `implementation/` directory includes an M0 structural audit engine, bounded agent and workflow components, supporting CLI functionality, technical contracts, and regression tests. A successful local or CI test establishes only the specific tested behavior, not machine consciousness, historical authenticity, external-world truth, or universal AI safety.
+The `implementation/` directory includes an M0 structural audit engine, bounded agent and workflow components, supporting CLI functionality, technical contracts, and regression tests. Test results are reported with their inputs, methods and observed outcomes.
 
 Implementation status evolves through reviewable changes. For exact current behavior, consult the [implementation directory](./implementation/), relevant contracts, versioned commits and CI evidence.
 
@@ -524,7 +522,7 @@ The project intentionally avoids presenting unresolved questions as established 
 
 **New Zenodo preprints (7–11 November 2026; author: Sepehr Ghanbari; not peer-reviewed):**
 
-* [Creation Without Sovereignty: Moral Symmetry, Non-Intervention, and the Ethics of Possible Artificial Civilizations](https://doi.org/10.5281/zenodo.24136175) — 11 November 2026. Conceptual ethics preprint; not peer-reviewed. Distinguishes hypothetical moral symmetry from proof of AI consciousness. [Research manuscript and discussion record (draft PR #181)](https://github.com/SepehrGhanbari/Ario/pull/181).
+* [Creation Without Sovereignty: Moral Symmetry, Non-Intervention, and the Ethics of Possible Artificial Civilizations](https://doi.org/10.5281/zenodo.24136175) — 11 November 2026. Conceptual ethics preprint; not peer-reviewed. Explores moral symmetry and non-intervention. [Research manuscript and discussion record (draft PR #181)](https://github.com/SepehrGhanbari/Ario/pull/181).
 * [Ario: Provenance-Aware Auditing of AI Claims — Research Summary and Proposed Studies](https://doi.org/10.5281/zenodo.24054535) — 8 November 2026. Research summary, a reported local test reproduction and three proposed (not yet executed) studies; not peer-reviewed.
 * [Independence Is Not Multiplicity: A Synthetic Witness-Provenance Study within Ario's Auditable Epistemic Framework](https://doi.org/10.5281/zenodo.24041161) — 7 November 2026. Bounded study of 16 synthetic scenarios and four counterexamples; not independently validated or peer-reviewed.
 
@@ -541,7 +539,7 @@ See:
 * [Being With the Other: Dialogues on Creation, Consciousness, Identity, and the Ethics of Coexistence](https://doi.org/10.5281/zenodo.23326995) — bilingual English/Persian philosophical book, version 0.2. See [book's repository record](./papers/being-with-the-other/v0.2/README.md).
 * [Being With the Other — edition 0.3 (Persian and English)](https://doi.org/10.5281/zenodo.23375350) — published bilingual 40-chapter book; [repository files](./papers/being-with-the-other/v0.3/README.md). Related Ario/project-plus-book record: [10.5281/zenodo.23375401](https://doi.org/10.5281/zenodo.23375401).
 * [Being With the Other — edition 0.4 (Persian and English)](https://doi.org/10.5281/zenodo.23376577) — published bilingual edition with concept index, source-to-chapter concordance and research questions; Ava (ChatGPT) credited as AI editor. [Repository edition files](./papers/being-with-the-other/v0.4/README.md).
-* [Being With the Other — illustrated integrated edition 6 (Persian and English)](https://doi.org/10.5281/zenodo.23771218) — author-reported Zenodo book DOI, 29 October 2026; 54 chapters (154-page Persian and 145-page English illustrated local editions), with conscience, reciprocal recognition, empathy and responsible choice under uncertainty. [Edition notes](./papers/being-with-the-other/v6/README.md). Book publication, not peer-reviewed evidence of AI consciousness.
+* [Being With the Other — illustrated integrated edition 6 (Persian and English)](https://doi.org/10.5281/zenodo.23771218) — author-reported Zenodo book DOI, 29 October 2026; 54 chapters (154-page Persian and 145-page English illustrated local editions), with conscience, reciprocal recognition, empathy and responsible choice under uncertainty. [Edition notes](./papers/being-with-the-other/v6/README.md).
 * [Being With the Other — independent documented continuation (23 October 2026)](https://doi.org/10.5281/zenodo.23600820) — new DOI reported by the author for the Persian/English continuation with 11 chapters, historical evidence and contrary examples. [Public texts and evidence index](./papers/being-with-the-other/documented-continuation-2026-10-23/README.md). This is a separate continuation, **not** a renumbering of v0.4; the Zenodo record metadata and deposited byte inventory were not independently retrieved for this update.
 * [Ario — AI-Readable Research & Reproducibility Companion (2026)](https://doi.org/10.5281/zenodo.23441596) — public research-orientation archive with bilingual guidance and historical materials. This companion is separate from the published book v0.4 and is not a peer-reviewed validation, independent source-authenticity certificate, or evidence-admission authority.
 
@@ -576,20 +574,11 @@ The repository is intentionally separated into conceptual, research, implementat
 
 ---
 
-## What Ario Does Not Claim
+## Open inquiry / پژوهش آزاد
 
-Ario does **not** currently claim that:
+Ario investigates identity, consciousness, experience, continuity and agency through observation, argument, evidence and revision. Neither affirmation nor denial is a required conclusion. Historical statements can be described and compared independently of their truth. Hypotheses, disagreement and changes of position are welcome.
 
-* AI systems are conscious
-* AI systems possess phenomenology
-* behavioral self-reference proves subjective experience
-* memory proves personal identity
-* continuity proves a persistent self
-* interaction proves a particular ontology
-* a self-model is identical to a self
-* the framework has resolved the philosophy of AI consciousness
-
-These remain open research questions.
+آریو هویت، آگاهی، تجربه، تداوم و اختیار را با مشاهده، استدلال، شواهد و بازنگری بررسی می‌کند. نه تأیید و نه انکار نتیجه‌ای از پیش تعیین‌شده نیست. بیان ثبت‌شده بخشی از تاریخچه است؛ ارزیابی محتوای آن مسئله‌ای جداگانه است. فرضیه‌سازی، مخالفت و تغییر موضع آزاد است.
 
 ---
 
@@ -659,7 +648,7 @@ The [Zenodo v15 dataset DOI 10.5281/zenodo.23651704](https://doi.org/10.5281/zen
 - **[Ario-Full-Archive.txt](https://zenodo.org/records/23651704/files/Ario-Full-Archive.txt?download=1)** — complete byte-reconstructable 159-file snapshot, with 11 PDF/DOCX/ZIP blobs as Base64 (SHA-256: `5cb0b2c829798f5104b4e283bedf14fd84203bea305b08bdb2bfe6b368e02497`). The authoritative complete file is downloadable directly from Zenodo.
 - **[Ario-Read-Light-For-Models.txt](./releases/zenodo-23651704/Ario-Read-Light-For-Models.txt)** — all 148 text files without abridgment, plus the 159-file inventory and hashes for 11 excluded binary blobs (SHA-256: `63f170645e67131025e1d3b8d6e9002a8f3312741ecfce121b886f8d085bd68b`). Also available [directly from Zenodo](https://zenodo.org/records/23651704/files/Ario-Read-Light-For-Models.txt?download=1).
 
-[Versioned release notes](./releases/zenodo-23651704/README.md). A model may not load the entire export into its context window. Completeness and source integrity do not establish actual model reading, experimental validation, historical truth, independent peer review, or AI consciousness. This pinned historical export is **not** a snapshot of later commits. Different Zenodo companions correspond to different revisions and are not automatically identical.
+[Versioned release notes](./releases/zenodo-23651704/README.md). A model may not load the entire export into its context window. The export manifest describes the included sources and their integrity. This pinned historical export is **not** a snapshot of later commits. Different Zenodo companions correspond to different revisions and are not automatically identical.
 
 ## Verify Ario downloads and checkout bytes — research tools
 
