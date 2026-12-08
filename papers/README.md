@@ -1,5 +1,15 @@
 # Ario Research Papers
 
+## Comprehensive research dossier — 6 December 2026
+
+Sepehr Ghanbari, *Ario — Auditable Epistemic and Cognitive Architecture for AI*. Ten-part bilingual research overview, including experimental failures and open validation questions. Not a peer-reviewed publication, production release or consciousness claim.
+
+- [English PDF (99 pages)](../website/downloads/Ario_Comprehensive_Research_Dossier_EN_2026-12-06.pdf)
+- [Persian PDF (97 pages)](../website/downloads/Ario_Comprehensive_Research_Dossier_FA_2026-12-06.pdf)
+- [File identities, SHA-256 and scope](../website/downloads/ARIO_DOSSIER_2026-12-06.md)
+
+
+
 
 ## Published multilingual philosophical book — 18 November 2026 (v7.1)
 
