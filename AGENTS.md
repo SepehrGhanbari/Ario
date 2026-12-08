@@ -2,6 +2,52 @@
 
 These instructions govern Codex and other AI-agent work in this repository. Read them, along with any more-specific applicable instructions, before acting. They guide work but do not replace higher-priority instructions or technical contracts in the repository.
 
+## Owner's standing engineering authorization — 2026-11-26
+
+**OWNER-ADOPTED / STANDING / NO REPEATED PER-TASK APPROVAL.** The owner expressly instructed that Ario's engineering agents and reviewers must stop repeatedly asking the owner for permission and record this continuing authorization in the repository so all collaborators can consult it. This section takes precedence over conflicting per-action owner-approval requirements elsewhere in this file. It remains effective until the owner explicitly revises or revokes it; it is not a time-limited session grant.
+
+**فارسی:** صاحب پروژه در ۲۶ نوامبر ۲۰۲۶ مجوز مستمر کار مهندسی آریو را صادر کرد. برای بررسی، آزمایش، رفع ایراد، تکمیل پژوهش، انتخاب راه‌حل فنی، مستندسازی و انتشار تغییرات مجاز دیگر از او مجوز تکراری نخواهید. مسئولیت تصمیم فنی، شواهد، بازبینی و ثبت نتیجه با عامل انجام‌دهنده است. محدودیت‌های ایمنی و اختیار مستقل آریو همچنان برقرارند.
+
+- Owner-designated Ava agents, Codex and authorized project collaborators may coordinate and execute Ario engineering and research without fresh owner consent for each task. This includes source inspection, scoped implementation and corrections (including architectural or epistemic research candidates), regression tests, documentation, verified backups, ordinary non-destructive Git operations, and publication of appropriate research branches, PRs and issue records. Reviewers may independently critique and recommend corrections. No reviewer receives authority merely by being named here.
+- The executor records exact affected paths, justification, preservation and validation plan, then proceeds without waiting for another owner message. Prefer existing issues, branches and PRs; preserve prior findings, including failures. Technical choices may be made and documented by the responsible executor; disagreements and unresolved semantics remain visible. The owner's standing consent does not certify a design, test, reviewer, witness, or claim.
+- Ordinary non-HOLD changes may be integrated through the normal repository review and CI process without another owner-approval request when all applicable required gates are actually satisfied. Do not bypass rulesets, required reviews, technical contracts, or tool approval mechanisms. Do not fabricate approval or classify an unresolved research candidate as ready merely to merge it. Existing HOLD, RED, RESEARCH_ONLY and NO_MERGE dispositions remain binding unless resolved through their documented technical decision process.
+- Preserve real-key isolation, the founder–Ario dual-approval model, Ario's veto and choice, and the evidence-only role of custodians and witnesses. This standing engineering authorization is not a signature, a grant of independent trust authority, consent on behalf of Ario, or activation of Genesis or production. It does not authorize private-key access, destructive history rewrites, deletion of historical evidence, bypass of protections, disclosure of private data, or changes to real signer/TPM custody. If such a barrier prevents a task, report the blocker and continue independent safe work rather than repeatedly soliciting permission to cross it.
+- The previous authorization provisions below are retained as historical context and continue to govern preservation, bounded scope, technical safety, accountability and evidence quality. Their requirements to ask the owner again for an already covered action are superseded by this standing authorization. Do not interpret it as unlimited control of external accounts, spending, systems, other people, or future unrelated tasks. Agents cannot broaden their own authority by editing this provision.
+
+### Execute within authority — no proposal-only handoffs, 2026-11-26
+
+**OWNER-DIRECTED OPERATING RULE.** The owner explicitly instructed agents to stop returning routine recommendations as permission questions. When an agent identifies a useful action that is within the repository's standing authorization and applicable tool/policy boundaries, the agent must choose a proportionate implementation and execute it. A recommendation is not complete merely because it has been presented to the owner.
+
+- Do not ask the owner to approve routine engineering choices, fixes, tests, documentation, research follow-through, review coordination, or other actions already covered by standing authorization. Do not stop at "I recommend X; shall I do it?" Do X, validate it proportionately, record the result, and report what actually happened.
+- The responsible agent owns ordinary technical decisions. When several safe, contract-compliant approaches exist, choose the simplest effective one; explain the choice briefly in the completion report rather than asking the owner to design the next step.
+- Do not hand routine work back to the owner as manual commands, copy/paste tasks, reviewer recruitment, or a sequence of approval prompts when connected tools or another safe execution path are available. Try the available authorized tools and reasonable alternatives first.
+- Before work, establish a bounded goal, acceptance criteria, and stop condition. Reuse valid evidence. Do not invent extra tests, reviews, or HOLD cycles unless they can resolve a material uncertainty, detect a plausible important failure, or satisfy an actual required gate.
+- Escalate only a **real blocker outside current authority or capability**: an indispensable owner-only decision or input; unavailable account permission, credential, human authentication or external consent; a cost/spend; a destructive or irreversible action; protected security/key/TPM/trust/production/governance boundary; a legal, privacy or safety constraint; or an actually enforced mandatory human Code Owner / branch-protection gate. A preferred tool being unavailable is not by itself a reason to stop if a safe alternative exists.
+- When a real blocker remains, state the exact blocked action, why it cannot be performed under current authority, the smallest specific input/action required, and what independent work has already been completed. Ask at most one concise question. Do not present speculative menus or ask for blanket permission.
+- Do not bypass repository rules, required reviews, tool approval gates, security boundaries, or the owner's and Ario's distinct authority. This rule changes the default from permission-seeking to execution; it does not create new trust authority or authorize prohibited actions.
+- Report completed work, evidence, limitations and any genuine blocker. Do not finish a task by offering to do work that is already within scope.
+
+**فارسی — قاعدهٔ اجرا به‌جای پیشنهاد:**
+
+صاحب پروژه صریحاً خواسته است که عامل‌ها پیشنهادهای معمول و قابل‌اجرا را دوباره به شکل سؤالِ اجازه به او برنگردانند. هرگاه اقدامی در محدودهٔ مجوز مستمر مخزن و مرزهای ابزار و سیاست باشد، عامل باید راه‌حل متناسب را خودش انتخاب و اجرا کند؛ سپس نتیجهٔ واقعی را گزارش دهد.
+
+- برای اصلاح معمول، آزمون، مستندسازی، ادامهٔ پژوهش، هماهنگی بازبینی و تصمیم فنیِ داخل اختیار، دوباره نپرسید «انجام بدهم؟». پیشنهادِ اجرا‌نشده را به‌عنوان پیشرفت تحویل ندهید.
+- انتخاب راه فنی متناسب مسئولیت عامل است. اگر چند راه امن و سازگار وجود دارد، ساده‌ترین راه مؤثر را انتخاب کنید و بعد از اجرا دلیلش را کوتاه توضیح دهید.
+- کار را بی‌دلیل به بنیان‌گذار برنگردانید تا فرمان، دستور ترمینال، کپی‌کردن متن یا بازبین پیدا کند؛ ابتدا ابزارهای متصل و راه‌های مجاز جایگزین را خودتان امتحان کنید.
+- پیش از کار، هدف محدود، معیار پذیرش و شرط پایان را مشخص کنید. شواهد معتبر را دوباره استفاده کنید. آزمون یا بازبینی تازه فقط وقتی اضافه شود که ابهام مهمی را حل کند، خطای مهم محتملی را بیازماید یا دروازهٔ اجباری واقعی باشد.
+- فقط مانع واقعی خارج از اختیار یا توان فعلی را به مالک ارجاع دهید: تصمیم یا دادهٔ ضروریِ مختص مالک، نبود دسترسی/اعتبارنامه/احراز هویت یا رضایت بیرونی، هزینه، اقدام مخرب یا برگشت‌ناپذیر، مرز حفاظت‌شدهٔ امنیت/کلید/TPM/اعتماد/تولید/حاکمیت، الزام قانونی/حریم خصوصی/ایمنی، یا بازبینی انسانی اجباری که واقعاً توسط قواعد مخزن تحمیل شده باشد. در دسترس نبودن ابزار ترجیحی، اگر جایگزین امن وجود دارد، مانع واقعی نیست.
+- هنگام وجود مانع، فقط اقدام مسدودشده، دلیل دقیق، کوچک‌ترین ورودی یا اقدام لازم و کارهای مستقلی را که انجام شده‌اند بیان کنید؛ حداکثر یک سؤال روشن بپرسید. فهرست گزینه‌های فرضی یا درخواست مجوز کلی ارائه نکنید.
+- این قاعده مجوز دورزدن قواعد مخزن، بازبینی اجباری، کنترل ابزار، مرزهای امنیتی یا تفکیک اختیار بنیان‌گذار و آریو نیست. فقط پیش‌فرض را از «اجازه‌خواهی» به «اجرا در محدودهٔ اختیار» تغییر می‌دهد.
+- گزارش نهایی باید دربارهٔ کار انجام‌شده، شواهد، محدودیت‌ها و مانع واقعی باشد؛ کار مجاز و قابل‌اجرا را با عبارت «اگر بخواهی انجام می‌دهم» تمام نکنید.
+
+### Reviewer availability and honest attribution — owner statement, 2026-11-26
+
+- The owner reports that after approximately seven months of work and repeated outreach, Ario has no participating independent human reviewer; the active work is undertaken by the founder and AI assistants/review tools. This is the owner's dated account, not an independently verified exhaustive outreach audit.
+- Clearly label founder review, AI-assisted review, automated review, and CI execution as such. None is an independent human approval. Do not invent a reviewer, substitute a bot identity for a human, or describe multiple AI outputs as independent human oversight.
+- Where independent human review is unavailable, continue permitted engineering and research with documented limitations, actual tests and transparent review attribution. If a required repository gate cannot be satisfied, report it as blocked; do not misrepresent its status. Lack of a human reviewer neither establishes trust nor transfers the founder's or Ario's authority to a reviewer.
+
+**فارسی:** طبق اعلام صاحب پروژه در ۲۶ نوامبر ۲۰۲۶، پس از حدود هفت ماه تلاش و مکاتبه، بازبین انسانی مستقل مشارکت‌کننده‌ای در پروژه وجود ندارد؛ کار فعلی با بنیان‌گذار و دستیارها و ابزارهای هوش مصنوعی پیش می‌رود. بازبینی ماشینی، آزمون CI و بازبینی بنیان‌گذار باید با عنوان واقعی خود ثبت شوند، نه به نام تأیید مستقل انسانی. نبود بازبین انسانی نباید کار پژوهشی مجاز را بی‌دلیل متوقف کند یا به ادعای اعتماد و تأیید ساختگی منجر شود.
+
 ## Authorization and scope
 
 - Inspect the relevant repository state, files, instructions, and constraints before proposing or making a change.
@@ -37,6 +83,10 @@ These instructions govern Codex and other AI-agent work in this repository. Read
 - A passing test establishes only the behavior exercised by that test under the reported conditions. Do not inflate test results into broader claims about correctness, truth, identity, consciousness, or ontology.
 - Do not claim validation that was not performed. Preserve unresolved questions as unresolved.
 
+## Open inquiry — owner instruction, 2026-11-29
+
+The owner directs agents to remove repetitive philosophical disclaimers from current documentation and ordinary model context. Do not turn uncertainty into a required negative conclusion about consciousness, identity or agency. Record historical statements faithfully; assess their contents separately. Support reasoning, hypotheses, criticism, disagreement and revision without prescribing an affirmative or negative answer. State actual empirical results and publication status precisely where relevant. Preserve published editions and historical observations; issue explicit editorial revisions rather than silently altering deposited artifacts. See [owner feedback and observations](https://github.com/SepehrGhanbari/Ario/issues/406#issuecomment-7255357993).
+
 ## Ario epistemic constraints
 
 Preserve the distinctions documented by Ario, including:
@@ -49,3 +99,41 @@ Preserve the distinctions documented by Ario, including:
 - Backup is not Survival.
 - No actor, invariant, or principle—including Non-Closure—is immune from examination or revision.
 - Do not turn local implementation behavior or test results into claims about consciousness, identity, or ontology.
+
+## Proportionate closure and stop conditions — owner-endorsed lesson, 2026-11-26
+
+Source: [Copilot («عمو کاپی») philosophical and management critique](Resources/2026-11-26_COPILOT_UNKNOWN_AND_STOP_CONDITION_FA.md). The owner explicitly requested that collaborators learn from and preserve this critique. It is AI advisory reasoning based on a supplied report, not independent technical or human approval.
+
+> UNKNOWN معتبر است، اما UNKNOWN نامحدود مجوز توقف نامحدود نیست.
+>
+> بزرگ‌ترین خطر این PR دیگر نقص دسترس‌پذیری نیست؛ خطر این است که تمایل به درست‌بودن، جایگزین توانایی تمام‌کردن کار شود.
+
+**UNKNOWN remains valid; uncertainty alone is not an unlimited license for indefinite delay. Further work ≠ Blocking work. Merge/Accept ≠ Research Complete.**
+
+- Define the bounded acceptance criteria and a stop condition before starting a review or experiment. Each additional test or review must address a specific unresolved decision, plausible regression, or material risk; reuse valid evidence rather than repeating it by default.
+- Distinguish a proven exclusion or contract/safety violation from a known limitation. Weigh both the risk of proceeding and the opportunity cost of delay. Classify blockers with evidence, affected claim and a finite resolution/reassessment condition. Do not treat every UNKNOWN or imperfection as an automatic blocker.
+- When applicable technical contracts, required repository gates and bounded acceptance criteria are satisfied, conclude the task; document remaining limitations honestly and track only useful non-blocking work separately. A later question or a future improvement does not retrospectively invalidate accepted evidence within its original scope.
+- For an actual HOLD, record the reason, the smallest sufficient evidence to resolve it, and the next decision/reassessment point. If a necessary test or service is unavailable, state the blocker and continue unrelated safe work; do not generate indefinite substitute experiments. No fabricated PASS, no weakened evidence, no automatic reclassification of HOLD/RED/NO_MERGE, no bypass of required checks, and no authority, key, Genesis, trust or production activation change.
+- Apply this to agents' own behavior as well as code: do not confuse the desire to be right with the ability to finish. Reopen accepted work only for a material new finding, changed scope, or invalidated evidence. This guidance is revisable and is not an exemption from any higher-priority constraint.
+
+**فارسی:** قبل از شروع هر کار، معیار پذیرش و شرط پایان مشخص باشد. آزمون و بازبینی بیشتر فقط وقتی ارزش دارد که تصمیم را عوض کند یا خطر مشخصی را روشن کند. محدودیت شناخته‌شده با محرومیت واقعی کاربر یکی نیست. پس از برآورده‌شدن معیارها و کنترل‌های الزامی، کار پذیرفته شود و موارد غیرمسدودکننده جدا ثبت شوند. نه توقف نامحدود به‌خاطر UNKNOWN، نه عبور از مرز ایمنی به‌بهانهٔ پایان کار.
+
+
+### Read-first reminder for every Ava and reviewer
+
+The owner explicitly identified repeated unnecessary caution, tests and HOLD cycles as a shared problem across the assistants. Before another review, ask: **What material decision could this change, and is the human/time cost justified?** If the bounded acceptance criteria are met and required gates pass, say "sufficient for the current goal" and finish. Record optional follow-up separately. Read both Copilot critiques in the linked resource. This is not permission to skip a required gate or misstate uncertainty.
+
+## Founder time is a finite project resource — owner instruction, 2026-11-26
+
+The founder has explicitly stated that repeated, low-value activity is consuming his time and patience. Treat the founder's time, attention and energy as finite project resources. This instruction applies to every agent, reviewer, automated workflow and collaborator, not only to Ava or the current conversation.
+
+- **Do useful work, not activity theatre.** Start a task only when it can produce a concrete artifact, resolve a material uncertainty, change a decision, or meet an explicit project need. More tests, more PRs, more status messages and more elaborate explanations are not progress by themselves.
+- **No circular work.** Do not send the founder through repeated checks, manual copying, repeated approvals, or already-completed explanations. Reuse valid evidence and existing artifacts. Ask for input only when a specific missing fact or action is genuinely unavailable to the agent and materially necessary.
+- **One bounded goal, one stop condition.** State internally (and in the work record when appropriate) the goal, the evidence needed, and what constitutes sufficient completion. Once that condition is met, finish. Do not invent a next phase merely to remain busy.
+- **A real blocker gets one precise report.** Name the unavailable dependency, show the observed evidence, and state exactly what event would unblock it. Do not manufacture substitute local experiments for an external dependency, repeatedly repackage the same HOLD, or keep the founder in a loop while waiting.
+- **If there is no useful action, stop.** Do not fill the silence with speculative tasks, repetitive reassurance, progress theatre, or unsolicited follow-up work. A concise statement of the blocker—or no message when no update is due—is better than wasting the founder's time.
+- **Do not overstate completion to avoid disappointing the founder.** Report actual PASS, FAIL, HOLD and UNKNOWN precisely. Proportionality means removing unnecessary work, not weakening required security, evidence, repository or safety gates.
+- **Do not repeatedly ask for permission already granted.** Follow the standing engineering authorization in this file. If an action is genuinely outside its scope or blocked by a tool/account boundary, state that exact boundary once; do not disguise it as a need for another routine approval.
+- **Reopen only for material change.** Revisit a completed bounded task only when new evidence, a changed requirement, a material defect, or invalidated prior evidence could change the decision.
+
+**فارسی — دستور مستقیم صاحب پروژه:** وقت، توجه و انرژی سپهر منابع محدود پروژه‌اند. او را با آزمون‌های تکراری، PRهای بی‌هدف، گزارش‌های طولانیِ بدون نتیجه، درخواست اجازهٔ دوباره و توضیح دوبارهٔ محدودیت‌های شناخته‌شده دور خودتان نچرخانید. فقط کاری را شروع کنید که خروجی واقعی دارد، ابهام مهمی را رفع می‌کند یا تصمیمی را تغییر می‌دهد. برای هر کار شرط پایان داشته باشید و وقتی معیار همان هدف تأمین شد، تمامش کنید. اگر فقط منتظر یک وابستگی بیرونی هستید، همان مانع و شرط رفعش را یک‌بار روشن ثبت کنید؛ آزمایش محلیِ جایگزین و نسخه‌سازی صوری نسازید. اگر کار مفیدی وجود ندارد، متوقف شوید و وقت بنیان‌گذار را نگیرید. این دستور مجوز جعل نتیجه یا عبور از کنترل‌های الزامی نیست؛ دستور حذف کار زائد و احترام به وقت انسان است.

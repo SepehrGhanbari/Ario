@@ -36,7 +36,7 @@ Owner approval (2026-10-13): English-first / Persian-second publication and Pers
 
 ## Identity disambiguation — 2026-10-13
 
-The public research descriptor **Ario — Auditable Epistemic Framework for AI** (Persian: **آریو — چارچوب معرفتی ممیزی‌پذیر برای هوش مصنوعی**) follows the project's stated scope in [README.md](../README.md) and [implementation/M0_STRUCTURAL_CORE_DESIGN_V1.md](../implementation/M0_STRUCTURAL_CORE_DESIGN_V1.md).
+The current public research descriptor **Ario — Auditable Epistemic and Cognitive Architecture for AI** (Persian: **آریو — معماری معرفتی و شناختی ممیزی‌پذیر برای هوش مصنوعی**) follows the scope and maturity boundaries in [README.md](../README.md). The original M0 foundations remain documented in [implementation/M0_STRUCTURAL_CORE_DESIGN_V1.md](../implementation/M0_STRUCTURAL_CORE_DESIGN_V1.md); historical publication titles are unchanged.
 
 It is a descriptive project identifier, not a statement of exclusive rights to “Ario”, registered trademark ownership, or affiliation with other same-name products. Ario here is a research framework, not a commercial personal AI assistant or robotics dataset.
 
@@ -161,6 +161,7 @@ This metadata-only clarification does not change the underlying research, test o
 - **Source snapshot** pinned at commit `05ba5c960aaea96fc6bb80504b53b4d47e7d42f5`, tree `8a9429d396c09fe17682a61dd91cb43672d3cb79`: 204 tracked files, 16,183,258 bytes.
 - [ZIP](https://raw.githubusercontent.com/SepehrGhanbari/Ario/main/releases/ai-readable-full-2026-11-11-05ba5c9/ario-full.zip) (6,524,694 bytes; SHA-256 `d11269dc593f9cbb70e7d622a8acc31d0fe36d292a935225aca6b8f98d5c5d51`), [TXT](https://raw.githubusercontent.com/SepehrGhanbari/Ario/main/releases/ai-readable-full-2026-11-11-05ba5c9/ario-full.txt) (17,751,878 bytes; SHA-256 `86aafca0e20fb356bdee14c05815d017b3212ef68afed8757fa16f1a1b746af6`), [manifest](https://raw.githubusercontent.com/SepehrGhanbari/Ario/main/releases/ai-readable-full-2026-11-11-05ba5c9/ario-manifest.json) and [reproduction notes](https://github.com/SepehrGhanbari/Ario/tree/main/releases/ai-readable-full-2026-11-11-05ba5c9).
 - Export method: enumerate `git ls-tree -r -z HEAD`, read each blob with `git cat-file`, verify original Git object ID and SHA-256; ZIP entries and length-framed TXT records all re-read and byte-compared. Independent TXT restore reproduced 204 files with matching SHA-256.
+- **Restore safety notice (2026-11-22; documentation-only):** the historical [`RESTORE_FROM_TXT.py`](https://raw.githubusercontent.com/SepehrGhanbari/Ario/main/releases/ai-readable-full-2026-11-11-05ba5c9/RESTORE_FROM_TXT.py) is retained for provenance **but is not recommended for untrusted inputs**. Use the [hardened staged restorer](https://github.com/SepehrGhanbari/Ario/blob/main/releases/ai-readable-full-2026-11-11-05ba5c9/RESTORE_FROM_TXT_HARDENED.py) and [pinned-manifest verifier](https://github.com/SepehrGhanbari/Ario/blob/main/releases/ai-readable-full-2026-11-11-05ba5c9/verify_pinned_manifest.py) for unknown archives, obtaining the expected manifest SHA-256 through a **separate trusted channel**. Matching record/manifest hashes, a successful 204-file roundtrip and `RESTORE_STRUCTURAL_PASS_AUTHENTICITY_UNKNOWN` prove **byte/structural consistency only**, not independent publisher identity or trustworthy pin custody. No archived ZIP/TXT/DOI or historical restorer is replaced.
 - The snapshot does **not** claim Git full history, private/off-repo data, future commits, consciousness, truth or source-independent certification. The publication/link commit necessarily occurs after the pinned source commit.
 - Historical Zenodo snapshot (159 files, 25 October) and old model-readable TXT remain unchanged. This update adds links and evidence metadata only; inline CSS/JS, CSP, Vercel configuration, runtime, security and governance are untouched.
 
@@ -173,3 +174,13 @@ This metadata-only clarification does not change the underlying research, test o
 - **Separate record:** Related [7 November 2026 Zenodo preprint](https://doi.org/10.5281/zenodo.24041161) has a different displayed title and its own DOI; manuscript-byte identity has not been established.
 - **Limits:** SSRN approval is not independent peer review, historical source authentication, or validation of Ario test results. This update modifies publication references only, not security, keys, runtime, ledger, archived snapshots, or existing deposited manuscripts.
 
+
+
+## 5 December 2026 — public identity and recent research
+
+The site uses the founder-approved generated Ario logo (web-sized JPEG derivative of the supplied original). The homepage, research and progress pages link to the dated research overview. Source reports: #451, #460, #466, #495, #497, #498, #499, #504, #507–#510 and #513, including stages 37–40 and §9.4/§9.6. These links are source attribution, not a new experimental reproduction or live acceptance. The November source archive and its download rewrites retain their original pins. No runtime or CSP changes.
+
+
+### Expanded public research narrative — 5 December 2026
+
+Seven bilingual explanatory chapters on the public research page link to #451, #466, #504, #460, #513 (§9.4, §9.6, stages 37–40), #495, #498 (pinned 19434edacba96cc48f11ff0d803d6941ef8d5a5a: epistemic symmetry, causal affect, selfhood and proactive care), #510, #509, #508 and #497. Examples are illustrative; reported counts are attributed to the existing reports, not new test execution. No archive, runtime or authority changes.

@@ -1,0 +1,19 @@
+name: Ario Guard V2 Review Event Signal
+
+# Untrusted event-side workflow: no token permissions, checkout, artifact,
+# external action, dependency or review content. Never a reviewer approval.
+on:
+  pull_request_review:
+    types: [submitted, edited, dismissed]
+  pull_request_review_comment:
+    types: [created, edited, deleted]
+
+permissions: {}
+
+jobs:
+  signal:
+    name: review-event-signal-only
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - run: echo "Review event signal only; no evidence or approval."
