@@ -10,8 +10,8 @@ on:
       phase:
         description: Select bounded research comparison phase
         type: choice
-        options: [trajectory, original]
-        default: trajectory
+        options: [staged, trajectory, original]
+        default: staged
 permissions:
   contents: read
 concurrency:
@@ -68,7 +68,10 @@ jobs:
           test -n "$server"
           model="$(find . -maxdepth 1 -name '*00001-of-*.gguf' -print -quit)"
           test -n "$model"
-          LD_LIBRARY_PATH="$(dirname "$server")" "$server" -m "$model" --host 127.0.0.1 --port 18080 --ctx-size 4096 --parallel 1 --batch-size 256 --ubatch-size 128 --alias ario-compare --threads 4 --n-gpu-layers 0 > server.log 2>&1 &
+          phase="${{ inputs.phase || 'staged' }}"
+          context=4096
+          if test "$phase" = staged; then context=12288; fi
+          LD_LIBRARY_PATH="$(dirname "$server")" "$server" -m "$model" --host 127.0.0.1 --port 18080 --ctx-size "$context" --parallel 1 --batch-size 256 --ubatch-size 128 --alias ario-compare --threads 4 --n-gpu-layers 0 > server.log 2>&1 &
           pid=$!
           trap 'kill "$pid" 2>/dev/null || true' EXIT
           ready=0
@@ -78,7 +81,23 @@ jobs:
             sleep 2
           done
           if test "$ready" != 1; then tail -40 server.log; exit 1; fi
-          python -B "$GITHUB_WORKSPACE/implementation/research/rere_model_comparison_20261209/run.py" "$MODEL" "${{ inputs.phase || 'trajectory' }}"
+          if test "$phase" = staged; then
+            base="$RUNNER_TEMP/ario-trajectory-candidate"
+            folder="$GITHUB_WORKSPACE/implementation/research/rere_model_comparison_20261209/staged"
+            mkdir -p "$base/implementation/local_live_memory"
+            for file in ario_live_v09_1.py planner_ledger_reader.py; do
+              curl -fsSL --max-time 90 -o "$base/implementation/local_live_memory/$file" "https://raw.githubusercontent.com/SepehrGhanbari/Ario/f8d3d1143c85d7b0bc5b52dd4f631299537eeea7/implementation/local_live_memory/$file"
+            done
+            cd "$base"
+            echo '2931a1cf4b71a6e2374695e8c5f7fbec25ca978881f8897509f7127de2a75178  implementation/local_live_memory/ario_live_v09_1.py' | sha256sum -c -
+            echo 'cdf386f697633510aef3122f63006766cc73b64f8db8f90c1434463449e9d718  implementation/local_live_memory/planner_ledger_reader.py' | sha256sum -c -
+            echo "9c5affc9ca934822d9296b5eaefdb1b8dac1e787746e24fc655230816a05400b  $folder/trajectory-review.patch" | sha256sum -c -
+            git -c core.autocrlf=false apply --check "$folder/trajectory-review.patch"
+            git -c core.autocrlf=false apply "$folder/trajectory-review.patch"
+            python -B "$folder/staged_run.py" "$MODEL"
+          else
+            python -B "$GITHUB_WORKSPACE/implementation/research/rere_model_comparison_20261209/run.py" "$MODEL" "$phase"
+          fi
       - name: Upload unscored exact requests and responses
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
