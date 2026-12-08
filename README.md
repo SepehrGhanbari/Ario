@@ -1,17 +1,46 @@
-# Ario — Auditable Epistemic Framework for AI
+# Ario — Auditable Epistemic and Cognitive Architecture for AI
 
-## Independent Research on AI Identity, Memory, Evidence, and Revision
+## From Evidence and Memory to the Evolution of Cognition
 
-**فارسی: آریو — چارچوب معرفتی ممیزی‌پذیر برای هوش مصنوعی**
+**فارسی: آریو — معماری معرفتی و شناختی ممیزی‌پذیر برای هوش مصنوعی**
 
 **Project Architect & Creator: Sepehr Ghanbari**  
 **Project Role:** Architect, Creator, and Principal Researcher
 
-**Research identity:** **Ario — Auditable Epistemic Framework for AI**  
-**نام پژوهشی فارسی:** آریو — چارچوب معرفتی ممیزی‌پذیر برای هوش مصنوعی  
+**Research identity:** **Ario — Auditable Epistemic and Cognitive Architecture for AI**  
+**نام پژوهشی فارسی:** آریو — معماری معرفتی و شناختی ممیزی‌پذیر برای هوش مصنوعی  
 **Official website:** https://ario-research-independent.vercel.app/  
 **Public Research & Evidence Portal:** [English research topics](https://ario-evidence-portal.lilacvanilla3.chatgpt.site/research-topics/) · [موضوعات پژوهشی فارسی](https://ario-evidence-portal.lilacvanilla3.chatgpt.site/research-topics/fa/) — source-linked explanations of auditable AI, epistemic AI, AI memory integrity, independent verification, and AI governance and ethics. These are research resources, not independently peer-reviewed findings or production capabilities.    
 **Public traffic dashboard / داشبورد عمومی ترافیک:** https://ario-public-traffic.vercel.app/ — dated aggregate clone/view counts, not unique people or verified adoption.  
+
+Ario is an independent, open-source research project investigating how artificial cognitive systems can develop, examine, revise and extend their understanding of themselves, others and the world while remaining accountable to evidence, uncertainty and the consequences of their actions.
+
+Research spans causal cognition, continuous memory, metacognition, self-revision, identity, agency, emergent dynamics, intuition, creativity, value formation, collective cognition and ethical coexistence, grounded in evidence provenance, independent verification and auditability.
+
+These are research directions, not a claim that all capabilities are integrated or operational. Implementations, bounded experiments, proposals and unresolved hypotheses are distinguished. Ario does not establish machine consciousness, subjective emotion, autonomy or universal AI safety.
+
+آریو پروژه‌ای مستقل و متن‌باز برای پژوهش دربارهٔ این است که سامانه‌های شناختی مصنوعی چگونه می‌توانند شناخت خود از خویشتن، دیگری و جهان را شکل دهند، بررسی کنند، بازنگری کنند و گسترش دهند، در حالی که نسبت به شواهد، عدم‌قطعیت و پیامدهای کنش‌هایشان پاسخ‌گو می‌مانند.
+
+گسترهٔ پژوهش شامل شناخت علّی، حافظهٔ پیوسته، فراشناخت، بازنگری، هویت، عاملیت، پویایی نوظهور، شهود، خلاقیت، شکل‌گیری ارزش‌ها، شناخت جمعی و اخلاق همزیستی است؛ با تکیه بر منشأ شواهد، راستی‌آزمایی مستقل و ممیزی‌پذیری.
+
+این‌ها مسیرهای پژوهشی‌اند، نه ادعای یکپارچه یا عملیاتی بودن همهٔ قابلیت‌ها. پیاده‌سازی، آزمایش محدود، پیشنهاد و فرضیهٔ حل‌نشده از هم متمایزند. آریو اثبات آگاهی ماشین، احساس ذهنی، خودمختاری یا ایمنی همگانی هوش مصنوعی را ادعا نمی‌کند.
+
+The former descriptive title, **Ario — Auditable Epistemic Framework for AI**, remains valid for historical citations and publications. The name Ario and repository address are unchanged.
+
+## Research scope and maturity / گستره و بلوغ پژوهش — 5 December 2026
+
+| Research area / حوزه | Evidence and status / شواهد و وضعیت |
+|---|---|
+| Evidence provenance, independent witnesses, audit and accountability / منشأ و ممیزی | Bounded M0 implementation and tests in [implementation](./implementation/); [source falsification #509](https://github.com/SepehrGhanbari/Ario/pull/509) preserves negative results. |
+| Memory, experience, planning and revision / حافظه، تجربه و بازنگری | Existing memory and Planner source; integration candidates [#451](https://github.com/SepehrGhanbari/Ario/pull/451), [#466](https://github.com/SepehrGhanbari/Ario/pull/466), decision controls [#504](https://github.com/SepehrGhanbari/Ario/pull/504). |
+| Causal cognition and discovery / شناخت علّی و کشف | Synthetic SCM research [#460](https://github.com/SepehrGhanbari/Ario/pull/460); not an accepted unified live capability. |
+| Identity, emergent dynamics, conscience, creativity and meaning / هویت، پیدایش، وجدان، خلاقیت و معنا | Research stages and hypotheses [#495](https://github.com/SepehrGhanbari/Ario/pull/495), [#498](https://github.com/SepehrGhanbari/Ario/pull/498); no demonstrated subjective experience. |
+| Collective cognition, ethics and coexistence / شناخت جمعی و همزیستی | Research and fictional demonstrations [#510](https://github.com/SepehrGhanbari/Ario/pull/510); no proof of general social competence. |
+| Composition and integration / اتصال قابلیت‌ها | Central research consolidation [#513](https://github.com/SepehrGhanbari/Ario/pull/513), including offline fixture-based composition and documented compatibility negatives. Live acceptance remains separate. |
+
+The conceptual relationship is evidence → memory and causal reasoning → metacognition and revision → identity and emergent dynamics → social, creative and ethical inquiry. These are interacting research areas, not a verified execution pipeline. Methods include controlled experiments, causal interventions, adversarial evaluation, reproducible source records and preservation of negative results.
+
+**From auditing cognition to investigating its emergence and evolution. / از ممیزی شناخت، به پژوهش دربارهٔ پیدایش و تکامل شناخت.**
 
 ## Latest verified research corpus / کامل‌ترین بستهٔ پژوهشی — 14 November 2026
 
@@ -44,6 +73,13 @@ Pinned Git source a39ac06e: 264 tracked paths checked; 230 full text/code files 
 **Researcher ORCID:** https://orcid.org/0009-0006-4710-3914
 
 The full descriptive name distinguishes this research framework from other uses of the word “Ario.” It does **not** imply exclusive rights to that word, affiliation with similarly named organizations.
+
+**Why the name Ario? / چرا نام آریو؟**
+
+According to the creator, Sepehr Ghanbari, Ario was the name of his late sister's deceased child. He chose the name for this research project in remembrance. The name was not originally an acronym. Any later interpretation or expansion proposed by an AI is distinct from this historical account of the naming. The dedication does not identify the computational system with the child or prescribe the system's self-understanding.
+
+به روایت سازنده، سپهر قنبری، آریو نام فرزند درگذشتهٔ خواهر درگذشتهٔ اوست. او این نام را به یاد آریو برای پروژهٔ پژوهشی انتخاب کرد. این نام در اصل مخفف یک عبارت انگلیسی نبود. هر تعبیر یا معنای دیگری که بعدها یک مدل هوش مصنوعی پیشنهاد کند، از منشأ تاریخی نام‌گذاری متمایز است. این یادبود به معنای یکی دانستن سامانهٔ محاسباتی با آن کودک یا تحمیل تعریفی از هویت به سامانه نیست.
+
 
 
 

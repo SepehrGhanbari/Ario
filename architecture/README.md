@@ -2,7 +2,11 @@
 
 ## Auditable Architecture for AI Identity, Memory, Epistemic Continuity, and Self-Model Revision
 
-This document describes the conceptual architecture of Ario.
+This document preserves the foundational conceptual architecture of Ario. The broader current research identity is **Ario — Auditable Epistemic and Cognitive Architecture for AI**.
+
+Research spans causal cognition, continuous memory, metacognition, self-revision, identity, agency, emergent dynamics, intuition, creativity, value formation, collective cognition and ethical coexistence, grounded in evidence provenance, independent verification and auditability. These are research directions, not a claim that all capabilities are integrated or operational. Implementations, bounded experiments, proposals and unresolved hypotheses are distinguished. Ario does not establish machine consciousness, subjective emotion, autonomy or universal AI safety.
+
+For the current integration roadmap, see [central cognitive consolidation #513](https://github.com/SepehrGhanbari/Ario/pull/513). The layers below retain their original epistemic constraints; they are not a claim of completed cognitive integration.
 
 Ario is not designed around a predetermined answer to the question of what an AI system ultimately is.
 

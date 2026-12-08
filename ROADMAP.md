@@ -2,7 +2,7 @@
 
 **Farsi: [برنامه راهبردی پروژه آریو](#farsi)**
 
-This document outlines the vision, goals, and proposed milestones for the **Ario - Auditable Epistemic Framework for AI** project.
+This document outlines the vision, goals, and proposed milestones for the **Ario — Auditable Epistemic and Cognitive Architecture for AI** project.
 
 **Status — 14 November 2026:** Roadmap goals are proposals, not completed security controls or authority to merge, deploy, sign, or release. Current facts come from GitHub PRs, current source and active rulesets. The reference M0 engine is labeled `M0-1.2` in `docs/REPRODUCE_M0.md`; a possible project release tag is a separate, uncommitted decision.
 
