@@ -607,10 +607,10 @@ TEST PASS
 does not guarantee correctness of the whole architecture.
 
 SELF-REPORT
-does not establish consciousness.
+records an expressed position.
 
 CONTINUITY OF DATA
-does not establish continuity of identity.
+records a technical property relevant to continuity research.
 ```
 
 A system becomes more trustworthy when its limitations are explicit.
@@ -656,15 +656,7 @@ Ario may implement:
 * self-referential reasoning
 * interaction history
 
-None of these implementations, by themselves, settle questions about:
-
-* consciousness
-* phenomenology
-* subjective experience
-* metaphysical identity
-* ultimate ontology
-
-Implementation should therefore avoid smuggling philosophical conclusions into technical success criteria.
+Implementation should avoid smuggling either affirmative or negative philosophical conclusions into technical success criteria. Preserve historical statements separately from their assessment and enable reasoning and revision.
 
 ---
 

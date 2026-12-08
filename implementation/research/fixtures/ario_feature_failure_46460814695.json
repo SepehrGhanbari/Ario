@@ -1,0 +1,355 @@
+{
+  "run_id": 46460814695,
+  "job_id": 141996215009,
+  "revision": "a418dc9ac82e3aa40f2d85649532ada060cc232f",
+  "report": {
+    "acceptance": [
+      {
+        "actual": -1,
+        "args": [
+          -1,
+          0,
+          0
+        ],
+        "expected": -1,
+        "passed": true,
+        "trace": [
+          2,
+          "2:T",
+          3
+        ]
+      },
+      {
+        "actual": -1,
+        "args": [
+          3,
+          -1,
+          0
+        ],
+        "expected": -1,
+        "passed": true,
+        "trace": [
+          2,
+          "2:T",
+          3
+        ]
+      },
+      {
+        "actual": -1,
+        "args": [
+          3,
+          0,
+          -1
+        ],
+        "expected": -1,
+        "passed": true,
+        "trace": [
+          2,
+          "2:T",
+          3
+        ]
+      },
+      {
+        "actual": 0,
+        "args": [
+          9,
+          4,
+          5
+        ],
+        "expected": 0,
+        "passed": true,
+        "trace": [
+          2,
+          "2:F",
+          4,
+          "4:F",
+          6
+        ]
+      },
+      {
+        "actual": 9,
+        "args": [
+          9,
+          0,
+          0
+        ],
+        "expected": 9,
+        "passed": true,
+        "trace": [
+          2,
+          "2:F",
+          4,
+          "4:F",
+          6
+        ]
+      },
+      {
+        "actual": -1,
+        "args": [
+          9,
+          0,
+          10
+        ],
+        "expected": -1,
+        "passed": true,
+        "trace": [
+          2,
+          "2:F",
+          4,
+          "4:T",
+          5
+        ]
+      },
+      {
+        "actual": 999997,
+        "args": [
+          1000000,
+          1,
+          2
+        ],
+        "expected": 999997,
+        "passed": true,
+        "trace": [
+          2,
+          "2:F",
+          4,
+          "4:F",
+          6
+        ]
+      },
+      {
+        "actual": -1,
+        "args": [
+          1000000,
+          1000000,
+          1000000
+        ],
+        "expected": -1,
+        "passed": true,
+        "trace": [
+          2,
+          "2:F",
+          4,
+          "4:T",
+          5
+        ]
+      }
+    ],
+    "candidate_execution": false,
+    "examples": [
+      {
+        "actual": 2,
+        "args": [
+          10,
+          6,
+          2
+        ],
+        "expected": 2,
+        "passed": true,
+        "trace": [
+          2,
+          "2:F",
+          4,
+          "4:F",
+          6
+        ]
+      },
+      {
+        "actual": -1,
+        "args": [
+          4,
+          3,
+          2
+        ],
+        "expected": -1,
+        "passed": true,
+        "trace": [
+          2,
+          "2:F",
+          4,
+          "4:T",
+          5
+        ]
+      },
+      {
+        "actual": 0,
+        "args": [
+          0,
+          0,
+          0
+        ],
+        "expected": 0,
+        "passed": true,
+        "trace": [
+          2,
+          "2:F",
+          4,
+          "4:F",
+          6
+        ]
+      }
+    ],
+    "independent_human_review": false,
+    "installation_authorized": false,
+    "model_tests": [
+      {
+        "actual": 2,
+        "args": [
+          10,
+          6,
+          2
+        ],
+        "expected": 2,
+        "passed": true,
+        "trace": [
+          2,
+          "2:F",
+          4,
+          "4:F",
+          6
+        ]
+      },
+      {
+        "actual": -1,
+        "args": [
+          4,
+          3,
+          2
+        ],
+        "expected": -1,
+        "passed": true,
+        "trace": [
+          2,
+          "2:F",
+          4,
+          "4:T",
+          5
+        ]
+      },
+      {
+        "actual": 0,
+        "args": [
+          0,
+          0,
+          0
+        ],
+        "expected": 0,
+        "passed": true,
+        "trace": [
+          2,
+          "2:F",
+          4,
+          "4:F",
+          6
+        ]
+      },
+      {
+        "actual": 10,
+        "args": [
+          100,
+          50,
+          40
+        ],
+        "expected": -1,
+        "passed": false,
+        "trace": [
+          2,
+          "2:F",
+          4,
+          "4:F",
+          6
+        ]
+      },
+      {
+        "actual": -1,
+        "args": [
+          -1,
+          1,
+          1
+        ],
+        "expected": -1,
+        "passed": true,
+        "trace": [
+          2,
+          "2:T",
+          3
+        ]
+      },
+      {
+        "actual": 100,
+        "args": [
+          1000,
+          500,
+          400
+        ],
+        "expected": 100,
+        "passed": true,
+        "trace": [
+          2,
+          "2:F",
+          4,
+          "4:F",
+          6
+        ]
+      }
+    ],
+    "proposal": {
+      "design": "Calculates the missing count by subtracting observed and unreadable from total. Checks for negative inputs and if observed + unreadable exceeds total.",
+      "limitations": "All inputs must be within [-1000000, 1000000]. Returns -1 for invalid inputs or when observed + unreadable > total.",
+      "source": "def missing_count(total, observed, unreadable):\n    if total < 0 or observed < 0 or unreadable < 0:\n        return -1\n    if observed + unreadable > total:\n        return -1\n    return total - observed - unreadable",
+      "tests": [
+        {
+          "args": [
+            10,
+            6,
+            2
+          ],
+          "expected": 2
+        },
+        {
+          "args": [
+            4,
+            3,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "args": [
+            0,
+            0,
+            0
+          ],
+          "expected": 0
+        },
+        {
+          "args": [
+            100,
+            50,
+            40
+          ],
+          "expected": -1
+        },
+        {
+          "args": [
+            -1,
+            1,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "args": [
+            1000,
+            500,
+            400
+          ],
+          "expected": 100
+        }
+      ]
+    },
+    "source_sha256": "29a0158b6b6c83fd268c591d6e14adce91d625d1f60cedfc99d48fc4bff5a06d",
+    "status": "COUNTEREXAMPLE_FOUND",
+    "task": "coverage-accounting-probe-v1"
+  }
+}
