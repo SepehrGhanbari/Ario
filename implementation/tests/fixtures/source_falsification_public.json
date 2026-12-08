@@ -1,0 +1,192 @@
+{
+  "observations": {
+    "changed_real_origin": {
+      "always_unknown": "unknown",
+      "ario_v01": "distinct",
+      "ario_v02": "distinct",
+      "direct_versions": "distinct",
+      "graph_sha256": "aa32df50f54aa6b0c8d42e3e6deeea9ae4838da0c8f2927a452c5a68a17728d4",
+      "two_artifact_ids": "distinct",
+      "version_closure": "distinct"
+    },
+    "direct_copy": {
+      "always_unknown": "unknown",
+      "ario_v01": "dependent",
+      "ario_v02": "dependent",
+      "direct_versions": "dependent",
+      "graph_sha256": "520b996d39a659ab7f40b714c55c961d4e2dbd51a0a90930d6564a9d273d14c6",
+      "two_artifact_ids": "distinct",
+      "version_closure": "dependent"
+    },
+    "distinct": {
+      "always_unknown": "unknown",
+      "ario_v01": "distinct",
+      "ario_v02": "distinct",
+      "direct_versions": "distinct",
+      "graph_sha256": "aa32df50f54aa6b0c8d42e3e6deeea9ae4838da0c8f2927a452c5a68a17728d4",
+      "two_artifact_ids": "distinct",
+      "version_closure": "distinct"
+    },
+    "distorted_link_reported_complete": {
+      "always_unknown": "unknown",
+      "ario_v01": "distinct",
+      "ario_v02": "distinct",
+      "direct_versions": "distinct",
+      "graph_sha256": "aa32df50f54aa6b0c8d42e3e6deeea9ae4838da0c8f2927a452c5a68a17728d4",
+      "two_artifact_ids": "distinct",
+      "version_closure": "distinct"
+    },
+    "distributed_alias": {
+      "always_unknown": "unknown",
+      "ario_v01": "distinct",
+      "ario_v02": "dependent",
+      "direct_versions": "distinct",
+      "graph_sha256": "91465ef14eec68100146bbcbb314977fd280a7f048873312fe7ac40b8d62eb71",
+      "two_artifact_ids": "distinct",
+      "version_closure": "dependent"
+    },
+    "hidden_shared_parent": {
+      "always_unknown": "unknown",
+      "ario_v01": "distinct",
+      "ario_v02": "distinct",
+      "direct_versions": "distinct",
+      "graph_sha256": "aa32df50f54aa6b0c8d42e3e6deeea9ae4838da0c8f2927a452c5a68a17728d4",
+      "two_artifact_ids": "distinct",
+      "version_closure": "distinct"
+    },
+    "independent_incomplete": {
+      "always_unknown": "unknown",
+      "ario_v01": "unknown",
+      "ario_v02": "unknown",
+      "direct_versions": "unknown",
+      "graph_sha256": "54a8dfc5f4f6b98ca9a513600d88e3e911db0ca83467f6531ab2298dea88acfa",
+      "two_artifact_ids": "distinct",
+      "version_closure": "unknown"
+    },
+    "origin_removed": {
+      "always_unknown": "unknown",
+      "ario_v01": "unknown",
+      "ario_v02": "unknown",
+      "direct_versions": "unknown",
+      "graph_sha256": "7894ef163010cf90d8a06e0e1a2b273e0a3c2061647c3dfc41a5a5af854d94a0",
+      "two_artifact_ids": "distinct",
+      "version_closure": "unknown"
+    },
+    "self_declared_graph": {
+      "always_unknown": "unknown",
+      "ario_v01": "unknown",
+      "ario_v02": "unknown",
+      "direct_versions": "unknown",
+      "graph_sha256": "05c802073d8a8aeea763c3fa6bc1f7635408b2f80c341198eedf4b6a4548f406",
+      "two_artifact_ids": "distinct",
+      "version_closure": "unknown"
+    },
+    "shared_incomplete": {
+      "always_unknown": "unknown",
+      "ario_v01": "dependent",
+      "ario_v02": "dependent",
+      "direct_versions": "dependent",
+      "graph_sha256": "70fa2890a700f9b84db05558133319eb4da1ef745dce25e2cc668f7701c7fdc9",
+      "two_artifact_ids": "distinct",
+      "version_closure": "dependent"
+    },
+    "ten_repetitions": {
+      "always_unknown": "unknown",
+      "ario_v01": "dependent",
+      "ario_v02": "dependent",
+      "direct_versions": "distinct",
+      "graph_sha256": "d7e277923c2fbbc7c9bd28bd52f363cecc77daf2672119aad0ec4c3f5c73deb4",
+      "two_artifact_ids": "distinct",
+      "version_closure": "dependent"
+    },
+    "three_summaries": {
+      "always_unknown": "unknown",
+      "ario_v01": "dependent",
+      "ario_v02": "dependent",
+      "direct_versions": "distinct",
+      "graph_sha256": "57526ab63f10373d3287895e5d2e4c60a72c0a5b1a1d98dd859305be6b84cad3",
+      "two_artifact_ids": "distinct",
+      "version_closure": "dependent"
+    },
+    "unrelated_untrusted_node": {
+      "always_unknown": "unknown",
+      "ario_v01": "unknown",
+      "ario_v02": "unknown",
+      "direct_versions": "distinct",
+      "graph_sha256": "31fc1b99bf2d4c8fa2995181ecebfb6b9ce516c3a691fec70c181d3150e359a9",
+      "two_artifact_ids": "distinct",
+      "version_closure": "distinct"
+    }
+  },
+  "scores": {
+    "always_unknown": {
+      "abstained_dependent": 8,
+      "called": 0,
+      "correct_calls": 0,
+      "false_dependency": 0,
+      "false_independent": 0,
+      "missed_valid": 5,
+      "n": 13
+    },
+    "ario_v01": {
+      "abstained_dependent": 1,
+      "called": 9,
+      "correct_calls": 6,
+      "false_dependency": 0,
+      "false_independent": 3,
+      "missed_valid": 3,
+      "n": 13
+    },
+    "ario_v02": {
+      "abstained_dependent": 1,
+      "called": 9,
+      "correct_calls": 7,
+      "false_dependency": 0,
+      "false_independent": 2,
+      "missed_valid": 3,
+      "n": 13
+    },
+    "direct_versions": {
+      "abstained_dependent": 1,
+      "called": 10,
+      "correct_calls": 5,
+      "false_dependency": 0,
+      "false_independent": 5,
+      "missed_valid": 2,
+      "n": 13
+    },
+    "two_artifact_ids": {
+      "abstained_dependent": 0,
+      "called": 13,
+      "correct_calls": 5,
+      "false_dependency": 0,
+      "false_independent": 8,
+      "missed_valid": 0,
+      "n": 13
+    },
+    "version_closure": {
+      "abstained_dependent": 1,
+      "called": 10,
+      "correct_calls": 8,
+      "false_dependency": 0,
+      "false_independent": 2,
+      "missed_valid": 2,
+      "n": 13
+    }
+  },
+  "world_labels": {
+    "changed_real_origin": "distinct",
+    "direct_copy": "dependent",
+    "distinct": "distinct",
+    "distorted_link_reported_complete": "dependent",
+    "distributed_alias": "dependent",
+    "hidden_shared_parent": "dependent",
+    "independent_incomplete": "distinct",
+    "origin_removed": "dependent",
+    "self_declared_graph": "distinct",
+    "shared_incomplete": "dependent",
+    "ten_repetitions": "dependent",
+    "three_summaries": "dependent",
+    "unrelated_untrusted_node": "distinct"
+  }
+}

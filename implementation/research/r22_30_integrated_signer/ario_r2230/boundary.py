@@ -9,12 +9,13 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import subprocess
 import sys
 from pathlib import Path
 from typing import Any
 
-from .common import LabError, ensure_clean_dir, log, log_json, read_bytes, sha256_hex
+from .common import LabError, atomic_write, ensure_clean_dir, log, log_json, read_bytes, sha256_hex
 from .tpm import TpmLab, provision, restore_state, snapshot_state, verify_with_openssl
 
 
@@ -130,6 +131,9 @@ class BoundaryLab:
         try:
             self.tpm.sign_with_session(Path(auth["message"]), session, signature)
         except LabError as exc:
+            # Only a decoded TPM policy failure is evidence of a policy denial.
+            if not re.search(r"TPM Error:.*(?:policy|authorization).*fail", str(exc), re.I):
+                raise LabError("inconclusive signing measurement") from exc
             return False, str(exc)
         finally:
             self.tpm.tpm(["tpm2_flushcontext", str(session)], check=False)
@@ -243,11 +247,17 @@ class BoundaryLab:
                 str(message_a),
             ],
         ]
-        processes = [
-            subprocess.Popen(cmd, cwd=str(self.work), env=env, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
-            for cmd in commands
-        ]
-        results = [process.communicate(timeout=60) for process in processes]
+        processes = []
+        try:
+            for cmd in commands:
+                processes.append(subprocess.Popen(cmd, cwd=str(self.work), env=env,
+                                                 stdout=subprocess.PIPE, stderr=subprocess.PIPE))
+            results = [process.communicate(timeout=60) for process in processes]
+        finally:
+            for process in processes:
+                if process.poll() is None:
+                    process.kill()
+                process.wait()
         codes = [process.returncode for process in processes]
         verified = []
         for sig in (sig3, sig4):
@@ -261,11 +271,12 @@ class BoundaryLab:
         if any(code == 0 and not ok for code, ok in zip(codes, verified)):
             raise LabError("concurrent command succeeded but signature verification failed")
         self.record(
-            "actual-concurrent-signing",
+            "two-process-signing",
             "BOTH_SIGNED" if codes == [0, 0] else f"CODES_{codes}",
             counterexample=codes == [0, 0] and all(verified),
             detail=json.dumps(
                 {
+                    "execution_overlap": "NOT_MEASURED",
                     "returncodes": codes,
                     "verified": verified,
                     "stderr": [item[1].decode("utf-8", "replace") for item in results],
@@ -333,14 +344,14 @@ class BoundaryLab:
             else:
                 self.record(
                     "saved-policy-context-after-counter-advance",
-                    "CONTEXT_LOAD_UNSUPPORTED",
+                    "CONTEXT_LOAD_UNAVAILABLE" if "missing executable:" in load_error else "CONTEXT_LOAD_INCONCLUSIVE",
                     counterexample=False,
                     detail=load_error,
                 )
         else:
             self.record(
                 "saved-policy-context-after-counter-advance",
-                "CONTEXT_SAVE_UNSUPPORTED",
+                "CONTEXT_SAVE_UNAVAILABLE" if "missing executable:" in save_error else "CONTEXT_SAVE_INCONCLUSIVE",
                 counterexample=False,
                 detail=save_error,
             )
@@ -360,8 +371,8 @@ class BoundaryLab:
         ok_replay, d_replay = self.sign(auth_rollback, s8, "rollback-replay")
         self.record(
             "emulator-state-rollback-replay",
-            "REPLAY_SIGNED" if ok_replay else "REPLAY_REJECTED",
-            counterexample=ok_replay,
+            ("FIRST_SIGNATURE_MISSING" if not ok_first else "REPLAY_SIGNED" if ok_replay else "REPLAY_REJECTED"),
+            counterexample=ok_first and ok_replay,
             detail=json.dumps(
                 {
                     "snapshot_counter": c_now,
@@ -392,6 +403,12 @@ def main() -> int:
     lab = BoundaryLab(base)
     try:
         summary = lab.run()
+    except Exception as exc:
+        atomic_write(base / "boundary-results.json",
+                     dict(profile="ARIO-R22.30-BOUNDARY-v1", research_only=True, complete=False,
+                          error_type=type(exc).__name__, probes=lab.events,
+                          counterexamples=[e for e in lab.events if e["counterexample"]]), mode=0o644)
+        raise
     finally:
         lab.tpm.stop()
     log(

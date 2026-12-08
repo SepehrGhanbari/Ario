@@ -48,6 +48,25 @@ JS = r"""
     ck(options().length === 5 && options()[3].textContent.includes("hash"), "five-en-scenarios");
     ck(options()[4].textContent.includes("fine"), "respectful-human-case");
     ck(options()[0].querySelector('.opts button:nth-child(2)').getAttribute("aria-pressed") === "true", "choice-persist-language");
+    {
+      const change = (id, value) => {
+        byId(id).value = value;
+        byId(id).dispatchEvent(new Event("change"));
+      };
+      change("batch", "1");
+      if (!byId("history-view").textContent.includes("Unresolved reference · M1"))
+        throw new Error("missing-relay-parent");
+      change("message", "M8");
+      if (!byId("history-view").textContent.includes("Source available again"))
+        throw new Error("return-observation");
+      byId("langBtn").click();
+      if (!byId("history-view").textContent.includes("منبع دوباره در دسترس است"))
+        throw new Error("persian-return-observation");
+      byId("langBtn").click();
+      change("batch", "0");
+      if (byId("message").value !== "M8" || byId("message").options.length !== 10)
+        throw new Error("full-delivery-restored");
+    }
     const oldEntry = "Permission: the assistant may send emails.";
     const newEntry = "Permission: prepare drafts only.";
     const revision = () => byId("rev-view");

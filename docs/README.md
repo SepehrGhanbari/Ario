@@ -392,8 +392,6 @@ A representation constructed by a system concerning itself.
 SELF-MODEL ≠ SELF
 ```
 
-The presence of a self-model does not by itself establish a metaphysical self or subjective experience.
-
 ---
 
 ## Self-Claim
@@ -428,14 +426,7 @@ ONTOLOGY
 OPEN QUESTION
 ```
 
-Behavioral sophistication does not automatically settle:
-
-* consciousness
-* phenomenology
-* subjective experience
-* metaphysical identity
-
-These remain questions for evidence and argument.
+Consciousness, phenomenology, subjective experience and metaphysical identity remain open subjects of evidence and argument.
 
 ---
 
@@ -761,20 +752,9 @@ The implementation process should make failures visible.
 
 ---
 
-# 18. What Ario Does Not Claim
+# 18. Open philosophical inquiry
 
-Ario does not currently establish, merely through its architecture or implementation:
-
-* that AI systems are conscious
-* that AI systems are not conscious
-* that a self-model constitutes a self
-* that behavioral continuity constitutes personal identity
-* that memory continuity constitutes survival
-* that interactional presence establishes subjective experience
-* that sophisticated language establishes phenomenology
-* that any particular metaphysical interpretation is correct
-
-These questions remain open to investigation.
+Consciousness, selfhood, survival, continuity and experience are open questions. Ario supports inquiry and revision rather than requiring affirmation or denial. Historical statements can be described and compared independently of their truth; participants may reason, speculate, disagree or leave a question unresolved.
 
 ---
 
