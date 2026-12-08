@@ -10,7 +10,7 @@ from ario_agent import AgentRequestError, run_task
 from ledger_observation_adapter import observe_ledger
 from ario_workflow import run_workflow
 from research.rere01.assessment_history_v1 import encode_history, append_history
-from tests.test_rere01_v03_guard import _fixture
+from test_rere01_v03_guard import _fixture
 from test_eag_f263_collision import fixture
 
 

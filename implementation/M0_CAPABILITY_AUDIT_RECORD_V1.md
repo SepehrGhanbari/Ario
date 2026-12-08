@@ -236,3 +236,49 @@ It does not establish:
 - universal resistance to adversarial attack.
 
 `UNKNOWN` remains an active epistemic state where the available implementation and evidence do not establish a conclusion.
+
+---
+
+## 10. Dated status reconciliation — 2026-12-08
+
+**CURRENT SOURCE STATUS / HISTORICAL RECORD RETAINED / NO SPECIFICATION REVISION.**
+
+The original checkpoint, counts, operationalization ambiguity, options and
+acceptance interpretation in Sections 1–9 remain the historical audit record.
+Their statements that F07/F09/F11/F15 are non-operationalized, including the
+then-deferred architectural decision, are superseded **as descriptions of the
+current source** by the bounded implemented paths below. This is not a
+retroactive PASS for the original checkpoint or a change to frozen pre-registration.
+
+Source inspected at main commit [207e8a09e5610cbe6124a9af2061c9802f29ba46](https://github.com/SepehrGhanbari/Ario/tree/207e8a09e5610cbe6124a9af2061c9802f29ba46).
+The engine reports `M0-1.2` and enforces `M0-REF-GUARD-1.0`
+(`implementation/core/audit_engine.py:268–269`).
+
+| Fixture | Current bounded implementation | Regression evidence at the pinned source | Non-claim |
+| --- | --- | --- | --- |
+| F07 — Similarity-Only Lineage | `LineageCandidate`; `_check_lineage_candidates` (audit_engine.py:885–907) rejects declared SIMILARITY under M0-F07-1.0; missing/unsupported rule or basis produces UNKNOWN | test_m0_regression.py:1072,1233–1299 | Does not discover or authenticate real causal lineage; explicit relation is caller-supplied. |
+| F09 — Hidden Transformation | `_check_retrieval` (audit_engine.py:607–625) compares supplied declared/observed transformation references; undeclared observation or discrepant references are flagged | test_m0_regression.py:964–1000 | Does not independently observe every transformation; missing external observation is not proof of faithful retrieval. |
+| F11 — Verdict as Evidence | Versioned assessment checks plus mandatory reference-type/exact-ID guard on supplied evidence and assessment records (audit_engine.py:629 onward, 950 onward) | test_m0_regression.py:1481 onward; mandatory guard tests at 2400 onward | No authentication of an omitted or hidden source; specialized F11 classifications remain version-gated. |
+| F15 — Five Local PASS Results to Global Truth | Versioned composition checks, bounded summaries and mandatory rejection of forbidden references/collisions in supplied records; no truth promotion from local verdicts | test_m0_regression.py:1771–2196; mandatory guard controls at 2400 onward | No universal composition correctness, world truth or independent custody; optional summary generation remains version-gated. |
+
+The historical F11/F15 security contract records commit
+[700130a48fd222d8905f145598212b60f6ff303f](https://github.com/SepehrGhanbari/Ario/commit/700130a48fd222d8905f145598212b60f6ff303f)
+and the prior M0-1.1 guard. See `M0_F11_F15_SECURITY_CONTRACT_V1.md`,
+especially Section 4a; the newer engine identifier above does not rewrite that
+earlier evidence.
+
+Ava ran the selected existing M0 fixture/guard tests in a scratch export of the
+pinned source (CPython 3.13.5, pytest 9.0.2, plugin autoload disabled, isolated
+network/mount namespace; no production state). Command from implementation:
+`python -B -m pytest -p no:cacheprovider -q tests/test_m0_regression.py -k 'f07 or f09 or f11 or f15 or m0_guard'`.
+Observed **53 passed, 87 deselected**. This is a targeted regression result,
+not independent validation of every attack condition or a whole-repository audit.
+
+**Disposition:** all four are now representable and exercised in the bounded
+current M0 regression surface. The historic non-operationalization finding is
+not a current-source absence finding for these paths. UNKNOWN, caller-supplied
+record limits, and all original epistemic non-claims remain in force.
+No change to engine, schema, acceptance rule, trust, authorization or historical
+results is made by this appendix.
+
+Audit provenance: [Qwen Code report and Ava reconciliation, Issue #126](https://github.com/SepehrGhanbari/Ario/issues/126#issuecomment-7526016106).
