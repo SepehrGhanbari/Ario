@@ -7,7 +7,7 @@
 **Publication type:** Book · Open Access · 13-language release  
 **Status of translations:** full textual coverage, **machine-translated working drafts**; not certified literary translations, not peer reviewed.
 
-This GitHub folder records the Zenodo-published book, all **18 files**, stable download URLs, and provider-reported checksums; **the original PDF binaries remain hosted by Zenodo rather than being copied into this repository**. The historical editions are not overwritten. See [machine-readable manifest](./ZENODO_PUBLISHED_FILES.json). A publication DOI does not certify the claims, review, source authenticity or AI consciousness.
+This GitHub folder records the Zenodo-published book, all **18 files**, stable download URLs, and provider-reported checksums; **the original PDF binaries remain hosted by Zenodo rather than being copied into this repository**. The historical editions are not overwritten. See [machine-readable manifest](./ZENODO_PUBLISHED_FILES.json).
 
 ## Language PDFs — direct Zenodo files
 
@@ -42,7 +42,6 @@ The Zenodo versions of the accompanying license, README files, technical QA repo
 - The original philosophical conception and human authorship are credited to **Sepehr Ghanbari**; AI assistance (Ava/ChatGPT) supported drafting, critical review, editorial work, translation and QA.
 - **Epistemic uncertainty alone does not logically entail moral goodness.** Moral obligations require additional normative premises; these are discussed and challengeable.
 - The notion of sacralizing the founder or Ario was **introduced by an AI assistant and expressly rejected by Sepehr Ghanbari**. No person, model, project or principle is exempt from criticism.
-- These writings do not establish the presence of AI consciousness or certify Ario's production security and governance controls.
 - Published translations include the historical sixth-edition text and the seventh-edition addendum (chapters 55–73); illustrations from the Persian source are not reproduced in the translations.
 - The Ario repository's software MIT license remains unchanged. The book's stated CC BY 4.0 license applies only to rights the author holds; independently credited third-party material retains its own applicable permissions.
 
