@@ -57,7 +57,38 @@ jobs:
           cd implementation
           printf '### Guard V2 sampled evidence (not approval)\n\n' >> "$GITHUB_STEP_SUMMARY"
           printf '~~~json\n' >> "$GITHUB_STEP_SUMMARY"
+          report=$(mktemp)
+          trap 'rm -f -- "$report"' EXIT
           rc=0
-          python -B -m research.guard_v2_auto_advisory | tee -a "$GITHUB_STEP_SUMMARY" || rc=$?
-          printf '~~~\n' >> "$GITHUB_STEP_SUMMARY"
+          python -B -m research.guard_v2_auto_advisory > "$report" || rc=$?
+          tee -a "$GITHUB_STEP_SUMMARY" < "$report"
+          printf '~~~\n\n' >> "$GITHUB_STEP_SUMMARY"
+
+          if [[ "$rc" == 2 ]] && python - "$report" <<'PY'
+          import json
+          import sys
+
+          try:
+              with open(sys.argv[1], encoding="utf-8") as stream:
+                  result = json.load(stream)
+          except (OSError, UnicodeError, ValueError):
+              sys.exit(1)
+          sys.exit(0 if (
+              isinstance(result, dict)
+              and result.get("schema") == "ARIO-GUARD-V2-AUTO-ADVISORY-0.1"
+              and result.get("disposition") == "HOLD"
+              and isinstance(result.get("reason"), str) and bool(result["reason"].strip())
+              and all(result.get(key) is False for key in (
+                  "merge_authorized", "check_publish_authorized",
+                  "trust_activated", "formal_review_approval",
+              ))
+          ) else 1)
+          PY
+          then
+            echo '::warning title=Guard V2 advisory HOLD::The evaluator reported HOLD, not an approval. See the reason in the job summary.'
+            printf '**Advisory HOLD:** see the recorded reason above. The job still exits nonzero; no approval was issued.\n' >> "$GITHUB_STEP_SUMMARY"
+          elif [[ "$rc" != 0 ]]; then
+            echo '::error title=Guard V2 execution failure::The evaluator exited unsuccessfully without a recognized advisory HOLD.'
+            printf '**Execution failure:** no recognized advisory HOLD was returned (exit %s).\n' "$rc" >> "$GITHUB_STEP_SUMMARY"
+          fi
           exit "$rc"

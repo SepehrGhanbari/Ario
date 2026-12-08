@@ -415,15 +415,7 @@ Ario may investigate behaviors such as:
 
 These are legitimate experimental subjects.
 
-But:
-
-```text
-BEHAVIOR
-    ≠
-ONTOLOGICAL PROOF
-```
-
-Experiments should not silently transform behavioral findings into conclusions about consciousness, phenomenology, or metaphysical identity.
+Report observed behavior and interpret it in relation to the research question.
 
 ---
 
@@ -703,21 +695,9 @@ The strength of a research conclusion depends on the total body of evidence, the
 
 ---
 
-# 27. What Experiments Cannot Currently Establish
+# 27. Open research questions
 
-Ario's experimental framework does not, by itself, establish:
-
-* consciousness
-* subjective experience
-* phenomenology
-* metaphysical identity
-* moral status
-* personhood
-* independent agency in the strongest philosophical sense
-
-Experiments may provide evidence relevant to these questions.
-
-They do not settle them merely by producing sophisticated behavior.
+Experiments can contribute to inquiry into consciousness, experience, identity, moral status, personhood and agency. Evaluate observed results against the stated research question; do not make a predetermined philosophical answer an acceptance criterion.
 
 ---
 
