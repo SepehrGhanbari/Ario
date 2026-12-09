@@ -10,7 +10,7 @@ from types import SimpleNamespace
 import urllib.request
 
 ROOT = Path(__file__).resolve().parent
-CTX = 12288
+CTX = 16384
 PREDICT = 512
 FIXTURE_SHA = "5d1d1ed856072eac46d711ea251aec6aba47898a197cb6787cc57599ba1114c0"
 CANDIDATE_SHA = "8b664065ab396da8c9a48852b77b994f00ed19e27e37b9197d1608513c5ad21b"
@@ -20,6 +20,7 @@ def sha(raw):
 
 def main():
     assert sys.argv[1] == "14b"
+    assert int(os.environ["ARIO_STAGED_CONTEXT"]) == CTX
     impl = Path(os.environ["RUNNER_TEMP"]) / "ario-trajectory-candidate" / "implementation"
     path = impl / "local_live_memory" / "ario_live_v09_1.py"
     assert sha(path.read_bytes()) == CANDIDATE_SHA
@@ -71,8 +72,14 @@ def main():
         messages,options=live.trajectory_wire(controller,packet,prompt)
         n=tokens(messages)
         reserve=4096 if packet["phase"]=="MUTUAL_CRITIQUE" else 0
-        assert n+reserve+PREDICT+64<=CTX, "trajectory does not fit actual model context"
-        preflight.append({"phase":packet["phase"],"tokens":n,"draft_reserve":reserve})
+        required = n + reserve + PREDICT + 64
+        row = {"phase":packet["phase"],"tokens":n,"draft_reserve":reserve,
+               "output_reserve":PREDICT,"template_margin":64,
+               "required":required,"context":CTX,"admitted":required<=CTX}
+        preflight.append(row)
+        print("TOKEN_PREFLIGHT_PHASE",json.dumps(row),flush=True)
+        (result / "preflight.json").write_text(json.dumps(preflight),encoding="utf8")
+        assert row["admitted"], "trajectory does not fit actual model context"
         return "preflight only"
     live.review_planner_trajectory(mod,memory,anchor,question,inspect)
     assert len(preflight)==2
@@ -92,7 +99,11 @@ def main():
             assert packet["independent_current_assessment"]["text"]==calls[0]["answer"]
             assert packet["independent_current_assessment"]["sha256"]==sha(calls[0]["answer"].encode())
         count=tokens(messages)
-        assert count+PREDICT+64<=CTX
+        admission={"phase":phase,"tokens":count,"output_reserve":PREDICT,
+                   "template_margin":64,"context":CTX,"admitted":count+PREDICT+64<=CTX}
+        print("ACTUAL_REQUEST_ADMISSION",json.dumps(admission),flush=True)
+        (result/(phase+".admission.json")).write_text(json.dumps(admission),encoding="utf8")
+        assert admission["admitted"], "actual request exceeds context"
         payload={"model":"ario-compare","messages":messages,"max_tokens":PREDICT,
                  "temperature":options["temperature"],"seed":20261208,
                  "stream":False,"cache_prompt":False}

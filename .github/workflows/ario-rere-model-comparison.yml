@@ -70,10 +70,16 @@ jobs:
           test -n "$model"
           phase="${{ inputs.phase || 'staged' }}"
           context=4096
-          if test "$phase" = staged; then context=12288; fi
-          LD_LIBRARY_PATH="$(dirname "$server")" "$server" -m "$model" --host 127.0.0.1 --port 18080 --ctx-size "$context" --parallel 1 --batch-size 256 --ubatch-size 128 --alias ario-compare --threads 4 --n-gpu-layers 0 > server.log 2>&1 &
+          extra=()
+          if test "$phase" = staged; then
+            context=16384
+            extra+=(--no-context-shift)
+            export ARIO_STAGED_CONTEXT="$context"
+          fi
+          LD_LIBRARY_PATH="$(dirname "$server")" "$server" -m "$model" --host 127.0.0.1 --port 18080 --ctx-size "$context" --parallel 1 --batch-size 256 --ubatch-size 128 --alias ario-compare --threads 4 --n-gpu-layers 0 "${extra[@]}" > server.log 2>&1 &
           pid=$!
-          trap 'kill "$pid" 2>/dev/null || true' EXIT
+          log="$PWD/server.log"
+          trap 'rc=$?; if test "$rc" != 0; then tail -80 "$log" || true; fi; kill "$pid" 2>/dev/null || true; exit "$rc"' EXIT
           ready=0
           for i in $(seq 1 180); do
             if curl -fsS http://127.0.0.1:18080/health >/dev/null 2>&1; then ready=1; break; fi
@@ -81,6 +87,8 @@ jobs:
             sleep 2
           done
           if test "$ready" != 1; then tail -40 server.log; exit 1; fi
+          free -m
+          if test "$phase" = staged; then grep -E "n_ctx|KV buffer|compute buffer" "$log" | tail -20 || true; fi
           if test "$phase" = staged; then
             base="$RUNNER_TEMP/ario-trajectory-candidate"
             folder="$GITHUB_WORKSPACE/implementation/research/rere_model_comparison_20261209/staged"
