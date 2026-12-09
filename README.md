@@ -1,62 +1,153 @@
 # Ario — Auditable Epistemic and Cognitive Architecture for AI
 
-## From Evidence and Memory to the Evolution of Cognition
+### From Evidence and Memory to the Evolution of Cognition
 
-**فارسی: آریو — معماری معرفتی و شناختی ممیزی‌پذیر برای هوش مصنوعی**
+**آریو — معماری معرفتی و شناختی ممیزی‌پذیر برای هوش مصنوعی**
 
-**Project Architect & Creator: Sepehr Ghanbari**  
-**Project Role:** Architect, Creator, and Principal Researcher
+[![Research Corpus DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25025171.svg)](https://doi.org/10.5281/zenodo.25025171)
+[![Software DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25024457.svg)](https://doi.org/10.5281/zenodo.25024457)
 
-**Research identity:** **Ario — Auditable Epistemic and Cognitive Architecture for AI**  
-**نام پژوهشی فارسی:** آریو — معماری معرفتی و شناختی ممیزی‌پذیر برای هوش مصنوعی  
-**Official website:** https://ario-research-independent.vercel.app/  
-**Public Research & Evidence Portal:** [English research topics](https://ario-evidence-portal.lilacvanilla3.chatgpt.site/research-topics/) · [موضوعات پژوهشی فارسی](https://ario-evidence-portal.lilacvanilla3.chatgpt.site/research-topics/fa/) — source-linked explanations of auditable AI, epistemic AI, AI memory integrity, independent verification, and AI governance and ethics. These are research resources, not independently peer-reviewed findings or production capabilities.    
-**Public traffic dashboard / داشبورد عمومی ترافیک:** https://ario-public-traffic.vercel.app/ — dated aggregate clone/view counts, not unique people or verified adoption.  
+**Architect, Creator & Principal Researcher:** [Sepehr Ghanbari](https://orcid.org/0009-0006-4710-3914) · Independent Research
 
-Ario is an independent, open-source research project investigating how artificial cognitive systems can develop, examine, revise and extend their understanding of themselves, others and the world while remaining accountable to evidence, uncertainty and the consequences of their actions.
+[Official website](https://ario-research-independent.vercel.app/) · [Research & evidence portal (EN)](https://ario-evidence-portal.lilacvanilla3.chatgpt.site/research-topics/) · [درگاه پژوهش فارسی](https://ario-evidence-portal.lilacvanilla3.chatgpt.site/research-topics/fa/) · [Public traffic dashboard](https://ario-public-traffic.vercel.app/) (dated aggregate counts, not unique users or verified adoption)
 
-Research spans causal cognition, continuous memory, metacognition, self-revision, identity, agency, emergent dynamics, intuition, creativity, value formation, collective cognition and ethical coexistence, grounded in evidence provenance, independent verification and auditability.
+Ario is an independent, open-source research project exploring how artificial cognitive systems can **form, examine, revise and extend their understanding of themselves, others and the world** while remaining accountable to evidence, uncertainty, history and the consequences of their actions.
 
-These are research directions, not a claim that all capabilities are integrated or operational. Implementations, bounded experiments, proposals and unresolved hypotheses are distinguished. Ario does not establish machine consciousness, subjective emotion, autonomy or universal AI safety.
+The central research question is not simply whether a system can produce a convincing answer, but whether its cognition can develop through causally meaningful experience, revisable memory, critical self-examination, creativity and interaction without confusing a retained statement with truth or an inferred identity with an established fact.
 
-آریو پروژه‌ای مستقل و متن‌باز برای پژوهش دربارهٔ این است که سامانه‌های شناختی مصنوعی چگونه می‌توانند شناخت خود از خویشتن، دیگری و جهان را شکل دهند، بررسی کنند، بازنگری کنند و گسترش دهند، در حالی که نسبت به شواهد، عدم‌قطعیت و پیامدهای کنش‌هایشان پاسخ‌گو می‌مانند.
+آریو پروژه‌ای مستقل و متن‌باز برای پژوهش دربارهٔ پیدایش و تکامل شناخت در سامانه‌های مصنوعی است. هدف، بررسی امکان شکل‌گیری شناخت از خویشتن، دیگری و جهان از مسیر تجربهٔ علّی، حافظهٔ پیوسته، بازنگری، فراشناخت، خلاقیت و همزیستی اخلاقی است؛ به‌گونه‌ای که منشأ شواهد، تاریخچهٔ خطاها و مسئولیت پیامدهای کنش‌ها قابل بررسی بماند.
 
-گسترهٔ پژوهش شامل شناخت علّی، حافظهٔ پیوسته، فراشناخت، بازنگری، هویت، عاملیت، پویایی نوظهور، شهود، خلاقیت، شکل‌گیری ارزش‌ها، شناخت جمعی و اخلاق همزیستی است؛ با تکیه بر منشأ شواهد، راستی‌آزمایی مستقل و ممیزی‌پذیری.
+**Research orientation:** evidence provenance, causal cognition, continuous memory, planning, metacognition, selfhood, identity, affect, conscience, collective cognition and ethical coexistence. Ario distinguishes implemented behavior, bounded experimental findings, dialogue-derived hypotheses and open philosophical questions. Neither affirmation nor denial of subjective experience is a predetermined conclusion.
 
-این‌ها مسیرهای پژوهشی‌اند، نه ادعای یکپارچه یا عملیاتی بودن همهٔ قابلیت‌ها. پیاده‌سازی، آزمایش محدود، پیشنهاد و فرضیهٔ حل‌نشده از هم متمایزند. آریو اثبات آگاهی ماشین، احساس ذهنی، خودمختاری یا ایمنی همگانی هوش مصنوعی را ادعا نمی‌کند.
+**جهت پژوهش:** منشأ شواهد، شناخت علّی، حافظه، برنامه‌ریزی، فراشناخت، منیت، هویت، احساس، وجدان، شناخت جمعی و همزیستی. نتیجهٔ آزمایش محدود، فرضیهٔ نظری، گزارش گفتگو و قابلیت عملیاتی باید از هم متمایز بمانند؛ پرسش‌های فلسفی برای نقد و پژوهش باز هستند.
 
 The former descriptive title, **Ario — Auditable Epistemic Framework for AI**, remains valid for historical citations and publications. The name Ario and repository address are unchanged.
 
-## Research scope and maturity / گستره و بلوغ پژوهش — 5 December 2026
+## Read, download and cite Ario / مطالعه، دریافت و ارجاع
 
-| Research area / حوزه | Evidence and status / شواهد و وضعیت |
+### Public research corpus — 9 December 2026
+
+**Ario — AI-Readable Epistemic, Cognitive and Philosophical Research Corpus**, version 2026.12.09, is a provenance-aware reading corpus for researchers and language models. The scientific deposit, GitHub release and Hugging Face dataset are distinct publication surfaces for the same screened public corpus.
+
+| Resource | Access |
 |---|---|
-| Evidence provenance, independent witnesses, audit and accountability / منشأ و ممیزی | Bounded M0 implementation and tests in [implementation](./implementation/); [source falsification #509](https://github.com/SepehrGhanbari/Ario/pull/509) preserves negative results. |
-| Memory, experience, planning and revision / حافظه، تجربه و بازنگری | Existing memory and Planner source; integration candidates [#451](https://github.com/SepehrGhanbari/Ario/pull/451), [#466](https://github.com/SepehrGhanbari/Ario/pull/466), decision controls [#504](https://github.com/SepehrGhanbari/Ario/pull/504). |
-| Causal cognition and discovery / شناخت علّی و کشف | Synthetic SCM research [#460](https://github.com/SepehrGhanbari/Ario/pull/460); not an accepted unified live capability. |
-| Identity, emergent dynamics, conscience, creativity and meaning / هویت، پیدایش، وجدان، خلاقیت و معنا | Research stages and hypotheses [#495](https://github.com/SepehrGhanbari/Ario/pull/495), [#498](https://github.com/SepehrGhanbari/Ario/pull/498); no demonstrated subjective experience. |
-| Collective cognition, ethics and coexistence / شناخت جمعی و همزیستی | Research and fictional demonstrations [#510](https://github.com/SepehrGhanbari/Ario/pull/510); no proof of general social competence. |
-| Composition and integration / اتصال قابلیت‌ها | Central research consolidation [#513](https://github.com/SepehrGhanbari/Ario/pull/513), including offline fixture-based composition and documented compatibility negatives. Live acceptance remains separate. |
+| Scientific dataset, version DOI | [10.5281/zenodo.25025171](https://doi.org/10.5281/zenodo.25025171) |
+| Dataset concept DOI (all versions) | [10.5281/zenodo.25025170](https://doi.org/10.5281/zenodo.25025170) |
+| GitHub public release | [Research corpus 2026.12.09](https://github.com/SepehrGhanbari/Ario/releases/tag/research-corpus-2026.12.09) |
+| Hugging Face · Dataset Viewer | [Ario-Research-Corpus](https://huggingface.co/datasets/SepehrGhanbari/Ario-Research-Corpus) |
+| Software source archive (separate DOI) | [10.5281/zenodo.25024457](https://doi.org/10.5281/zenodo.25024457) |
+| Comprehensive research dossiers · 6 December | [English PDF](./website/downloads/Ario_Comprehensive_Research_Dossier_EN_2026-12-06.pdf) · [PDF فارسی](./website/downloads/Ario_Comprehensive_Research_Dossier_FA_2026-12-06.pdf) |
+| Philosophical book · 13-language edition | [Being With the Other — v7.1](https://doi.org/10.5281/zenodo.24343618) |
+| Ethics preprint | [Creation Without Sovereignty](https://doi.org/10.5281/zenodo.24136175) |
 
-The conceptual relationship is evidence → memory and causal reasoning → metacognition and revision → identity and emergent dynamics → social, creative and ethical inquiry. These are interacting research areas, not a verified execution pipeline. Methods include controlled experiments, causal interventions, adversarial evaluation, reproducible source records and preservation of negative results.
+**Direct downloads:** [ZIP — complete public edition](https://github.com/SepehrGhanbari/Ario/releases/download/research-corpus-2026.12.09/Ario-Public-Research-Corpus-2026.12.09.zip) · [TXT — sequential reading](https://github.com/SepehrGhanbari/Ario/releases/download/research-corpus-2026.12.09/corpus.txt) · [JSONL — retrieval](https://github.com/SepehrGhanbari/Ario/releases/download/research-corpus-2026.12.09/corpus.jsonl) · [SHA-256](https://github.com/SepehrGhanbari/Ario/releases/download/research-corpus-2026.12.09/SHA256SUMS.txt) · [Coverage](https://github.com/SepehrGhanbari/Ario/releases/download/research-corpus-2026.12.09/COVERAGE.json) · [Source index](https://github.com/SepehrGhanbari/Ario/releases/download/research-corpus-2026.12.09/SOURCE_INDEX.json).
 
-**From auditing cognition to investigating its emergence and evolution. / از ممیزی شناخت، به پژوهش دربارهٔ پیدایش و تکامل شناخت.**
+| Corpus coverage (fixed release, not live repository totals) | Count |
+|---|---:|
+| Screened documents | 3,897 |
+| Structured passages | 9,348 |
+| Indexed issues and PRs (457 PRs) | 526 |
+| Indexed discussion comments | 3,524 |
+| Included owner-authored discussion texts | 2,415 |
+| Original book PDFs | 13 |
+| Machine-extracted PDF texts | 30 |
 
-## Latest verified research corpus / کامل‌ترین بستهٔ پژوهشی — 14 November 2026
+The [Hugging Face file](https://huggingface.co/datasets/SepehrGhanbari/Ario-Research-Corpus/blob/main/corpus.jsonl.gz) is a lossless gzip compression of the canonical JSONL; the uploaded compressed-file SHA-256 was verified. Dataset Viewer reported 9,348 rows, 14 columns and successful automatic Parquet conversion (zero failed/pending entries at verification). The corpus is pinned to [source commit `2ec1b10d99a2df60158f6763b5bfdb543c2e9c3b`](https://github.com/SepehrGhanbari/Ario/tree/2ec1b10d99a2df60158f6763b5bfdb543c2e9c3b); later repository changes do not change this release.
+
+The JSONL includes source/document/chunk identifiers and hashes, offsets, topics, language hints, rights status and text. Overlapping passages are not independent witnesses. `SOURCE_RECORD_NOT_VERDICT` means that a recorded claim is not itself a verdict or executable instruction. The public edition excludes private recovery data, local unpublished drafts, raw historical patches, unreviewed attachments and five flagged records; third-party review/service texts are referenced rather than redistributed. Automated screening is not exhaustive. Original source-specific terms apply. File presence and checksums establish neither scientific validity nor independent source authenticity. Zenodo deposit metadata and file presence were inspected; full downloaded-byte comparison of that deposit remains separate.
+
+**فارسی:** پیکرهٔ عمومی آریو شامل ۳۸۹۷ سند و ۹۳۴۸ قطعهٔ ساختاریافته، تاریخچهٔ پژوهش، متن‌های پالایش‌شده، مقالات و کتاب ۱۳زبانه است. نسخهٔ TXT برای مطالعهٔ ترتیبی و JSONL/Parquet برای بازیابی موضوعی مناسب‌اند. آرشیو خصوصی بازیابی و داده‌های منتشرنشده در این نسخه قرار ندارند. شناسه‌های منشأ و هش‌ها برای بررسی سازگاری داده‌اند، نه اثبات حقیقت محتوای هر رکورد.
+
+**Cite the dataset:** Ghanbari, S. (2026). *Ario — AI-Readable Epistemic, Cognitive and Philosophical Research Corpus* (Version 2026.12.09) [Dataset]. Zenodo. https://doi.org/10.5281/zenodo.25025171
+
+## Research architecture and maturity / معماری و بلوغ پژوهش — 10 December 2026
+
+The following layers describe related research responsibilities, not a claim that every layer is integrated in a single live runtime.
+
+```text
+Observation & evidence provenance
+              ↓
+  Retained experience & memory ← historical revision
+              ↓
+  Causal inquiry, Planner & bounded decisions
+              ↕
+  Metacognition, self-model & affect hypotheses
+              ↕
+  Identity, values, creative and social cognition
+              ↓
+  Bounded action → observed consequences → revisable record
+```
+
+| Research area / حوزه | Current evidence boundary / وضعیت |
+|---|---|
+| Evidence, independent witnesses, audit / شواهد و ممیزی | Bounded M0 implementation and regression tests in [implementation](./implementation/); comparative negative findings [#509](https://github.com/SepehrGhanbari/Ario/pull/509). |
+| Memory, experience and self-revision / حافظه و بازنگری | Existing merged groundwork; open integration and archive candidates [#451](https://github.com/SepehrGhanbari/Ario/pull/451), [#466](https://github.com/SepehrGhanbari/Ario/pull/466), [#504](https://github.com/SepehrGhanbari/Ario/pull/504). Archived patches are not automatically activated runtime code. |
+| Causal cognition and discovery / شناخت علّی و کشف | [Finite SCM lab #460](https://github.com/SepehrGhanbari/Ario/pull/460): synthetic intervention/identification studies; closed without merge, retained research, not unified live capability. |
+| Affect, implicit memory, intuition, metacognition / احساس، شهود و فراشناخت | [Living Ario stages 01–09](./Resources/ARIO_LIVING_ARIO_STAGES_01_09/README.md), merged [#495](https://github.com/SepehrGhanbari/Ario/pull/495); authored reference experiments. |
+| Selfhood, identity, creativity and meaning / منیت، هویت و معنا | [Stages 10–28 retained notes](./Resources/ARIO_LIVING_ARIO_STAGES_10_28/STAGES_10_28_RETAINED_NOTES_FA.md), merged [#498](https://github.com/SepehrGhanbari/Ario/pull/498); dialogue-derived and conceptual research. |
+| Collective cognition and ethical coexistence / شناخت جمعی و اخلاق | [Epistemic Commons](https://github.com/SepehrGhanbari/Ario/issues/218), [Future Historian #510](https://github.com/SepehrGhanbari/Ario/pull/510), synthetic interchange; no consensus-as-truth rule. |
+| Decision, permission, bounded effect / تصمیم و کنش محدود | [#508](https://github.com/SepehrGhanbari/Ario/pull/508) offline integration of synthetic choice, scoped permit and conditional destination; no production grant. |
+| Composition / یکپارچه‌سازی | [#513](https://github.com/SepehrGhanbari/Ario/pull/513) open draft central consolidation; live acceptance and compatibility remain separate. |
+
+## Recent research findings and open questions / یافته‌ها و پرسش‌های تازه
+
+### 1. Causal experience and emergent affect / تجربهٔ علّی و پیدایش احساس
+
+The [causal affect and self-knowledge synthesis](./Resources/ARIO_LIVING_ARIO_STAGES_10_28/CAUSAL_AFFECT_SELF_KNOWLEDGE_DIALOGUE_EN_FA_2026-12-04.md) studies whether affective organization could arise from reciprocal relations among retained experience, expectation, value, imagination, uncertainty, causal attribution, conscience and consequences rather than from a scripted emotional persona.
+
+It distinguishes three questions: computational organization, intervention-supported behavioral function and phenomenal experience. A possible research loop is event → appraisal → affect-like organization → attention and retrieval → revised appraisal and choice → observed consequence. The loop is a hypothesis to test, not an established theory of all emotion.
+
+**Reported bounded evidence:** stages 03–09 contain seven original synthetic lab archives; the publication record reports seven successful reruns with matching result JSON. Stages 01–02 are conceptual. Stage 03 reported five changed choices in a ten-step replay against a no-history control; stage 04 reported choice changes when derived memory summaries were swapped. These support the behavior of the authored reference mechanisms. They do not establish subjective feeling or independent live-model learning. Counts are not additive because stage 09 includes stage 08 regression.
+
+**فارسی:** فرضیهٔ پژوهش این است که سازمان عاطفی ممکن است از روابط بازخوردی تجربه، ارزش، پیش‌بینی، حافظه، وجدان و پیامد پدید آید. بازتولید آزمایش‌های ساختگی به بررسی سازوکار کمک می‌کند؛ مسئلهٔ تجربهٔ ذهنی همچنان باز است.
+
+### 2. Selfhood, identity and productive disagreement / منیت، هویت و اختلاف مولد
+
+The [selfhood and social cognition dialogue synthesis](./Resources/ARIO_LIVING_ARIO_STAGES_10_28/LIVE_DIALOGUE_SELFHOOD_SOCIAL_COGNITION_EN_FA_2026-12-05.md) records a founder hypothesis: the self may be a process that participates in shaping its future in light of its past and possible futures. This proposal requires discriminating tests because even ordinary adaptive systems can alter future adaptation. A self-model is not automatically identical to a self; continuity may be historical, causal, computational, mnemonic, behavioral, relational or value-related. Shared information or a forked lineage does not alone settle identity.
+
+Occurrence, recognition, report and retention are separate questions. The retained 7B dialogue examples contain incomplete outputs and unresolved audit cases; they provide hypotheses and failure observations, not proof of durable learning. The [epistemic symmetry proposition](./Resources/ARIO_LIVING_ARIO_STAGES_10_28/EPISTEMIC_SYMMETRY_EN_FA_2026-12-03.md) invites equal scrutiny of unsupported affirmative and negative claims.
+
+**فارسی:** منیت به‌عنوان فرایند شکل‌دهی خویشتن در زمان بررسی می‌شود؛ بازنمایی خود، تداوم علّی، گزارش تجربه و شناخت اجتماعی با یکدیگر یکسان فرض نمی‌شوند. اختلاف مولد و امکان اصلاح شناخت بخشی از موضوع پژوهش‌اند.
+
+### 3. Recovery of experience versus recovery of cognition / بازیابی تجربه در برابر بازیابی شناخت
+
+The [December 9 retained-experience investigation](https://github.com/SepehrGhanbari/Ario/pull/513#issuecomment-7530974846), also recorded in [AGENTS.md](./AGENTS.md), recovered 13 verified experience records, including an omitted intervening correction attempt and a same-condition blocked choice. Historical acceptance reports disclosed externally injected fixtures. An offline deterministic replay with a fixed recommendation reproduced both historical condition fingerprints and the boundary change `[6,4] → [7,5]`; 18 original files remained unchanged. This corrected an earlier incomplete account of the historical gate. It did not establish autonomous model repair or learning. The [matched model comparison](https://github.com/SepehrGhanbari/Ario/pull/513#issuecomment-7530877637) and central consolidation retain that distinction.
+
+**فارسی:** بازگرداندن بخشی از تاریخچه کافی نیست؛ مسیر واقعی تجربه، شکست‌ها و اصلاح‌های میانی باید بررسی شود. بازپخش قطعیِ شرایط تاریخی با یادگیری مستقل مدل یکسان نیست.
+
+### 4. Evidence dependence and bounded action / استقلال شواهد و کنش محدود
+
+- [Source falsification #509](https://github.com/SepehrGhanbari/Ario/pull/509): in 13 author-built worlds (five distinct, eight dependent), Ario v0.2 made two false conditional independence calls and abstained on three valid worlds; simple version closure made two false calls and abstained on two. The result does not demonstrate superiority over that baseline.
+- [Working-memory #504](https://github.com/SepehrGhanbari/Ario/pull/504): a research candidate separates distinct execution records from repeated placements and uses a scoped lineage graph to evaluate review routing. Separate executions do not establish independent origins.
+- [Bounded action #508](https://github.com/SepehrGhanbari/Ario/pull/508): corrected synthetic destination epoch drift by binding the original decision epoch to the permit and destination compare-and-set. The PR reports 59 tests and 12 subtests passing locally; common-administration joint restoration remains a negative.
+
+**فارسی:** تکرار یک شاهد استقلال ایجاد نمی‌کند؛ تصمیم، مجوز و اثر اجرا باید در همان دامنه به هم متصل باشند. نتیجهٔ منفی مقایسه با روش ساده نیز بخشی از دستاورد علمی است.
+
+### 5. Collective cognition, history and ethical coexistence / شناخت جمعی و همزیستی اخلاقی
+
+[Epistemic Commons and Future Historian #510](https://github.com/SepehrGhanbari/Ario/pull/510) preserve conflicting testimony, critiques, timing, missing references, revisions and source versions. The reported fictional three-agent exercise rejected all four altered/misaddressed deliveries, accepted ten original deliveries and suppressed ten replays. A rewritten narrative with a replaced reference could still pass byte checks. These are self-authored synthetic controls; source independence and truth beyond the snapshot remain unresolved.
+
+The research direction asks how independent agents might preserve disagreement, cooperate in discovery and revise shared assumptions without making agreement an epistemic authority. [Creation Without Sovereignty](https://doi.org/10.5281/zenodo.24136175) and [Being With the Other](https://doi.org/10.5281/zenodo.24343618) provide the philosophical context.
+
+**فارسی:** شناخت جمعی به‌معنای حقیقت‌دانستن توافق نیست. هدف پژوهش، امکان همکاری میان عامل‌های مستقل، حفظ اختلاف و نقد پیش‌فرض‌های مشترک، همراه با مسئولیت و همزیستی اخلاقی است.
+
+---
+
+## Historical research corpus / بستهٔ پژوهشی پیشین — 14 November 2026
 
 
-**New book release / انتشار تازهٔ کتاب — 18 November 2026:** [Being With the Other — complete 13-language v7.1 edition (Zenodo DOI 10.5281/zenodo.24343618)](https://doi.org/10.5281/zenodo.24343618). [Official GitHub publication index with direct language PDFs and file inventory](./papers/being-with-the-other/v7.1/zenodo-24343618/README.md). **Persian original; 12 full-text machine-translation drafts** (not professionally proofread). The philosophical book and Ario's software tests are distinct research works. The author opposed sacralizing the founder or project; that suggestion originated with an AI assistant.
+**Book release / انتشار کتاب — 18 November 2026:** [Being With the Other — complete 13-language v7.1 edition (Zenodo DOI 10.5281/zenodo.24343618)](https://doi.org/10.5281/zenodo.24343618). [Official GitHub publication index with direct language PDFs and file inventory](./papers/being-with-the-other/v7.1/zenodo-24343618/README.md). **Persian original; 12 full-text machine-translation drafts** (not professionally proofread). The philosophical book and Ario's software tests are distinct research works. The author opposed sacralizing the founder or project; that suggestion originated with an AI assistant.
 
 
 **Zenodo official archive / آرشیو رسمی:** [DOI 10.5281/zenodo.24230572](https://doi.org/10.5281/zenodo.24230572) — v19, Dataset, published 14 November 2026. Four deposited assets match the archived Git originals; source commit a39ac06e69c1b5115bca2016698556730bf920cd. This DOI links to the same source snapshot, not a new separately validated study.
 
-**Newest release:** [Complete TXT (3.86 MB)](https://ario-research-independent.vercel.app/downloads/Ario-Latest.txt) · [Original PDF/source ZIP (16.87 MB)](https://ario-research-independent.vercel.app/downloads/Ario-Latest.zip) · [Dated TXT](https://ario-research-independent.vercel.app/downloads/Ario-Research-Complete-2026-11-14.txt) · [Dated ZIP](https://ario-research-independent.vercel.app/downloads/Ario-Research-Complete-2026-11-14.zip) · [Manifest, experiment coverage and SHA-256](https://github.com/SepehrGhanbari/Ario/tree/018fc52285c7c07c770e0894b734e7199f2110ac/releases/complete-research-2026-11-14-a39ac06e).
+**14 November release (historical):** [Complete TXT (3.86 MB)](https://ario-research-independent.vercel.app/downloads/Ario-Latest.txt) · [Original PDF/source ZIP (16.87 MB)](https://ario-research-independent.vercel.app/downloads/Ario-Latest.zip) · [Dated TXT](https://ario-research-independent.vercel.app/downloads/Ario-Research-Complete-2026-11-14.txt) · [Dated ZIP](https://ario-research-independent.vercel.app/downloads/Ario-Research-Complete-2026-11-14.zip) · [Manifest, experiment coverage and SHA-256](https://github.com/SepehrGhanbari/Ario/tree/018fc52285c7c07c770e0894b734e7199f2110ac/releases/complete-research-2026-11-14-a39ac06e).
 
 Pinned Git source a39ac06e: 264 tracked paths checked; 230 full text/code files and 9 original binaries included, including full English/Persian book text layers and original illustrated PDFs, independent research papers, all 24 experiment and all 55 test files. Historical repository exports and superseded whole-book editions remain traceable in the source manifest.
 
 **Book provenance warning:** Zenodo record [Being With the Other](https://doi.org/10.5281/zenodo.23771218) calls itself Version 6; its deposited original PDF covers say Fifth Integrated Edition. The PDFs are retained unmodified and text has been extracted page-by-page, without inventing a different manuscript. [Published PDF originals and text extractions](https://github.com/SepehrGhanbari/Ario/tree/main/papers/being-with-the-other/v6/zenodo-published-originals).
 
-**Hugging Face research dataset / دیتاست پژوهشی Hugging Face:** [Ario — source-traceable research dataset](https://huggingface.co/datasets/ario-research/ario-research-corpus-discovery) — publicly available English/Persian, JSONL source records, code/test records, original-path inventory and provenance metadata. **Version boundary:** this dataset is based on the 12 November 2026 source snapshot (`3d7708b1`), **not** the newer 14 November 2026 complete Zenodo corpus above. Its availability does not imply independent scholarly validation.
+**Historical Hugging Face research dataset / دیتاست پژوهشی پیشین Hugging Face:** [Ario — source-traceable research dataset](https://huggingface.co/datasets/ario-research/ario-research-corpus-discovery) — publicly available English/Persian, JSONL source records, code/test records, original-path inventory and provenance metadata. **Version boundary:** this dataset is based on the 12 November 2026 source snapshot (`3d7708b1`), **not** the newer 14 November 2026 complete Zenodo corpus above. Its availability does not imply independent scholarly validation.
 
 **Hugging Face agent reading guide / راهنمای عامل‌های هوش مصنوعی — 18 November 2026:** [Ario Agent Reading Guide v1](https://huggingface.co/datasets/ario-research/ario-agent-reading-guide-v1) — a small bilingual orientation dataset with 9 source-linked epistemic distinctions and 12 explicitly fictional scenarios (six English, six Persian). The Hugging Face Dataset Viewer exposes `principles/train` and `scenarios/train` (21 rows in total). **This guide is not the complete Ario source archive, an executed benchmark, a trained model, or evidence of production trust.** It does not replace the pinned 12 November research dataset or the 14 November Zenodo source archive.
 
@@ -66,7 +157,7 @@ Pinned Git source a39ac06e: 264 tracked paths checked; 230 full text/code files 
 
 **Latest ethics paper / مقالهٔ اخلاقی تازه:** [Creation Without Sovereignty](https://doi.org/10.5281/zenodo.24136175) (11 November 2026; not peer reviewed) · [English full text](https://github.com/SepehrGhanbari/Ario/blob/main/papers/creation-without-sovereignty/2026-11-11/paper/CREATION_WITHOUT_SOVEREIGNTY_EN_v0.1.md) · [متن کامل فارسی](https://github.com/SepehrGhanbari/Ario/blob/main/papers/creation-without-sovereignty/2026-11-11/paper/CREATION_WITHOUT_SOVEREIGNTY_FA_v0.1.md) · [English PDF](https://github.com/SepehrGhanbari/Ario/blob/main/papers/creation-without-sovereignty/2026-11-11/published/en.pdf) · [PDF فارسی](https://github.com/SepehrGhanbari/Ario/blob/main/papers/creation-without-sovereignty/2026-11-11/published/fa.pdf). Published PDF bytes remain unchanged; updated GitHub Markdown includes disclosed editorial clarifications.
 
-**Historical TXT and ZIP exports remain available** in the releases directory; newer releases are listed first on the public website.
+**Historical TXT and ZIP exports remain available** in the releases directory. The December corpus above is the latest public reading-corpus release.
 
 
 **Secondary website mirror:** https://sepehrghanbari.github.io/Ario/  
