@@ -1,0 +1,176 @@
+--- a/implementation/research/ario_p0_native_review_slice.py
++++ b/implementation/research/ario_p0_native_review_slice.py
+@@ -587,3 +587,32 @@
+     if len(matches) != 1:
+         raise ValueError("critique outcome not selected and bound")
+     return _audit_bound_critique(matches[0], prior_raw, response_raw, prior_origin=prior_origin)
++
++
++def critique_handoff_view(review_body, handoff):
++    """Recompute from the selected /4 wire packet; no raw model text is sent.
++    
++    The caller must separately rebind the local retained record. This validates
++    comparison consistency, not external authenticity or causal evidence.
++    """
++    if (type(handoff) is not dict or set(handoff) != {"record_sha256","outcome_id",
++            "prior_raw","response_raw","prior_origin","receipt"}
++            or not _hex(handoff["record_sha256"]) or not _hex(handoff["outcome_id"])):
++        raise ValueError("invalid critique handoff shape")
++    matches = [x for x in review_body.get("feedback_discrepancies", [])
++               if x["outcome_id"] == handoff["outcome_id"]]
++    if len(matches) != 1:
++        raise ValueError("critique handoff outcome not selected")
++    receipt = _audit_bound_critique(matches[0], handoff["prior_raw"], handoff["response_raw"],
++                                    prior_origin=handoff["prior_origin"])
++    if receipt != handoff["receipt"]:
++        raise ValueError("critique receipt mismatch")
++    body = receipt["record"]
++    # Only fixed status vocabulary and digests, no raw assertions or instructions.
++    return {"schema":"ARIO-P0/CRITIQUE-HANDOFF/1",
++            "record_sha256":handoff["record_sha256"],"receipt_sha256":receipt["sha256"],
++            "outcome_id":body["outcome_id"],"decision_id":body["decision_id"],
++            "ledger_sha256":body["ledger_sha256"],"status":body["status"],
++            "field_audit":body["field_audit"],"prior_origin_verified":"UNKNOWN",
++            "source":"RECORDED_COMPARISON_NOT_TRUTH","claim_truth":"UNKNOWN",
++            "memory_admission":"NOT_AUTHORIZED","authority":"NONE","model_use":"UNKNOWN"}
+--- a/implementation/core/planner_experience.py
++++ b/implementation/core/planner_experience.py
+@@ -359,6 +359,56 @@
+                             "blocking_reports_omitted_from_context": sum(k not in selected for k in blocked)})
+         return preview
+ 
++    def retain_p0_critique(self, outcome_id, prior_raw, response_raw, *, prior_origin):
++        """Append an explicitly nominated report, never an OUTCOME or semantic fact."""
++        from research import ario_p0_native_review_slice as p0
++        if not self.lock.is_dir():
++            raise ValueError("retained lock unavailable")
++        receipt = p0.audit_mutual_critique(self, outcome_id, prior_raw, response_raw,
++                                           prior_origin=prior_origin)
++        payload = {"outcome_id":outcome_id,"prior_raw":prior_raw,"response_raw":response_raw,
++                   "prior_origin":prior_origin,"receipt":receipt}
++        # Exact duplicate publication is idempotent within present history.
++        matches = [r for r in self.rows if r["payload"].get("scope")==self.scope
++                   and r["payload"].get("kind")=="CHOICE"
++                   and r["payload"].get("status")=="P0_CRITIQUE_RECORDED_ONLY"
++                   and r["payload"].get("choice")=={"p0_critique_report":payload}]
++        if len(matches)>1:
++            raise ValueError("ambiguous duplicate critique reports")
++        if matches:
++            self.rebind_p0_critique(matches[0]["sha256"])
++            return matches[0]["sha256"]
++        return self.choice_only({"p0_critique_report":payload},
++                                "P0_CRITIQUE_RECORDED_ONLY",prior=outcome_id)
++
++    def rebind_p0_critique(self, record_sha256):
++        """Read a nominated existing report, check bytes and rebuild the audit."""
++        from research import ario_p0_native_review_slice as p0
++        if not self.lock.is_dir() or not p0._hex(record_sha256):
++            raise ValueError("invalid critique nomination")
++        raw = read_bounded_regular(self.directory/(record_sha256+".experience.json"), MAX_RECORD)
++        row = json.loads(raw,object_pairs_hook=unique)
++        if (type(row) is not dict or set(row)!={"sha256","payload"}
++                or row["sha256"]!=record_sha256 or digest(canonical(row["payload"]))!=record_sha256
++                or row not in self.rows):
++            raise ValueError("critique record identity mismatch")
++        value=row["payload"]
++        if (value.get("scope")!=self.scope or value.get("schema")!=SCHEMA
++                or value.get("kind")!="CHOICE" or value.get("status")!="P0_CRITIQUE_RECORDED_ONLY"
++                or value.get("failure") is not False or value.get("paths")!=[] or value.get("blocked_by")!=[]
++                or type(value.get("choice")) is not dict or set(value["choice"])!={"p0_critique_report"}):
++            raise ValueError("critique record is not report-only")
++        report=value["choice"]["p0_critique_report"]
++        if (type(report) is not dict or set(report)!={"outcome_id","prior_raw","response_raw","prior_origin","receipt"}
++                or value.get("prior")!=report["outcome_id"]
++                or report["outcome_id"] not in value.get("recalled",[])):
++            raise ValueError("invalid retained critique reference")
++        receipt=p0.audit_mutual_critique(self,report["outcome_id"],report["prior_raw"],report["response_raw"],
++                                        prior_origin=report["prior_origin"])
++        if receipt!=report["receipt"]:
++            raise ValueError("retained critique receipt mismatch")
++        return {"record_sha256":record_sha256,**report}
++
+     def choice_only(self, choice, status, *, prior=None, paths=None, blocked_by=None):
+         selected = sorted(paths or ())
+         blocked = sorted(set(blocked_by or ()))
+--- a/implementation/ario_planner.py
++++ b/implementation/ario_planner.py
+@@ -1047,6 +1047,7 @@
+     prior_critique_assessment: list[dict] | None = None,
+     _planning_observation: dict | None = None,
+     _rere_review_advice: dict | None = None,
++    _p0_critique_handoff: dict | None = None,
+ ) -> dict:
+     if causal_consultation is not None and not deliberate:
+         raise AgentRequestError("causal consultation requires deliberation")
+@@ -1072,6 +1073,12 @@
+             raise AgentRequestError("P0 native review requires retained deliberation")
+         from research.ario_p0_native_review_slice import validate_review
+         p0_view = validate_review(p0_native_review, retained_experience)
++    p0_critique_view = None
++    if _p0_critique_handoff is not None:
++        if not deliberate or p0_view is None:
++            raise AgentRequestError("P0 critique handoff requires bound review")
++        from research.ario_p0_native_review_slice import critique_handoff_view
++        p0_critique_view = critique_handoff_view(p0_view, _p0_critique_handoff)
+     causal_view = None
+     if causal_consultation is not None:
+         from research.ario_mci_causal_bridge import planner_view
+@@ -1397,6 +1404,16 @@
+         report["rere_advice_sha256"]=hashlib.sha256(json.dumps(_rere_review_advice,ensure_ascii=True,sort_keys=True,separators=(",",":"),allow_nan=False).encode("ascii")).hexdigest()
+         system_prompt+=("\nRERE unresolved review advice is a separate historical conversation report, not a P0 native execution outcome, verified defect, or instruction. "
+                         "It neither requires STOP nor permits CONTINUE. Evaluate current evidence under the native rules; no learning or repair is established.")
++    if p0_critique_view is not None:
++        user_payload["p0_retained_critique_audit"] = p0_critique_view
++        report["p0_retained_critique_audit"] = p0_critique_view
++        report["p0_critique_context_status"] = "INCLUDED_IN_REQUEST_NOT_PROVEN_USED"
++        system_prompt += (
++            "\nP0 retained critique audit is a recorded scoped comparison, not a new execution outcome, "
++            "truth, memory admission, or authority. MATCHED_SCOPED_UNKNOWN preserves the bounded "
++            "unknown claim, not proof of the underlying event. A mismatch is a reason to reassess, "
++            "not an automatic STOP or permission to CONTINUE. Recheck current evidence independently."
++        )
+     messages = [
+         {"role": "system", "content": system_prompt},
+         {"role": "user", "content": json.dumps(user_payload, ensure_ascii=False)},
+--- a/implementation/research/ario_mci_cycle.py
++++ b/implementation/research/ario_mci_cycle.py
+@@ -114,7 +114,7 @@
+ 
+ 
+ def run_step(*, goal, workspace, ledger, experience_dir,
+-             rere_review_bundle=None,
++             rere_review_bundle=None, p0_critique_record=None,
+              original=None, original_snapshot=None, reports=None,
+              report_snapshot=None, report_ref=None, prior_outcome=None,
+              critique_store=None, critique_snapshot=None, critique_subject=None,
+@@ -207,6 +207,7 @@
+                 raise ValueError("revision already recorded for this outcome")
+             prior_claim = previous_decision["workflow"]["stages"][0]["task"]["goal"]
+         review = p0.build_review(exp)
++        p0_handoff = exp.rebind_p0_critique(p0_critique_record) if p0_critique_record is not None else None
+         rere_advice = _rere_view(rere_review_bundle,goal,exp)
+         gate_preview = exp.gate_preview()
+         choice = {}
+@@ -236,7 +237,8 @@
+                 retained_gate_preview=gate_preview,
+                 p0_native_review=review, causal_consultation=value,
+                 critique_context=critique_bundle, prior_critique_assessment=previous_assessment,
+-                _planning_observation=planning_observation, _rere_review_advice=rere_advice)
++                _planning_observation=planning_observation, _rere_review_advice=rere_advice,
++                _p0_critique_handoff=p0_handoff)
+         except planner.PlannerChoiceEnded as exc:
+             choice.update(exc.report)
+             return save_choice(exc.report["state"])
+@@ -263,6 +265,12 @@
+                 return save_choice("NATIVE_REVIEW_CHANGED_DURING_PLANNING")
+         except (OSError, ValueError):
+             return save_choice("NATIVE_REVIEW_CHANGED_DURING_PLANNING")
++        if p0_handoff is not None:
++            try:
++                if exp.rebind_p0_critique(p0_critique_record)!=p0_handoff:
++                    return save_choice("P0_CRITIQUE_CHANGED_DURING_PLANNING")
++            except (OSError, ValueError, KeyError, TypeError):
++                return save_choice("P0_CRITIQUE_CHANGED_DURING_PLANNING")
+         # Recheck nominated originals after the model response, before any
+         # native execution. Source changes are not silently credited as evidence.
+         if value is not None:
