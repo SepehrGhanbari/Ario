@@ -1,12 +1,12 @@
 """Bounded Ubuntu swtpm integration of the shared v5 journal. TEST_ONLY."""
 import os
+from contextlib import nullcontext
 from pathlib import Path
-import re
 import sys
 import time
 
 from cryptography.hazmat.primitives import hashes, serialization
-from cryptography.hazmat.primitives.asymmetric import padding, ec, utils
+from cryptography.hazmat.primitives.asymmetric import padding
 
 import run_integrated as legacy
 from ario_r2230.common import atomic_write, read_json
@@ -15,6 +15,7 @@ from ario_r2230.tpm import provision_signing_key
 sys.path.insert(0, str(Path(__file__).resolve().parent / "v5"))
 import epoch_transition as epoch
 import unified_journal as v5
+from native_receipt import native_verify, transition_proof, verify_native_receipt
 from epoch_transition import canonical, need, sha
 from rotation_journal import durable_replace, sync_retained
 from upstream_bridge_contract import check_key_binding, typed_root, verify_existing_bridge
@@ -27,33 +28,6 @@ HANDLES = ("0x81000002", "0x81000003")
 def public_der(pem):
     pub = serialization.load_pem_public_key(pem)
     return pub.public_bytes(serialization.Encoding.DER, serialization.PublicFormat.SubjectPublicKeyInfo)
-
-
-def native_scalars(signature):
-    need(isinstance(signature, str) and re.fullmatch(r"(?:[0-9a-f]{2}){10,72}", signature), "NATIVE_ENCODING")
-    data = bytes.fromhex(signature)
-    need(data[:4] == bytes.fromhex("0018000b"), "TPMT_SIGNATURE")
-    offset = 4
-    scalars = []
-    for _ in range(2):
-        size = int.from_bytes(data[offset:offset+2], "big")
-        offset += 2
-        need(1 <= size <= 32 and offset + size <= len(data), "TPMT_SCALAR_LENGTH")
-        value = int.from_bytes(data[offset:offset+size], "big")
-        need(0 < value < epoch.N, "TPMT_SCALAR")
-        scalars.append(value)
-        offset += size
-    need(offset == len(data), "TPMT_TRAILING")
-    return scalars
-
-
-def transition_proof(signature):
-    r, s = native_scalars(signature)
-    return (r.to_bytes(32, "big") + min(s, epoch.N-s).to_bytes(32, "big")).hex()
-
-
-def native_verify(spki, signature, message):
-    epoch.p256(spki).verify(utils.encode_dss_signature(*native_scalars(signature)), message, ec.ECDSA(hashes.SHA256()))
 
 
 def epoch_key(base, handle):
@@ -143,11 +117,7 @@ class NativeJournal(v5.Unified):
         return verify_existing_bridge(self.bridge, self.witnesses, roots, nonce, proofs,
                                       binary_sha256=self.bridge_pin, pins_sha256=self.witness_pin)
 
-    def verify_commit(self, receipt, bundle, floor):
-        body = v5.receipt_body(bundle, floor)
-        need(set(receipt) == set(body) | {"signature"} and canonical(dict(body, signature=receipt["signature"])) ==
-             canonical(receipt), "NATIVE_RECEIPT_BINDING")
-        native_verify(floor["signer_spki"], receipt["signature"], canonical(body))
+    verify_commit = staticmethod(verify_native_receipt)
 
     def check_decision_profile(self, proposal):
         statement = proposal.get("statement")
@@ -234,7 +204,7 @@ class NativeJournal(v5.Unified):
             raise epoch.Rejected("UNKNOWN_NATIVE_EVENT")
         flow["phase"] = typ
 
-    def submit(self, proposal, custodian, stop=None, *, planner_inputs=None):
+    def submit(self, proposal, custodian, stop=None, *, planner_inputs=None, effect_guard=nullcontext):
         proposal = epoch.parse(canonical(proposal))
         with self.lock():
             self.check_decision_profile(proposal)
@@ -325,10 +295,11 @@ class NativeJournal(v5.Unified):
                 tpm.flush_all()
                 tpm.start_policy_session(counter=nv,cp_hash=cp,approved_policy=policy,authority_name=auth_name,ticket=ticket,session=session)
                 try:
-                    self.statements(proposal, state["floor"], int(time.time()))
-                    append("SIGN_ENTER",sha(msg))
-                    milestone("before-sign",stop)
-                    tpm.sign_with_session(message,session,output)
+                    with effect_guard():
+                        self.statements(proposal, state["floor"], int(time.time()))
+                        append("SIGN_ENTER",sha(msg))
+                        milestone("before-sign",stop)
+                        tpm.sign_with_session(message,session,output)
                     milestone("after-sign",stop)
                     need(tpm.verify_with_tpm(message,output),"TPM_VERIFY")
                 finally:

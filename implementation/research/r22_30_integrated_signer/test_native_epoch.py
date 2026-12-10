@@ -10,11 +10,11 @@ import sys
 import time
 from unittest.mock import patch
 
-from cryptography.hazmat.primitives import serialization
-from cryptography.hazmat.primitives.asymmetric import ec, ed25519
+from cryptography.hazmat.primitives.asymmetric import ec
 
+from disposable_enrollment import EnrolledSession, enroll_session
 import native_epoch as n
-from native_epoch import canonical, epoch, legacy, need, sha, v5
+from native_epoch import canonical, epoch, legacy, sha, v5
 from ario_r2230.tpm import TpmLab
 from ario_r2230.common import LabError, read_json
 
@@ -28,10 +28,8 @@ def rejects(reason, call):
         raise AssertionError("expected " + reason)
 
 
-class Lab:
-    def __init__(self, base, journal, custodian, factors, old):
-        self.base, self.journal, self.custodian, self.factors, self.old = base,journal,custodian,factors,old
 
+class Lab(EnrolledSession):
     def proposal(self, rotate=False, veto=False, successor=None, *, planner_inputs=None):
         floor = self.journal.read()[0]["floor"]
         now = int(time.time())
@@ -49,30 +47,6 @@ class Lab:
             st = dict(shared, profile=profile,identity=self.journal.identity,operation_epoch=1,signer_epoch=floor["epoch"],
                       generation=floor["generation"]+1,previous=floor["head"],payload_sha256=digest)
         return self.proofs_for(st, rotate=rotate, veto=veto)
-
-    def proofs_for(self, st, *, rotate=False, veto=False, ario_vote=None):
-        proofs=[]
-        for role in sorted(epoch.ROLES):
-            if role == "ARIO_GOVERNANCE" and ario_vote is not None:
-                proofs.append(ario_vote)
-                continue
-            decision = "APPROVE" if role.endswith("_GOVERNANCE") else "PRESENT"
-            if veto and role=="ARIO_GOVERNANCE":
-                decision="VETO"
-            msg = epoch.message("authorization",role,decision,st) if rotate else v5.proof_message(role,decision,st)
-            if role in self.factors:
-                signature=self.factors[role].sign(msg)
-            else:
-                uid = "founder" if role=="SEPEHR_GOVERNANCE" else "ario"
-                path=self.base/uid/"epoch-vote"
-                legacy.owned_write(path,msg,uid)
-                signature=legacy.successful(legacy.as_role(uid,["openssl","pkeyutl","-sign","-rawin","-inkey",
-                                                             self.base/uid/"key.pem","-in",path]))
-            proofs.append(dict(role=role,decision=decision,signature=signature.hex()))
-        return {"transition" if rotate else "statement":st,"proofs":proofs}
-
-    def submit(self, proposal, stop=None, planner_inputs=None):
-        return self.journal.submit(proposal,self.custodian,stop,planner_inputs=planner_inputs)
 
     def trace(self):
         return (self.base/"native-counts").read_text().splitlines()
@@ -107,19 +81,10 @@ def lab(bridge, *, runtime_public=None, runtime_pins=None):
         old=legacy.result(legacy.worker(base,"signer",dict(operation=op,token=token)))["receipt"]
         rejects("receipt signature encoding",lambda:legacy.check_receipt(base,dict(old,signature=" "+old["signature"]),op,base))
         rejects("receipt signature encoding",lambda:legacy.check_receipt(base,dict(old,signature=old["signature"].upper()),op,base))
-        factors={r:ed25519.Ed25519PrivateKey.generate() for r in epoch.ROLES if not r.endswith("_GOVERNANCE")}
-        roles={r:k.public_key().public_bytes(serialization.Encoding.Raw,serialization.PublicFormat.Raw).hex() for r,k in factors.items()}
-        for role,uid in (("SEPEHR_GOVERNANCE","founder"),("ARIO_GOVERNANCE","ario")):
-            key=serialization.load_pem_public_key((base/"public"/(uid+".pem")).read_bytes())
-            roles[role]=key.public_bytes(serialization.Encoding.Raw,serialization.PublicFormat.Raw).hex()
-        custodian=ec.generate_private_key(ec.SECP256R1())
-        if runtime_public is not None:
-            roles["ARIO_GOVERNANCE"] = runtime_public
-        n.enroll(base,roles,v5.spki(custodian),b["proofs"],decision_pins=runtime_pins)
-        journal=n.open_enrollment(base)
+        session = enroll_session(base, b, old, runtime_public, runtime_pins)
         TpmLab.sign_with_session=counted
         try:
-            yield Lab(base,journal,custodian,factors,old)
+            yield Lab(base, session.journal, session.custodian, session.factors, old)
         finally:
             TpmLab.sign_with_session=original
 

@@ -2,6 +2,10 @@
 
 **TEST_ONLY. AIK_TRUST=NOT_ESTABLISHED. PRODUCTION_AUTHORITY=NONE. Genesis inactive.**
 
+## Operational candidate
+
+Run the single-operation candidate and recover its exact evidence using the [Windows runbook](../WINDOWS_CANDIDATE.md).
+
 ## Decision contract
 
 | Operation | Required evidence and outcome |
@@ -23,7 +27,7 @@ Witness reservations and the custodian journal establish retained evidence. They
 
 ## Pre-activation limits
 
-The November 8 R2 staging interface is `LocalStageLedger.evaluate_and_record` in the Surface archive. Its old owner governance key and replacement are distinct from v5 receipt keys. Its outcome cannot change the v5 roster. The bounded native simulator has two enrolled receipt keys and one rotation. Restoring every witness, custodian and simulator together can roll back the whole system; independent durable latest-floor custody is required before activation. No independent Ario decision-key custody, production enrollment or activation policy has been established. Physical verification of the existing AIK awaits the authorized Live USB workflow.
+The November 8 R2 staging interface is `LocalStageLedger.evaluate_and_record` in the Surface archive. Its old owner governance key and replacement are distinct from v5 receipt keys. Its outcome cannot change the v5 roster. The bounded native simulator has two enrolled receipt keys and one rotation. Restoring every witness, custodian and simulator together can roll back the whole system; independent durable latest-floor custody is required before activation. No independent Ario decision-key custody, production enrollment or activation policy has been established. On December 10 the operator reported read-only continuity of the captured AIK and ECC parent, plus a separate NULL-hierarchy test signature with positive and altered-message verification. External AIK trust and credential activation remain unestablished. [Continuity report](https://github.com/SepehrGhanbari/Ario/pull/499#issuecomment-7589806466) · [Signature report](https://github.com/SepehrGhanbari/Ario/pull/499#issuecomment-7590669203)
 
 ## Disposable decision ballot (ordinary host, not independent custody)
 
