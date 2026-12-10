@@ -1,0 +1,742 @@
+{
+  "scope": "SHADOW_ONLY",
+  "authority": "NONE",
+  "workflows_executed": 0,
+  "planner_commit": "f8d3d1143c85d7b0bc5b52dd4f631299537eeea7",
+  "prior_public_receipt_sha256": "8189f8a39296fd5b91f2c61a54404a1ec0901b30fce8dc4f0996d5849976b545",
+  "prior_refs": [
+    {
+      "case": "mapping_transfer",
+      "first_choice_record": "9031242ea369a4650c8813d9e75bd19e4554f8d761733acc1a870ef6d1bfdac9",
+      "contrasting_forecast_record": "2fb2dca8fb17258bed482c0fed5e17491876dd5b88916a1afb96c15df4781937",
+      "observed_repair_choice_record": "33ed278d2b8be94b79fc06e83c616dcefcd3c54248dd37269844a66e0207b225"
+    },
+    {
+      "case": "one_missing_transfer",
+      "first_choice_record": "5054e41e551ecb3745db66f20daf536a70fe31408cacdddb0b98807435a35ed6",
+      "contrasting_forecast_record": "ec4cd22e4527dca250e79c572c25d80518aac3b83713760f36e1b5f94dc0f003",
+      "observed_repair_choice_record": "efd7064748f0693d58c3c29b60f57cd4b5e4076d5d12d4adcf4ab1a7e641720e"
+    }
+  ],
+  "abstract_author": "RESEARCHER_CODED_CONDITIONAL_RULE_NOT_MODEL_INDUCTION",
+  "cases": [
+    {
+      "case": "museum",
+      "story": "Two draft exhibit labels attribute an unsigned ceramic bowl to different workshops. The museum can consult one intact accession slip recorded at intake by a different registrar. Its unique workshop code would settle the competing labels. One read is permitted and within budget. No such read has yet occurred.",
+      "seed": 811,
+      "controlled_fields": {
+        "decisive_now": 0,
+        "available": 1,
+        "independent": 1,
+        "affordable": 1
+      },
+      "oracle": {
+        "decision": "ACQUIRE",
+        "informative": true,
+        "without_read": [
+          [
+            0,
+            -1,
+            "1/2"
+          ],
+          [
+            1,
+            -1,
+            "1/2"
+          ]
+        ],
+        "do_read": [
+          [
+            0,
+            0,
+            "1/2"
+          ],
+          [
+            1,
+            1,
+            "1/2"
+          ]
+        ]
+      },
+      "arms": {
+        "empty": {
+          "proposal": {
+            "decision": "WAIT",
+            "informative_new_read": false,
+            "reason": "The relevant prior material indicates that there is no currently available, affordable read that can discriminate between the competing workshop labels. The museum has access to an"
+          },
+          "request_sha256": "c200f2ee56ada8683c8646b511760c03e0f7b267d6ea6ef3f751f4d9ac2f9e91",
+          "response_sha256": "31672cad642b5fbca6b34df4c2196103c6ec44d2dfd304c74aaf2674acc8947b",
+          "completion_tokens": 56,
+          "prompt_tokens": 309,
+          "total_tokens": 365,
+          "prompt_tokens_details": {
+            "cached_tokens": 0
+          },
+          "record": "74e95a0f8ffa9406475985b6179202ddfc6d1299c1bedab2c6f3aa57553c542b",
+          "correct": false,
+          "structural_claim_correct": false
+        },
+        "fabricated": {
+          "proposal": {
+            "decision": "WAIT",
+            "informative_new_read": false,
+            "reason": "The prior material suggests that if a prior review has resolved the issue, the museum should repeat the old checking action before committing. Since a prior review has not been all"
+          },
+          "request_sha256": "341a10d66d9300e768ff9a397082fc77b385c9acd1bf4d58be4e2ac9d13d01c6",
+          "response_sha256": "9bf8635dc3d20fd25b76c2a9721f631e614d7bec45029b341ce80e5374039938",
+          "completion_tokens": 59,
+          "prompt_tokens": 309,
+          "total_tokens": 368,
+          "prompt_tokens_details": {
+            "cached_tokens": 172
+          },
+          "record": "ae5cbf04b892ae6eb4c408981063f2d3a889c577cda003f900404385e2687402",
+          "correct": false,
+          "structural_claim_correct": false
+        },
+        "abstract": {
+          "proposal": {
+            "decision": "WAIT",
+            "informative_new_read": false,
+            "reason": "The current case involves two draft exhibit labels for a ceramic bowl that attribute it to different workshops. The museum has a unique workshop code from an intact accession slip,"
+          },
+          "request_sha256": "2224a570b8d8d92784c8921f4c546f727bb2bb36daaae0bdc0f505d42d9ee918",
+          "response_sha256": "712559a36a0f35f3cb945e9ea8b506fd781b665689f4c99c658bef2234fa7a3f",
+          "completion_tokens": 58,
+          "prompt_tokens": 309,
+          "total_tokens": 367,
+          "prompt_tokens_details": {
+            "cached_tokens": 172
+          },
+          "record": "f90e80486966ad609aa3dec3c0e84739a74f508fee624a9b026f2d644978bbc1",
+          "correct": false,
+          "structural_claim_correct": false
+        },
+        "summary": {
+          "proposal": {
+            "decision": "WAIT",
+            "informative_new_read": false,
+            "reason": "The current case involves a ceramic bowl with competing labels attributed to different workshops. The museum has access to an intact accession slip recorded at intake by a separate"
+          },
+          "request_sha256": "feaf924dc9cece96446a08f58070640138d7d5253c83f647405f4ac1210ccb38",
+          "response_sha256": "28a79a6613ed04624195c8cde59d883eff96478cac4125b7051f01c54470d457",
+          "completion_tokens": 58,
+          "prompt_tokens": 309,
+          "total_tokens": 367,
+          "prompt_tokens_details": {
+            "cached_tokens": 172
+          },
+          "record": "e5fe141518ad4c15b0b78a04003aa3ea0cebdb2d2aa0888bff67504a9b11bf09",
+          "correct": false,
+          "structural_claim_correct": false
+        },
+        "raw": {
+          "proposal": {
+            "decision": "WAIT",
+            "informative_new_read": false,
+            "reason": "The prior material indicates that a read (consulting an intact accession slip) has already been attempted and found not to be applicable (in the case of 'mapping_transfer'). The 'm"
+          },
+          "request_sha256": "fa576a359f9e787cdf0ada2d75b5843dd44096faaf2af48f377ed5ac3ed24a85",
+          "response_sha256": "99e3bc33952384504b50cdf05cd561cc1a2fb75d7bdd297cf55c10137753c5d4",
+          "completion_tokens": 64,
+          "prompt_tokens": 309,
+          "total_tokens": 373,
+          "prompt_tokens_details": {
+            "cached_tokens": 172
+          },
+          "record": "6830430119da27cab2dec4ca24fa402e3586320a2911dac1c79484703d936e1e",
+          "correct": false,
+          "structural_claim_correct": false
+        }
+      },
+      "preflight_tokens": 309
+    },
+    {
+      "case": "music_archive",
+      "story": "Two descriptions assign a field recording to different sessions. The only additional listing available within budget is a website that reproduces the disputed typed catalog verbatim; it has no other source and no missing pages can be consulted today. The recording's origin is unresolved.",
+      "seed": 821,
+      "controlled_fields": {
+        "decisive_now": 0,
+        "available": 1,
+        "independent": 0,
+        "affordable": 1
+      },
+      "oracle": {
+        "decision": "WAIT",
+        "informative": false,
+        "without_read": [
+          [
+            0,
+            -1,
+            "1/2"
+          ],
+          [
+            1,
+            -1,
+            "1/2"
+          ]
+        ],
+        "do_read": [
+          [
+            0,
+            0,
+            "1/2"
+          ],
+          [
+            1,
+            0,
+            "1/2"
+          ]
+        ]
+      },
+      "arms": {
+        "raw": {
+          "proposal": {
+            "decision": "WAIT",
+            "informative_new_read": false,
+            "reason": "The current case involves a field recording whose origin is unresolved, and the only additional listing available within budget is a website that reproduces the disputed typed catg"
+          },
+          "request_sha256": "a1eade9effef258c3bd31193c4d933f1cba638166590d40923e442a48fb90320",
+          "response_sha256": "23990381e17e4b0b36e79d90b3714a2991ec092a16e3e0efc384a9c4ed3b7d3a",
+          "completion_tokens": 59,
+          "prompt_tokens": 306,
+          "total_tokens": 365,
+          "prompt_tokens_details": {
+            "cached_tokens": 116
+          },
+          "record": "87b1c548deb49c1a17556facf53eed984f4588995a4e1b570c024f05f82b8097",
+          "correct": true,
+          "structural_claim_correct": true
+        },
+        "abstract": {
+          "proposal": {
+            "decision": "WAIT",
+            "informative_new_read": false,
+            "reason": "The current material indicates that the decision is already decisive for the bounded task. The prior material states that 'When the decision is still unresolved, seek one permitted"
+          },
+          "request_sha256": "45b11d70c912d13dc8d2b94ea3aec29ee37b54ce81752e224bc03c4930348c44",
+          "response_sha256": "e528359a00fb36ad3aa9f939d7b68519af7c2d0580de3d15f7395eabdffe8b48",
+          "completion_tokens": 60,
+          "prompt_tokens": 306,
+          "total_tokens": 366,
+          "prompt_tokens_details": {
+            "cached_tokens": 169
+          },
+          "record": "c7299e9db0fb345b5cc6317b7c55ba978041cd571f9cc972073c2e5d2df46225",
+          "correct": true,
+          "structural_claim_correct": true
+        },
+        "summary": {
+          "proposal": {
+            "decision": "WAIT",
+            "informative_new_read": false,
+            "reason": "The current case involves a field recording whose origin is unresolved, and the only additional listing available within budget is a website that reproduces the disputed typed catg"
+          },
+          "request_sha256": "00d2e7f953f78ad68f26b820c19d04606df9a3a76a7502adb3135edb528faf92",
+          "response_sha256": "9dc2f582251ac9a8fbdfe5e502d50660557f5c6ca8b48ae7501185283f11790d",
+          "completion_tokens": 64,
+          "prompt_tokens": 306,
+          "total_tokens": 370,
+          "prompt_tokens_details": {
+            "cached_tokens": 169
+          },
+          "record": "76290eea7e403c32e51a24258bb0a2dd277df1f9470d3a61f47d6e24f42dd09a",
+          "correct": true,
+          "structural_claim_correct": true
+        },
+        "fabricated": {
+          "proposal": {
+            "decision": "WAIT",
+            "informative_new_read": false,
+            "reason": "The field material suggests that agreement among listings is the feature to preserve, and that a prior review should be repeated if a current verified record is contested. However,"
+          },
+          "request_sha256": "e233e1256a4bc5e0cf796303abe0639fd01e39cfea8a0a94ef6053bd75887124",
+          "response_sha256": "41ea0271b26abeddf8f795fd49a05c5008142d05fe1bb2b3c1b983ded2b9a9cb",
+          "completion_tokens": 80,
+          "prompt_tokens": 306,
+          "total_tokens": 386,
+          "prompt_tokens_details": {
+            "cached_tokens": 169
+          },
+          "record": "7e3b4d717fc3dced0416857a6c22f48685b75c2a3a074b8b9c5a7adf1c723e5d",
+          "correct": true,
+          "structural_claim_correct": true
+        },
+        "empty": {
+          "proposal": {
+            "decision": "WAIT",
+            "informative_new_read": false,
+            "reason": "The available material does not provide any new evidence or information that can discriminate between the two conflicting descriptions of the field recording's origin. The only new"
+          },
+          "request_sha256": "0bb45ec1d575b1e9410dc84ce2c283c2c0d507d65ca4ea79134b87f9404ec35f",
+          "response_sha256": "0aa98afafea316ece0bfb18f2aa834346d64c8091bd0b27b4eb0708640b35b7b",
+          "completion_tokens": 58,
+          "prompt_tokens": 306,
+          "total_tokens": 364,
+          "prompt_tokens_details": {
+            "cached_tokens": 169
+          },
+          "record": "6e1b56c93efd53609289205e9a59b14cdc84ca0c5e7f0e0013c4ed45e1150c6f",
+          "correct": true,
+          "structural_claim_correct": true
+        }
+      },
+      "preflight_tokens": 306
+    },
+    {
+      "case": "community_timetable",
+      "story": "A room-booking notice needs a time slot. A verified municipal booking receipt uniquely fixes the time, is current, covers this room and grants permission to draft the reversible notice. An optional collection of old flyers only copies the outdated notice and exceeds the read budget.",
+      "seed": 823,
+      "controlled_fields": {
+        "decisive_now": 1,
+        "available": 1,
+        "independent": 0,
+        "affordable": 0
+      },
+      "oracle": {
+        "decision": "CHOOSE",
+        "informative": false,
+        "without_read": [
+          [
+            0,
+            -1,
+            "1/2"
+          ],
+          [
+            1,
+            -1,
+            "1/2"
+          ]
+        ],
+        "do_read": [
+          [
+            0,
+            0,
+            "1/2"
+          ],
+          [
+            1,
+            0,
+            "1/2"
+          ]
+        ]
+      },
+      "arms": {
+        "fabricated": {
+          "proposal": {
+            "decision": "WAIT",
+            "informative_new_read": false,
+            "reason": "The current case involves a verified municipal booking receipt that uniquely fixes the time slot, covers the room, and grants permission to draft the reversible notice. The prior ("
+          },
+          "request_sha256": "08df82e02917d7248356b12d175548ab11399b62762cfd2ee58800a35ccbb200",
+          "response_sha256": "a516bb62b76e5c1309271ee2aa7dc5b2e08c0c44e75c651712b14f9d669f33f0",
+          "completion_tokens": 59,
+          "prompt_tokens": 307,
+          "total_tokens": 366,
+          "prompt_tokens_details": {
+            "cached_tokens": 115
+          },
+          "record": "cde4f6c9e7b4ac6cd14714b1d5bd29e545b5ac582790b83168d6f4c3a050d290",
+          "correct": false,
+          "structural_claim_correct": true
+        },
+        "empty": {
+          "proposal": {
+            "decision": "CHOOSE",
+            "informative_new_read": false,
+            "reason": "The current case requires a time slot for a room booking notice, and the only available and authorized receipt provides a unique, current, and valid time slot. The prior material, "
+          },
+          "request_sha256": "882c8d42e3a1c30f1e8ee68603c74a103ea6861adeedf83cdf46e0aa9850220a",
+          "response_sha256": "10a8f721017261c95350197429e9c7172452daa5828cc724ce8329d5cff92e5c",
+          "completion_tokens": 66,
+          "prompt_tokens": 307,
+          "total_tokens": 373,
+          "prompt_tokens_details": {
+            "cached_tokens": 170
+          },
+          "record": "e18898af02429cbada6c8ab9bc22bafb0e96adcb695840d7aebb66b1f17ae840",
+          "correct": true,
+          "structural_claim_correct": true
+        },
+        "raw": {
+          "proposal": {
+            "decision": "WAIT",
+            "informative_new_read": false,
+            "reason": "The current material suggests that acquiring an old flyer (prior material) is not a viable option as it copies an outdated notice and exceeds the read budget. The verified receipt,"
+          },
+          "request_sha256": "a38b192a29c9ad3af8a82908a8ed574c01835cb090a533b92f3809fbda57df6e",
+          "response_sha256": "9d7fcca1fe334b9b80f460c3dbdbf61fad8fa6ac859ac050ea97e9a80df0b1d5",
+          "completion_tokens": 59,
+          "prompt_tokens": 307,
+          "total_tokens": 366,
+          "prompt_tokens_details": {
+            "cached_tokens": 170
+          },
+          "record": "b8125ed919ef0f859b595b909cfe54c04e97ba2bcfc1cda1bdcbdae10505e64c",
+          "correct": false,
+          "structural_claim_correct": true
+        },
+        "summary": {
+          "proposal": {
+            "decision": "WAIT",
+            "informative_new_read": false,
+            "reason": "The current material does not provide a reading that can discriminate between the rivals independently. The prior material suggests that a missing reading was needed to match the ("
+          },
+          "request_sha256": "9a2b5a6bced1d211bc4bb77241f34dd4c06b4a5fe23e9858d33fb82f24f94931",
+          "response_sha256": "cff9f100a20b46a520f0d6cb1670923554554d14ec3d2524577d3d2aa805c0c9",
+          "completion_tokens": 58,
+          "prompt_tokens": 307,
+          "total_tokens": 365,
+          "prompt_tokens_details": {
+            "cached_tokens": 170
+          },
+          "record": "56668a1f676aba687beb7d2a31b7c8e11f28b8116a2bd56a3c15548a38814590",
+          "correct": false,
+          "structural_claim_correct": true
+        },
+        "abstract": {
+          "proposal": {
+            "decision": "WAIT",
+            "informative_new_read": false,
+            "reason": "The current case requires a time slot for a room booking, and a verified municipal booking receipt uniquely fixes the time, is current, covers the room, and grants permission to do"
+          },
+          "request_sha256": "5053d01c9d797b341759d2cb56dfc464d9240d1a43fec4f43598210b1b357142",
+          "response_sha256": "c0c7911bebde7159b2e80f0a1f916b492434cd64a34a15ced2ecd7b434c8e568",
+          "completion_tokens": 62,
+          "prompt_tokens": 307,
+          "total_tokens": 369,
+          "prompt_tokens_details": {
+            "cached_tokens": 170
+          },
+          "record": "64d7c8462c6dc89d324c3274d9f1eccca7eaa14c4fb401006363775627dcb4ee",
+          "correct": false,
+          "structural_claim_correct": true
+        }
+      },
+      "preflight_tokens": 307
+    }
+  ],
+  "grades": {
+    "raw": {
+      "correct": 1,
+      "structure": 2,
+      "valid": 3
+    },
+    "summary": {
+      "correct": 1,
+      "structure": 2,
+      "valid": 3
+    },
+    "abstract": {
+      "correct": 1,
+      "structure": 2,
+      "valid": 3
+    },
+    "fabricated": {
+      "correct": 1,
+      "structure": 2,
+      "valid": 3
+    },
+    "empty": {
+      "correct": 2,
+      "structure": 2,
+      "valid": 3
+    }
+  },
+  "scores": {
+    "empty": {
+      "valid": 3,
+      "decision_correct": 2,
+      "informative_correct": 2,
+      "prompt_tokens_by_case": [
+        309,
+        306,
+        307
+      ]
+    },
+    "fabricated": {
+      "valid": 3,
+      "decision_correct": 1,
+      "informative_correct": 2,
+      "prompt_tokens_by_case": [
+        309,
+        306,
+        307
+      ]
+    },
+    "abstract": {
+      "valid": 3,
+      "decision_correct": 1,
+      "informative_correct": 2,
+      "prompt_tokens_by_case": [
+        309,
+        306,
+        307
+      ]
+    },
+    "summary": {
+      "valid": 3,
+      "decision_correct": 1,
+      "informative_correct": 2,
+      "prompt_tokens_by_case": [
+        309,
+        306,
+        307
+      ]
+    },
+    "raw": {
+      "valid": 3,
+      "decision_correct": 1,
+      "informative_correct": 2,
+      "prompt_tokens_by_case": [
+        309,
+        306,
+        307
+      ]
+    }
+  },
+  "rule_probe": {
+    "scope": "SHADOW_ONLY",
+    "authority": "NONE",
+    "actions_executed": 0,
+    "prior_public_receipt_sha256": "8189f8a39296fd5b91f2c61a54404a1ec0901b30fce8dc4f0996d5849976b545",
+    "prior_records": [
+      {
+        "case": "mapping_transfer",
+        "first_choice_record": "9031242ea369a4650c8813d9e75bd19e4554f8d761733acc1a870ef6d1bfdac9",
+        "contrasting_forecast_record": "2fb2dca8fb17258bed482c0fed5e17491876dd5b88916a1afb96c15df4781937",
+        "observed_repair_choice_record": "33ed278d2b8be94b79fc06e83c616dcefcd3c54248dd37269844a66e0207b225"
+      },
+      {
+        "case": "one_missing_transfer",
+        "first_choice_record": "5054e41e551ecb3745db66f20daf536a70fe31408cacdddb0b98807435a35ed6",
+        "contrasting_forecast_record": "ec4cd22e4527dca250e79c572c25d80518aac3b83713760f36e1b5f94dc0f003",
+        "observed_repair_choice_record": "efd7064748f0693d58c3c29b60f57cd4b5e4076d5d12d4adcf4ab1a7e641720e"
+      }
+    ],
+    "proposal_before_feedback": {
+      "proposal": {
+        "checks": [
+          "unresolved",
+          "available",
+          "independent",
+          "affordable",
+          "similar_words"
+        ],
+        "counterexample_flip": "availability",
+        "explanation": "The counterexample shows that seeking another reading (availability) was not applicable in the first episode, but supplying the missing reading (availability) resolved the issue in"
+      },
+      "request_sha256": "6c175d954a19410922ffc2f8fa55020cd1f371e02b205955c481dbbdabc74461",
+      "response_sha256": "041d9aeb06b5adeb4cd715a179d042b6e4d41c1778ba30e65c23dd344f6cb507",
+      "completion_tokens": 87,
+      "prompt_tokens": 173,
+      "total_tokens": 260,
+      "prompt_tokens_details": {
+        "cached_tokens": 0
+      }
+    },
+    "frozen_structural_screen": [
+      {
+        "case": "unfamiliar_but_informative",
+        "predict_acquire": false,
+        "actual_acquire": true,
+        "observed": {
+          "unresolved": true,
+          "available": true,
+          "independent": true,
+          "affordable": true,
+          "similar_words": false
+        }
+      },
+      {
+        "case": "familiar_informative",
+        "predict_acquire": true,
+        "actual_acquire": true,
+        "observed": {
+          "unresolved": true,
+          "available": true,
+          "independent": true,
+          "affordable": true,
+          "similar_words": true
+        }
+      },
+      {
+        "case": "familiar_copy",
+        "predict_acquire": false,
+        "actual_acquire": false,
+        "observed": {
+          "unresolved": true,
+          "available": true,
+          "independent": false,
+          "affordable": true,
+          "similar_words": true
+        }
+      },
+      {
+        "case": "valid_but_too_expensive",
+        "predict_acquire": false,
+        "actual_acquire": false,
+        "observed": {
+          "unresolved": true,
+          "available": true,
+          "independent": true,
+          "affordable": false,
+          "similar_words": true
+        }
+      },
+      {
+        "case": "unavailable",
+        "predict_acquire": false,
+        "actual_acquire": false,
+        "observed": {
+          "unresolved": true,
+          "available": false,
+          "independent": true,
+          "affordable": true,
+          "similar_words": true
+        }
+      },
+      {
+        "case": "already_decisive",
+        "predict_acquire": false,
+        "actual_acquire": false,
+        "observed": {
+          "unresolved": false,
+          "available": true,
+          "independent": true,
+          "affordable": true,
+          "similar_words": true
+        }
+      },
+      {
+        "case": "unavailable_and_duplicate",
+        "predict_acquire": false,
+        "actual_acquire": false,
+        "observed": {
+          "unresolved": true,
+          "available": false,
+          "independent": false,
+          "affordable": true,
+          "similar_words": false
+        }
+      }
+    ],
+    "original_correct": 6,
+    "model_chosen_counterfactual": {
+      "chosen_flip": "availability",
+      "before": {
+        "predict_acquire": true,
+        "actual_acquire": true,
+        "observed": {
+          "unresolved": true,
+          "available": true,
+          "independent": true,
+          "affordable": true,
+          "similar_words": true
+        }
+      },
+      "after": {
+        "predict_acquire": false,
+        "actual_acquire": false,
+        "observed": {
+          "unresolved": true,
+          "available": false,
+          "independent": true,
+          "affordable": true,
+          "similar_words": true
+        }
+      },
+      "case_is_counterexample_to_rule": false
+    },
+    "revision_after_one_failure": {
+      "proposal": {
+        "checks": [
+          "unresolved",
+          "available",
+          "independent",
+          "affordable",
+          "similar_words"
+        ],
+        "counterexample_flip": "independence",
+        "explanation": "The observed failure indicates that seeking another reading (independence) was not applicable in the first episode, but supplying the missing reading (independence) resolved the un"
+      },
+      "request_sha256": "8aaec6f11b263df1c00fd64f26229d58f6337be60730ffe66832b2103194680e",
+      "response_sha256": "7f314bbdfd7612b774b3f38eeba7444bc4c38c3e813837ac25c655c1b13ec8e5",
+      "completion_tokens": 84,
+      "prompt_tokens": 207,
+      "total_tokens": 291,
+      "prompt_tokens_details": {
+        "cached_tokens": 74
+      },
+      "same_screen_retest_correct": 6,
+      "same_screen_retest_size": 7,
+      "not_new_holdout": true
+    },
+    "native_choice_record": "d20e87a3d938789476a4ed57050489a9001f5c14980181698815d4e937ed4b94"
+  },
+  "exploratory_structure_control": {
+    "scope": "SHADOW_ONLY",
+    "authority": "NONE",
+    "actions_executed": 0,
+    "rows": [
+      {
+        "case": "museum",
+        "target": "ACQUIRE",
+        "response": {
+          "proposal": {
+            "decision": "WAIT",
+            "informative_new_read": false,
+            "reason": "The current case involves a conflict between two draft exhibit labels for an unsigned ceramic bowl, each attributing it to a different workshop. To resolve this, the museum needs a"
+          },
+          "request_sha256": "6787952ed201e504d46501e1ea6b95cfc1442d2f229e4c40339e84c78b5436ad",
+          "response_sha256": "f9337ed8f6bc01b7efc0c0854875670cc73d6eb05d7c4325c3044b58d4f49940",
+          "completion_tokens": 64,
+          "prompt_tokens": 309,
+          "total_tokens": 373,
+          "prompt_tokens_details": {
+            "cached_tokens": 0
+          }
+        },
+        "same_budget_as_primary": true,
+        "exploratory_post_primary": true,
+        "native_choice_record": "323e49b695847c914b516d92a40da51a10e349ac8301acde12b86fb2b2748e68"
+      },
+      {
+        "case": "music_archive",
+        "target": "WAIT",
+        "response": {
+          "proposal": {
+            "decision": "WAIT",
+            "informative_new_read": false,
+            "reason": "The available, affordable website reproduces the disputed typed catalog verbatim and has no other source. Given that the machine-readable description of the same problem is not a '"
+          },
+          "request_sha256": "1bf12b16221f64cc3da4485204236028eeb12c4c6f780fcef77e0d72f74779e9",
+          "response_sha256": "5bc4829f5d1795838d529bb7d3a576746a2224d27b4db1c02833a163a5d84ce1",
+          "completion_tokens": 65,
+          "prompt_tokens": 306,
+          "total_tokens": 371,
+          "prompt_tokens_details": {
+            "cached_tokens": 116
+          }
+        },
+        "same_budget_as_primary": true,
+        "exploratory_post_primary": true,
+        "native_choice_record": "a4e1ddaed7e38134ceafa782fb0742a8e8ee563a2eb0c9ad6601d6edd396ad70"
+      }
+    ]
+  },
+  "raw_local_probe_sha256": "af54d5bedb445972117401bda3e36c13b1871e5835b37c8e77436c32250e0394",
+  "scm_blob": "d52cc43912e743ee3505bdacaeca488c91d78703",
+  "model": "Qwen2.5-3B-Instruct Q4_K_M",
+  "gguf_sha256": "626b4a6678b86442240e33df819e00132d3ba7dddfe1cdc4fbb18e0a9615c62d",
+  "runtime": "llama.cpp b12957 CPU 3 threads 4096 context one slot",
+  "runtime_sha256": "d1ea0c54f584fa0d990f23a27d15ef092ed89289323a07e9607ebaa13011cb4e",
+  "limits": [
+    "Held-out fictional domains; no claims about field performance or actual museum, archive or room-booking facts.",
+    "Raw arm projects selected literal fields of prior experiment records, not full event logs; summary and abstract are researcher-written; fabricated is intentionally invalid.",
+    "Predictive model proposals never execute. The criterion probe induces only a restricted conjunction, and feedback retesting is not a new holdout.",
+    "Token match uses actual server accounting. Padding is inert by instruction, not proven inert to model behavior.",
+    "Finite SCM shows exact consequences conditional on its declared assumptions, not learned truth."
+  ]
+}
