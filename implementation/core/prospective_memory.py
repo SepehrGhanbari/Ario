@@ -173,8 +173,13 @@ class ProspectiveMemoryRegistry:
     """Bounded, deterministic registry for delayed intentions and situational condition gating."""
 
     def __init__(self, max_pending: int = 50) -> None:
+        if type(max_pending) is not int or max_pending < 0:
+            raise ProspectiveMemoryError("max_pending must be a non-negative integer")
         self._max_pending = max_pending
         self._intentions: Dict[str, DelayedIntention] = {}
+        # Derived active-only index, rebuilt from original journal records on load.
+        # Terminal records remain in the registry and the v1 snapshot.
+        self._pending: Dict[str, None] = {}
 
     @property
     def intentions(self) -> Dict[str, DelayedIntention]:
@@ -190,9 +195,13 @@ class ProspectiveMemoryRegistry:
         intention_id: Optional[str] = None,
         source_attribution_id: Optional[str] = None,
     ) -> DelayedIntention:
-        """Register a pending delayed intention after AST security validation (T-PROS-01)."""
-        pending_count = sum(1 for i in self._intentions.values() if i.status == IntentionStatus.PENDING)
-        if pending_count >= self._max_pending:
+        """Register a new occurrence; existing IDs (including exact retries) are rejected.
+
+        The legacy automatic ID algorithm is retained for compatibility. For a
+        genuinely new occurrence with the same description/predicate, supply a
+        fresh explicit ID. No registration silently reactivates or replaces history.
+        """
+        if len(self._pending) >= self._max_pending:
             raise ProspectiveMemoryError(f"Registry capacity reached (max_pending={self._max_pending})")
 
         # T-PROS-01: Inviolable AST security check
@@ -209,7 +218,10 @@ class ProspectiveMemoryRegistry:
             status=IntentionStatus.PENDING,
             source_attribution_id=source_attribution_id,
         )
+        if intention.intention_id in self._intentions:
+            raise ProspectiveMemoryError(f"Intention ID already exists: {intention.intention_id}")
         self._intentions[intention.intention_id] = intention
+        self._pending[intention.intention_id] = None
         return intention
 
     def evaluate_cues(
@@ -224,14 +236,14 @@ class ProspectiveMemoryRegistry:
         """
         triggered: List[DelayedIntention] = []
 
-        for iid, intention in list(self._intentions.items()):
-            if intention.status != IntentionStatus.PENDING:
-                continue
+        for iid in list(self._pending):
+            intention = self._intentions[iid]
 
             # Invariant T-PROS-02: Strict TTL Expiration
             if current_epoch >= intention.ttl_epoch:
                 expired = dataclasses.replace(intention, status=IntentionStatus.EXPIRED)
                 self._intentions[iid] = expired
+                del self._pending[iid]
                 continue
 
             # Evaluate predicate safely
@@ -249,6 +261,7 @@ class ProspectiveMemoryRegistry:
                     triggered_at=now_iso,
                 )
                 self._intentions[iid] = active
+                del self._pending[iid]
                 triggered.append(active)
 
         return triggered
@@ -263,10 +276,11 @@ class ProspectiveMemoryRegistry:
 
         cancelled = dataclasses.replace(intention, status=IntentionStatus.CANCELLED)
         self._intentions[intention_id] = cancelled
+        del self._pending[intention_id]
         return cancelled
 
     def get_pending_intentions(self) -> List[DelayedIntention]:
-        return [i for i in self._intentions.values() if i.status == IntentionStatus.PENDING]
+        return [self._intentions[iid] for iid in self._pending]
 
     def get_expired_intentions(self) -> List[DelayedIntention]:
         return [i for i in self._intentions.values() if i.status == IntentionStatus.EXPIRED]
@@ -326,6 +340,9 @@ class ProspectiveMemoryRegistry:
         if not isinstance(records, list):
             raise ProspectiveMemoryError("Malformed journal schema: 'intentions' must be a list")
 
+        declared_count = payload.get("records_count")
+        if type(declared_count) is not int or declared_count != len(records):
+            raise ProspectiveMemoryError("Journal records_count does not match actual records")
         canonical_bytes = json.dumps(records, sort_keys=True, separators=(",", ":")).encode("utf-8")
         expected_digest = hashlib.sha256(canonical_bytes).hexdigest()
         actual_digest = payload.get("integrity_digest", "")
@@ -335,7 +352,10 @@ class ProspectiveMemoryRegistry:
                 f"T-PROS-01: Integrity digest mismatch on journal load (expected {expected_digest[:16]}..., got {actual_digest[:16]}...)"
             )
 
-        limit = max_pending if max_pending is not None else int(payload.get("max_pending", 50))
+        saved_limit = payload.get("max_pending", 50)
+        if type(saved_limit) is not int or saved_limit < 0:
+            raise ProspectiveMemoryError("Journal max_pending must be a non-negative integer")
+        limit = max_pending if max_pending is not None else saved_limit
         registry = cls(max_pending=limit)
 
         for item in records:
@@ -343,7 +363,14 @@ class ProspectiveMemoryRegistry:
                 validate_predicate_ast(item.get("predicate_expr", ""))
 
             intention = DelayedIntention.from_dict(item)
-            registry._intentions[intention.intention_id] = intention
+            iid = intention.intention_id
+            if iid in registry._intentions:
+                raise ProspectiveMemoryError(f"Duplicate intention ID in journal: {iid}")
+            if intention.status == IntentionStatus.PENDING:
+                if len(registry._pending) >= min(saved_limit, limit):
+                    raise ProspectiveMemoryError("Journal pending capacity exceeded; no records removed")
+                registry._pending[iid] = None
+            registry._intentions[iid] = intention
 
         return registry
 
@@ -366,8 +393,10 @@ class ProspectiveMemoryRegistry:
     def reconcile_expired_intentions(self, current_epoch: float) -> int:
         """T-PROS-02: Sweep pending intentions and transition any with ttl_epoch <= current_epoch to EXPIRED."""
         expired_count = 0
-        for iid, intention in list(self._intentions.items()):
-            if intention.status == IntentionStatus.PENDING and current_epoch >= intention.ttl_epoch:
+        for iid in list(self._pending):
+            intention = self._intentions[iid]
+            if current_epoch >= intention.ttl_epoch:
                 self._intentions[iid] = dataclasses.replace(intention, status=IntentionStatus.EXPIRED)
+                del self._pending[iid]
                 expired_count += 1
         return expired_count

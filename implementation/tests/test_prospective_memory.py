@@ -248,3 +248,139 @@ def test_t_pros_10_journal_reboot_ttl_reconciliation(tmp_path: Path):
     # Even if cue now matches, it must not trigger
     triggered = recovered.evaluate_cues({"sync_ready": True}, current_epoch=360.0)
     assert len(triggered) == 0
+
+
+# Issue #512 — registration identity and restart invariants.
+def _snapshot(registry):
+    return {key: value.to_dict() for key, value in registry.intentions.items()}
+
+
+@pytest.mark.parametrize("terminal", ["PENDING", "EXPIRED", "TRIGGERED", "CANCELLED"])
+def test_existing_id_never_overwrites_origin(terminal, tmp_path):
+    r = ProspectiveMemoryRegistry(max_pending=2)
+    old = r.register_intention("original", "x == 1", {"value": 1}, 1., 10.,
+                               intention_id="same", source_attribution_id="source-1")
+    if terminal == "EXPIRED":
+        r.reconcile_expired_intentions(10.)
+    elif terminal == "TRIGGERED":
+        r.evaluate_cues({"x": 1}, 2.)
+    elif terminal == "CANCELLED":
+        r.cancel_intention("same")
+    path = tmp_path / "journal.json"
+    r.save_journal(path)
+    before, raw = _snapshot(r), path.read_bytes()
+    with pytest.raises(ProspectiveMemoryError):
+        r.register_intention("changed", "x == 2", {"value": 2}, 20., 30.,
+                             intention_id="same", source_attribution_id="source-2")
+    assert _snapshot(r) == before
+    assert path.read_bytes() == raw
+    assert _snapshot(ProspectiveMemoryRegistry.load_journal(path)) == before
+
+
+def test_automatic_identity_retry_and_new_occurrence():
+    r = ProspectiveMemoryRegistry(max_pending=2)
+    i = r.register_intention("repeated", "x == 1", {}, 1., 2.)
+    before = _snapshot(r)
+    with pytest.raises(ProspectiveMemoryError):
+        r.register_intention("repeated", "x == 1", {}, 1., 2.)
+    assert _snapshot(r) == before
+    r.reconcile_expired_intentions(2.)
+    before = _snapshot(r)
+    with pytest.raises(ProspectiveMemoryError):
+        r.register_intention("repeated", "x == 1", {}, 3., 4.)
+    assert _snapshot(r) == before
+    j = r.register_intention("repeated", "x == 1", {}, 3., 4., intention_id="occurrence-2")
+    assert j.intention_id != i.intention_id and len(r.intentions) == 2
+
+
+@pytest.mark.parametrize("declared", [999, 0, True, -1, "1", None])
+def test_journal_count_must_match_exact_integer(tmp_path, declared):
+    path = tmp_path / "journal.json"
+    r = ProspectiveMemoryRegistry()
+    r.register_intention("a", "x == 1", {}, 1., 2.)
+    r.save_journal(path)
+    data = json.loads(path.read_text())
+    if declared is None:
+        del data["records_count"]
+    else:
+        data["records_count"] = declared
+    path.write_text(json.dumps(data))
+    before = path.read_bytes()
+    with pytest.raises(ProspectiveMemoryError):
+        ProspectiveMemoryRegistry.load_journal(path)
+    assert path.read_bytes() == before
+
+
+def test_recovery_rejects_duplicate_records_even_with_matching_digest(tmp_path):
+    import hashlib
+    path = tmp_path / "journal.json"
+    r = ProspectiveMemoryRegistry()
+    r.register_intention("a", "x == 1", {}, 1., 2., intention_id="same")
+    r.save_journal(path)
+    data = json.loads(path.read_text())
+    data["intentions"].append(dict(data["intentions"][0], description="different"))
+    data["records_count"] = 2
+    data["integrity_digest"] = hashlib.sha256(json.dumps(
+        data["intentions"], sort_keys=True, separators=(",", ":")).encode()).hexdigest()
+    path.write_text(json.dumps(data))
+    before = path.read_bytes()
+    with pytest.raises(ProspectiveMemoryError):
+        ProspectiveMemoryRegistry.load_journal(path)
+    assert path.read_bytes() == before
+
+
+@pytest.mark.parametrize("override", [None, 1, 0])
+def test_recovery_overcapacity_rejects_without_mutation(tmp_path, override):
+    path = tmp_path / "journal.json"
+    r = ProspectiveMemoryRegistry(max_pending=3)
+    for n in range(3):
+        r.register_intention(str(n), "x == 1", {}, 1., 2.)
+    r.save_journal(path)
+    if override is None:
+        data = json.loads(path.read_text())
+        data["max_pending"] = 1
+        path.write_text(json.dumps(data))
+    before = path.read_bytes()
+    with pytest.raises(ProspectiveMemoryError):
+        ProspectiveMemoryRegistry.load_journal(path, max_pending=override)
+    assert path.read_bytes() == before
+    assert len(r.get_pending_intentions()) == 3
+
+
+def test_terminal_records_preserved_under_lower_active_capacity(tmp_path):
+    r = ProspectiveMemoryRegistry(max_pending=3)
+    for n in range(3):
+        r.register_intention(str(n), "x == 1", {}, 1., 2.,
+                             source_attribution_id="source-" + str(n))
+    r.reconcile_expired_intentions(2.)
+    r.register_intention("new", "x == 1", {}, 3., 4.)
+    path = tmp_path / "journal.json"
+    r.save_journal(path)
+    restored = ProspectiveMemoryRegistry.load_journal(path, max_pending=1)
+    assert _snapshot(restored) == _snapshot(r)
+    assert len(restored.get_pending_intentions()) == 1
+    assert len(restored.evaluate_cues({"x": 1}, 3.5)) == 1
+    assert len(restored.intentions) == 4
+
+
+def test_active_operations_do_not_scan_terminal_history():
+    class NoFullScan(dict):
+        def values(self):
+            raise AssertionError("active operation scanned full history")
+        def items(self):
+            raise AssertionError("active operation scanned full history")
+    r = ProspectiveMemoryRegistry(max_pending=2)
+    for n in range(20):
+        r.register_intention(str(n), "x == 1", {}, 1., 2.)
+        r.reconcile_expired_intentions(2.)
+    # The retained history still exists and is keyed by original IDs.
+    before = _snapshot(r)
+    r._intentions = NoFullScan(r._intentions)
+    i = r.register_intention("active", "x == 1", {}, 3., 5.)
+    j = r.register_intention("another", "x == 2", {}, 3., 5.)
+    assert [v.intention_id for v in r.get_pending_intentions()] == [i.intention_id, j.intention_id]
+    assert [v.intention_id for v in r.evaluate_cues({"x": 1}, 4.)] == [i.intention_id]
+    assert r.cancel_intention(j.intention_id).status == IntentionStatus.CANCELLED
+    assert r.reconcile_expired_intentions(9.) == 0
+    assert not r.get_pending_intentions()
+    assert all(r._intentions[key].to_dict() == value for key, value in before.items())
