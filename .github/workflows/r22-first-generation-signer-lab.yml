@@ -77,7 +77,7 @@ jobs:
           sudo /usr/bin/python3 -B test_native_epoch.py "$RUNNER_TEMP/ario2230-bridge" "$RUNNER_TEMP/native-epoch-public.json"
       - name: Exercise candidate signing, stop, revocation and IMC recovery
         working-directory: implementation/research/r22_30_integrated_signer
-        run: sudo /usr/bin/python3 -B test_candidate_native.py "$RUNNER_TEMP/ario2230-bridge" -v
+        run: sudo env CANDIDATE_PUBLIC_EVIDENCE="$RUNNER_TEMP/candidate-evidence.json" /usr/bin/python3 -B test_candidate_native.py "$RUNNER_TEMP/ario2230-bridge" -v
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: always()
         with:
@@ -85,6 +85,7 @@ jobs:
           path: |
             ${{ runner.temp }}/r22-30-integrated.log
             ${{ runner.temp }}/native-epoch-public.json
+            ${{ runner.temp }}/candidate-evidence.json
           if-no-files-found: warn
           retention-days: 30
 

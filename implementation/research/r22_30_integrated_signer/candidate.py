@@ -14,13 +14,19 @@ from cryptography.exceptions import InvalidSignature
 
 
 @contextmanager
-def effect_guard(directory):
+def effect_guard(directory, expected_review):
     from run_integrated import locked
     with locked(directory):
         need(not (directory / "STOP").exists(), "HUMAN_STOP")
+        check_review(directory, expected_review)
         # A concurrent stop either precedes this marker or reports a possible effect.
         archive.write_new(directory / "sign-entered", b"TEST_ONLY\n")
         yield
+
+
+def check_review(directory, expected):
+    retained = ballot.read_bounded_regular(directory / "review.json", len(expected))
+    need(retained == expected, "REVIEW_CHANGED")
 
 
 def stop(directory):
@@ -55,23 +61,25 @@ def run(directory, bridge, *, model=None, manifest=None, ask=input):
                                                         workspace, journal.identity, floor)
             preview = dict(statement=statement, ario_vote=vote, environment=pins, floor=floor,
                            report=inputs[0].decode(), ledger=inputs[1].decode(), ballot=inputs[2].decode())
-            archive.write_new(directory / "review.json", canonical(preview))
+            review = canonical(preview)
+            archive.write_new(directory / "review.json", review)
             digest = sha(canonical(statement))
             print(f"Review {directory / 'review.json'}\nTEST_ONLY receipt, generation {statement['generation']}, model {name}.", flush=True)
             need(not (directory / "STOP").exists(), "HUMAN_STOP")
             if ask(f"Type APPROVE {digest} to authorize this receipt, or STOP:\n") != f"APPROVE {digest}":
                 stop(directory)
                 raise ValueError("HUMAN_STOP")
+            check_review(directory, review)
             proposal = case.proofs_for(statement, ario_vote=vote)
             try:
                 need(not (directory / "STOP").exists(), "HUMAN_STOP")
                 receipt = journal.submit(proposal, case.custodian, planner_inputs=inputs,
-                                         effect_guard=lambda: effect_guard(directory))
+                                         effect_guard=lambda: effect_guard(directory, review))
                 state, _, records = journal.read()
                 need(state["floor"]["head"] == sha(receipt), "SIGNER_HEAD")
                 # The existing journal returns an exact retry before entering the effect guard.
                 need(journal.submit(proposal, case.custodian, planner_inputs=inputs,
-                                    effect_guard=lambda: effect_guard(directory)) == receipt, "REPLAY_RECEIPT")
+                                    effect_guard=lambda: effect_guard(directory, review)) == receipt, "REPLAY_RECEIPT")
             finally:
                 archive.write_new(directory / "journal.jsonl", journal.path.read_bytes())
             reserved, = [r["body"]["committed_at"] for r in records if r["body"]["event"]["type"] == "OPERATION_RESERVED"]
