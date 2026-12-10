@@ -1048,7 +1048,15 @@ def request_plan(
     _planning_observation: dict | None = None,
     _rere_review_advice: dict | None = None,
     _p0_critique_handoff: dict | None = None,
+    _p0_compact_review: bool = False,
 ) -> dict:
+    if type(_p0_compact_review) is not bool:
+        raise AgentRequestError("invalid P0 compact review selector")
+    if _p0_compact_review and (not deliberate or _p0_critique_handoff is None
+            or prior_claim is not None or execution_feedback is not None
+            or critique_context is not None or causal_consultation is not None
+            or prior_critique_assessment is not None or _rere_review_advice is not None):
+        raise AgentRequestError("P0 compact review only supports nominated ordinary read-only review")
     if causal_consultation is not None and not deliberate:
         raise AgentRequestError("causal consultation requires deliberation")
     critique_view = None
@@ -1352,7 +1360,7 @@ def request_plan(
             "For STOP, the ordinary null basis remains available. "
             "If no useful grounded correction is available, STOP remains valid."
         )
-    compact = deliberate and model==COMPACT_REVIEW_MODEL and prior_claim is None and execution_feedback is None
+    compact = _p0_compact_review or (deliberate and model==COMPACT_REVIEW_MODEL and prior_claim is None and execution_feedback is None)
     compact_pairs,compact_catalog={},{}
     if compact:
         compact_pairs,compact_catalog=_compact_review_context(observation,goal)
@@ -1371,6 +1379,13 @@ def request_plan(
             payload["critique_retrieval"]={k:v for k,v in critique_retrieval.items() if k!="candidates"}
             payload["critique_context"]={k:v for k,v in critique_view.items() if k!="candidates"}
             payload["critique_context"]["projection"]="FULL_SELECTED_OPINIONS_WITHOUT_CANDIDATE_SCORE_ROWS"
+        if _p0_compact_review:
+            # Preserve the complete original observation, without duplicating the
+            # excerpts. Other evidence packets remain unchanged; examples are
+            # derived from the exact supplied excerpts.
+            payload["workspace_metadata"]={k:v for k,v in observation.items() if k!="planning_context"}
+            report["p0_compact_review_scope"]="EXPLICIT_ORDINARY_READ_ONLY_ONLY"
+            report["p0_compact_evidence_status"]="FULL_SUPPLIED_EXCERPTS_AND_RETAINED_PACKETS"
         user_payload=payload
         output_format=_compact_review_schema(compact_pairs,compact_catalog,critique_aliases)
         system_prompt=(
@@ -1427,6 +1442,10 @@ def request_plan(
             "options": {"temperature": 0},
             "messages": messages,
         }).encode("utf-8")
+        if _p0_compact_review:
+            report["p0_compact_request_bytes"]=len(body)
+            if len(body)>16384:
+                raise AgentRequestError("P0 compact review exceeds wire budget; no evidence dropped")
         if retained_gate_preview is not None:
             report["retained_request_sha256"] = hashlib.sha256(body).hexdigest()
         if p0_view is not None or causal_view is not None or critique_view is not None:
