@@ -414,11 +414,38 @@ class Experience:
                 or value.get("prior")!=report["outcome_id"]
                 or report["outcome_id"] not in value.get("recalled",[])):
             raise ValueError("invalid retained critique reference")
+        # Check exact source rows again, not only the cached recall or report file.
+        matches = [r for r in self.relevant if r["record_sha256"] == report["outcome_id"]]
+        if len(matches) != 1:
+            raise ValueError("historical critique outcome not bound")
+        for ident in (report["outcome_id"], matches[0]["decision_sha256"]):
+            source = json.loads(read_bounded_regular(self.directory/(ident+".experience.json"), MAX_RECORD),
+                                object_pairs_hook=unique)
+            if (type(source) is not dict or set(source)!={"sha256","payload"}
+                    or source["sha256"]!=ident or digest(canonical(source["payload"]))!=ident
+                    or source not in self.rows):
+                raise ValueError("historical critique source changed")
         receipt=p0.audit_mutual_critique(self,report["outcome_id"],report["prior_raw"],report["response_raw"],
-                                        prior_origin=report["prior_origin"])
+                                        prior_origin=report["prior_origin"],_historical=True)
         if receipt!=report["receipt"]:
             raise ValueError("retained critique receipt mismatch")
         return {"record_sha256":record_sha256,**report}
+
+    def select_nominated_p0_context(self, handoff):
+        """Opt-in bounded wire selection, not a change to default recall or final gate."""
+        from research import ario_p0_native_review_slice as p0
+        if not self.lock.is_dir() or self.rebind_p0_critique(handoff["record_sha256"]) != handoff:
+            raise ValueError("historical critique nomination changed")
+        ident = handoff["outcome_id"]
+        if any(r["record_sha256"] == ident for r in self.context[:p0.MAX_ADVICE]):
+            return
+        matches = [r for r in self.relevant if r["record_sha256"] == ident]
+        if len(matches) != 1:
+            raise ValueError("historical critique outcome not bound")
+        # Preserve highest-ranked current report; reserve one advice slot for
+        # the exact nomination. Keep other context slots and full native gate.
+        remaining = [r for r in self.context if r["record_sha256"] != ident]
+        self.context = (remaining[:1] + matches + remaining[1:])[:4]
 
     def choice_only(self, choice, status, *, prior=None, paths=None, blocked_by=None):
         selected = sorted(paths or ())

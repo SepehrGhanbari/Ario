@@ -293,7 +293,7 @@ def _validate_induction(value):
         raise ValueError("invalid induction assessment")
 
 
-def build_review(experience):
+def build_review(experience, *, _selected=None):
     """Only already-validated, actually selected native recall reports.
 
     Recheck the native prefix and observed conditions before constructing
@@ -303,7 +303,9 @@ def build_review(experience):
         raise ValueError("native ledger changed since retained recall")
     rows = {r["sha256"]: r["payload"] for r in experience.rows}
     reports = {r["record_sha256"]: r for r in experience.relevant}
-    selected = experience.context
+    selected = experience.context if _selected is None else _selected
+    if type(selected) is not list or len(selected) > 4:
+        raise ValueError("invalid native review selection")
     advice = []
     seen = set()
     for report in selected:
@@ -574,15 +576,21 @@ def _audit_bound_critique(discrepancy, prior_raw, response_raw, *, prior_origin)
     return {"record": body, "sha256": digest(canonical(body))}
 
 
-def audit_mutual_critique(experience, outcome_id, prior_raw, response_raw, *, prior_origin):
+def audit_mutual_critique(experience, outcome_id, prior_raw, response_raw, *, prior_origin, _historical=False):
     """Rebuild and validate the selected /4 review from existing Experience.
 
     This opt-in diagnostic handles a single failed read only. The raw response
     and prior remain caller-owned; a digest binds bytes, not origin or truth.
     No model call, memory write, answer rewrite, or authority transition.
     """
-    review = build_review(experience)
-    body = validate_review(review, experience.context)
+    selected = experience.context
+    if _historical:
+        # Explicit receipt rebind is not a search of the ranked advice window.
+        selected = [r for r in experience.relevant if r["record_sha256"] == outcome_id]
+        if len(selected) != 1:
+            raise ValueError("historical critique outcome not bound")
+    review = build_review(experience, _selected=selected)
+    body = validate_review(review, selected)
     matches = [x for x in body.get("feedback_discrepancies", []) if x["outcome_id"] == outcome_id]
     if len(matches) != 1:
         raise ValueError("critique outcome not selected and bound")

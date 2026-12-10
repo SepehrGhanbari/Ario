@@ -19,7 +19,7 @@ def test_compact_keeps_exact_evidence(bound,monkeypatch):
   t=responses(monkeypatch,payload('ORDINARY','STOP',None)); a=cycle.run_step(**args)
   full=t.call_args.args[0].data;f=json.loads(full);u=json.loads(f['messages'][1]['content'])
   t=responses(monkeypatch,{'choice':'STOP','question':None,'reason':None,'evidence':[]}); b=cycle.run_step(**args,p0_compact_review=True)
-  short=t.call_args.args[0].data;s=json.loads(short);v=json.loads(s['messages'][1]['content'])
+  short=t.call_args.args[0].data;s=json.loads(short);v=planner._p0_expand_shared(json.loads(s['messages'][1]['content']))
   for k in ('p0_native_review','p0_retained_critique_audit','retained_experience','retained_gate_preview','goal'):
    assert u[k]==v[k],k
   # Each invocation records its own complete observation. The first STOP
@@ -69,10 +69,24 @@ def _alternate_compact(root):
  eid=next(k for k,v in catalog.items() if v['path']=='implementation/ario_workflow.py')
  return {'choice':key,'question':'Check the bounded alternate workflow source review.','reason':'Compare the actual alternate source and test excerpts.','evidence':[eid]}
 
+def _with_interpretation(root,folder,ledger,rid,data):
+ from core.planner_experience import Experience
+ from research import ario_p0_native_review_slice as p
+ exp=Experience(folder,root,ledger,'Review the planner')
+ try:
+  handoff=exp.rebind_p0_critique(rid);exp.select_nominated_p0_context(handoff)
+  body=p.validate_review(p.build_review(exp),exp.context)
+  target=handoff['outcome_id'];ref='E'+str(1+next(i for i,x in enumerate(exp.context) if x['record_sha256']==target))
+  d=next(x for x in body['feedback_discrepancies'] if x['outcome_id']==target)
+  return {**data,'p0_experience_ref':ref,'p0_native_kind':d['native_projection']['failure_kind'],
+          'p0_historical_kind':d['historical_report']['failure_kind']}
+ finally:exp.close()
+
+
 def test_compact_continue_executes_native_bounded_read(bound,monkeypatch):
  exp,key,diff,ledger,_=bound;rid=record(exp,key,diff);root,directory=exp.root,exp.directory;before=ledger.read_bytes();exp.close()
  try:
-  t=responses(monkeypatch,_alternate_compact(root))
+  t=responses(monkeypatch,_with_interpretation(root,directory,ledger,rid,_alternate_compact(root)))
   result=cycle.run_step(goal='Review the planner',workspace=root,ledger=ledger,experience_dir=directory,p0_critique_record=rid,p0_compact_review=True)
   assert t.call_count==1 and result['status']=='COMPLETED'
   assert result['execution_started'] and result['outcome'] and ledger.read_bytes().startswith(before) and ledger.read_bytes()!=before
@@ -89,7 +103,7 @@ def test_compact_continue_executes_native_bounded_read(bound,monkeypatch):
 def test_compact_cross_pair_evidence_rejected(bound,monkeypatch):
  exp,key,diff,ledger,_=bound;rid=record(exp,key,diff);root,directory=exp.root,exp.directory;before=ledger.read_bytes();exp.close()
  try:
-  data=_alternate_compact(root)
+  data=_with_interpretation(root,directory,ledger,rid,_alternate_compact(root))
   pairs,catalog=planner._compact_review_context(planner.build_observation(root),'Review the planner')
   data['evidence']=[next(k for k,v in catalog.items() if v['path'] not in pairs[data['choice']])]
   t=responses(monkeypatch,data)
@@ -101,7 +115,7 @@ def test_compact_cross_pair_evidence_rejected(bound,monkeypatch):
 def test_compact_receipt_change_rejected_before_execute(bound,monkeypatch):
  exp,key,diff,ledger,_=bound;rid=record(exp,key,diff);root,directory=exp.root,exp.directory;before=ledger.read_bytes();exp.close()
  try:
-  t=responses(monkeypatch,_alternate_compact(root))
+  t=responses(monkeypatch,_with_interpretation(root,directory,ledger,rid,_alternate_compact(root)))
   real=planner.request_plan
   def changed(*args,**kwargs):
    w=real(*args,**kwargs);(directory/(rid+'.experience.json')).unlink();return w
