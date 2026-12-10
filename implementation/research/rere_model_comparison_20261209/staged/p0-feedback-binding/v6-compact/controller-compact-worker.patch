@@ -1,0 +1,23 @@
+--- a/controller
++++ b/controller
+@@ -4364,8 +4364,11 @@
+     p0_input=p.add_mutually_exclusive_group()
+     p0_input.add_argument('--p0-critique-record',help='Explicit retained report SHA256, MCI only')
+     p0_input.add_argument('--p0-critique-report',type=Path,help='Retain a bounded critique report JSON without model invocation')
++    p.add_argument('--p0-compact-review',action='store_true',help='Explicit bounded ordinary review with a nominated P0 receipt')
+     p.add_argument('--timeout',type=int,choices=range(1,601),default=600)
+     a=p.parse_args(argv)
++    if a.p0_compact_review and (a.p0_critique_record is None or a.retained_unresolved_review is not None):
++        p.error('--p0-compact-review requires --p0-critique-record alone')
+     bundle=None
+     if a.retained_unresolved_review:
+         try:
+@@ -4395,7 +4398,7 @@
+         return 0
+     if a.p0_critique_record is not None and not re.fullmatch(r'[0-9a-f]{64}',a.p0_critique_record):
+         raise ValueError('invalid P0 critique record SHA256')
+-    result=cycle.run_step(goal=a.goal,workspace=a.workspace,ledger=a.ledger,experience_dir=a.experience_dir,model=a.model,ollama_url=a.ollama_url,timeout=a.timeout,rere_review_bundle=bundle,p0_critique_record=a.p0_critique_record)
++    result=cycle.run_step(goal=a.goal,workspace=a.workspace,ledger=a.ledger,experience_dir=a.experience_dir,model=a.model,ollama_url=a.ollama_url,timeout=a.timeout,rere_review_bundle=bundle,p0_critique_record=a.p0_critique_record,p0_compact_review=a.p0_compact_review)
+     print(compact_json(result),flush=True)
+     return 0 if result['status']=='COMPLETED' else 1
+ 
