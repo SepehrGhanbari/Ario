@@ -3,7 +3,6 @@ Reuses v3 transition verification and durable publication. A single cooperative
 lock guards both event types and all simulated signing effects. AUTHORITY NONE.
 """
 import copy
-import fcntl
 from pathlib import Path
 from contextlib import contextmanager
 import json
@@ -13,13 +12,15 @@ from cryptography.exceptions import InvalidSignature
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
 from cryptography.hazmat.primitives import serialization
 from epoch_transition import (canonical,sha,parse,need,Rejected,verify,p256,
-                              verify_p256,hexbytes,uint,ROLES)
+                              verify_p256,hexbytes,uint,ROLES,validate_floor)
 from rotation_journal import (durable_replace,sync_retained,journal_bytes,
                               sign_receipt,MAX_JOURNAL, ZERO)
 from historical_attribution import verify_receipt, LEGACY
 
 PROFILE='ARIO-UNIFIED-SIGNER-JOURNAL-TEST-v1'
 OP='ARIO-UNIFIED-OPERATION-TEST-v1'
+PLANNER_OP='ARIO-PLANNER-SOURCE-REVIEW-RECEIPT-TEST-v1'
+DECISION_OP='ARIO-PLANNER-DECISION-LOCAL-LAB-v1'
 RECEIPT='ARIO-UNIFIED-RECEIPT-TEST-v1'
 ROTATE='RECEIPT_SIGNER_ROTATION'
 RESERVE='OPERATION_RESERVED'
@@ -32,9 +33,11 @@ def proof_message(role,decision,statement):
     return canonical(dict(domain=OP,role=role,decision=decision,statement_sha256=sha(canonical(statement))))
 
 def validate_operation(bundle,floor,pins,identity,now):
+    validate_floor(floor)
+    need(type(identity) is str and bool(identity.strip()), "OP_SCOPE")
     need(type(bundle) is dict and set(bundle)=={'statement','proofs'},'OP_BUNDLE')
     s=bundle['statement'];need(type(s) is dict and set(s)=={'profile','scope','authority','identity','operation_epoch','signer_epoch','generation','previous','floor_sha256','nonce','payload_sha256','issued_at','expires_at'},'OP_SCHEMA')
-    need(s['profile']==OP and s['scope']=='TEST_ONLY' and s['authority']=='NONE' and s['identity']==identity,'OP_SCOPE')
+    need(s['profile'] in (OP, PLANNER_OP, DECISION_OP) and s['scope']=='TEST_ONLY' and s['authority']=='NONE' and s['identity']==identity,'OP_SCOPE')
     need(type(s['operation_epoch']) is int and s['operation_epoch']==1 and type(s['signer_epoch']) is int and s['signer_epoch']==floor['epoch'],'OP_EPOCH')
     need(uint(s['generation']) and s['generation']==floor['generation']+1 and s['previous']==floor['head'] and s['floor_sha256']==sha(canonical(floor)),'OP_STALE_FLOOR')
     for k in ('nonce','payload_sha256'):hexbytes(s[k],32)
@@ -94,6 +97,7 @@ class Unified:
         self.anchor=sha(canonical(dict(genesis=self.genesis,identity=identity,legacy_manifest=legacy_manifest_sha256,custodian_spki=custodian_spki)))
     @contextmanager
     def lock(self):
+        import fcntl  # Only the POSIX writer needs an OS file lock.
         # Same separate lock naming/framing as v3; only one writer protocol may
         # own this explicitly provisioned journal path.
         with self.path.with_suffix('.lock').open('a+b') as f:
@@ -165,6 +169,7 @@ class Unified:
         Existing historical receipts are returned without a signer callback.
         """
         bundle=parse(canonical(bundle));need(type(bundle) is dict and type(bundle.get('statement')) is dict,'OP_BUNDLE');nonce=bundle['statement'].get('nonce');hexbytes(nonce,32)
+        need(bundle['statement'].get('profile') not in (PLANNER_OP, DECISION_OP), 'NATIVE_ENTRYPOINT_REQUIRED')
         need(spki(custodian)==self.custodian_spki,'CUSTODIAN_PIN')
         with self.lock():
             loaded=self._load();state=loaded[0];original=None

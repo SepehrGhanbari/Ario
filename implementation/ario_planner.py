@@ -29,6 +29,10 @@ MAX_CONTEXT_FILES = 4
 MAX_CONTEXT_FILE_BYTES = 4_000
 MAX_CONTEXT_TOTAL_CHARS = 16_000
 MAX_RESPONSE_BYTES = 1_000_000
+SOURCE_REVIEW_PAIRS = (
+    ("implementation/ario_planner.py", "implementation/tests/test_planner_runtime.py"),
+    ("implementation/ario_workflow.py", "implementation/tests/test_workflow_runtime.py"),
+)
 DEFAULT_MODEL = "qwen2.5:7b"
 DEFAULT_OLLAMA_URL = "http://127.0.0.1:11434"
 
@@ -294,12 +298,6 @@ def _validate_paths(workflow: dict, root: Path) -> None:
                 _inside(root, diagnostic["path"])
 
 
-_APPROVED_REVIEW_PAIRS = (
-    ("implementation/ario_planner.py", "implementation/tests/test_planner_runtime.py"),
-    ("implementation/ario_workflow.py", "implementation/tests/test_workflow_runtime.py"),
-)
-
-
 def _parse_recommendation(payload: Any, observation: dict) -> dict:
     """Validate the model's narrow recommendation; never accept model-authored workflow structure."""
     if not isinstance(payload, dict) or set(payload) != {
@@ -313,9 +311,8 @@ def _parse_recommendation(payload: Any, observation: dict) -> dict:
     if not isinstance(implementation_path, str) or not isinstance(test_path, str):
         raise AgentRequestError("recommendation paths must be strings")
     available = {item.get("path") for item in observation.get("planning_context", [])}
-    allowed_pairs = _APPROVED_REVIEW_PAIRS
     pair = (implementation_path, test_path)
-    if pair not in allowed_pairs:
+    if pair not in SOURCE_REVIEW_PAIRS:
         raise AgentRequestError("recommendation must select one approved implementation/test pair")
     if not set(pair) <= available:
         raise AgentRequestError("recommendation selected files not both present in bounded planning_context")
@@ -388,15 +385,21 @@ def _read_action_chunks(root: Path, relative: str, step_prefix: str) -> list[dic
     ]
 
 
+def source_review_goal(recommendation):
+    implementation_path = recommendation["implementation_path"]
+    test_path = recommendation["test_path"]
+    return (
+        f"Read all bounded chunks of {implementation_path} and {test_path}; assess this engineering question: "
+        f"{recommendation['engineering_question']} Rationale: {recommendation['rationale']}"
+    )
+
+
 def _build_deterministic_workflow(goal: str, recommendation: dict, root: Path) -> dict:
     """Create a deterministic, bounded full-file review; the model cannot define actions."""
     stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%fZ")
     implementation_path = recommendation["implementation_path"]
     test_path = recommendation["test_path"]
-    task_goal = (
-        f"Read all bounded chunks of {implementation_path} and {test_path}; assess this engineering question: "
-        f"{recommendation['engineering_question']} Rationale: {recommendation['rationale']}"
-    )
+    task_goal = source_review_goal(recommendation)
     actions = _read_action_chunks(root, implementation_path, "step-read-implementation")
     actions.extend(_read_action_chunks(root, test_path, "step-read-tests"))
     if len(actions) > MAX_STEPS:
@@ -549,6 +552,41 @@ def _open_local_ollama(request: urllib.request.Request, *, timeout: int):
         _StrictOllamaHTTPHandler(),
     )
     return opener.open(request, timeout=timeout)
+
+
+def _local_model_response(endpoint, model, messages, timeout):
+    body = json.dumps({
+        "model": model,
+        "stream": False,
+        "format": "json",
+        "options": {"temperature": 0},
+        "messages": messages,
+    }).encode("utf-8")
+    return _send_model_request(endpoint, body, timeout)
+
+
+def _send_model_request(endpoint, body, timeout):
+    request = urllib.request.Request(
+        endpoint,
+        data=body,
+        headers={"Content-Type": "application/json", "Accept": "application/json"},
+        method="POST",
+    )
+    try:
+        with _open_local_ollama(request, timeout=timeout) as response:
+            expected_length = _validate_ollama_response_framing(response)
+            raw = response.read(MAX_RESPONSE_BYTES + 1)
+            remaining = getattr(response, "length", None)
+    except (http.client.HTTPException, OSError) as exc:
+        raise AgentRequestError(f"could not obtain a response from local Ollama: {exc}") from exc
+    if len(raw) > MAX_RESPONSE_BYTES:
+        raise AgentRequestError("Ollama response exceeded the 1 MB safety limit")
+    if expected_length is not None and len(raw) != expected_length:
+        raise AgentRequestError("Ollama response length differs from Content-Length")
+    # HTTPResponse.read(n) can return at EOF with declared body bytes outstanding.
+    if isinstance(remaining, int) and remaining > 0:
+        raise AgentRequestError("Ollama response ended before its declared Content-Length")
+    return raw
 
 
 class PlannerChoiceEnded(AgentRequestError):
@@ -830,7 +868,7 @@ COMPACT_REVIEW_MODEL = "ario-planner:3b"
 
 def _compact_review_context(observation, goal):
     available={x["path"] for x in observation["planning_context"]}
-    pairs={f"P{i}":list(pair) for i,pair in enumerate(_APPROVED_REVIEW_PAIRS,1)
+    pairs={f"P{i}":list(pair) for i,pair in enumerate(SOURCE_REVIEW_PAIRS,1)
            if set(pair)<=available}
     words=set(re.findall(r"[a-zA-Z_]{4,}",goal.lower()))-{"review","which","about","that","with","from"}
     catalog={}
@@ -996,7 +1034,7 @@ def _deliberation_output_schema(observation, prior_claim, execution_feedback=Non
     if execution_feedback is not None:
         excluded=set(execution_feedback["excluded_paths"])
         choices=[x for x in choices if x["properties"]["intent"]["enum"]==["STOP"]]
-        for impl,test in _APPROVED_REVIEW_PAIRS:
+        for impl,test in SOURCE_REVIEW_PAIRS:
             pair={impl,test}
             if prior_claim is None or not pair<=set(paths) or pair&excluded:
                 continue
@@ -1036,6 +1074,7 @@ def request_plan(
     *,
     respect_choice: bool = False,
     choice_report: dict | None = None,
+    retain_choice_response: bool = False,
     deliberate: bool = False,
     prior_claim: str | None = None,
     execution_feedback: dict | None = None,
@@ -1451,26 +1490,7 @@ def request_plan(
         if p0_view is not None or causal_view is not None or critique_view is not None:
             report["advisory_request_sha256"] = hashlib.sha256(body).hexdigest()
             report["advisory_transport_status"] = "REQUEST_PREPARED"
-        request = urllib.request.Request(
-            endpoint,
-            data=body,
-            headers={"Content-Type": "application/json", "Accept": "application/json"},
-            method="POST",
-        )
-        try:
-            with _open_local_ollama(request, timeout=timeout) as response:
-                expected_length = _validate_ollama_response_framing(response)
-                raw = response.read(MAX_RESPONSE_BYTES + 1)
-                remaining = getattr(response, "length", None)
-        except (http.client.HTTPException, OSError) as exc:
-            raise AgentRequestError(f"could not obtain a response from local Ollama: {exc}") from exc
-        if len(raw) > MAX_RESPONSE_BYTES:
-            raise AgentRequestError("Ollama response exceeded the 1 MB safety limit")
-        if expected_length is not None and len(raw) != expected_length:
-            raise AgentRequestError("Ollama response length differs from Content-Length")
-        # HTTPResponse.read(n) can return at EOF with declared body bytes outstanding.
-        if isinstance(remaining, int) and remaining > 0:
-            raise AgentRequestError("Ollama response ended before its declared Content-Length")
+        raw = _send_model_request(endpoint, body, timeout)
         if respect_choice:
             report["response_sha256"] = hashlib.sha256(raw).hexdigest()
             if p0_view is not None or causal_view is not None or critique_view is not None:
@@ -1481,6 +1501,8 @@ def request_plan(
                 if envelope.get("done") is False or envelope.get("done_reason") == "length":
                     _choice_pause(report, "INCOMPLETE_MODEL_RESPONSE")
                 content = envelope["message"]["content"]
+                if retain_choice_response:
+                    report["response_utf8"] = raw.decode("utf-8")
                 proposed = loads_bounded(content, object_pairs_hook=_inspection_unique_pairs)
             else:
                 envelope = loads_bounded(raw.decode("utf-8"))
@@ -1769,12 +1791,16 @@ def main(argv: list[str] | None = None) -> int:
                         help="Allow the local model to decline this planning invocation without retry")
     parser.add_argument("--deliberate", action="store_true",
                         help="Allow grounded dissent, correction, initiative or no useful work")
+    parser.add_argument("--retain-choice-response", action="store_true",
+                        help="Include exact local response in the explicit-choice signer handoff report")
     parser.add_argument("--prior-claim", help="Attributed prior claim to reconsider in deliberation")
     parser.add_argument("--revise-after-result", action="store_true",
                         help="After a concrete failed read, allow one different bounded review")
     parser.add_argument("--experience-dir", help="Dedicated local directory for retained decision/outcome records")
     parser.add_argument("--scm-max-new-steps", type=int, choices=range(17), help="Limit new synthetic steps; adaptive max 2, statistical max 16; replay does not execute")
     args = parser.parse_args(argv)
+    if args.retain_choice_response and (not args.respect_choice or args.deliberate):
+        parser.error("--retain-choice-response requires simple --respect-choice")
     if args.scm_request is not None and (args.execute or args.deliberate or args.respect_choice or args.prior_claim is not None or args.revise_after_result or args.experience_dir):
         parser.error("--scm-request selects a research task; execution and engineering flags are unavailable")
     if args.scm_simulation is not None:
@@ -1826,7 +1852,8 @@ def main(argv: list[str] | None = None) -> int:
                                    "retained_gate_preview": experience.gate_preview()} if experience is not None else {}))
             elif args.respect_choice:
                 workflow = request_plan(args.goal, root, args.model, args.ollama_url, args.timeout,
-                                        respect_choice=True, choice_report=choice)
+                                        respect_choice=True, choice_report=choice,
+                                        **({"retain_choice_response": True} if args.retain_choice_response else {}))
             else:
                 workflow = request_plan(args.goal, root, args.model, args.ollama_url, args.timeout)
         result: dict[str, Any] = {

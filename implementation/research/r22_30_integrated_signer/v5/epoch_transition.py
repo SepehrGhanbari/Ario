@@ -64,8 +64,8 @@ def verify_p256(key,sig,msg):
     need(0<r<N and 0<s<=N//2,'SCALAR')
     key.verify(utils.encode_dss_signature(r,s),msg,ec.ECDSA(hashes.SHA256()))
 
-def authorized_transition(raw, floor, role_pins, now):
-    """No state writes; result is candidate only. Never infer latest from input."""
+def validate_floor(floor):
+    """Validate the complete floor structure before relying on any of its pins."""
     need(type(floor) is dict and set(floor)==FLOOR_FIELDS,'FLOOR_REQUIRED')
     need(uint(floor['epoch']) and floor['epoch']>=1 and uint(floor['generation']),'FLOOR_RANGE')
     for f in ('head','policy_sha256','prior_transition','role_registry_sha256'):hexbytes(floor[f],32)
@@ -73,8 +73,14 @@ def authorized_transition(raw, floor, role_pins, now):
     need(type(retired) is list and len(retired)<=1024,'RETIRED_HISTORY_BOUND')
     for item in retired: hexbytes(item,32)
     need(retired==sorted(set(retired)),'RETIRED_HISTORY_CANONICAL')
-    need(sha(bytes.fromhex(floor['signer_spki'])) not in retired if type(floor['signer_spki']) is str and re.fullmatch('[0-9a-f]{182}',floor['signer_spki']) else False,'CURRENT_KEY_RETIRED_OR_MALFORMED')
-    old=p256(floor['signer_spki'])
+    p256(floor['signer_spki'])
+    need(sha(bytes.fromhex(floor['signer_spki'])) not in retired,'CURRENT_KEY_RETIRED_OR_MALFORMED')
+
+
+def authorized_transition(raw, floor, role_pins, now):
+    """No state writes; result is candidate only. Never infer latest from input."""
+    validate_floor(floor)
+    retired = floor['retired_spki_sha256']
     need(type(role_pins) is dict and set(role_pins)==ROLES,'ROLE_PINS')
     pins={r:hexbytes(k,32) for r,k in role_pins.items()}
     need(len(set(pins.values()))==len(ROLES),'ROLE_ALIAS')

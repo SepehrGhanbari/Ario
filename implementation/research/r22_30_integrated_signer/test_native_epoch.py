@@ -10,11 +10,11 @@ import sys
 import time
 from unittest.mock import patch
 
-from cryptography.hazmat.primitives import serialization
-from cryptography.hazmat.primitives.asymmetric import ec, ed25519
+from cryptography.hazmat.primitives.asymmetric import ec
 
+from disposable_enrollment import EnrolledSession, enroll_session
 import native_epoch as n
-from native_epoch import canonical, epoch, legacy, need, sha, v5
+from native_epoch import canonical, epoch, legacy, sha, v5
 from ario_r2230.tpm import TpmLab
 from ario_r2230.common import LabError, read_json
 
@@ -28,11 +28,9 @@ def rejects(reason, call):
         raise AssertionError("expected " + reason)
 
 
-class Lab:
-    def __init__(self, base, journal, custodian, factors, old):
-        self.base, self.journal, self.custodian, self.factors, self.old = base,journal,custodian,factors,old
 
-    def proposal(self, rotate=False, veto=False, successor=None):
+class Lab(EnrolledSession):
+    def proposal(self, rotate=False, veto=False, successor=None, *, planner_inputs=None):
         floor = self.journal.read()[0]["floor"]
         now = int(time.time())
         shared = dict(scope="TEST_ONLY",authority="NONE",nonce=secrets.token_hex(32),issued_at=now,expires_at=now+900,
@@ -42,34 +40,20 @@ class Lab:
                       head=floor["head"],old_spki=floor["signer_spki"],new_spki=successor or self.journal.registry[1]["spki"],
                       policy_sha256=floor["policy_sha256"],prior_transition=floor["prior_transition"])
         else:
-            st = dict(shared, profile=v5.OP,identity=self.journal.identity,operation_epoch=1,signer_epoch=floor["epoch"],
-                      generation=floor["generation"]+1,previous=floor["head"],payload_sha256=sha(b"disposable operation"))
-        proofs=[]
-        for role in sorted(epoch.ROLES):
-            decision = "APPROVE" if role.endswith("_GOVERNANCE") else "PRESENT"
-            if veto and role=="ARIO_GOVERNANCE":
-                decision="VETO"
-            msg = epoch.message("authorization",role,decision,st) if rotate else v5.proof_message(role,decision,st)
-            if role in self.factors:
-                signature=self.factors[role].sign(msg)
-            else:
-                uid = "founder" if role=="SEPEHR_GOVERNANCE" else "ario"
-                path=self.base/uid/"epoch-vote"
-                legacy.owned_write(path,msg,uid)
-                signature=legacy.successful(legacy.as_role(uid,["openssl","pkeyutl","-sign","-rawin","-inkey",
-                                                             self.base/uid/"key.pem","-in",path]))
-            proofs.append(dict(role=role,decision=decision,signature=signature.hex()))
-        return {"transition" if rotate else "statement":st,"proofs":proofs}
-
-    def submit(self, proposal, stop=None):
-        return self.journal.submit(proposal,self.custodian,stop)
+            profile, digest = v5.OP, sha(b"disposable operation")
+            if planner_inputs is not None:
+                from planner_handoff import planner_payload
+                profile, digest = v5.PLANNER_OP, sha(planner_payload(*planner_inputs))
+            st = dict(shared, profile=profile,identity=self.journal.identity,operation_epoch=1,signer_epoch=floor["epoch"],
+                      generation=floor["generation"]+1,previous=floor["head"],payload_sha256=digest)
+        return self.proofs_for(st, rotate=rotate, veto=veto)
 
     def trace(self):
         return (self.base/"native-counts").read_text().splitlines()
 
 
 @contextmanager
-def lab(bridge):
+def lab(bridge, *, runtime_public=None, runtime_pins=None):
     with legacy.fixture(bridge) as (base,pins):
         trace=base/"native-counts"
         trace.touch()
@@ -97,23 +81,16 @@ def lab(bridge):
         old=legacy.result(legacy.worker(base,"signer",dict(operation=op,token=token)))["receipt"]
         rejects("receipt signature encoding",lambda:legacy.check_receipt(base,dict(old,signature=" "+old["signature"]),op,base))
         rejects("receipt signature encoding",lambda:legacy.check_receipt(base,dict(old,signature=old["signature"].upper()),op,base))
-        factors={r:ed25519.Ed25519PrivateKey.generate() for r in epoch.ROLES if not r.endswith("_GOVERNANCE")}
-        roles={r:k.public_key().public_bytes(serialization.Encoding.Raw,serialization.PublicFormat.Raw).hex() for r,k in factors.items()}
-        for role,uid in (("SEPEHR_GOVERNANCE","founder"),("ARIO_GOVERNANCE","ario")):
-            key=serialization.load_pem_public_key((base/"public"/(uid+".pem")).read_bytes())
-            roles[role]=key.public_bytes(serialization.Encoding.Raw,serialization.PublicFormat.Raw).hex()
-        custodian=ec.generate_private_key(ec.SECP256R1())
-        n.enroll(base,roles,v5.spki(custodian),b["proofs"])
-        journal=n.open_enrollment(base)
+        session = enroll_session(base, b, old, runtime_public, runtime_pins)
         TpmLab.sign_with_session=counted
         try:
-            yield Lab(base,journal,custodian,factors,old)
+            yield Lab(base, session.journal, session.custodian, session.factors, old)
         finally:
             TpmLab.sign_with_session=original
 
 
-def kill_at(case, proposal, point):
-    child=multiprocessing.get_context("fork").Process(target=case.submit,args=(proposal,point))
+def kill_at(case, proposal, point, planner_inputs=None):
+    child=multiprocessing.get_context("fork").Process(target=case.submit,args=(proposal,point,planner_inputs))
     child.start()
     child.join(75)
     if child.is_alive():
@@ -124,15 +101,23 @@ def kill_at(case, proposal, point):
 
 def sequence(bridge):
     with lab(bridge) as case:
-        op=case.proposal()
-        kill_at(case,op,"after-w1")
+        from test_planner_handoff import planner_fixture
+        inputs = planner_fixture()
+        before_floor = case.journal.read()[0]["floor"]
+        op = case.proposal(planner_inputs=inputs)
+        rejects("PLANNER_INPUTS_REQUIRED", lambda: case.submit(op))
+        rejects("PAYLOAD_BINDING", lambda: case.submit(op, planner_inputs=(inputs[0] + b" ", inputs[1])))
+        rejects("OP_CONSENT", lambda: case.submit(case.proposal(planner_inputs=inputs, veto=True), planner_inputs=inputs))
+        assert case.journal.read()[0]["floor"] == before_floor and not case.trace()
+        kill_at(case,op,"after-w1",inputs)
         rival=case.proposal()
         rejects("PENDING_EXACT_INTENT",lambda:case.submit(rival))
         assert not case.trace()
-        receipt=case.submit(op)
+        receipt=case.submit(op,planner_inputs=inputs)
+        case.journal.verify_commit(json.loads(receipt), op, before_floor)
         prior=case.old
         assert case.journal.legacy_response(prior["operation"])==canonical(prior)
-        old_epoch=case.proposal()
+        old_epoch=case.proposal(planner_inputs=inputs)
         rotation=case.proposal(rotate=True)
         rejects("VETO_OR_MISSING_CONSENT",lambda:case.submit(case.proposal(rotate=True,veto=True)))
         missing=dict(rotation,proofs=rotation["proofs"][:-1])
@@ -149,16 +134,18 @@ def sequence(bridge):
         assert sum(x is not None for x in responses)==1
         winner=next(i for i,x in enumerate(responses) if x is not None)
         assert case.submit(competitors[winner])==responses[winner]
-        rejects("OP_EPOCH",lambda:case.submit(old_epoch))
+        rejects("OP_EPOCH",lambda:case.submit(old_epoch,planner_inputs=inputs))
         assert case.trace()==["entry","return"]*3
         third=v5.spki(ec.generate_private_key(ec.SECP256R1()))
         third_rotation=case.proposal(rotate=True,successor=third)
         rejects("BOUNDED_KEY_REGISTRY",lambda:case.submit(third_rotation))
         assert case.trace()==["entry","return"]*3
-        new=case.proposal()
-        kill_at(case,new,"after-commit")
-        final=case.submit(new)
-        assert case.submit(op)==receipt and case.journal.legacy_response(prior["operation"])==canonical(prior)
+        second_floor = case.journal.read()[0]["floor"]
+        inputs2 = planner_fixture()
+        new=case.proposal(planner_inputs=inputs2)
+        kill_at(case,new,"after-commit",inputs2)
+        final=case.submit(new,planner_inputs=inputs2)
+        assert case.submit(op,planner_inputs=inputs)==receipt and case.journal.legacy_response(prior["operation"])==canonical(prior)
         assert case.trace()==["entry","return"]*4
         state,_,records=case.journal.read()
         assert state["floor"]["generation"]==3 and state["floor"]["epoch"]==2 and state["nv"]==6
@@ -174,7 +161,11 @@ def sequence(bridge):
         quorum=[r["body"]["event"]["data"] for r in records if r["body"]["event"]["type"]=="QUORUM"]
         rejects("WITNESS_VERIFY_REJECTED",lambda:case.journal.verify_quorum(state["roots"],new["statement"]["nonce"],quorum[-2]))
         assert case.trace()==["entry","return"]*4
-        return dict(legacy=prior, registry=case.journal.registry, journal=records, role_pins=case.journal.pins,
+        # Only deterministic test source and synthetic transport are published.
+        samples = [dict(report=i[0].decode(), ledger=i[1].decode(), proposal=p, receipt=json.loads(r), floor=f)
+                   for i,p,r,f in ((inputs,op,receipt,before_floor), (inputs2,new,final,second_floor))]
+        return dict(planner_samples=samples,
+                    planner_transport="SYNTHETIC_CHOICE_REAL_WORKFLOW", legacy=prior, registry=case.journal.registry, journal=records, role_pins=case.journal.pins,
                     custodian=case.journal.custodian_spki, witness_pins=read_json(case.journal.witnesses),
                     bridge_sha256=case.journal.bridge_pin, witness_pins_sha256=case.journal.witness_pin,
                     scope_pin=case.journal.scope_pin, journal_anchor=case.journal.anchor, legacy_genesis=read_json(case.base/"public"/"pins.json")["genesis"],
@@ -183,6 +174,38 @@ def sequence(bridge):
                     witness_roots=state["roots"],operation_generation=state["floor"]["generation"],
                     signer_epoch=state["floor"]["epoch"],operation_epoch=new["statement"]["operation_epoch"],
                     clear_epoch=0,nv=state["nv"],head=sha(final),rotation_limit=1)
+
+
+def decision_custody(bridge):
+    from test_decision_ballot import runtime_fixture, model_transport
+    import decision_ballot as decision
+    with runtime_fixture() as (root, pins, runtime), lab(
+            bridge, runtime_public=runtime.public, runtime_pins=pins) as case:
+        journal = case.journal
+        floor = journal.read()[0]["floor"]
+        with patch.object(decision.planner, "_open_local_ollama", side_effect=model_transport):
+            st, vote, inputs = runtime.decide("Review the planner", root, journal.identity, floor)
+        bundle = case.proofs_for(st, ario_vote=vote)
+        rejects("DECISION_ENROLLMENT_PROFILE", lambda: case.submit(case.proposal()))
+        rejects("DECISION_INPUTS_REQUIRED", lambda: case.submit(bundle))
+        rejects("PAYLOAD_BINDING", lambda: case.submit(bundle, planner_inputs=(*inputs[:2], inputs[2]+b" ")))
+        rejects("DECISION_REQUEST_BINDING", lambda: case.submit(
+            dict(bundle, statement=dict(st, floor_sha256="aa"*32)), planner_inputs=inputs))
+        wrong_role = next(p for p in bundle["proofs"] if p["role"] == "SEPEHR_GOVERNANCE")
+        replaced = [dict(p, signature=wrong_role["signature"]) if p["role"] == decision.ROLE else p
+                    for p in bundle["proofs"]]
+        rejects("OP_PROOF", lambda: case.submit(dict(bundle, proofs=replaced), planner_inputs=inputs))
+        assert not case.trace() and journal.read()[0]["floor"] == floor
+        receipt = case.submit(bundle, planner_inputs=inputs)
+        journal.verify_commit(json.loads(receipt), bundle, floor)
+        assert n.open_enrollment(case.base).submit(bundle, case.custodian, planner_inputs=inputs) == receipt
+        assert case.trace() == ["entry", "return"]
+        return dict(profile=st["profile"], custody="HOST_CONTROLLED_TEST_ONLY", role_public=runtime.public,
+                    environment=pins, statement=st, ballot=vote, receipt=json.loads(receipt),
+                    floor=floor, role_pins=journal.pins, authorization=bundle,
+                    report_hex=inputs[0].hex(), ledger_hex=inputs[1].hex(),
+                    decision_response_hex=inputs[2].hex(),
+                    sign_entries=1, retry="IDENTICAL", independence="NOT_ESTABLISHED")
 
 
 def crash_matrix(bridge):
@@ -236,8 +259,9 @@ if __name__=="__main__":
     bridge=Path(sys.argv[1]).resolve(strict=True)
     dest=Path(sys.argv[2])
     evidence=sequence(bridge)
+    evidence["disposable_decision"]=decision_custody(bridge)
     evidence["crashes"]=crash_matrix(bridge)
     evidence["expiry_recovery"]=expiry_recovery(bridge)
     with dest.open("xb") as out:
         out.write(canonical(evidence))
-    print("NATIVE_EPOCH_PASS", sha(dest.read_bytes()), "4 native Sign returns, 4 witness roots, 11 fault points")
+    print("NATIVE_EPOCH_PASS", sha(dest.read_bytes()), "rotation scope: 4 native Sign returns, 4 witness roots; separate decision scope: 1 Sign return; 11 fault points")

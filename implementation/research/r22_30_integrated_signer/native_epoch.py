@@ -1,12 +1,12 @@
 """Bounded Ubuntu swtpm integration of the shared v5 journal. TEST_ONLY."""
 import os
+from contextlib import nullcontext
 from pathlib import Path
-import re
 import sys
 import time
 
 from cryptography.hazmat.primitives import hashes, serialization
-from cryptography.hazmat.primitives.asymmetric import padding, ec, utils
+from cryptography.hazmat.primitives.asymmetric import padding
 
 import run_integrated as legacy
 from ario_r2230.common import atomic_write, read_json
@@ -15,6 +15,7 @@ from ario_r2230.tpm import provision_signing_key
 sys.path.insert(0, str(Path(__file__).resolve().parent / "v5"))
 import epoch_transition as epoch
 import unified_journal as v5
+from native_receipt import native_verify, transition_proof, verify_native_receipt
 from epoch_transition import canonical, need, sha
 from rotation_journal import durable_replace, sync_retained
 from upstream_bridge_contract import check_key_binding, typed_root, verify_existing_bridge
@@ -27,33 +28,6 @@ HANDLES = ("0x81000002", "0x81000003")
 def public_der(pem):
     pub = serialization.load_pem_public_key(pem)
     return pub.public_bytes(serialization.Encoding.DER, serialization.PublicFormat.SubjectPublicKeyInfo)
-
-
-def native_scalars(signature):
-    need(isinstance(signature, str) and re.fullmatch(r"(?:[0-9a-f]{2}){10,72}", signature), "NATIVE_ENCODING")
-    data = bytes.fromhex(signature)
-    need(data[:4] == bytes.fromhex("0018000b"), "TPMT_SIGNATURE")
-    offset = 4
-    scalars = []
-    for _ in range(2):
-        size = int.from_bytes(data[offset:offset+2], "big")
-        offset += 2
-        need(1 <= size <= 32 and offset + size <= len(data), "TPMT_SCALAR_LENGTH")
-        value = int.from_bytes(data[offset:offset+size], "big")
-        need(0 < value < epoch.N, "TPMT_SCALAR")
-        scalars.append(value)
-        offset += size
-    need(offset == len(data), "TPMT_TRAILING")
-    return scalars
-
-
-def transition_proof(signature):
-    r, s = native_scalars(signature)
-    return (r.to_bytes(32, "big") + min(s, epoch.N-s).to_bytes(32, "big")).hex()
-
-
-def native_verify(spki, signature, message):
-    epoch.p256(spki).verify(utils.encode_dss_signature(*native_scalars(signature)), message, ec.ECDSA(hashes.SHA256()))
 
 
 def epoch_key(base, handle):
@@ -81,7 +55,7 @@ def milestone(point, selected):
 class NativeJournal(v5.Unified):
     """The only writer in a fresh scope migrated under the original signer lock."""
 
-    def __init__(self, base, roles, custodian_public, registry, old_receipt, old_proofs):
+    def __init__(self, base, roles, custodian_public, registry, old_receipt, old_proofs, decision_pins=None):
         self.base = base
         self.registry = registry
         self.bridge = base / "public" / "bridge"
@@ -97,8 +71,15 @@ class NativeJournal(v5.Unified):
         spki = public_der((base / "public" / "signer.pem").read_bytes()).hex()
         check_key_binding(registry[0]["binding"], pins["identity"], spki)
         manifest = sha(canonical([sha(old_receipt)]))
-        self.scope_pin = sha(canonical(dict(keys=registry, witnesses=self.witness_pin, bridge=self.bridge_pin,
-                                             history=manifest, legacy_roots=self.prefix, clear_epoch=0)))
+        scope = dict(keys=registry, witnesses=self.witness_pin, bridge=self.bridge_pin,
+                     history=manifest, legacy_roots=self.prefix, clear_epoch=0)
+        self.decision_pins = None
+        if decision_pins is not None:
+            from decision_ballot import validate_pins
+            validate_pins(decision_pins)
+            self.decision_pins = canonical(decision_pins)
+            scope["local_decision_lab"] = decision_pins
+        self.scope_pin = sha(canonical(scope))
         genesis = dict(epoch=1, generation=1, head=sha(old_receipt), signer_spki=spki, policy_sha256=self.scope_pin,
                        prior_transition=v5.ZERO, role_registry_sha256=sha(canonical(roles)), retired_spki_sha256=[])
 
@@ -136,13 +117,15 @@ class NativeJournal(v5.Unified):
         return verify_existing_bridge(self.bridge, self.witnesses, roots, nonce, proofs,
                                       binary_sha256=self.bridge_pin, pins_sha256=self.witness_pin)
 
-    def verify_commit(self, receipt, bundle, floor):
-        body = v5.receipt_body(bundle, floor)
-        need(set(receipt) == set(body) | {"signature"} and canonical(dict(body, signature=receipt["signature"])) ==
-             canonical(receipt), "NATIVE_RECEIPT_BINDING")
-        native_verify(floor["signer_spki"], receipt["signature"], canonical(body))
+    verify_commit = staticmethod(verify_native_receipt)
+
+    def check_decision_profile(self, proposal):
+        statement = proposal.get("statement")
+        decision_profile = type(statement) is dict and statement.get("profile") == v5.DECISION_OP
+        need(decision_profile == (self.decision_pins is not None), "DECISION_ENROLLMENT_PROFILE")
 
     def statements(self, proposal, floor, now):
+        self.check_decision_profile(proposal)
         if "statement" in proposal:
             statement = v5.validate_operation(proposal, floor, self.pins, self.identity, now)
             return OPERATION, statement, [(floor["epoch"], canonical(v5.receipt_body(proposal, floor)))]
@@ -221,9 +204,24 @@ class NativeJournal(v5.Unified):
             raise epoch.Rejected("UNKNOWN_NATIVE_EVENT")
         flow["phase"] = typ
 
-    def submit(self, proposal, custodian, stop=None):
+    def submit(self, proposal, custodian, stop=None, *, planner_inputs=None, effect_guard=nullcontext):
         proposal = epoch.parse(canonical(proposal))
         with self.lock():
+            self.check_decision_profile(proposal)
+            statement = proposal.get("statement")
+            if self.decision_pins is not None:
+                from decision_ballot import decision_payload
+                payload = decision_payload(statement, epoch.parse(self.decision_pins),
+                                           self.pins["ARIO_GOVERNANCE"], planner_inputs)
+                need(statement.get("payload_sha256") == sha(payload), "PAYLOAD_BINDING")
+            elif type(statement) is dict and statement.get("profile") == v5.PLANNER_OP:
+                from planner_handoff import planner_payload
+                need(type(planner_inputs) is tuple and len(planner_inputs) == 2, "PLANNER_INPUTS_REQUIRED")
+                # The signed digest covers immutable report and ledger snapshots.
+                payload = planner_payload(*planner_inputs)
+                need(statement.get("payload_sha256") == sha(payload), "PAYLOAD_BINDING")
+            else:
+                need(planner_inputs is None, "PLANNER_PROFILE_REQUIRED")
             loaded = self._load()
             state = loaded[0]
             def append(typ, data):
@@ -289,7 +287,6 @@ class NativeJournal(v5.Unified):
                     milestone("after-issue",stop)
                     state = append("ISSUED",token.hex())
                 need(state["flow"]["policy"] == req,"EXACT_POLICY_REQUEST")
-                self.statements(proposal, state["floor"], int(time.time()))
                 sig.write_bytes(bytes.fromhex(state["flow"]["token"]))
                 tpm.flush_all()
                 tpm.tpm(["tpm2_loadexternal","-C","o","-G","rsa","-u",str(self.base/"public"/"authority.pem"),"-c",str(ctx),"-n",str(auth_name)])
@@ -298,9 +295,11 @@ class NativeJournal(v5.Unified):
                 tpm.flush_all()
                 tpm.start_policy_session(counter=nv,cp_hash=cp,approved_policy=policy,authority_name=auth_name,ticket=ticket,session=session)
                 try:
-                    append("SIGN_ENTER",sha(msg))
-                    milestone("before-sign",stop)
-                    tpm.sign_with_session(message,session,output)
+                    with effect_guard():
+                        self.statements(proposal, state["floor"], int(time.time()))
+                        append("SIGN_ENTER",sha(msg))
+                        milestone("before-sign",stop)
+                        tpm.sign_with_session(message,session,output)
                     milestone("after-sign",stop)
                     need(tpm.verify_with_tpm(message,output),"TPM_VERIFY")
                 finally:
@@ -325,12 +324,12 @@ class NativeJournal(v5.Unified):
 def open_enrollment(base):
     anchor = read_json(base / "public" / "epoch-anchor.json")
     journal = NativeJournal(base, anchor["role_pins"], anchor["custodian"], anchor["registry"],
-                            bytes.fromhex(anchor["legacy"]), anchor["proofs"])
+                            bytes.fromhex(anchor["legacy"]), anchor["proofs"], anchor.get("local_decision_lab"))
     need(journal.anchor == anchor["journal_anchor"] and journal.scope_pin == anchor["scope_pin"], "ENROLLMENT_PIN")
     return journal
 
 
-def enroll(base, role_pins, custodian_public, proofs):
+def enroll(base, role_pins, custodian_public, proofs, *, decision_pins=None):
     """One bounded migration following one committed native operation in a fresh fixture."""
     with legacy.locked(base / "signer"), legacy.locked(base / "policy"):
         active = read_json(base / "signer" / "state")
@@ -355,12 +354,13 @@ def enroll(base, role_pins, custodian_public, proofs):
                                  binding=dict(tpm_name=name, spki_sha256=sha(bytes.fromhex(spki)))))
         need(len({k["binding"]["tpm_name"] for k in registry}) == len({k["spki"] for k in registry}) == 2,
              "DISTINCT_EPOCH_KEYS")
-        journal = NativeJournal(base, role_pins, custodian_public, registry, canonical(receipt), proofs)
+        journal = NativeJournal(base, role_pins, custodian_public, registry, canonical(receipt), proofs, decision_pins)
         # Keep the original token and receipt history in the sealed state for audit.
         # The legacy workers already reject this phase. A partial handoff stays closed.
         for role, old in (("policy",policy),("signer",active)):
             legacy.owned_write(base/role/"state",dict(phase="EPOCH_HANDOFF", prior=old),role)
         durable_replace(path,b"")
         legacy.public_write(anchor_file,dict(role_pins=role_pins,custodian=custodian_public,registry=registry,
-                                            legacy=canonical(receipt).hex(),proofs=proofs,journal_anchor=journal.anchor,scope_pin=journal.scope_pin))
+                                            legacy=canonical(receipt).hex(),proofs=proofs,journal_anchor=journal.anchor,scope_pin=journal.scope_pin,
+                                            **({"local_decision_lab":decision_pins} if decision_pins is not None else {})))
         return journal
