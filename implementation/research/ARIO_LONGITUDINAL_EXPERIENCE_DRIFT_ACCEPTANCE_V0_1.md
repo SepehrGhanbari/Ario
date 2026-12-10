@@ -1,8 +1,10 @@
 # Longitudinal Retained-Experience Adaptation Under Context Drift
 
-**Research specification v0.1 — design only / NOT IMPLEMENTED / NOT EXECUTED**
+**Research specification v0.2 — design only / NOT IMPLEMENTED / NOT EXECUTED**
 
 **Disposition:** proposed extension to the existing Ario memory–Planner–RERE acceptance work. No runtime change, new engine, new memory store, model run, authority change, evidence admission, or merge is included.
+
+**Revision note (v0.2):** adds a source-linked comparative design review of ACT-R, Soar, Reflexion, Voyager, Generative Agents, Letta, CrewAI, LangGraph, Microsoft Agent Framework, the OpenAI Agents SDK and CoALA. It prioritizes lessons for Ario without enlarging the 48-call pilot or authorizing implementation.
 
 **Persian summary:** این پیشنهاد یک شکاف مشخص را هدف می‌گیرد: آیا آریو می‌تواند از تجربهٔ واقعی یک روشِ مشروط استخراج کند، آن را در شرایط مشابه به کار ببرد، هنگام تغییر پیش‌شرط‌ها موقتاً کنار بگذارد، از پیامدهای تازه روش جایگزین را بیاموزد و پس از بازگشت شرایط قبلی، تجربهٔ قدیمیِ معتبر را دوباره بازیابی کند؟ این آزمون با آزمایش‌های تک‌مرحله‌ای حافظه یا انتقال بین‌حوزه‌ای یکسان نیست؛ محور آن **تغییر رفتار در یک توالی چندمرحله‌ای و تحت تغییر محیط** است.
 
