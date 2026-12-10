@@ -214,8 +214,10 @@ def run_step(*, goal, workspace, ledger, experience_dir,
                    for r in exp.rows):
                 raise ValueError("revision already recorded for this outcome")
             prior_claim = previous_decision["workflow"]["stages"][0]["task"]["goal"]
-        review = p0.build_review(exp)
         p0_handoff = exp.rebind_p0_critique(p0_critique_record) if p0_critique_record is not None else None
+        if p0_handoff is not None:
+            exp.select_nominated_p0_context(p0_handoff)
+        review = p0.build_review(exp)
         rere_advice = _rere_view(rere_review_bundle,goal,exp)
         gate_preview = exp.gate_preview()
         choice = {}
