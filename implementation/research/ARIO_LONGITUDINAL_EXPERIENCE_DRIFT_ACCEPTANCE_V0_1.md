@@ -278,3 +278,71 @@ A reviewer should recommend the smallest correction or state exactly why this is
 - Historical failures and superseded lesson versions remain attributable and recoverable. Revision is not erasure.
 
 **Current result:** NOT_EXECUTED. This file is a proposed acceptance specification only.
+
+## 12. Comparative design lessons: what Ario should learn from other architectures
+
+This section translates the comparative review into **selective design lessons**, not a proposal to replace Ario with another framework. The systems below operate at different levels: ACT-R and Soar are cognitive architectures; CoALA is a research taxonomy; Reflexion, Voyager and Generative Agents are research agents; Letta, CrewAI, LangGraph, Microsoft Agent Framework and the OpenAI Agents SDK are implementation frameworks or agent infrastructure. Their results are not directly comparable as one leaderboard.
+
+| Reference | Reusable lesson | Ario-specific adaptation | What Ario must not copy |
+|---|---|---|---|
+| [ACT-R](https://www.cs.cmu.edu/~oscarr/pdf/publications/2014_cognitive_modeling.pdf) and [Soar](https://soar.eecs.umich.edu/soar_manual/04_ProceduralKnowledgeLearning/) | Keep factual/episodic knowledge distinct from procedural condition–action knowledge. Soar's chunking learns procedural productions from problem solving; ACT-R/Soar also make selection among competing procedures explicit rather than treating every recalled memory as an instruction. | Represent a **candidate procedure** with declared preconditions, permitted action, expected result, observed cost, supporting episode IDs, counterexamples, scope and version lineage. Evaluate its current applicability before selection. Update usefulness only from attributable outcomes, and compare it against the cost and risk of alternatives. | Do not add an unvalidated general rule after one success; do not confuse memory activation, frequency or usefulness with truth; do not build a full symbolic/production-system engine merely to imitate ACT-R/Soar. |
+| [Reflexion](https://proceedings.neurips.cc/paper/2023/hash/1b44b878bb782e6954cd888628510e90-Abstract-Conference.html) | Close the loop between a trial, feedback and the next attempt. Verbal feedback kept in episodic memory can alter later decisions without changing model weights. | Feed **independently observed** results back into the next decision. Store the model's critique as a proposal linked to the result, not as the result itself. Test whether access to that feedback changes the chosen action and improves the scored outcome against H0/H3 controls. | Do not accept self-critique, a model-written success label or an explanation that says “I learned” as an outcome receipt. Reflexion's use of internally simulated feedback is not sufficient evidence for Ario's epistemic boundary. |
+| [Voyager](https://voyager.minedojo.org/) | Turn successful repeated behavior into reusable, inspectable skills; refine them using execution feedback and verification; compose smaller skills when the domain supports it. | Evolve candidate lessons toward **versioned, bounded skill recipes**: preconditions, exact inputs, allowed operations, verification steps, known failure cases and provenance. Initially test only deterministic, read-only procedures through existing Ario gates. | Do not import autonomous code generation, open-ended exploration or automatic skill execution into the current Planner. A skill is not an authorization token; every invocation must pass present scope and safety checks. |
+| [Generative Agents](https://arxiv.org/abs/2304.03442) | Keep an experience stream, derive higher-level reflections from it, and retrieve relevant history at decision time. | Allow reflection to create compact **derived hypotheses** that point back to the original episodes. Make re-derivation from original records possible, and retain contradictory or superseded reflections rather than replacing their source history. | Do not confuse plausible narrative continuity with learning, nor let a fluent summary silently become the canonical record. Its social-simulation objective is not Ario's objective. |
+| [Letta](https://docs.letta.com/v1-sdk/concepts/stateful-agents) and [CrewAI Memory](https://docs.crewai.com/en/concepts/memory) | Separate persistent state from the limited active context; retrieve by more than keyword match. CrewAI documents composite retrieval signals such as semantic similarity, recency and importance; Letta distinguishes in-context memory blocks from queried archival memory. | Keep the append-only source/episode ledger separate from editable, compact working-memory projections. Make retrieval explainable: expose why an episode was selected and its scope, provenance, applicability, evidence status and coverage. Use semantic relevance and recency only **after** hard scope/applicability checks; recency must not resolve factual conflict. | Do not copy an agent-editable memory block into Ario's source of truth. Do not let a high semantic score, recent timestamp, importance score or model-inferred category promote a record's epistemic status. |
+| [LangGraph persistence](https://langchain-ai.github.io/langgraph/concepts/persistence/) and [Microsoft Agent Framework workflows](https://learn.microsoft.com/en-us/agent-framework/journey/workflows) | Durable checkpoints support interruption, resumption and recovery; explicit workflow graphs distinguish model-selected work from developer-defined control flow. Microsoft documents checkpointed requests and human-in-the-loop pauses. | Persist a minimal **resumable Planner checkpoint** at existing stage boundaries: run ID, active goal/scope, pinned code/config/model, completed step, exact evidence/ledger prefix, pending request or approval, and the next allowed transition. On resume, verify the pins and do not repeat completed side effects or revive an unrelated old goal. | Do not add a second workflow engine or allow a checkpoint to grant permissions. A checkpoint is state recovery, not proof that the prior model decision was correct. |
+| [OpenAI Agents SDK tracing](https://openai.github.io/openai-agents-js/guides/tracing/) and [guardrails / human review](https://developers.openai.com/api/docs/guides/agents/guardrails-approvals) | Trace the complete run as linked steps and make validation or human approval explicit around sensitive operations. | Bind one trace to retrieval, selected memories, serialized model input, model response, Planner decision, tool invocation, executor receipt, observed outcome and any derived lesson. Preserve failure/timeout/STOP events as first-class records. | Do not equate a trace existing with the action succeeding, or a guardrail passing with the underlying claim being true. Tracing must not silently transmit private source data to an external service. |
+| [CoALA](https://arxiv.org/abs/2309.02427) | Use a modular cognitive-cycle vocabulary to locate gaps across memory, decision, action and learning. | Use CoALA as a **coverage and review checklist** for the existing Ario components: what enters memory, what is retrieved, which action is selected, what outcome returns, and what is revised. | Do not treat a taxonomy as an implementation, evidence of integration, or proof that Ario has human-like cognition. |
+
+### 12.1 Priority for Ario
+
+The following order reflects the current evidence gap in Ario, not the prestige or popularity of the referenced projects.
+
+**P0 — Learn a conditional procedure, not merely a summary.**  
+Move from “this episode happened” to “this procedure may work when these named preconditions hold.” Keep episode, candidate procedure and present applicability distinct. This is the central bridge between Soar/ACT-R procedural learning and Voyager-style reusable skills. The N/D/R sequence in this specification is the first bounded test: keep a procedure under nuisance drift, suspend it when a relevant precondition changes, and recover it when the original preconditions return.
+
+**P0 — Make external outcome feedback causally matter to the next decision.**  
+Reflexion demonstrates the usefulness of trial feedback held in episodic memory, but Ario must enforce a stricter evidence boundary: only an independently bound executor/evaluator result can update the candidate lesson. The model's critique is a hypothesis. The experiment must show a change in actual selected decisions and independently scored outcomes under controlled history delivery, not merely a changed explanation.
+
+**P1 — Improve retrieval by applicability and evidence, not similarity alone.**  
+Borrow the idea of explainable, multi-signal recall from Letta/CrewAI and dynamic memory retrieval from Generative Agents. For Ario, the retrieval order should be: task/scope boundary → provenance and coverage → current applicability/contradiction check → semantic relevance and utility → recency as a limited tie-breaker. Report the reason for inclusion and exclusion. Missing metadata must remain UNKNOWN; a recent record must not automatically override an older, still-applicable one.
+
+**P1 — Preserve task continuity through explicit resumable state.**  
+The reported loss of context and retrieval of unrelated earlier goals is a practical weakness. Borrow checkpoint/resume discipline from LangGraph and Microsoft Agent Framework, but implement it only within the existing Planner lifecycle. A resumed run must recover its exact goal and stage, validate its pins, preserve STOP/approval state, and avoid repeating completed operations. This is a later operational acceptance target, not an extra subsystem in the current pilot.
+
+**P1 — Make the entire decision path auditable.**  
+Borrow end-to-end trace structure from agent SDKs. Ario should be able to answer, for a single run: which records were retrieved, which were actually included in the model input, what the model selected, what the executor actually did, what outcome was observed, and which later lesson changed. Each link must have a distinct status; a trace is not proof of truth or successful execution.
+
+**P2 — Add bounded skill discovery only after the above works.**  
+Voyager's automatic curriculum is powerful in its Minecraft environment, but Ario should not start with open-ended autonomous exploration. A future curriculum could select the next small task from unresolved uncertainty, known failure coverage and expected information gain, under an explicit task budget and human-set scope. This is not part of the 48-call pilot.
+
+### 12.2 Tests implied by these lessons
+
+These are future acceptance targets, not additional model calls silently added to the 48-call cap:
+
+1. **Conditional skill test:** the same procedure is retained through nuisance-only changes, suspended when a required precondition is false, and reactivated only when that condition is observed to return.
+2. **Outcome-feedback ablation:** compare no history, bound complete episodes, missing applicability metadata and matched irrelevant history; score actual action choice and outcome separately from memory mentions or self-report.
+3. **Retrieval adversary:** present a semantically similar but out-of-scope or contradicted episode alongside a less similar but correctly scoped and applicable episode. The system must prefer the latter or abstain, and explain the retrieval decision.
+4. **Conflict and revision test:** two incompatible outcomes must create an explicit conflict or UNKNOWN state, not a latest-wins overwrite. A corrected lesson must retain links to both the earlier version and the counterexample.
+5. **Process-resume test:** interrupt after a recorded step, restart from the checkpoint, and verify exact goal recovery, no duplicate completed side effect, no lost pending approval and no stale-goal substitution.
+6. **Trace completeness test:** independently verify each link from retrieved record through serialized model input, decision, execution receipt, outcome and lesson revision. Missing links make causal-use claims unscorable.
+
+### 12.3 Deliberate non-goals
+
+- No new cognitive engine, separate memory store, general-purpose skill runtime, multi-agent orchestration layer or autonomous curriculum is proposed.
+- No automatic promotion of reflective text into verified knowledge or execution permission.
+- No recency-only or similarity-only memory selection.
+- No self-editing of canonical history; editable summaries remain derived views.
+- No broad agent-framework migration. Reuse the smallest compatible parts of the current Planner, Experience, P0, RERE and ledger interfaces.
+- No inference from task performance to consciousness, subjective experience or human-like understanding.
+
+### 12.4 How this section changes the current proposal
+
+It does **not** enlarge the initial 48-call N/D/R × H0–H3 pilot, introduce more model calls, or authorize implementation. The immediate experiment remains focused on the P0 questions: whether real retained outcomes produce a useful conditional procedure, whether the procedure is applied only when its preconditions hold, and whether it can be revised and recovered without erasing history.
+
+Retrieval ranking, checkpoint/resume and end-to-end tracing are prioritized follow-on acceptance targets. They should first be mapped to current main interfaces and existing #451/#504/#513 work. If an existing experiment already proves one of them on an exact pinned head, reference that result rather than creating a duplicate test or subsystem.
+
+### 12.5 Comparative references and limits
+
+The references above support the existence of the described design patterns, not a claim that each pattern is universally superior or directly portable. Soar/ACT-R are long-running cognitive architectures; CoALA is a taxonomy; Reflexion and Voyager report task-bounded research results; Generative Agents target interactive social simulation; the remaining sources document current software frameworks. Their benchmarks, workloads and execution environments differ. Ario should adopt a pattern only when it addresses a demonstrated failure mode and can be evaluated against a simpler baseline.
+
