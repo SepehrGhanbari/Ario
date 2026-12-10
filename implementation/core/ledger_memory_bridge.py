@@ -39,10 +39,15 @@ from core.prospective_memory import (
 )
 
 MAX_LEDGER_BYTES = 16 * 1024 * 1024
-MAX_LINE_BYTES = 128 * 1024
+# A workflow stage can retain eight bounded read_text results. Each result is
+# at most 20,000 UTF-8 bytes; JSON may expand a control byte to six ASCII
+# bytes, so the eight-result payload is below 1 MiB before event metadata.
+# Keep the per-line ceiling at 2 MiB while preserving the total ledger and
+# event-count ceilings.
+MAX_LINE_BYTES = 2 * 1024 * 1024
 MAX_EVENTS = 10000
 # These inspections report structure, not authenticated empirical execution.
-NATIVE_INSPECTION_REPORT_TOOLS = frozenset({"audit_m0", "inspect_rere_revision", "verify_ledger_manifest"})
+NATIVE_INSPECTION_REPORT_TOOLS = frozenset({"audit_m0", "inspect_rere_revision", "verify_ledger_manifest", "scm_simulate"})
 
 
 class BridgeError(ValueError):

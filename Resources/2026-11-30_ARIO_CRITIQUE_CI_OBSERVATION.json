@@ -1,0 +1,62 @@
+{
+  "schema": "ARIO-EXTERNAL-REVIEW-OBSERVATION/1",
+  "observed_date": "2026-11-30",
+  "pr180": {
+    "head": "27e61e54bc024625fe0e8bc9af69221b5e83b82d",
+    "runs": [
+      {
+        "id": 46409873233,
+        "conclusion": "success",
+        "linux": "3058 passed, 7 skipped, 2 xfailed, 399 subtests passed",
+        "windows": "3037 passed, 28 skipped, 2 xfailed, 399 subtests passed"
+      },
+      {
+        "id": 46409873272,
+        "conclusion": "success"
+      },
+      {
+        "id": 46409869629,
+        "conclusion": "success"
+      },
+      {
+        "id": 46409873271,
+        "conclusion": "success"
+      },
+      {
+        "id": 46409869516,
+        "conclusion": "failure",
+        "job": 141817703087,
+        "reason": "PR_NOT_READY_OR_BASE_CHANGED",
+        "status": "UNKNOWN",
+        "disposition": "HOLD",
+        "executed_source": "8135124d22736f93a890886fc22a10bab97398db"
+      }
+    ]
+  },
+  "pr478": {
+    "candidate": "2d281f6be40acae3d0b1ae7591765bae50576b3e",
+    "roundtrip_run": 46397682044,
+    "roundtrip_job": 141783388901,
+    "roundtrip_source": "8135124d22736f93a890886fc22a10bab97398db",
+    "roundtrip_conclusion": "success",
+    "candidate_ci": [
+      {
+        "id": 46400017710,
+        "conclusion": "action_required"
+      },
+      {
+        "id": 46400017772,
+        "conclusion": "action_required"
+      },
+      {
+        "id": 46400017624,
+        "conclusion": "action_required"
+      }
+    ],
+    "scope": "Synthetic publication and reassessment only; candidate runtime not established; never merge this probe."
+  },
+  "authority": "NONE",
+  "claim_truth": "UNKNOWN",
+  "admission": "NOT_EVALUATED",
+  "verification_scope": "GitHub Actions API status and retrieved job logs; not independent custody, source authentication, or rerun."
+}
