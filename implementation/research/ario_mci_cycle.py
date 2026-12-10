@@ -114,7 +114,7 @@ def _rere_view(bundle, goal, experience):
 
 
 def run_step(*, goal, workspace, ledger, experience_dir,
-             rere_review_bundle=None, p0_critique_record=None,
+             rere_review_bundle=None, p0_critique_record=None, p0_compact_review=False,
              original=None, original_snapshot=None, reports=None,
              report_snapshot=None, report_ref=None, prior_outcome=None,
              critique_store=None, critique_snapshot=None, critique_subject=None,
@@ -128,6 +128,14 @@ def run_step(*, goal, workspace, ledger, experience_dir,
     Consultation is optional, and missing/invalid nominated evidence raises
     before calling the model. Report publication is separate from execution.
     """
+    if type(p0_compact_review) is not bool or (p0_compact_review and
+            (p0_critique_record is None or revise or prior_outcome is not None
+             or original is not None or original_snapshot is not None
+             or reports is not None or report_snapshot is not None or report_ref is not None
+             or critique_store is not None or critique_snapshot is not None
+             or critique_subject is not None or critique_refs is not None or critique_query is not None
+             or prior_critique_choice is not None or prior_critique_choices or rere_review_bundle is not None)):
+        raise ValueError("P0 compact review requires explicit report-only nomination and ordinary review")
     if type(revise) is not bool or (revise and prior_outcome is None):
         raise ValueError("revision requires explicit prior outcome")
     root = Path(workspace).resolve()
@@ -238,7 +246,7 @@ def run_step(*, goal, workspace, ledger, experience_dir,
                 p0_native_review=review, causal_consultation=value,
                 critique_context=critique_bundle, prior_critique_assessment=previous_assessment,
                 _planning_observation=planning_observation, _rere_review_advice=rere_advice,
-                _p0_critique_handoff=p0_handoff)
+                _p0_critique_handoff=p0_handoff, _p0_compact_review=p0_compact_review)
         except planner.PlannerChoiceEnded as exc:
             choice.update(exc.report)
             return save_choice(exc.report["state"])
