@@ -1,6 +1,6 @@
 cff-version: 1.2.0
 message: "If you use Ario in your research, please cite this repository."
-title: "Ario — Auditable Epistemic Framework for AI"
+title: "Ario — Auditable Epistemic and Cognitive Architecture for AI"
 type: software
 authors:
   - family-names: "Ghanbari"

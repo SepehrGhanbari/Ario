@@ -1,0 +1,63 @@
+name: Claude Research Mention (advisory only)
+
+on:
+  issue_comment:
+    types: [created]
+
+permissions: {}
+
+concurrency:
+  group: claude-advisory-${{ github.event.issue.number || github.run_id }}
+  cancel-in-progress: false
+
+jobs:
+  review:
+    if: >-
+      github.repository == 'SepehrGhanbari/Ario' &&
+      github.event.comment.user.login == 'SepehrGhanbari' &&
+      github.event.issue.pull_request != null &&
+      contains(github.event.comment.body, '@claude')
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      review: ${{ steps.review.outputs.review }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          fetch-depth: 1
+      - name: Validate owner trigger and request tool-free Claude review
+        id: review
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          ARIO_CLAUDE_MODEL: ${{ vars.ARIO_CLAUDE_MODEL }}
+        run: python -B implementation/research/ario_claude_workflow_guard.py review
+
+  publish:
+    needs: review
+    if: needs.review.outputs.review != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    permissions:
+      contents: read
+      pull-requests: read
+      issues: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          fetch-depth: 1
+      - name: Publish advisory text bound to the reviewed revision
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          REVIEW_ENVELOPE: ${{ needs.review.outputs.review }}
+          GITHUB_RUN_ID: ${{ github.run_id }}
+          GITHUB_TRIGGER_COMMENT_CREATED_AT: ${{ github.event.comment.created_at }}
+          GITHUB_SERVER_URL: ${{ github.server_url }}
+        run: python -B implementation/research/ario_claude_workflow_guard.py publish

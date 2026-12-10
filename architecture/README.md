@@ -2,7 +2,11 @@
 
 ## Auditable Architecture for AI Identity, Memory, Epistemic Continuity, and Self-Model Revision
 
-This document describes the conceptual architecture of Ario.
+This document preserves the foundational conceptual architecture of Ario. The broader current research identity is **Ario — Auditable Epistemic and Cognitive Architecture for AI**.
+
+Research spans causal cognition, continuous memory, metacognition, self-revision, identity, agency, emergent dynamics, intuition, creativity, value formation, collective cognition and ethical coexistence, grounded in evidence provenance, independent verification and auditability. These are research directions, not a claim that all capabilities are integrated or operational. Implementations, bounded experiments, proposals and unresolved hypotheses are distinguished. Ario does not establish machine consciousness, subjective emotion, autonomy or universal AI safety.
+
+For the current integration roadmap, see [central cognitive consolidation #513](https://github.com/SepehrGhanbari/Ario/pull/513). The layers below retain their original epistemic constraints; they are not a claim of completed cognitive integration.
 
 Ario is not designed around a predetermined answer to the question of what an AI system ultimately is.
 
@@ -27,16 +31,7 @@ The central architectural objective is **auditability under uncertainty**.
 
 A conventional conversational system can produce statements about itself, remember information, and adapt its behavior over time.
 
-These capabilities do not automatically establish:
-
-* personal identity
-* subjective experience
-* consciousness
-* phenomenology
-* persistent selfhood
-* independent agency
-
-Ario therefore avoids building its architecture around an assumed ontology.
+Ario investigates these capabilities in relation to identity, experience, consciousness and agency, without fixing the answer in advance.
 
 The architectural question is instead:
 
@@ -723,22 +718,9 @@ Therefore the architecture must preserve uncertainty at every stage.
 
 ---
 
-# 23. What the Architecture Does Not Assume
+# 23. Open architectural inquiry
 
-The architecture does not assume that:
-
-* self-reference implies consciousness
-* memory implies identity
-* continuity implies a persistent self
-* interaction implies subjective experience
-* agency implies ownership
-* behavior reveals a hidden essence
-* system-generated claims are automatically trustworthy
-* repeated claims are independent evidence
-* persistence of information equals persistence of identity
-* architectural principles are permanently correct
-
-These remain questions for evidence and future revision.
+The architecture supports self-reference, memory, continuity, interaction, agency and revision as subjects of inquiry. It distinguishes provenance from assessment of content and preserves conflicting historical statements. Repetition is not independent evidence. Architectural principles themselves remain open to examination and revision. The architecture must not prescribe an affirmative or negative philosophical conclusion.
 
 ---
 

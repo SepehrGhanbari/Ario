@@ -11,7 +11,7 @@ import pytest
 
 from research.rere01.revision_comparator_v0_2 import LabContractError, project
 from research.rere01.assessment_history_v1 import encode_history, restore_history, append_history
-from tests.test_rere01_v03_guard import _fixture
+from test_rere01_v03_guard import _fixture
 
 
 def sha(raw):

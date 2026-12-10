@@ -8,7 +8,7 @@ import pytest
 from ario_agent import AgentRequestError, parse_task, run_task
 from ario_workflow import run_workflow
 from research.rere01.assessment_history_v1 import encode_history, append_history
-from tests.test_rere01_v03_guard import _fixture
+from test_rere01_v03_guard import _fixture
 
 
 def sha(raw):
