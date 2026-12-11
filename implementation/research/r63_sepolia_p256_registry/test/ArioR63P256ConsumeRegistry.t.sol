@@ -98,6 +98,36 @@ contract ArioR63P256ConsumeRegistryTest {
         registry.complete(id, _sig());
     }
 
+    function test_differentIntentIdCanRepresentSameSemanticPayload_EXPECTED_RED() public {
+        bytes32 payload = keccak256("same-semantic-action-payload");
+        bytes32 policy = keccak256("same-semantic-action-policy");
+        bytes32 epoch = keccak256("same-semantic-epoch");
+
+        ArioR63P256ConsumeRegistry.Request memory first = _request(keccak256("caller-slot-a"));
+        first.payloadDigest = payload;
+        first.policyDigest = policy;
+        first.epochId = epoch;
+        bytes32 firstId = registry.submit(first, _sig(), _sig());
+        registry.complete(firstId, _sig());
+
+        ArioR63P256ConsumeRegistry.Request memory second = _request(keccak256("caller-slot-b"));
+        second.payloadDigest = payload;
+        second.policyDigest = policy;
+        second.epochId = epoch;
+        _assert(first.intentId != second.intentId, "fixture intent IDs must differ");
+        _assert(first.payloadDigest == second.payloadDigest, "semantic payload changed");
+        _assert(first.policyDigest == second.policyDigest, "semantic policy changed");
+        _assert(first.epochId == second.epochId, "semantic epoch changed");
+
+        // EXPECTED RED: caller-controlled intentId is the uniqueness key.
+        // Without a trusted issuer binding semantic actions to one stable slot,
+        // this contract cannot infer that two different IDs describe one action.
+        bytes32 secondId = registry.submit(second, _sig(), _sig());
+        _assert(secondId != firstId, "distinct caller slot unexpectedly aliased");
+        _assert(registry.getRecord(secondId).status == ArioR63P256ConsumeRegistry.Status.PENDING,
+            "expected-red second semantic payload was not accepted");
+    }
+
     function test_pendingIntentRetryCannotCreateAnotherAuthorization() public {
         bytes32 intent = keccak256("pending-intent-retry");
         bytes32 id = registry.submit(_request(intent), _sig(), _sig());
