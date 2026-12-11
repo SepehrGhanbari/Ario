@@ -32,7 +32,7 @@ The contract's \`signerKeyPin\` is SHA256(\`abi.encode(uint256 qx, uint256 qy)\`
 
 ## Test limits
 
-The Foundry profile uses Cancun, so the 0x100 address is replaced by a test mock. The mock validates the 160-byte call frame and fail-closed output handling, but accepts any well-shaped call and does not validate P-256 cryptography. The Foundry state-machine suite passes 17/17 in CI, including independent Founder veto, expiry-before-abandon, one-day validity boundaries, and pending-intent retry rejection. A separate Python/OpenSSL oracle passes 2/2 tests for generated P-256 signatures and EIP input layout.
+The Foundry profile uses Cancun, so the 0x100 address is replaced by a test mock. The mock validates the 160-byte call frame and fail-closed output handling, but accepts any well-shaped call and does not validate P-256 cryptography. The Foundry state-machine suite passes 18/18 in CI, including independent Founder veto, expiry-before-abandon, one-day validity boundaries, and pending-intent retry rejection. One additional test is an explicitly named expected RED: the same payload and policy can be submitted a second time under a different caller-controlled intentId. This reproduces the known semantic-slot provenance gap; the test's green result means the counterexample was reproduced, not that semantic uniqueness is protected. A separate Python/OpenSSL oracle passes 2/2 tests for generated P-256 signatures and EIP input layout.
 
 A Windows Server 2022 CI job creates an unnamed ephemeral P-256 key through the **Microsoft Software Key Storage Provider** and calls `NCryptSignHash` and `NCryptVerifySignature` directly. The observed output is a 64-byte fixed-width IEEE-P1363 `r||s` signature; the adapter normalizes low-S and constructs the exact 160-byte `digest||r||s||qx||qy` input. Four independent Python/OpenSSL tests verify the *same captured CNG signature*, its high-S twin, the public point and the complete EIP-7951 input frame. This proves the Windows software-KSP path only; TPM KSP and Surface hardware remain untested.
 
@@ -50,6 +50,12 @@ A chain-side `PENDING` record means an intent was reserved; it is not proof that
 
 Therefore this branch does **not** pass R63 trials A–F and does not satisfy independent signer-use custody, separately administered latest-floor retention, custodian rollback protection, or protected native key-use enforcement. PublicNode/Tenderly agreement at one block hash is RPC interoperability corroboration, not an independent validator quorum or an independently administered custodian. Sepolia's testnet validator/reset model is not a production monotonic anchor. G9's existing same-admin RED remains valid and is not superseded.
 
+## External custodian provider feasibility
+
+A separate [read-only provider feasibility note](CUSTODIAN_PROVIDER_FEASIBILITY_2026-12-11.md) compares Google Cloud Storage Bucket Lock, Backblaze B2 Object Lock, Cloudflare R2 Bucket Locks, and Amazon S3 Object Lock. It finds Google Cloud Storage to be the best continuation of the existing GCS conditional-create pilot, subject to a genuinely separate project/account administrator and cost eligibility. GCS Always Free is limited to 5 GB-months, 5,000 Class A and 50,000 Class B operations in three US regions; a billing account is still required. A free trial needs payment-method verification and ends after 90 days unless upgraded. Cloudflare R2's rules are removable by a principal with bucket-configuration rights. Backblaze B2's Compliance mode is promising for immutable objects, but account closure can release an accidental lock and atomic create-if-absent was not established in this review.
+
+No provider account was inspected or provisioned. The current connected tools do not expose GCS/B2/R2 account administration, and no provider write, billing activation, credential creation, object creation, or retention lock was performed. All candidates remain unaccepted pending separate admin/recovery evidence and a distinct latest floor.
+
 ## Remaining boundaries
 
 - No adapter maps the existing Ed25519 governance roles to this synthetic P-256 test scheme.
@@ -63,8 +69,10 @@ A successful submit or state read is not permission to sign. A future adapter mu
 
 \`\`\`text
 CONTRACT_SOURCE=RESEARCH_CANDIDATE
-FOUNDRY_MOCK_STATE_TESTS=17_PASS_CI_MOCK_PRECOMPILE
+FOUNDRY_MOCK_STATE_TESTS=18_PASS_CI_MOCK_PRECOMPILE
 PENDING_INTENT_RETRY_GUARD=PASS_ACTIVE_ACTION_EXISTS
+SEMANTIC_SLOT_DIFFERENT_INTENT_EXPECTED_RED=REPRODUCED
+SEMANTIC_SLOT_PROVENANCE=NOT_ESTABLISHED
 PENDING_NATIVE_USE_EXACT_ONCE=NOT_ESTABLISHED
 P256_OPENSSL_FORMAT_ORACLE=2_PASS_CI_PYTHON_OPENSSL
 WINDOWS_NCRYPT_CNG_FORMAT=PASS_EPHEMERAL_P256
@@ -73,8 +81,8 @@ WINDOWS_CNG_OPENSSL_CROSSCHECK=4_PASS
 TPM_KSP_SURFACE=NOT_TESTED
 LIVE_SEPOLIA_EIP7951=PASS_TWO_RPC_READ_ONLY_ETH_CALL
 LIVE_SEPOLIA_RPC_AGREEMENT=PUBLICNODE_TENDERLY
-LIVE_SEPOLIA_BLOCK=12315982
-LIVE_SEPOLIA_BLOCK_HASH=0x23c8d1a00d25fc3a46042c9b0004f7bc30d184d1e93e42184016468327b3173e
+LIVE_SEPOLIA_BLOCK=12316007
+LIVE_SEPOLIA_BLOCK_HASH=0xb79320b1ba64cde2ec0c68ee7d8501bd9fa6c1340680c6311cff7b213df6dec5
 LIVE_SEPOLIA_VALID_LOW_S=PASS
 LIVE_SEPOLIA_VALID_HIGH_S_TWIN=PASS
 LIVE_SEPOLIA_CHANGED_DIGEST_NEGATIVE=PASS
