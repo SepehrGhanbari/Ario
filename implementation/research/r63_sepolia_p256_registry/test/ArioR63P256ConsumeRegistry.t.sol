@@ -108,7 +108,8 @@ contract ArioR63P256ConsumeRegistryTest {
         registry.complete(id, _sig());
         ArioR63P256ConsumeRegistry.Request memory retry = _request(r.intentId);
         // The retry must be otherwise valid so the single-use guard is the rejecting condition.
-        retry.validUntil = uint64(block.timestamp + 3600);
+        // Avoid relying on a second block.timestamp read after vm.warp in this test transaction.
+        retry.validUntil = r.validUntil + 3600;
         vm.expectRevert(ArioR63P256ConsumeRegistry.AlreadyConsumed.selector);
         registry.submit(retry, _sig(), _sig());
     }
