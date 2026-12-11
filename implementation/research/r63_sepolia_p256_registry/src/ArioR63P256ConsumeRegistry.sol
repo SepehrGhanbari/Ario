@@ -40,6 +40,7 @@ contract ArioR63P256ConsumeRegistry {
         uint256 x;
         uint256 y;
     }
+
     struct Request {
         bytes32 intentId;
         bytes32 epochId;
@@ -51,6 +52,7 @@ contract ArioR63P256ConsumeRegistry {
         bytes32 challenge;
         Decision decision;
     }
+
     struct Record {
         Status status;
         uint64 consumeSeq;
