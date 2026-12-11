@@ -124,8 +124,10 @@ contract ArioR63P256ConsumeRegistryTest {
         // this contract cannot infer that two different IDs describe one action.
         bytes32 secondId = registry.submit(second, _sig(), _sig());
         _assert(secondId != firstId, "distinct caller slot unexpectedly aliased");
-        _assert(registry.getRecord(secondId).status == ArioR63P256ConsumeRegistry.Status.PENDING,
-            "expected-red second semantic payload was not accepted");
+        _assert(
+            registry.getRecord(secondId).status == ArioR63P256ConsumeRegistry.Status.PENDING,
+            "expected-red second semantic payload was not accepted"
+        );
     }
 
     function test_pendingIntentRetryCannotCreateAnotherAuthorization() public {
