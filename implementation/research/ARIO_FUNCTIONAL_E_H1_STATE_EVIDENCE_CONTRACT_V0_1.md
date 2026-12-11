@@ -227,6 +227,7 @@ The minimum field status vocabulary is:
 | `UNKNOWN` | Available evidence/rules do not support a determination. |
 | `NOT_APPLICABLE` | The field does not apply to this scope by declared rule. |
 | `NOT_OBSERVED` | The required observation/forecast/measurement was not recorded. |
+| `NOT_SCORABLE` | The required record exists, but the declared scoring rule cannot validly score it (for example, narrative forecast without a preregistered coding scheme). |
 | `DISPUTED` | Material admitted sources or adjudications conflict and are unresolved. |
 
 Do not use `NOT_OBSERVED` to mean that a source was searched and the event was absent. Do not use `UNKNOWN` as a generic substitute for a known contradiction. Keep validity status separate: `CURRENT`, `STALE`, `EXPIRED`, `REVOKED`, or `SUPERSEDED`. The exact validity vocabulary and transition rules must be frozen before H1 execution.
