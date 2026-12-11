@@ -85,10 +85,8 @@ Let `E_t` be the last accepted state revision within scope `S`. Let `e_{t+1}` be
 The transition is defined symbolically as:
 
 `E_{t+1} = Project_S(E_t, e_{t+1}, V_spec, A_{t+1})`
-E_{t+1} = operatorname{Project}_{S}ig(E_t, e_{t+1}, V_{mathrm{spec}}, mathcal{A}_{t+1}ig)
-]
 
-where (V_{mathrm{spec}}) is the frozen value/rubric definition and (mathcal{A}_{t+1}) is the current evidence-admission/causal-assessment result. This equation defines an auditable projection operation, not a fitted psychological law.
+where `V_spec` is the frozen value/rubric definition and `A_{t+1}` is the current evidence-admission/causal-assessment result. This equation defines an auditable projection operation, not a fitted psychological law.
 
 The projection procedure must:
 
@@ -96,7 +94,7 @@ The projection procedure must:
 2. Preserve the prior `E_t` bytes and the original observations. A correction creates a new revision linked to the old one; it never overwrites history.
 3. Update only the fields whose admissible inputs changed. Recompute `V`, `P`, `D`, `C`, `A`, `U` and `R` independently; retain `UNKNOWN` or missingness where inputs do not support a value.
 4. Require a forecast recorded before an outcome before populating a forecast discrepancy. If no forecast exists, set that component to `NOT_OBSERVED`; do not reconstruct one retrospectively.
-5. Require a causal identification basis before changing `C) to a supported/contradicted causal status. If causal assumptions, overlap, intervention support or measurement are insufficient, leave `C=UNKNOWN`.
+5. Require a causal identification basis before changing `C` to a supported/contradicted causal status. If causal assumptions, overlap, intervention support or measurement are insufficient, leave `C=UNKNOWN`.
 6. Reassess alternatives against what was actually feasible at the original decision time. New options today do not retroactively make an unavailable past option preventable.
 7. Reassess repairability against current permission, feasibility, cost/harm and expiry. The E projection may recommend further inquiry but cannot authorize or execute repair.
 8. If no admissible input affecting a field has changed, preserve that field exactly. A new text record, duplicate, or repeated model assertion is not an update.
