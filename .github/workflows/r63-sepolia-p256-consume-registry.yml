@@ -89,4 +89,4 @@ jobs:
 
       - name: Independently verify the exact NCrypt sample and EIP-7951 frame
         shell: pwsh
-        run: python -m unittest -v test_cng_capture_verify.py "$env:TEMP\ario-r63-cng-capture.json"
+        run: python test_cng_capture_verify.py "$env:TEMP\ario-r63-cng-capture.json"
