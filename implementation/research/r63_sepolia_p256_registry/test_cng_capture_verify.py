@@ -40,13 +40,7 @@ def load_capture(path: str) -> dict:
 
 
 class CngCaptureTests(unittest.TestCase):
-    @classmethod
-    def setUpClass(cls):
-        if len(sys.argv) < 2:
-            raise RuntimeError("Usage: python test_cng_capture_verify.py <capture.json>")
-        cls.capture = load_capture(sys.argv[1])
-        # Prevent unittest from interpreting the capture path as a test selector.
-        sys.argv = [sys.argv[0]]
+    capture = None
 
     def test_digest_and_public_point(self):
         data = self.capture
@@ -143,4 +137,8 @@ class CngCaptureTests(unittest.TestCase):
 
 
 if __name__ == "__main__":
+    if len(sys.argv) != 2:
+        raise SystemExit("Usage: python test_cng_capture_verify.py <capture.json>")
+    CngCaptureTests.capture = load_capture(sys.argv[1])
+    sys.argv = [sys.argv[0]]
     unittest.main(verbosity=2)
