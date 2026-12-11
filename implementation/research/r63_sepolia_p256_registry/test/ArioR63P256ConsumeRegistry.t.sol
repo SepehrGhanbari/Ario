@@ -115,10 +115,14 @@ contract ArioR63P256ConsumeRegistryTest {
         vm.warp(uint256(r.validUntil) + 1);
         vm.expectRevert(ArioR63P256ConsumeRegistry.ApprovalExpired.selector);
         registry.complete(id, _sig());
-        _assert(registry.getRecord(id).status == ArioR63P256ConsumeRegistry.Status.PENDING, "expired receipt mutated status");
+        _assert(
+            registry.getRecord(id).status == ArioR63P256ConsumeRegistry.Status.PENDING, "expired receipt mutated status"
+        );
         _assert(registry.latestSeq() == 1, "expired receipt advanced sequence");
         registry.abandonExpired(id);
-        _assert(registry.getRecord(id).status == ArioR63P256ConsumeRegistry.Status.ABANDONED, "expired approval not abandoned");
+        _assert(
+            registry.getRecord(id).status == ArioR63P256ConsumeRegistry.Status.ABANDONED, "expired approval not abandoned"
+        );
         _assert(registry.latestSeq() == 2, "abandonment did not advance sequence");
     }
 
@@ -136,7 +140,9 @@ contract ArioR63P256ConsumeRegistryTest {
         ArioR63P256ConsumeRegistry.Request memory boundary = _request(keccak256("validity-boundary"));
         boundary.validUntil = uint64(block.timestamp + registry.MAX_REQUEST_VALIDITY());
         bytes32 id = registry.submit(boundary, _sig(), _sig());
-        _assert(registry.getRecord(id).status == ArioR63P256ConsumeRegistry.Status.PENDING, "exact one-day boundary rejected");
+        _assert(
+            registry.getRecord(id).status == ArioR63P256ConsumeRegistry.Status.PENDING, "exact one-day boundary rejected"
+        );
     }
 
     function test_expiredActionIsAbandonedAndNotReusable() public {
