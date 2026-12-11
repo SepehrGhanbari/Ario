@@ -90,3 +90,7 @@ jobs:
       - name: Independently verify the exact NCrypt sample and EIP-7951 frame
         shell: pwsh
         run: python test_cng_capture_verify.py "$env:TEMP\ario-r63-cng-capture.json"
+
+      - name: Execute live Sepolia P256VERIFY with read-only eth_call
+        shell: pwsh
+        run: python verify_sepolia_precompile.py "$env:TEMP\ario-r63-cng-capture.json"
