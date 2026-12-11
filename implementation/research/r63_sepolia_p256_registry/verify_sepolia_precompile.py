@@ -20,7 +20,7 @@ GAS = "0x100000"
 
 RPCS = (
     ("PublicNode", "https://ethereum-sepolia-rpc.publicnode.com"),
-    ("1RPC", "https://public.1rpc.io/sepolia"),
+    ("Tenderly", "https://sepolia.gateway.tenderly.co"),
 )
 
 
