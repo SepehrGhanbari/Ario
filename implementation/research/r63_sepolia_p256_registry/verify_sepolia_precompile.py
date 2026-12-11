@@ -81,13 +81,13 @@ def load_capture(path: str) -> dict:
     return data
 
 
-def call_precompile(url: str, frame: bytes, request_id: int) -> str:
+def call_precompile(url: str, frame: bytes, block_tag: str, request_id: int) -> str:
     if len(frame) != 160:
         raise ValueError("P256VERIFY frame must be exactly 160 bytes")
     return rpc_call(
         url,
         "eth_call",
-        [{"to": PRECOMPILE, "data": "0x" + frame.hex(), "gas": GAS}, "latest"],
+        [{"to": PRECOMPILE, "data": "0x" + frame.hex(), "gas": GAS}, block_tag],
         request_id,
     )
 
@@ -117,17 +117,50 @@ def main() -> int:
     changed_digest = bytes([digest[0] ^ 1]) + digest[1:]
     invalid_frame = changed_digest + low_signature[:32] + low_signature[32:] + qx + qy
 
-    results = {}
+    # Pin both providers to the same block height and hash. The latest heads
+    # may differ by a block while requests are being made; selecting the lower
+    # head gives both RPCs a common recent state instead of mixing "latest".
+    provider_heads = {}
     for index, (name, url) in enumerate(RPCS, start=1):
-        chain_id = rpc_call(url, "eth_chainId", [], 10 * index + 1)
+        chain_id = rpc_call(url, "eth_chainId", [], 100 * index + 1)
         if str(chain_id).lower() != CHAIN_ID:
             raise RuntimeError(f"{name}: unexpected chain id {chain_id!r}")
-        block_hex = rpc_call(url, "eth_blockNumber", [], 10 * index + 2)
-        block_number = int(block_hex, 16)
+        head_hex = rpc_call(url, "eth_blockNumber", [], 100 * index + 2)
+        provider_heads[name] = {"url": url, "chain_id": chain_id, "head": int(head_hex, 16)}
 
-        low_result = call_precompile(url, low_frame, 10 * index + 3)
-        high_result = call_precompile(url, high_frame, 10 * index + 4)
-        invalid_result = call_precompile(url, invalid_frame, 10 * index + 5)
+    common_height = min(item["head"] for item in provider_heads.values())
+    common_tag = hex(common_height)
+    block_records = {}
+    for index, (name, item) in enumerate(provider_heads.items(), start=1):
+        block = rpc_call(
+            item["url"],
+            "eth_getBlockByNumber",
+            [common_tag, False],
+            200 * index + 1,
+        )
+        if not isinstance(block, dict) or str(block.get("number", "")).lower() != common_tag:
+            raise RuntimeError(f"{name}: could not retrieve exact common block {common_tag}")
+        block_hash = str(block.get("hash", "")).lower()
+        if len(block_hash) != 66 or not block_hash.startswith("0x"):
+            raise RuntimeError(f"{name}: malformed block hash at common block {common_tag}")
+        block_records[name] = block_hash
+
+    if len(set(block_records.values())) != 1:
+        raise RuntimeError(
+            "RPC providers disagree on block hash at common height "
+            + common_tag
+            + ": "
+            + json.dumps(block_records, sort_keys=True)
+        )
+    common_hash = next(iter(block_records.values()))
+
+    results = {}
+    for index, (name, item) in enumerate(provider_heads.items(), start=1):
+        url = item["url"]
+        base_id = 300 * index
+        low_result = call_precompile(url, low_frame, common_tag, base_id + 1)
+        high_result = call_precompile(url, high_frame, common_tag, base_id + 2)
+        invalid_result = call_precompile(url, invalid_frame, common_tag, base_id + 3)
 
         if str(low_result).lower() != SUCCESS:
             raise RuntimeError(f"{name}: live EIP-7951 rejected the captured CNG low-S signature: {low_result!r}")
@@ -137,22 +170,26 @@ def main() -> int:
             raise RuntimeError(f"{name}: changed-digest negative control did not return empty output: {invalid_result!r}")
 
         results[name] = {
-            "chain_id": chain_id,
-            "latest_block": block_number,
+            "chain_id": item["chain_id"],
+            "provider_head": item["head"],
+            "common_block": common_height,
+            "common_block_hash": common_hash,
             "valid_low_s": "PASS",
             "valid_high_s_twin": "PASS",
             "changed_digest_negative": "PASS",
         }
         print(
-            f"{name}: chain_id={chain_id} block={block_number} "
+            f"{name}: chain_id={item['chain_id']} head={item['head']} "
+            f"common_block={common_height} hash={common_hash} "
             "low_s=PASS high_s_twin=PASS changed_digest=EMPTY_PASS"
         )
 
     print(
         "RESULT=PASS "
-        "LIVE_SEPOLIA_EIP7951=EXECUTED_WITH_READ_ONLY_ETH_CALL "
+        "LIVE_SEPOLIA_EIP7951=EXECUTED_WITH_READ_ONLY_ETH_CALL_AT_PINNED_COMMON_BLOCK "
         "TRANSACTIONS=0 DEPLOYMENTS=0 WALLETS=0 PRIVATE_KEYS=0 TEST_ETH=0"
     )
+    print("COMMON_BLOCK=" + common_tag + " COMMON_BLOCK_HASH=" + common_hash)
     print("RPC_AGREEMENT=" + json.dumps(results, sort_keys=True))
     print("CUSTODY_OR_PRODUCTION_AUTHORITY=NONE")
     return 0
