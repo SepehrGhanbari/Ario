@@ -366,3 +366,22 @@ The decomposition explicitly prevents one hypothesis from standing in for anothe
 The document also fixes PB10's notation collision by reserving `A` for alternatives and using `ADM` or `G` for evidence admission; adds a content-equivalent non-E representation arm to H2; distinguishes source admission from E's own calculation; and specifies separate units, endpoints, controls, falsifiers and HOLD conditions for each hypothesis.
 
 **Disposition:** `THREE_HYPOTHESES_V0_1 / DESIGN_ONLY / NOT_IMPLEMENTED / NOT_EXECUTED / PB01_HOLD`. This is a design decomposition only. It does not close PB01–PB12, authorize experiments or implement E. Parent v0.1 remains unchanged. No tests, model calls, runtime/schema/workflow changes, main merge, deployment, trust/authority change or budget allocation occurred.
+
+
+### 11.11 H1 state/evidence contract drafted — not an accepted runtime schema
+A dedicated H1 contract candidate is now recorded at [`ARIO_FUNCTIONAL_E_H1_STATE_EVIDENCE_CONTRACT_V0_1.md`](https://github.com/SepehrGhanbari/Ario/blob/integration/cognitive-consolidation-20261205/implementation/research/ARIO_FUNCTIONAL_E_H1_STATE_EVIDENCE_CONTRACT_V0_1.md).
+
+It separates the layers that must not be collapsed:
+- immutable source bytes/version and provenance/dependency metadata;
+- external, versioned evidence admission (`ADM`), which means eligibility for consideration, not truth;
+- separately identified causal assessment (`CA`) with an estimand/design/assumptions;
+- E's field-level projection;
+- later Planner consumption and host/executor outcomes.
+
+The contract defines candidate scope and temporal identity, event/observation/processing clocks, validity separately from support status, a semantic state digest separately from a transition-receipt digest, a typed field-status vocabulary, and field-specific boundaries for V/P/D/C/A/U/R. It corrects PB10 notation by reserving `A` for alternatives and using `ADM` (or `G`) for evidence admission.
+
+Important field-level constraints include: P is an immutable pre-outcome forecast record; D is derived only from a genuine prior forecast and an admitted outcome; C consumes an external causal assessment; A concerns feasibility at the original decision time; U retains distinct uncertainty and coverage dimensions; R may change with time/expiry/permission/capability even without new outcome evidence and never authorizes repair.
+
+A reference H1 sequence, no-op/expiry/reversal rules, positive/negative controls, independent reference-case construction, field-wise reporting, and explicit preregistration blockers are specified. No global E score or universal value scale is introduced.
+
+**Disposition:** `H1_STATE_AND_EVIDENCE_CONTRACT_V0_1 / DESIGN_ONLY / CONTRACT_DRAFT / NOT_IMPLEMENTED / NOT_EXECUTED / PB01_HOLD`. The contract is not an accepted runtime schema, source-authentication system, admission policy or causal engine. Numeric scales, thresholds, sample size, adjudicator/custody arrangements, expiry rules and canonicalization remain unresolved blockers. No H1 execution, model call, test, runtime/schema/workflow change, main merge, deployment, trust/authority change or budget commitment occurred.
