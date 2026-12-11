@@ -34,9 +34,11 @@ The contract's \`signerKeyPin\` is SHA256(\`abi.encode(uint256 qx, uint256 qy)\`
 
 The Foundry profile uses Cancun, so the 0x100 address is replaced by a test mock. The mock validates the 160-byte call frame and fail-closed output handling, but accepts any well-shaped call and does not validate P-256 cryptography. The Foundry state-machine suite passes 13/13 in CI. A separate Python/OpenSSL oracle passes 2/2 tests for generated P-256 signatures and EIP input layout.
 
-A Windows Server 2022 CI job also creates an unnamed ephemeral CNG P-256 key and calls `NCryptSignHash` and `NCryptVerifySignature` directly. The observed output is a 64-byte fixed-width IEEE-P1363 `r||s` signature; the adapter normalizes low-S and constructs the exact 160-byte `digest||r||s||qx||qy` input. Four independent Python/OpenSSL tests verify the *same captured CNG signature*, its high-S twin, the public point and the complete EIP-7951 input frame. This is a Windows software/default CNG test only: TPM KSP, Surface hardware and real EIP-7951 execution remain untested.
+A Windows Server 2022 CI job also creates an unnamed ephemeral CNG P-256 key and calls `NCryptSignHash` and `NCryptVerifySignature` directly. The observed output is a 64-byte fixed-width IEEE-P1363 `r||s` signature; the adapter normalizes low-S and constructs the exact 160-byte `digest||r||s||qx||qy` input. Four independent Python/OpenSSL tests verify the *same captured CNG signature*, its high-S twin, the public point and the complete EIP-7951 input frame. This is a Windows software/default CNG test only: TPM KSP and Surface hardware remain untested.
 
-No contract was deployed on Sepolia. No wallet was created, no faucet was used, no test ETH was acquired, and no testnet transaction or key was used. The GitHub workflow performs the Foundry, CNG and independent OpenSSL checks on hosted runners.
+The same captured CNG vector was then sent to the live Sepolia P256VERIFY precompile at `0x100` using read-only JSON-RPC `eth_call` calls to two public providers, PublicNode and Tenderly. Both reported chain ID `11155111` and the same latest block `12315943`; both accepted the valid low-S signature and its mathematically equivalent high-S twin, and both returned empty output for a changed-digest negative control. The test sent **zero transactions**, deployed no contract, and used no wallet, private key or test ETH. This is direct live-precompile interoperability evidence, not cryptographic finality, validator-quorum proof, independent custody or production authorization.
+
+No contract was deployed on Sepolia. No wallet was created, no faucet was used, no test ETH was acquired, and no testnet transaction or key was used. The GitHub workflow performs the Foundry, CNG, independent OpenSSL and read-only Sepolia checks on hosted runners.
 
 ## Remaining boundaries
 
@@ -56,7 +58,12 @@ P256_OPENSSL_FORMAT_ORACLE=2_PASS_CI_PYTHON_OPENSSL
 WINDOWS_NCRYPT_CNG_FORMAT=PASS_EPHEMERAL_P256
 WINDOWS_CNG_OPENSSL_CROSSCHECK=4_PASS
 TPM_KSP_SURFACE=NOT_TESTED
-REAL_EIP7951_PRECOMPILE=NOT_EXECUTED
+LIVE_SEPOLIA_EIP7951=PASS_TWO_RPC_READ_ONLY_ETH_CALL
+LIVE_SEPOLIA_BLOCK=12315943
+LIVE_SEPOLIA_VALID_LOW_S=PASS
+LIVE_SEPOLIA_VALID_HIGH_S_TWIN=PASS
+LIVE_SEPOLIA_CHANGED_DIGEST_NEGATIVE=PASS
+SEPOLIA_TRANSACTIONS=0
 SEPOLIA_DEPLOYMENT=NOT_EXECUTED
 CURRENT_GOVERNANCE_KEY_COMPATIBILITY=NOT_ESTABLISHED
 INDEPENDENT_CUSTODY=NOT_ESTABLISHED
