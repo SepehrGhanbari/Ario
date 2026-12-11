@@ -32,9 +32,11 @@ The contract's \`signerKeyPin\` is SHA256(\`abi.encode(uint256 qx, uint256 qy)\`
 
 ## Test limits
 
-The Foundry profile uses Cancun, so the 0x100 address is replaced by a test mock. The mock validates the 160-byte call frame and fail-closed output handling, but accepts any well-shaped call and does not validate P-256 cryptography. A separate Python/OpenSSL oracle creates a synthetic P-256 signature, verifies its digest and raw r||s form, and checks the 160-byte EIP input layout. Neither suite invokes the real precompile.
+The Foundry profile uses Cancun, so the 0x100 address is replaced by a test mock. The mock validates the 160-byte call frame and fail-closed output handling, but accepts any well-shaped call and does not validate P-256 cryptography. The Foundry state-machine suite passes 13/13 in CI. A separate Python/OpenSSL oracle passes 2/2 tests for generated P-256 signatures and EIP input layout.
 
-No contract was deployed on Sepolia. No wallet, faucet, test ETH, transaction or testnet key was used. Foundry was unavailable in the local container; CI is responsible for Solidity formatting, compilation and state-machine tests.
+A Windows Server 2022 CI job also creates an unnamed ephemeral CNG P-256 key and calls `NCryptSignHash` and `NCryptVerifySignature` directly. The observed output is a 64-byte fixed-width IEEE-P1363 `r||s` signature; the adapter normalizes low-S and constructs the exact 160-byte `digest||r||s||qx||qy` input. Four independent Python/OpenSSL tests verify the *same captured CNG signature*, its high-S twin, the public point and the complete EIP-7951 input frame. This is a Windows software/default CNG test only: TPM KSP, Surface hardware and real EIP-7951 execution remain untested.
+
+No contract was deployed on Sepolia. No wallet was created, no faucet was used, no test ETH was acquired, and no testnet transaction or key was used. The GitHub workflow performs the Foundry, CNG and independent OpenSSL checks on hosted runners.
 
 ## Remaining boundaries
 
@@ -51,6 +53,9 @@ A successful submit or state read is not permission to sign. A future adapter mu
 CONTRACT_SOURCE=RESEARCH_CANDIDATE
 FOUNDRY_MOCK_STATE_TESTS=13_PASS_CI_MOCK_PRECOMPILE
 P256_OPENSSL_FORMAT_ORACLE=2_PASS_CI_PYTHON_OPENSSL
+WINDOWS_NCRYPT_CNG_FORMAT=PASS_EPHEMERAL_P256
+WINDOWS_CNG_OPENSSL_CROSSCHECK=4_PASS
+TPM_KSP_SURFACE=NOT_TESTED
 REAL_EIP7951_PRECOMPILE=NOT_EXECUTED
 SEPOLIA_DEPLOYMENT=NOT_EXECUTED
 CURRENT_GOVERNANCE_KEY_COMPATIBILITY=NOT_ESTABLISHED
