@@ -200,6 +200,33 @@ try {
         throw ("NCryptVerifySignature rejected low-S canonical form: 0x{0:X8}" -f $verifyCanonical)
     }
 
+    # Construct the mathematically equivalent high-S twin. This guarantees that
+    # the high-S path is exercised even when NCryptSignHash happened to emit low-S.
+    $highS = [ArioR63NcryptNative]::Subtract32($curveN, $s)
+    if ([ArioR63NcryptNative]::Compare32($highS, $halfN) -le 0) {
+        throw "Constructed high-S twin did not exceed half the curve order."
+    }
+    $highSSignature = New-Object byte[] 64
+    [Buffer]::BlockCopy($r, 0, $highSSignature, 0, 32)
+    [Buffer]::BlockCopy($highS, 0, $highSSignature, 32, 32)
+    $verifyHighS = [ArioR63NcryptNative]::NCryptVerifySignature(
+        $nativeHandle,
+        [IntPtr]::Zero,
+        $digest,
+        [uint32]$digest.Length,
+        $highSSignature,
+        [uint32]$highSSignature.Length,
+        [uint32]0
+    )
+    if ($verifyHighS -ne 0) {
+        throw ("NCryptVerifySignature rejected the mathematically equivalent high-S form: 0x{0:X8}" -f $verifyHighS)
+    }
+    if ([ArioR63NcryptNative]::Compare32(
+        [ArioR63NcryptNative]::Subtract32($curveN, $highS), $s
+    ) -ne 0) {
+        throw "High-S to low-S normalization did not recover the canonical scalar."
+    }
+
     # BCRYPT_ECCPUBLIC_BLOB: 8-byte header followed by 32-byte big-endian X and Y.
     $publicBlob = $key.Export([System.Security.Cryptography.CngKeyBlobFormat]::EccPublicBlob)
     if ($publicBlob.Length -ne 72) {
@@ -226,6 +253,26 @@ try {
         throw "Constructed P256VERIFY input was not exactly 160 bytes."
     }
 
+    # Retain only public test material so an independent implementation can
+    # verify the exact signature produced by NCryptSignHash.
+    $sample = [ordered]@{
+        schema = "ARIO_R63_CNG_CAPTURE_V1"
+        message_utf8 = [System.Text.Encoding]::UTF8.GetString($message)
+        digest_sha256 = [Convert]::ToHexString($digest)
+        signature_low_s_p1363 = [Convert]::ToHexString($canonicalSignature)
+        signature_high_s_p1363 = [Convert]::ToHexString($highSSignature)
+        public_qx = [Convert]::ToHexString($qx)
+        public_qy = [Convert]::ToHexString($qy)
+        p256verify_input = [Convert]::ToHexString($precompileInput)
+    }
+    $samplePath = Join-Path $env:TEMP "ario-r63-cng-capture.json"
+    $sampleJson = $sample | ConvertTo-Json -Depth 4 -Compress
+    [System.IO.File]::WriteAllText(
+        $samplePath,
+        $sampleJson,
+        [System.Text.UTF8Encoding]::new($false)
+    )
+
     # Report shapes and checks only; never export private material.
     [pscustomobject]@{
         RESULT                         = "PASS"
@@ -238,9 +285,11 @@ try {
         LOW_S_NORMALIZED               = $true
         HIGH_S_WAS_NORMALIZED          = $highSNormalized
         NCRYPT_VERIFY_CANONICAL         = "PASS"
+        NCRYPT_VERIFY_HIGH_S_TWIN       = "PASS"
         PUBLIC_BLOB_BYTES              = $publicBlob.Length
         PUBLIC_COORDINATE_BYTES        = [int]$coordinateBytes
         EIP7951_INPUT_BYTES            = $precompileInput.Length
+        PUBLIC_SAMPLE_PATH             = $samplePath
         REAL_EIP7951_EXECUTION         = "NOT_EXECUTED"
         TPM_KSP_OR_SURFACE             = "NOT_TESTED"
         PRODUCTION_AUTHORITY           = "NONE"
