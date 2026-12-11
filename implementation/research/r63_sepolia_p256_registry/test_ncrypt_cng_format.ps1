@@ -102,6 +102,7 @@ try {
     if (-not $key.IsEphemeral) {
         throw "CNG reports IsEphemeral=false despite a null KeyName; stop rather than assume persistence semantics."
     }
+    $providerName = $key.Provider.Provider
 
     $safeHandle = $key.Handle
     $safeHandle.DangerousAddRef([ref]$handleRefAdded)
@@ -277,6 +278,7 @@ try {
     [pscustomobject]@{
         RESULT                         = "PASS"
         KEY_KIND                       = "EPHEMERAL_CNG_P256"
+        KEY_STORAGE_PROVIDER           = $providerName
         KEY_PERSISTED                  = $false
         NCRYPT_SIGNHASH_STATUS         = "SUCCESS"
         NCRYPT_SIGNATURE_BYTES         = [int]$written
