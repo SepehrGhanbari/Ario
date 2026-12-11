@@ -55,3 +55,25 @@ jobs:
 
       - name: Run independent raw-signature / precompile-layout oracle
         run: python -m unittest -v test_p256_precompile_format.py
+
+  windows-ncrypt-p256-format:
+    runs-on: windows-2022
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: implementation/research/r63_sepolia_p256_registry
+    steps:
+      - name: Check out source
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+
+      - name: Record Windows and PowerShell versions
+        shell: pwsh
+        run: |
+          $PSVersionTable
+          [Environment]::OSVersion.Version
+
+      - name: Exercise ephemeral CNG with direct NCryptSignHash and Verify
+        shell: pwsh
+        run: ./test_ncrypt_cng_format.ps1
