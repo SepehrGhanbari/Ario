@@ -109,8 +109,7 @@ contract ArioR63P256ConsumeRegistryTest {
 
         _assert(registry.activeActionId() == id, "retry replaced pending action");
         _assert(
-            registry.getRecord(id).status == ArioR63P256ConsumeRegistry.Status.PENDING,
-            "retry changed pending status"
+            registry.getRecord(id).status == ArioR63P256ConsumeRegistry.Status.PENDING, "retry changed pending status"
         );
         _assert(registry.latestSeq() == 1, "retry advanced sequence");
         _assert(registry.receiptDigestFor(id) == storedReceiptDigest, "retry changed receipt digest");
