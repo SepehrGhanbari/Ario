@@ -32,13 +32,23 @@ The contract's \`signerKeyPin\` is SHA256(\`abi.encode(uint256 qx, uint256 qy)\`
 
 ## Test limits
 
-The Foundry profile uses Cancun, so the 0x100 address is replaced by a test mock. The mock validates the 160-byte call frame and fail-closed output handling, but accepts any well-shaped call and does not validate P-256 cryptography. The Foundry state-machine suite passes 13/13 in CI. A separate Python/OpenSSL oracle passes 2/2 tests for generated P-256 signatures and EIP input layout.
+The Foundry profile uses Cancun, so the 0x100 address is replaced by a test mock. The mock validates the 160-byte call frame and fail-closed output handling, but accepts any well-shaped call and does not validate P-256 cryptography. The Foundry state-machine suite passes 17/17 in CI, including independent Founder veto, expiry-before-abandon, one-day validity boundaries, and pending-intent retry rejection. A separate Python/OpenSSL oracle passes 2/2 tests for generated P-256 signatures and EIP input layout.
 
 A Windows Server 2022 CI job creates an unnamed ephemeral P-256 key through the **Microsoft Software Key Storage Provider** and calls `NCryptSignHash` and `NCryptVerifySignature` directly. The observed output is a 64-byte fixed-width IEEE-P1363 `r||s` signature; the adapter normalizes low-S and constructs the exact 160-byte `digest||r||s||qx||qy` input. Four independent Python/OpenSSL tests verify the *same captured CNG signature*, its high-S twin, the public point and the complete EIP-7951 input frame. This proves the Windows software-KSP path only; TPM KSP and Surface hardware remain untested.
 
 The same captured CNG vector was then sent to the live Sepolia P256VERIFY precompile at `0x100` using read-only JSON-RPC `eth_call` calls to two public providers, PublicNode and Tenderly. Both reported chain ID `11155111`, and both returned the same block hash at common block `12315954`: `0xe780ef50d0fef09149a449d562ecf4300f383f50e393f8ac375f9dd5c9ac7ed7`. At that pinned block both accepted the valid low-S signature and its mathematically equivalent high-S twin, and both returned empty output for a changed-digest negative control. The test sent **zero transactions**, deployed no contract, and used no wallet, private key or test ETH. This is direct live-precompile interoperability evidence; the two RPC responses do not establish cryptographic finality, an independent validator quorum, independent custody or production authorization.
 
 No contract was deployed on Sepolia. No wallet was created, no faucet was used, no test ETH was acquired, and no testnet transaction or key was used. The GitHub workflow performs the Foundry, CNG, independent OpenSSL and read-only Sepolia checks on hosted runners.
+
+## Relationship to the root R63 single-exit gate (#239)
+
+The owner-defined [R63 issue](https://github.com/SepehrGhanbari/Ario/issues/239) records that the G8 native crash/replay work is already retained and that G9 reproduced a **same-administrator rollback RED**: removing both local histories allowed a second native signature. The owner explicitly requested no redundant G8-like local signer loop and identified a public consensus-backed, non-upgradeable consume registry as an alternative worth falsifying ([priority](https://github.com/SepehrGhanbari/Ario/issues/239#issuecomment-7190182280), [registry alternative](https://github.com/SepehrGhanbari/Ario/issues/239#issuecomment-7190238504)). The formal acceptance remains the [R63 independent-custody single exit gate](https://github.com/SepehrGhanbari/Ario/blob/research/r63-g9-custody-rollback-native-20261124/research/r63_g9_custody_ci/R63_INDEPENDENT_CUSTODY_SINGLE_EXIT_GATE_2026-11-24.md).
+
+This PR answers only a narrow interoperability question raised by that alternative: the actual 64-byte output from Windows **Software KSP** `NCryptSignHash` is compatible with EIP-7951 P256VERIFY, and the live Sepolia precompile accepted the same captured sample at a common block observed through two public RPC endpoints. The Solidity state machine itself has only been exercised locally with a mocked precompile. **The contract has not been deployed to Sepolia, and no on-chain registry state transition has been executed.**
+
+A chain-side `PENDING` record means an intent was reserved; it is not proof that native `NCryptSignHash` was called exactly once. The post-sign `complete` receipt is not yet integrated into a protected Windows signer. If the process crashes after CNG returns but before `complete` commits, the registry still shows `PENDING` and does not contain the lost signature. A future adapter must treat an ambiguous retry as `HOLD_UNCERTAIN` and must not invoke CNG again for that pending intent. The new pending-retry test proves only that the contract rejects a second `submit` while the first action remains active; it does not prove the adapter obeys that rule or prevent direct administrator access to CNG.
+
+Therefore this branch does **not** pass R63 trials A–F and does not satisfy independent signer-use custody, separately administered latest-floor retention, custodian rollback protection, or protected native key-use enforcement. PublicNode/Tenderly agreement at one block hash is RPC interoperability corroboration, not an independent validator quorum or an independently administered custodian. Sepolia's testnet validator/reset model is not a production monotonic anchor. G9's existing same-admin RED remains valid and is not superseded.
 
 ## Remaining boundaries
 
@@ -53,7 +63,9 @@ A successful submit or state read is not permission to sign. A future adapter mu
 
 \`\`\`text
 CONTRACT_SOURCE=RESEARCH_CANDIDATE
-FOUNDRY_MOCK_STATE_TESTS=13_PASS_CI_MOCK_PRECOMPILE
+FOUNDRY_MOCK_STATE_TESTS=17_PASS_CI_MOCK_PRECOMPILE
+PENDING_INTENT_RETRY_GUARD=PASS_ACTIVE_ACTION_EXISTS
+PENDING_NATIVE_USE_EXACT_ONCE=NOT_ESTABLISHED
 P256_OPENSSL_FORMAT_ORACLE=2_PASS_CI_PYTHON_OPENSSL
 WINDOWS_NCRYPT_CNG_FORMAT=PASS_EPHEMERAL_P256
 WINDOWS_CNG_PROVIDER=MICROSOFT_SOFTWARE_KEY_STORAGE_PROVIDER
@@ -61,8 +73,8 @@ WINDOWS_CNG_OPENSSL_CROSSCHECK=4_PASS
 TPM_KSP_SURFACE=NOT_TESTED
 LIVE_SEPOLIA_EIP7951=PASS_TWO_RPC_READ_ONLY_ETH_CALL
 LIVE_SEPOLIA_RPC_AGREEMENT=PUBLICNODE_TENDERLY
-LIVE_SEPOLIA_BLOCK=12315954
-LIVE_SEPOLIA_BLOCK_HASH=0xe780ef50d0fef09149a449d562ecf4300f383f50e393f8ac375f9dd5c9ac7ed7
+LIVE_SEPOLIA_BLOCK=12315982
+LIVE_SEPOLIA_BLOCK_HASH=0x23c8d1a00d25fc3a46042c9b0004f7bc30d184d1e93e42184016468327b3173e
 LIVE_SEPOLIA_VALID_LOW_S=PASS
 LIVE_SEPOLIA_VALID_HIGH_S_TWIN=PASS
 LIVE_SEPOLIA_CHANGED_DIGEST_NEGATIVE=PASS
