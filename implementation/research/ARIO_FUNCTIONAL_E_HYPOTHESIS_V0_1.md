@@ -82,9 +82,9 @@ No current-main E transition function was identified in the audit. The following
 
 Let `E_t` be the last accepted state revision within scope `S`. Let `e_{t+1}` be a new admissible observation, a validated causal result, or an explicitly versioned change to the declared value frame.
 
-The transition is:
+The transition is defined symbolically as:
 
-[
+`E_{t+1} = Project_S(E_t, e_{t+1}, V_spec, A_{t+1})`
 E_{t+1} = operatorname{Project}_{S}ig(E_t, e_{t+1}, V_{mathrm{spec}}, mathcal{A}_{t+1}ig)
 ]
 
