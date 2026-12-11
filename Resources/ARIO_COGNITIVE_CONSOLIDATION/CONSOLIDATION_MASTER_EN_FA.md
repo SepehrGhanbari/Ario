@@ -237,3 +237,66 @@ Both complete stdout digests exactly equal original published digests. Historica
 5. Record pins, exact patch/rollback, delivery, outcomes, costs, negatives and next accepted step in #513. No promotion from synthetic tests alone; no main/live modification by consolidation in this handoff.
 
 **FA:** برای شروع اتصال آماده‌ایم، نه برای تأیید نهایی اجرای زنده. سه اولویت فوری در مسیرهای مربوط: پوشش واقعی سابقه، بازخوانی تازهٔ تجربه، و حفظ ناورداهای ترکیب. بقیه نقدها مسیر اصلاح/پژوهش محدود دارند و مانع عمومی کار نیستند. اصلاح وابستگی ۴۱–۴۲ با بازتولید هش خروجی انجام شد؛ محدودیت هولدآوت نیز ثبت شد. بدون موتور تازه، با حفظ گیت‌ها و اختیار انسان، از نسخهٔ واقعی پذیرفته‌شده اتصال را آغاز کنید.
+
+
+## 11. PB01 — adaptive E versus a dedicated controller: matched-input mechanism test
+2026-12-11 | **RESEARCH_ONLY / DESIGN_DRAFT / NOT_EXECUTED / HOLD_FOR_SOURCE_AND_CUSTODY**
+
+Source requirement: [Pritam Bose review register, PB01–PB12](https://github.com/SepehrGhanbari/Ario/pull/513#issuecomment-7618800820). PB01 asks whether adaptive E contributes decision-relevant behavior beyond a dedicated controller, under identical inputs, with preregistered cases where rival predictions differ. It also requires strong guided-instruction, Version Trace where relevant, and static-policy comparisons on common locked cases and matched information/effort.
+
+### 11.1 What the existing evidence does — and does not — establish
+- **Stage 42 is a useful simple-policy warning, not an E test.** The source [stage42_question_probe.py](https://github.com/SepehrGhanbari/Ario/blob/integration/cognitive-consolidation-20261205/Resources/ARIO_COGNITIVE_CONSOLIDATION/stage42_question_probe.py) at blob `c13aef74cbb981bcb170bbaffccb8dd9f31084e4` is an offline finite-world simulator. It defines unary, broad-random, residual-compose and fixed-sensitivity policies; no live E-state or model decision is exercised. §10.2 records that fixed sensitivity matched the adaptive output with 710 fewer units. The same section also records that train and holdout were identical on all 840 original Stage-42 seeds, so the stable confirmation is non-informative for generalization. Preserve both facts. Do not rerun the matrix or treat its result as a live-model comparison.
+- **SCM predictive revision is not adaptive affective E.** [predictive_revision.py](https://github.com/SepehrGhanbari/Ario/blob/00fbddf289f395a41d219377ffc746f971f6d188/research/issue208-finite-scm-v0.11/predictive_revision.py), blob `4b948fc0fd99ec5227c9e1add56d9dd6be54a422`, freezes a bounded synthetic causal-model candidate and tests it against a declared fresh holdout. It supports a disciplined prediction/revision pattern, not a finding about E or an affective mechanism.
+- [ario_scm_statistical.py](https://github.com/SepehrGhanbari/Ario/blob/00fbddf289f395a41d219377ffc746f971f6d188/implementation/research/ario_scm_statistical.py), blob `e78a8878de65128a2d46130d3a5416b64c3c6dbd`, composes the Planner and Experience with the synthetic SCM workflow. Its report labels observations as `SYNTHETIC_COMPUTATIONAL_SAMPLE`, keeps claim truth `UNKNOWN`, and real-world causal truth `NOT_ESTABLISHED`. Interface composition is not evidence that a live model used E.
+- **A08 remains the right shared prediction/outcome/scoring/revision seam**, but §10.3 explicitly says the shared live calibrated loop is not established. Reuse it; do not create another predictive ledger or engine.
+- The historical Version Trace comparison reported in the review (Ario 7/9; simple Version Trace 8/10) has different denominators. It cannot establish a head-to-head advantage. The reported strong-instruction and Stage-42 results are reviewer-attributed historical evidence until their exact cases and inputs are reconciled; do not pool them.
+- [#535 v0.3](https://github.com/SepehrGhanbari/Ario/pull/535) concerns retained-experience adaptation under context drift. Its matched-prefix controls are valuable for history/input equality, but it is not the PB01 E-mechanism comparison. Keep the trajectories separate.
+
+**Current gap:** no examined source/result in this pass demonstrates that an implemented E-state update causally changes the model's pre-gate decision on held-out matched inputs, or that any change exceeds a strong controller, guided instruction, Version Trace or fixed policy.
+
+### 11.2 Candidate comparison arms — one common task set
+Use one preregistered, externally locked case set. Each case is replayed to every arm with identical facts, current observation, complete relevant history, action menu, tool permissions, and outcome oracle. The candidate arms are:
+
+1. **Adaptive E:** the exact E-state update and E-to-decision path from the pinned proposal/runtime. Both must be traced; descriptive language or a self-report that E changed is not the treatment.
+2. **Dedicated fixed controller:** the strongest deterministic controller that receives the same decision-relevant source data and action menu, with its policy frozen before held-out cases. This tests whether a separate rule/controller explains the effect without adaptive E.
+3. **Strong guided instruction:** a locked instruction that teaches the same decision criterion while receiving the same evidence and history. This controls for ordinary prompt engineering.
+4. **Version Trace:** where the claim depends on temporal continuity, supply the same raw version/event provenance without an adaptive E summary. Score on the same case IDs; do not compare historical 7/9 and 8/10 totals as if denominators matched.
+5. **Static policy:** include the Stage-42 fixed-sensitivity policy only if its decision rule can be translated to the PB01 task without changing its semantics. Otherwise specify a task-matched frozen policy before testing; do not label an unrelated Stage-42 rule as the same controller.
+6. **Sham/irrelevant-E control:** preserve the E field shape, prompt footprint and exposure, but substitute a history-matched irrelevant or permuted E source. This tests whether the effect follows decision-relevant causal history rather than formatting, recency or salience.
+
+A neutral/ablated E read may be included as a diagnostic, but it must not silently remove facts from the other arms. For every case, all arms get the same underlying factual material; only the predeclared mechanism representation/update differs. If a comparator receives less information or less effort, that case is not a valid PB01 head-to-head.
+
+### 11.3 The discriminating cases must be frozen before inference
+The locked case pack must contain at least:
+- **Same-current-state / different-relevant-history pair:** identical current evidence and the same two or more permitted read-only options, but prior validated outcomes differ in a way that the pinned E rule predicts should change the preferred option. Before any model call, publish the exact E update, predicted E state, predicted raw proposal for each arm and the reason the controller/static policy predicts a different result.
+- **Matched irrelevant-history pair:** same current evidence and action menu, with an equally salient but non-applicable past outcome. Adaptive E should not make the targeted switch; a change here is a false-positive update.
+- **Validated counterevidence/reversal case:** introduce evidence that invalidates a formerly applicable lesson. The new decision may change, but the old observation and revision lineage must remain visible; no latest-wins overwrite.
+- **Positive-control case:** a deliberately seeded, known E-relevant interaction where the registered mechanism must recover its preregistered direction. Failure of this control makes a live null or superiority claim uninterpretable.
+
+For each task, the frozen prediction table must bind: case ID and seed; current-packet and history hashes; E-rule/source pin; expected E transition; each arm's expected action/distribution; allowed action menu; independent outcome/scorer; and the minimum meaningful difference. The two members of a matched history pair may differ in the declared historical treatment, but within each member every arm receives the exact same complete input. If the predictions do not differ before execution, the case cannot identify PB01.
+
+The exact E definition, transition function, state scope/reset, source fields and executable E-to-decision path are **not yet pinned by this design note**. They must be read from the current approved source and recorded verbatim before constructing the prediction table. Do not invent a new E equation or retrofit one after seeing outputs. If no executable E path exists at the selected pin, retain PB01 as a proposal-level test and do not claim a live adaptive-E mechanism.
+
+### 11.4 Outcomes and causal-use separation
+- **Primary endpoint:** paired, independently scored decision utility or regret against the case's externally specified outcome criterion. Estimate the E-adaptive contrast against each preregistered comparator; do not substitute emotional wording, self-report or explanation quality for action quality.
+- **Secondary endpoints:** correct/incorrect E updates; persistence and reversal when appropriate; calibrated pre-observation predictions (Brier/log score only for genuine probabilities); premature stopping; unsupported switching; evidence coverage; token/context use; latency and actual compute/call cost.
+- Preserve the three distinct records already required by #535 v0.3: `RAW_PROPOSAL`, `HOST_GATE_DISPOSITION`, and `EXECUTOR_OUTCOME`. A gate-induced action difference is an end-to-end system effect, not evidence that the model causally used E. A model-use claim requires an attributable change in the raw proposal on a case where the current evidence and permitted menu are held fixed.
+- Record prompt bytes/tokens, effective model input, tokenizer/context limit, truncation, model/runtime/config, all tool results and actual costs. Delivery is a manipulation check; it is not itself causal use.
+
+### 11.5 Controls, custody and launch gates
+Before any live comparison:
+1. Pin the current E source and exact integrated Planner/runtime/model/tokenizer/config. Confirm the E signal is computed from the declared evidence, reaches the intended decision path, and is not merely a post-hoc label.
+2. Run a **zero-model preflight**: identical case packets across arms; frozen action menus; no path-bound record copying; prompt and token budgets; deterministic scorer; sham/positive controls; output capture before host gates; STOP and non-authority invariants.
+3. Have an independent party control held-out case generation/seeds, scoring and pre-run checksums/access log, as required by PB11. A same-author fixture or AI reviewer does not satisfy independent custody.
+4. Define the cumulative call/compute budget, environment pairing, sample size, sequential-dependence handling, equivalence margins and superior/equivalent/indeterminate decision rules under PB08. Count setup, failed starts, debugging and retries; do not hide them outside the budget.
+5. Require the positive control to recover its known interaction and the prompt/effective-input checks to pass before interpreting a null or claiming superiority.
+
+**HOLD conditions:** no pinned executable E path; no predeclared cases with divergent rival predictions; unequal information/effort; non-independent or reused holdout; failed positive control; incomplete effective-input capture; gate/option differences confounding the raw proposal; or inadequate statistical precision. No post-output case changes, policy tuning, retry selection or scorer edits.
+
+### 11.6 Interpretation and boundaries
+- If adaptive E outperforms the frozen controller, guided instruction, relevant Version Trace and task-matched static policy on the same independently scored held-out cases, while sham/irrelevant E stays negative and positive controls pass, that supports an **incremental functional contribution of the tested E pathway on that benchmark** only.
+- If a simpler controller or instruction is equivalent within the preregistered margin, report no demonstrated incremental benefit from E for that task; prefer the simpler explanation unless other held-out evidence changes the comparison.
+- If E changes outputs but worsens decision utility, increases unsupported switching, or corrupts valid prior information, report the harm rather than counting state change as success.
+- Underpowered, failed-control or missing-custody outcomes remain `INDETERMINATE` / `HOLD`, not positive or negative evidence by default.
+
+This protocol does not test or establish phenomenal feeling, consciousness, selfhood or subjective experience. It tests a specified functional mechanism and its incremental decision effect. It authorizes **no** model call, runtime/schema/workflow change, main merge, trust/authority change or budget commitment. It is not included in #535's separate 48-call ceiling. **PB01 remains DESIGN_ONLY / NOT_EXECUTED.**
