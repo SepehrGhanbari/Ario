@@ -101,6 +101,8 @@ An evidence reference should carry at least:
 - `source_identity`: named producer/source, or explicit unknown;
 - `source_authenticity_status`: `AUTHENTICATED`, `NOT_AUTHENTICATED`, `DISPUTED`, or `UNKNOWN`;
 - `source_dependency_refs`: upstream evidence IDs from which this item derives, if known;
+- `dependency_coverage`: `COMPLETE`, `PARTIAL`, or `UNKNOWN` for the dependency assessment; an empty list with `UNKNOWN` must not be read as independence;
+- `claim_refs`: stable references to the specific propositions, measurements, or segments this source is being used to support or contradict;
 - event/observation/recording time fields;
 - `scope_refs`;
 - `coverage_note`: what the source does and does not cover.
@@ -121,6 +123,8 @@ Minimum admission statuses:
 
 An admission record must identify:
 - evidence reference and exact version/digest;
+- exact claim/segment refs assessed (for a document with multiple claims, admission is not automatically document-wide);
+- for `PARTIALLY_ADMITTED`, the exact admitted claim/segment refs and rejected or unresolved refs, including offsets/anchors or equivalent stable locators where applicable;
 - policy ID/version;
 - scope tested;
 - criterion-by-criterion findings (integrity, source/authenticity, scope fit, temporal fit, derivation/dependency, measurement adequacy as applicable);
@@ -131,7 +135,7 @@ An admission record must identify:
 
 Do not compress authenticity, integrity, independence, scope fit, and measurement validity into one unexplained confidence score. A source may pass one criterion and fail another.
 
-An admitted item may still be weak evidence, contradicted, incomplete, or non-independent. `ADMITTED` is not a truth label.
+An admitted item may still be weak evidence, contradicted, incomplete, or non-independent. `ADMITTED` is not a truth label. E field basis references must bind to the admitted claim/segment, not merely to the containing document. A whole-document admission is allowed only when the admission policy explicitly assesses the whole object for the stated use.
 
 ### 4.3 Admission failure and revision
 
@@ -232,6 +236,16 @@ The minimum field status vocabulary is:
 
 Do not use `NOT_OBSERVED` to mean that a source was searched and the event was absent. Do not use `UNKNOWN` as a generic substitute for a known contradiction. Keep validity status separate: `CURRENT`, `STALE`, `EXPIRED`, `REVOKED`, or `SUPERSEDED`. The exact validity vocabulary and transition rules must be frozen before H1 execution.
 
+Minimum status/value invariants:
+- `SUPPORTED` requires at least one applicable, admitted claim/segment reference and a field rule that licenses the value.
+- `CONTRADICTED` requires an admitted, claim-level basis that contradicts the declared value; preserve the contradicting refs.
+- `DISPUTED` requires at least two materially incompatible admitted bases or competing adjudications, with the conflict retained.
+- `NOT_OBSERVED` means the required observation/forecast was not captured; it is not a negative finding.
+- `NOT_SCORABLE` means the source record exists but the frozen metric/coding rule cannot score it; do not use it as a synonym for missing data.
+- `NOT_APPLICABLE` requires a declared scope/rule reason.
+- `UNKNOWN` is used when the available admitted material and frozen rule do not warrant another status.
+- A non-current validity state must never be silently consumed as current. A field may retain a historical value while separately marking that value stale/expired/revoked.
+
 ## 7. Field-level semantic contract
 
 ### 7.1 V — value appraisal
@@ -240,11 +254,12 @@ V is a relation between an assessed or anticipated consequence and a **declared*
 
 A V record must include:
 - stakeholder and goal refs;
+- whether the consequence is `OBSERVED` or `ANTICIPATED`;
 - exact rubric ID/version;
 - rubric scale definition and whether it is ordinal, interval, ratio, or categorical;
 - value/category and units if numeric;
 - direction and interpretation;
-- consequence/outcome refs being assessed;
+- consequence/outcome refs being assessed (including the source/admission basis for an observed consequence, or the forecast/scenario basis for an anticipated consequence);
 - assessor/procedure and time;
 - unresolved conflict with other stakeholder/goal assessments.
 
