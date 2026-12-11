@@ -98,6 +98,21 @@ contract ArioR63P256ConsumeRegistryTest {
         registry.complete(id, _sig());
     }
 
+    function test_pendingIntentRetryCannotCreateAnotherAuthorization() public {
+        bytes32 intent = keccak256("pending-intent-retry");
+        bytes32 id = registry.submit(_request(intent), _sig(), _sig());
+        bytes32 storedReceiptDigest = registry.receiptDigestFor(id);
+        ArioR63P256ConsumeRegistry.Request memory retry = _request(intent);
+
+        vm.expectRevert(ArioR63P256ConsumeRegistry.ActiveActionExists.selector);
+        registry.submit(retry, _sig(), _sig());
+
+        _assert(registry.activeActionId() == id, "retry replaced pending action");
+        _assert(registry.getRecord(id).status == ArioR63P256ConsumeRegistry.Status.PENDING, "retry changed pending status");
+        _assert(registry.latestSeq() == 1, "retry advanced sequence");
+        _assert(registry.receiptDigestFor(id) == storedReceiptDigest, "retry changed receipt digest");
+    }
+
     function test_founderCanVetoPending() public {
         ArioR63P256ConsumeRegistry.Request memory r = _request(keccak256("founder-pending-veto"));
         bytes32 id = registry.submit(r, _sig(), _sig());
