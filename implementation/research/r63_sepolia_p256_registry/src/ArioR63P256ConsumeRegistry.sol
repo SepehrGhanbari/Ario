@@ -4,16 +4,11 @@ pragma solidity 0.8.28;
 /// @notice R63 research-only P-256 consume registry. No owner, upgrade, withdrawal or signer call.
 contract ArioR63P256ConsumeRegistry {
     address private constant P256_VERIFY = address(0x100);
-    uint256 private constant P =
-        0xffffffff00000001000000000000000000000000ffffffffffffffffffffffff;
-    uint256 private constant A =
-        0xffffffff00000001000000000000000000000000fffffffffffffffffffffffc;
-    uint256 private constant B =
-        0x5ac635d8aa3a93e7b3ebbd55769886bc651d06b0cc53b0f63bce3c3e27d2604b;
-    uint256 private constant N =
-        0xffffffff00000000ffffffffffffffffbce6faada7179e84f3b9cac2fc632551;
-    uint256 private constant HALF_N =
-        0x7fffffff800000007fffffffffffffffde737d56d38bcf4279dce5617e3192a8;
+    uint256 private constant P = 0xffffffff00000001000000000000000000000000ffffffffffffffffffffffff;
+    uint256 private constant A = 0xffffffff00000001000000000000000000000000fffffffffffffffffffffffc;
+    uint256 private constant B = 0x5ac635d8aa3a93e7b3ebbd55769886bc651d06b0cc53b0f63bce3c3e27d2604b;
+    uint256 private constant N = 0xffffffff00000000ffffffffffffffffbce6faada7179e84f3b9cac2fc632551;
+    uint256 private constant HALF_N = 0x7fffffff800000007fffffffffffffffde737d56d38bcf4279dce5617e3192a8;
     uint256 public constant MAX_REQUEST_VALIDITY = 1 days;
 
     bytes32 private constant GENESIS = keccak256("ARIO_R63_P256_GENESIS_V1");
@@ -25,11 +20,26 @@ contract ArioR63P256ConsumeRegistry {
     bytes32 private constant RECEIPT = keccak256("ARIO_R63_P256_RECEIPT_V1");
     bytes32 private constant COMPLETE = keccak256("ARIO_R63_P256_COMPLETE_V1");
 
-    enum Decision { APPROVE, ARIO_VETO }
-    enum Actor { FOUNDER, ARIO }
-    enum Status { NONE, PENDING, VETOED, COMPLETE, ABANDONED }
+    enum Decision {
+        APPROVE,
+        ARIO_VETO
+    }
+    enum Actor {
+        FOUNDER,
+        ARIO
+    }
+    enum Status {
+        NONE,
+        PENDING,
+        VETOED,
+        COMPLETE,
+        ABANDONED
+    }
 
-    struct P256Key { uint256 x; uint256 y; }
+    struct P256Key {
+        uint256 x;
+        uint256 y;
+    }
     struct Request {
         bytes32 intentId;
         bytes32 epochId;
@@ -90,21 +100,36 @@ contract ArioR63P256ConsumeRegistry {
     mapping(bytes32 => bool) public usedActionIds;
     mapping(bytes32 => Record) private records;
 
-    event ActionConsumed(bytes32 indexed actionId, bytes32 indexed intentId, Status status,
-        uint64 sequence, bytes32 requestDigest, bytes32 head);
+    event ActionConsumed(
+        bytes32 indexed actionId,
+        bytes32 indexed intentId,
+        Status status,
+        uint64 sequence,
+        bytes32 requestDigest,
+        bytes32 head
+    );
     event PendingVetoed(bytes32 indexed actionId, Actor indexed actor, uint64 sequence, bytes32 head);
     event PendingAbandoned(bytes32 indexed actionId, uint64 sequence, bytes32 head);
-    event ActionCompleted(bytes32 indexed actionId, uint64 sequence, bytes32 receiptDigest,
-        uint256 r, uint256 s, bytes32 head);
+    event ActionCompleted(
+        bytes32 indexed actionId, uint64 sequence, bytes32 receiptDigest, uint256 r, uint256 s, bytes32 head
+    );
 
-    constructor(bytes32 scopeId_, bytes32 deploymentId_, P256Key memory founderKey,
-        P256Key memory arioKey, P256Key memory signerKey) {
-        if (scopeId_ == bytes32(0) || deploymentId_ == bytes32(0)) revert InvalidConfiguration();
+    constructor(
+        bytes32 scopeId_,
+        bytes32 deploymentId_,
+        P256Key memory founderKey,
+        P256Key memory arioKey,
+        P256Key memory signerKey
+    ) {
+        if (scopeId_ == bytes32(0) || deploymentId_ == bytes32(0)) {
+            revert InvalidConfiguration();
+        }
         if (!_isOnCurve(founderKey) || !_isOnCurve(arioKey) || !_isOnCurve(signerKey)) {
             revert InvalidPublicKey();
         }
-        if (_sameKey(founderKey, arioKey) || _sameKey(founderKey, signerKey)
-            || _sameKey(arioKey, signerKey)) revert KeysMustBeDistinct();
+        if (_sameKey(founderKey, arioKey) || _sameKey(founderKey, signerKey) || _sameKey(arioKey, signerKey)) {
+            revert KeysMustBeDistinct();
+        }
 
         scopeId = scopeId_;
         deploymentId = deploymentId_;
@@ -116,8 +141,20 @@ contract ArioR63P256ConsumeRegistry {
         signerY = signerKey.y;
         // This is SHA256(abi.encode(uint256 qx, uint256 qy)), not DER-SPKI.
         signerKeyPin = sha256(abi.encode(signerKey.x, signerKey.y));
-        latestHead = sha256(abi.encode(GENESIS, block.chainid, address(this), scopeId_,
-            deploymentId_, founderKey.x, founderKey.y, arioKey.x, arioKey.y, signerKeyPin));
+        latestHead = sha256(
+            abi.encode(
+                GENESIS,
+                block.chainid,
+                address(this),
+                scopeId_,
+                deploymentId_,
+                founderKey.x,
+                founderKey.y,
+                arioKey.x,
+                arioKey.y,
+                signerKeyPin
+            )
+        );
     }
 
     function actionIdFor(bytes32 intentId) public view returns (bytes32) {
@@ -126,18 +163,38 @@ contract ArioR63P256ConsumeRegistry {
 
     function requestDigest(Request calldata r) public view returns (bytes32) {
         bytes32 actionId = actionIdFor(r.intentId);
-        return sha256(abi.encode(REQUEST, block.chainid, address(this), scopeId, deploymentId,
-            actionId, r.intentId, r.epochId, signerKeyPin, r.payloadDigest, r.policyDigest,
-            r.previousHead, r.expectedSeq, r.validUntil, r.challenge, uint8(r.decision)));
+        return sha256(
+            abi.encode(
+                REQUEST,
+                block.chainid,
+                address(this),
+                scopeId,
+                deploymentId,
+                actionId,
+                r.intentId,
+                r.epochId,
+                signerKeyPin,
+                r.payloadDigest,
+                r.policyDigest,
+                r.previousHead,
+                r.expectedSeq,
+                r.validUntil,
+                r.challenge,
+                uint8(r.decision)
+            )
+        );
     }
 
     /// @notice APPROVE requires both configured P-256 approvals. Ario veto requires Ario only.
     /// @dev Anyone can relay the exact pre-signed request; the relayer has no vote.
     function submit(Request calldata r, bytes calldata founderSig, bytes calldata arioSig)
-        external returns (bytes32 actionId) {
+        external
+        returns (bytes32 actionId)
+    {
         if (activeActionId != bytes32(0)) revert ActiveActionExists();
-        if (r.intentId == 0 || r.epochId == 0 || r.payloadDigest == 0
-            || r.policyDigest == 0 || r.challenge == 0) revert InvalidRequest();
+        if (r.intentId == 0 || r.epochId == 0 || r.payloadDigest == 0 || r.policyDigest == 0 || r.challenge == 0) {
+            revert InvalidRequest();
+        }
         if (r.expectedSeq != latestSeq + 1) revert SequenceMismatch();
         if (r.previousHead != latestHead) revert HeadMismatch();
         if (r.validUntil <= block.timestamp || r.validUntil > block.timestamp + MAX_REQUEST_VALIDITY) {
@@ -180,8 +237,20 @@ contract ArioR63P256ConsumeRegistry {
         Record storage rec = records[actionId];
         if (rec.status != Status.PENDING || activeActionId != actionId) revert ActionNotPending();
         uint64 seq = latestSeq + 1;
-        bytes32 digest = sha256(abi.encode(VETO, block.chainid, address(this), scopeId,
-            deploymentId, actionId, rec.requestDigest, latestHead, seq, uint8(actor)));
+        bytes32 digest = sha256(
+            abi.encode(
+                VETO,
+                block.chainid,
+                address(this),
+                scopeId,
+                deploymentId,
+                actionId,
+                rec.requestDigest,
+                latestHead,
+                seq,
+                uint8(actor)
+            )
+        );
         bool valid = actor == Actor.FOUNDER
             ? _verifyP256(founderX, founderY, digest, signature)
             : _verifyP256(arioX, arioY, digest, signature);
@@ -200,8 +269,20 @@ contract ArioR63P256ConsumeRegistry {
         if (rec.status != Status.PENDING || activeActionId != actionId) revert ActionNotPending();
         if (block.timestamp <= rec.validUntil) revert ApprovalNotExpired();
         uint64 seq = latestSeq + 1;
-        bytes32 digest = sha256(abi.encode(ABANDON, block.chainid, address(this), scopeId,
-            deploymentId, actionId, rec.requestDigest, latestHead, seq, rec.validUntil));
+        bytes32 digest = sha256(
+            abi.encode(
+                ABANDON,
+                block.chainid,
+                address(this),
+                scopeId,
+                deploymentId,
+                actionId,
+                rec.requestDigest,
+                latestHead,
+                seq,
+                rec.validUntil
+            )
+        );
         bytes32 head = _advanceHead(actionId, digest, seq, Status.ABANDONED);
         rec.status = Status.ABANDONED;
         rec.finalSeq = seq;
@@ -240,8 +321,20 @@ contract ArioR63P256ConsumeRegistry {
     function receiptDigestFor(bytes32 actionId) public view returns (bytes32) {
         Record storage rec = records[actionId];
         if (rec.status == Status.NONE) revert UnknownAction();
-        return sha256(abi.encode(RECEIPT, block.chainid, address(this), scopeId,
-            deploymentId, actionId, rec.requestDigest, rec.consumeSeq, rec.approvalHead, signerKeyPin));
+        return sha256(
+            abi.encode(
+                RECEIPT,
+                block.chainid,
+                address(this),
+                scopeId,
+                deploymentId,
+                actionId,
+                rec.requestDigest,
+                rec.consumeSeq,
+                rec.approvalHead,
+                signerKeyPin
+            )
+        );
     }
 
     function getRecord(bytes32 actionId) external view returns (Record memory) {
@@ -249,14 +342,15 @@ contract ArioR63P256ConsumeRegistry {
     }
 
     function _advanceHead(bytes32 actionId, bytes32 eventDigest, uint64 seq, Status status)
-        private returns (bytes32 head) {
+        private
+        returns (bytes32 head)
+    {
         head = sha256(abi.encode(HEAD, latestHead, actionId, eventDigest, seq, uint8(status)));
         latestSeq = seq;
         latestHead = head;
     }
 
-    function _verifyP256(uint256 qx, uint256 qy, bytes32 digest, bytes calldata signature)
-        private view returns (bool) {
+    function _verifyP256(uint256 qx, uint256 qy, bytes32 digest, bytes calldata signature) private view returns (bool) {
         if (signature.length != 64) return false;
         uint256 r;
         uint256 s;

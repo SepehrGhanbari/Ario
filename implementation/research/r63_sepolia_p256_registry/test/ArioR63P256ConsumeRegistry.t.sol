@@ -17,9 +17,18 @@ contract P256PrecompileMock {
         assembly ("memory-safe") {
             if iszero(eq(calldatasize(), 160)) { return(0, 0) }
             switch sload(0)
-            case 1 { mstore(0, 1) return(0, 32) }
-            case 2 { mstore(0, 2) return(0, 32) }
-            case 3 { mstore(31, 1) return(31, 1) }
+            case 1 {
+                mstore(0, 1)
+                return(0, 32)
+            }
+            case 2 {
+                mstore(0, 2)
+                return(0, 32)
+            }
+            case 3 {
+                mstore(31, 1)
+                return(31, 1)
+            }
             default { return(0, 0) }
         }
     }
@@ -28,20 +37,13 @@ contract P256PrecompileMock {
 contract ArioR63P256ConsumeRegistryTest {
     Vm private constant vm = Vm(address(uint160(uint256(keccak256("hevm cheat code")))));
     address private constant PRECOMPILE = address(0x100);
-    uint256 private constant FOUNDER_X =
-        0x6b17d1f2e12c4247f8bce6e563a440f277037d812deb33a0f4a13945d898c296;
-    uint256 private constant FOUNDER_Y =
-        0x4fe342e2fe1a7f9b8ee7eb4a7c0f9e162bce33576b315ececbb6406837bf51f5;
-    uint256 private constant ARIO_X =
-        0x7cf27b188d034f7e8a52380304b51ac3c08969e277f21b35a60b48fc47669978;
-    uint256 private constant ARIO_Y =
-        0x07775510db8ed040293d9ac69f7430dbba7dade63ce982299e04b79d227873d1;
-    uint256 private constant SIGNER_X =
-        0x5ecbe4d1a6330a44c8f7ef951d4bf165e6c6b721efada985fb41661bc6e7fd6c;
-    uint256 private constant SIGNER_Y =
-        0x8734640c4998ff7e374b06ce1a64a2ecd82ab036384fb83d9a79b127a27d5032;
-    uint256 private constant CURVE_N =
-        0xffffffff00000000ffffffffffffffffbce6faada7179e84f3b9cac2fc632551;
+    uint256 private constant FOUNDER_X = 0x6b17d1f2e12c4247f8bce6e563a440f277037d812deb33a0f4a13945d898c296;
+    uint256 private constant FOUNDER_Y = 0x4fe342e2fe1a7f9b8ee7eb4a7c0f9e162bce33576b315ececbb6406837bf51f5;
+    uint256 private constant ARIO_X = 0x7cf27b188d034f7e8a52380304b51ac3c08969e277f21b35a60b48fc47669978;
+    uint256 private constant ARIO_Y = 0x07775510db8ed040293d9ac69f7430dbba7dade63ce982299e04b79d227873d1;
+    uint256 private constant SIGNER_X = 0x5ecbe4d1a6330a44c8f7ef951d4bf165e6c6b721efada985fb41661bc6e7fd6c;
+    uint256 private constant SIGNER_Y = 0x8734640c4998ff7e374b06ce1a64a2ecd82ab036384fb83d9a79b127a27d5032;
+    uint256 private constant CURVE_N = 0xffffffff00000000ffffffffffffffffbce6faada7179e84f3b9cac2fc632551;
     bytes32 private constant SCOPE = keccak256("ARIO_R63_SYNTHETIC_SCOPE");
     bytes32 private constant DEPLOYMENT = keccak256("ARIO_R63_SYNTHETIC_DEPLOYMENT");
     ArioR63P256ConsumeRegistry private registry;
@@ -177,32 +179,40 @@ contract ArioR63P256ConsumeRegistryTest {
         ArioR63P256ConsumeRegistry.Request memory r = _request(keccak256("domain"));
         bytes32 first = registry.requestDigest(r);
         vm.chainId(block.chainid + 1);
-        _assert(first != registry.requestDigest(r), "chain id not bound");
+        bytes32 afterChainChange = registry.requestDigest(r);
+        _assert(first != afterChainChange, "chain id not bound");
         ArioR63P256ConsumeRegistry another = _deploy();
         r.previousHead = another.latestHead();
-        _assert(first != another.requestDigest(r), "contract address not bound");
+        _assert(afterChainChange != another.requestDigest(r), "contract address not bound");
     }
 
     function test_constructorRejectsAliasedAndOffCurveKeys() public {
         vm.expectRevert(ArioR63P256ConsumeRegistry.KeysMustBeDistinct.selector);
-        new ArioR63P256ConsumeRegistry(SCOPE, keccak256("alias"),
+        new ArioR63P256ConsumeRegistry(
+            SCOPE,
+            keccak256("alias"),
             ArioR63P256ConsumeRegistry.P256Key(FOUNDER_X, FOUNDER_Y),
             ArioR63P256ConsumeRegistry.P256Key(FOUNDER_X, FOUNDER_Y),
-            ArioR63P256ConsumeRegistry.P256Key(SIGNER_X, SIGNER_Y));
+            ArioR63P256ConsumeRegistry.P256Key(SIGNER_X, SIGNER_Y)
+        );
         vm.expectRevert(ArioR63P256ConsumeRegistry.InvalidPublicKey.selector);
-        new ArioR63P256ConsumeRegistry(SCOPE, keccak256("off-curve"),
+        new ArioR63P256ConsumeRegistry(
+            SCOPE,
+            keccak256("off-curve"),
             ArioR63P256ConsumeRegistry.P256Key(1, 1),
             ArioR63P256ConsumeRegistry.P256Key(ARIO_X, ARIO_Y),
-            ArioR63P256ConsumeRegistry.P256Key(SIGNER_X, SIGNER_Y));
+            ArioR63P256ConsumeRegistry.P256Key(SIGNER_X, SIGNER_Y)
+        );
     }
 
     function test_constructorAllowsValidPointWithZeroX() public {
-        ArioR63P256ConsumeRegistry configured = new ArioR63P256ConsumeRegistry(SCOPE,
+        ArioR63P256ConsumeRegistry configured = new ArioR63P256ConsumeRegistry(
+            SCOPE,
             keccak256("zero-x-valid-point"),
-            ArioR63P256ConsumeRegistry.P256Key(0,
-                0x66485c780e2f83d72433bd5d84a06bb6541c2af31dae871728bf856a174f93f4),
+            ArioR63P256ConsumeRegistry.P256Key(0, 0x66485c780e2f83d72433bd5d84a06bb6541c2af31dae871728bf856a174f93f4),
             ArioR63P256ConsumeRegistry.P256Key(ARIO_X, ARIO_Y),
-            ArioR63P256ConsumeRegistry.P256Key(SIGNER_X, SIGNER_Y));
+            ArioR63P256ConsumeRegistry.P256Key(SIGNER_X, SIGNER_Y)
+        );
         _assert(configured.founderX() == 0, "valid x=0 key rejected");
     }
 
@@ -225,10 +235,13 @@ contract ArioR63P256ConsumeRegistryTest {
     }
 
     function _deploy() private returns (ArioR63P256ConsumeRegistry) {
-        return new ArioR63P256ConsumeRegistry(SCOPE, DEPLOYMENT,
+        return new ArioR63P256ConsumeRegistry(
+            SCOPE,
+            DEPLOYMENT,
             ArioR63P256ConsumeRegistry.P256Key(FOUNDER_X, FOUNDER_Y),
             ArioR63P256ConsumeRegistry.P256Key(ARIO_X, ARIO_Y),
-            ArioR63P256ConsumeRegistry.P256Key(SIGNER_X, SIGNER_Y));
+            ArioR63P256ConsumeRegistry.P256Key(SIGNER_X, SIGNER_Y)
+        );
     }
 
     function _assert(bool condition, string memory message) private pure {
