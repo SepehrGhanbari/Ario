@@ -88,12 +88,19 @@ $handleRefAdded = $false
 try {
     # No key name means CLR-managed ephemeral key; it is not persisted.
     $key = [System.Security.Cryptography.CngKey]::Create(
-        [System.Security.Cryptography.CngAlgorithm]::ECDsaP256,
-        $null
+        [System.Security.Cryptography.CngAlgorithm]::ECDsaP256
     )
 
-    if (-not $key.IsEphemeral -or $null -ne $key.KeyName) {
-        throw "CNG key was not reported as ephemeral."
+    # A null KeyName is the documented persistence boundary for CLR-created CNG keys.
+    # If a provider unexpectedly returns a name, delete that test key before failing.
+    if ($null -ne $key.KeyName) {
+        $unexpectedName = $key.KeyName
+        $key.Delete()
+        $key = $null
+        throw ("CNG provider created a named key unexpectedly; deleted test key '{0}'." -f $unexpectedName)
+    }
+    if (-not $key.IsEphemeral) {
+        throw "CNG reports IsEphemeral=false despite a null KeyName; stop rather than assume persistence semantics."
     }
 
     $safeHandle = $key.Handle
