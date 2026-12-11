@@ -121,7 +121,8 @@ contract ArioR63P256ConsumeRegistryTest {
         _assert(registry.latestSeq() == 1, "expired receipt advanced sequence");
         registry.abandonExpired(id);
         _assert(
-            registry.getRecord(id).status == ArioR63P256ConsumeRegistry.Status.ABANDONED, "expired approval not abandoned"
+            registry.getRecord(id).status == ArioR63P256ConsumeRegistry.Status.ABANDONED,
+            "expired approval not abandoned"
         );
         _assert(registry.latestSeq() == 2, "abandonment did not advance sequence");
     }
@@ -141,7 +142,8 @@ contract ArioR63P256ConsumeRegistryTest {
         boundary.validUntil = uint64(block.timestamp + registry.MAX_REQUEST_VALIDITY());
         bytes32 id = registry.submit(boundary, _sig(), _sig());
         _assert(
-            registry.getRecord(id).status == ArioR63P256ConsumeRegistry.Status.PENDING, "exact one-day boundary rejected"
+            registry.getRecord(id).status == ArioR63P256ConsumeRegistry.Status.PENDING,
+            "exact one-day boundary rejected"
         );
     }
 
