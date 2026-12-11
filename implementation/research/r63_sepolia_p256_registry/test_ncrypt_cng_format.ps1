@@ -292,7 +292,7 @@ try {
         PUBLIC_COORDINATE_BYTES        = [int]$coordinateBytes
         EIP7951_INPUT_BYTES            = $precompileInput.Length
         PUBLIC_SAMPLE_PATH             = $samplePath
-        REAL_EIP7951_EXECUTION         = "NOT_EXECUTED"
+        REAL_EIP7951_EXECUTION         = "SEPARATE_READ_ONLY_ETH_CALL_STEP"
         TPM_KSP_OR_SURFACE             = "NOT_TESTED"
         PRODUCTION_AUTHORITY           = "NONE"
     } | Format-List
