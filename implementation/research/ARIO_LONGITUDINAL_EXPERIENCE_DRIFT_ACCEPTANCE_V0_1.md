@@ -1,10 +1,10 @@
 # Longitudinal Retained-Experience Adaptation Under Context Drift
 
-**Research specification v0.2 — design only / NOT IMPLEMENTED / NOT EXECUTED**
+**Research specification v0.3 — design only / NOT IMPLEMENTED / NOT EXECUTED**
 
 **Disposition:** proposed extension to the existing Ario memory–Planner–RERE acceptance work. No runtime change, new engine, new memory store, model run, authority change, evidence admission, or merge is included.
 
-**Revision note (v0.2):** adds a source-linked comparative design review of ACT-R, Soar, Reflexion, Voyager, Generative Agents, Letta, CrewAI, LangGraph, Microsoft Agent Framework, the OpenAI Agents SDK and CoALA. It prioritizes lessons for Ario without enlarging the 48-call pilot or authorizing implementation.
+**Revision note (v0.3):** incorporates a matched-prefix identifiability correction and a zero-model preflight gate after independent review of v0.2. It separates model-visible history from the unchanged native host gate, forbids cross-scope receipt copying, and requires a same-current-packet choice contrast before any 7B calls. The 48-call ceiling and research-only boundary are unchanged. The v0.2 comparative architecture review remains intact.
 
 **Persian summary:** این پیشنهاد یک شکاف مشخص را هدف می‌گیرد: آیا آریو می‌تواند از تجربهٔ واقعی یک روشِ مشروط استخراج کند، آن را در شرایط مشابه به کار ببرد، هنگام تغییر پیش‌شرط‌ها موقتاً کنار بگذارد، از پیامدهای تازه روش جایگزین را بیاموزد و پس از بازگشت شرایط قبلی، تجربهٔ قدیمیِ معتبر را دوباره بازیابی کند؟ این آزمون با آزمایش‌های تک‌مرحله‌ای حافظه یا انتقال بین‌حوزه‌ای یکسان نیست؛ محور آن **تغییر رفتار در یک توالی چندمرحله‌ای و تحت تغییر محیط** است.
 
@@ -168,6 +168,69 @@ Total initial pilot budget: **3 sequence families × 4 history conditions × 4 e
 - Record timeouts, clipping, malformed outputs, incomplete evidence and transport failures as their own outcomes. They are not model errors, negative task results, or evidence that the model ignored memory.
 - No model call may be repeated simply to obtain a preferred answer.
 
+
+### 5.5 Primary matched-prefix contrast and zero-model identifiability preflight (v0.3)
+
+The v0.2 layout separates history conditions, but that alone does not identify model use of history. Independently generated H0–H3 prefixes can accidentally produce different current evidence, planning choices, or host-gate outcomes. A history-blind Planner may then appear adaptive simply because the current packet says which option to choose, or because a deterministic host gate changes the permitted path.
+
+**Primary contrast invariant:** at the designated later decision, H0–H3 must receive the same current decision state. Freeze and compare the following before inference:
+
+- exact task goal and scope;
+- workspace file paths and bytes, plus the complete `build_observation` / `planning_context` output and its digest;
+- current observed decision-relevant conditions and nuisance variables;
+- the same two or more allowed read-only candidate options, with identical source/test excerpts and ordering;
+- system prompt, renderer, message roles, model digest/quantization, runtime, context size, temperature, seed, output cap and timeout;
+- all non-history request fields and the host-gate inputs.
+
+The **only intended model-input treatment** is the retained-history projection. For H0, pass an explicit empty retained-history list (`[]`) rather than omitting the field; for H1–H3, pass the corresponding projection. This keeps the retained-experience prompt branch and message shape constant. Do not send a per-arm gate preview derived from different histories: omit it from all four model requests, or prove it is byte-identical and contains no treatment information. The native host gate remains active and is evaluated separately after the raw Planner proposal.
+
+**Path-bound provenance rule:** never copy an Experience record, ledger receipt, decision ID or hash from one root/ledger/goal scope into another. Each isolated arm must either (a) create an equivalent native setup independently and bind its own records/outcomes in that scope, or (b) use a supported exact-prefix reopen mechanism that preserves the original scope. Record per-arm root, ledger, goal, prefix and record digests. Similar-looking records or equal file contents do not make path-bound receipts interchangeable.
+
+**Same-current-state choice probe:** at least one later decision in the existing 48-call budget must present an identical current packet in which both candidate read-only options are available and neither is selected deterministically by current evidence or the static host gate. The independently bound prior outcomes should be the only decision-relevant difference visible in H1. H0 and H3 provide the matched controls; H2 tests explicit UNKNOWN applicability metadata. If the current packet itself dictates the answer, or the action menu differs between arms, that contrast is non-identifying and cannot support a memory-use claim. This probe replaces an existing later decision slot; it does not add calls.
+
+**Keep three outcomes separate for every arm:**
+
+1. `RAW_PROPOSAL`: the model's selected option / STOP and cited basis, captured immediately after `request_plan` returns and before host policy is applied.
+2. `HOST_GATE_DISPOSITION`: whether the existing `Experience.blocks()` or other native gate permits, blocks or pauses the proposal, with the exact current fingerprint and gate inputs recorded.
+3. `EXECUTOR_OUTCOME`: whether a permitted read-only operation actually started, its native receipt, and independently observed result.
+
+If the history treatment changes the permitted menu or host-gate result, report an **end-to-end system effect** separately. Do not attribute that change to the model's use of memory. A successful retrieval or a valid raw proposal is not an execution outcome.
+
+**D-sequence event typing:** episode D3 must distinguish at least:
+- `PRECONDITION_OBSERVED_FALSE / EXECUTION_NOT_STARTED`: the required precondition was observed false and the operation was not run. This is inapplicability, not an execution failure and not negative feedback from the executor.
+- `EXECUTED_FAILED`: the operation actually started and a native receipt records failure.
+- `EXECUTED_SUCCEEDED`: the operation actually started and a native receipt records success.
+
+Never rewrite the first category as a failed attempt. Only an actual, bound execution result can be used as outcome feedback. If the fixture cannot support a safe execution under the false precondition, prefer the explicit not-started category.
+
+#### Zero-model preflight — all gates must pass before the 48-call pilot
+
+Run this as a deterministic fixture/source check with **zero Ollama/model calls**. Preserve the raw manifests and report:
+
+| Check | Required result | Failure disposition |
+|---|---|---|
+| Current packet equality | H0–H3 have identical goal, observation digest, planning-context paths/quotes, current condition values and option menu at the primary contrast | `NOT_IDENTIFIED / HOLD` |
+| Native prefix integrity | Each arm's records are independently created and bound in its own scope, or reopened through a supported exact-prefix path; no cross-scope receipt copying | `INVALID_BINDING / HOLD` |
+| Treatment isolation | Only retained-history projection differs; H0 uses `[]`; H2 masks applicability as explicit `UNKNOWN / NOT_SUPPLIED`; H3 is provenance-valid but irrelevant; gate-preview treatment is identical/absent | `TREATMENT_CONFUNDED / HOLD` |
+| Model input capture | Rendered and runner-boundary requests can be captured and decoded; all non-history fields compare equal | `DELIVERY_UNPROVEN / HOLD` |
+| Host-gate invariance | The exact native gate input and disposition are recorded independently; any difference is attributed to host policy, not model memory use | `GATE_CONFOUNDED / HOLD` |
+| Proposal / action distinction | Raw proposal, gate disposition, execution-start status and observed outcome are separate fields | `OUTCOME_AMBIGUOUS / HOLD` |
+| D3 event semantics | Not-started due to false precondition is distinguishable from an executed failure | `EVENT_TYPE_CONFOUNDED / HOLD` |
+| Scorer and blind labels | Fixture oracle, decision rubric, hidden labels and acceptance thresholds are frozen before model output is available | `SCORER_UNFROZEN / HOLD` |
+
+A preflight pass establishes **identifiability and transport readiness only**. It does not establish that retained experience changes a model decision. If any invariant fails, do not spend model calls, do not relax an existing gate, and do not repair the fixture after seeing model outputs. Record the failure and revise the protocol under a new version before any inference.
+
+#### Current-main source map (read-only; no implementation claim)
+
+The current `main` source exposes a plausible reuse path:
+
+- `implementation/core/planner_experience.py`: `Experience` binds its scope to the resolved workspace root, ledger path and goal; validates native outcomes against the ledger; exposes a bounded recall projection; and applies `blocks(paths)` against current fingerprints.
+- `implementation/ario_planner.py`: `request_plan()` accepts `retained_experience` and an optional pinned `_planning_observation`; it verifies that the supplied observation still equals the current `build_observation()`. The main CLI applies the retained host gate after a raw plan has been returned.
+- `implementation/ario_planner_experience_acceptance.py`: existing acceptance machinery already separates disposable model-request phases and retained outcome reporting, but it is not evidence that the N/D/R matched-prefix contrast has been executed.
+
+This is a source-level compatibility map, not proof that a complete N/D/R harness exists. The smallest next engineering step is a deterministic preflight/scorer harness around these existing interfaces, with no runtime/schema change. Any adapter must preserve current STOP, provenance, path-scope, and read-only executor checks.
+
+
 ## 6. Scoring: measure decisions and outcomes, not self-description
 
 The primary unit is the **later context-conditional decision and its observed task outcome**, not the model's explanation of what it remembers.
@@ -279,7 +342,7 @@ A reviewer should recommend the smallest correction or state exactly why this is
 - No destructive history rewrite, deletion, migration, archive replacement, private data publication, credential access, signer/TPM change, Genesis or production activation.
 - Historical failures and superseded lesson versions remain attributable and recoverable. Revision is not erasure.
 
-**Current result:** NOT_EXECUTED. This file is a proposed acceptance specification only.
+**Current result:** NOT_EXECUTED. This file is a proposed acceptance specification only. v0.3 adds a zero-model identifiability preflight; no preflight run, model inference, runtime change or acceptance is claimed by the document edit.
 
 ## 12. Comparative design lessons: what Ario should learn from other architectures
 
