@@ -1,0 +1,62 @@
+# R63 Sepolia P-256 consume registry — research candidate
+
+**Status:** \`RESEARCH_ONLY / SYNTHETIC_KEYS_ONLY / NOT_DEPLOYED / NO_REAL_KEYS / NO_TRUST_ACTIVATION / PRODUCTION=NO_GO\`.
+
+This isolated prototype tests whether a public non-upgradeable EVM state machine can retain a single-use intent and monotonic consume head outside the publisher's local snapshot. It does not replace the merged Windows signer or GCS WORM mock, and it does not satisfy R63's single exit gate.
+
+## Why Sepolia can test P-256
+
+EIP-7951 defines P256VERIFY at precompile \`0x100\`. It consumes exactly 160 bytes: SHA-256 digest, r, s, qx and qy, each 32-byte big-endian. Valid signatures return a 32-byte word equal to one; invalid inputs return no output. The specified operation costs 6,900 gas. Fusaka includes EIP-7951 and was activated on Sepolia on 14 October 2025. Sources: [EIP-7951](https://eips.ethereum.org/EIPS/eip-7951), [EIP-7607](https://eips.ethereum.org/EIPS/eip-7607).
+
+The contract enforces low-S as an Ario application policy. EIP-7951 itself accepts ordinary ECDSA verification semantics and does not require low-S.
+
+## Compatibility boundary — not the current Ario governance keys
+
+On main at \`00fbddf289f395a41d219377ffc746f971f6d188\`, \`v5/decision_ballot.py\` generates the disposable Ario vote key with Ed25519, and \`v5/epoch_transition.py\` verifies Founder and Ario governance role proofs with Ed25519. The P-256 precompile does not verify those proofs. The receipt signer is separately P-256, but that does not convert the governance roles.
+
+This candidate pins three **synthetic P-256** public keys (Founder, Ario and receipt signer). The Foundry fixture uses public curve multiples with known scalars 1, 2 and 3. These are test fixtures, not secrets or user/Surface keys. No existing Ario identity is converted, replaced or asserted equivalent. \`CURRENT_GOVERNANCE_KEY_COMPATIBILITY=NOT_ESTABLISHED\`.
+
+The contract's \`signerKeyPin\` is SHA256(\`abi.encode(uint256 qx, uint256 qy)\`), i.e. the two 32-byte ABI-padded coordinates. It is not a DER-SPKI or certificate thumbprint.
+
+## Contract behavior
+
+- Ownerless and non-upgradeable; no owner, key replacement, arbitrary call, transfer, withdrawal or pause method.
+- \`submit(APPROVE)\` requires Founder and Ario signatures over the same request digest. \`submit(ARIO_VETO)\` accepts Ario's signed veto alone and never opens a receipt path.
+- Either role may veto a pending approval. Expired pending actions can only be abandoned, and remain permanently consumed.
+- Only the immutable P-256 receipt signer key can complete a pending action. The exact stored r||s receipt is idempotent on replay; a conflicting signature is rejected.
+- Request digest binds chain ID, contract address, scope/deployment IDs, intent ID, epoch label, signer-key pin, payload/policy digests, prior head, expected sequence, expiry, challenge and decision. A global append hash chain serializes state transitions.
+
+**Intent provenance is external.** Reuse of the same intent ID is rejected, but this contract cannot know whether two different IDs represent the same semantic action. A trusted issuer must derive a stable intent ID. This contract does not implement that issuer.
+
+\`epochId\` is a signed label, not a monotonic epoch counter. The global sequence/head does not enforce one operation per epoch and does not close the historical R22.30 epoch-transition gap.
+
+## Test limits
+
+The Foundry profile uses Cancun, so the 0x100 address is replaced by a test mock. The mock validates the 160-byte call frame and fail-closed output handling, but accepts any well-shaped call and does not validate P-256 cryptography. A separate Python/OpenSSL oracle creates a synthetic P-256 signature, verifies its digest and raw r||s form, and checks the 160-byte EIP input layout. Neither suite invokes the real precompile.
+
+No contract was deployed on Sepolia. No wallet, faucet, test ETH, transaction or testnet key was used. Foundry was unavailable in the local container; CI is responsible for Solidity formatting, compilation and state-machine tests.
+
+## Remaining boundaries
+
+- No adapter maps the existing Ed25519 governance roles to this synthetic P-256 test scheme.
+- No proof that the AI itself generated an approval, and no independently held Ario decision key.
+- No Surface TPM/AIK attestation or credential activation.
+- The contract cannot stop a Windows administrator from bypassing the broker and calling local CNG directly. The native signer must independently require finalized consume evidence before every NCryptSignHash.
+- Sepolia is an application testnet with a permissioned validator set. It is not a production custodian or durable global trust anchor.
+- Actor-key rotation/recovery, finalized RPC verification, administrative custody, independent readback and R63 trials A–F are not implemented.
+
+A successful submit or state read is not permission to sign. A future adapter must independently pin chain ID, contract address, runtime bytecode, public-key pins and accepted head, then verify finalized status for the exact action. Any duplicate or uncertain result is HOLD, never permission for a new signing call.
+
+\`\`\`text
+CONTRACT_SOURCE=RESEARCH_CANDIDATE
+FOUNDRY_MOCK_STATE_TESTS=CI_PENDING
+P256_OPENSSL_FORMAT_ORACLE=2_PASS_LOCAL_PYTHON_OPENSSL
+REAL_EIP7951_PRECOMPILE=NOT_EXECUTED
+SEPOLIA_DEPLOYMENT=NOT_EXECUTED
+CURRENT_GOVERNANCE_KEY_COMPATIBILITY=NOT_ESTABLISHED
+INDEPENDENT_CUSTODY=NOT_ESTABLISHED
+ARIO_DECISION_KEY_INDEPENDENCE=NOT_ESTABLISHED
+AIK_TRUST=NOT_ESTABLISHED
+PROTECTED_KEY_USE=NOT_ESTABLISHED
+PRODUCTION_AUTHORITY=NONE
+\`\`\`
