@@ -73,8 +73,9 @@ contract ArioR63P256ConsumeRegistryTest {
     }
 
     function test_founderAloneCannotApprove() public {
+        ArioR63P256ConsumeRegistry.Request memory r = _request(keccak256("founder-alone"));
         vm.expectRevert(ArioR63P256ConsumeRegistry.InvalidArioSignature.selector);
-        registry.submit(_request(keccak256("founder-alone")), _sig(), bytes(""));
+        registry.submit(r, _sig(), bytes(""));
         _assert(registry.latestSeq() == 0, "state changed");
     }
 
@@ -106,6 +107,8 @@ contract ArioR63P256ConsumeRegistryTest {
         vm.expectRevert(ArioR63P256ConsumeRegistry.ActionNotPending.selector);
         registry.complete(id, _sig());
         ArioR63P256ConsumeRegistry.Request memory retry = _request(r.intentId);
+        // The retry must be otherwise valid so the single-use guard is the rejecting condition.
+        retry.validUntil = uint64(block.timestamp + 3600);
         vm.expectRevert(ArioR63P256ConsumeRegistry.AlreadyConsumed.selector);
         registry.submit(retry, _sig(), _sig());
     }
@@ -124,8 +127,9 @@ contract ArioR63P256ConsumeRegistryTest {
 
     function test_onePendingActionAndStaleSequenceHeadFailClosed() public {
         registry.submit(_request(keccak256("pending-one")), _sig(), _sig());
+        ArioR63P256ConsumeRegistry.Request memory pendingTwo = _request(keccak256("pending-two"));
         vm.expectRevert(ArioR63P256ConsumeRegistry.ActiveActionExists.selector);
-        registry.submit(_request(keccak256("pending-two")), _sig(), _sig());
+        registry.submit(pendingTwo, _sig(), _sig());
         ArioR63P256ConsumeRegistry another = _deploy();
         ArioR63P256ConsumeRegistry.Request memory bad = _request(keccak256("bad-sequence"));
         bad.expectedSeq = 9;
@@ -139,27 +143,36 @@ contract ArioR63P256ConsumeRegistryTest {
     }
 
     function test_precompileOutputMustBeExactlyWordOne() public {
+        ArioR63P256ConsumeRegistry.Request memory wrongWord = _request(keccak256("wrong-word"));
         vm.store(PRECOMPILE, bytes32(0), bytes32(uint256(2)));
         vm.expectRevert(ArioR63P256ConsumeRegistry.InvalidFounderSignature.selector);
-        registry.submit(_request(keccak256("wrong-word")), _sig(), _sig());
+        registry.submit(wrongWord, _sig(), _sig());
         _assert(registry.latestSeq() == 0, "bad result mutated state");
+
+        ArioR63P256ConsumeRegistry.Request memory wrongLength = _request(keccak256("wrong-length"));
         vm.store(PRECOMPILE, bytes32(0), bytes32(uint256(3)));
         vm.expectRevert(ArioR63P256ConsumeRegistry.InvalidFounderSignature.selector);
-        registry.submit(_request(keccak256("wrong-length")), _sig(), _sig());
+        registry.submit(wrongLength, _sig(), _sig());
+
+        ArioR63P256ConsumeRegistry.Request memory emptyResult = _request(keccak256("empty-result"));
         vm.store(PRECOMPILE, bytes32(0), bytes32(uint256(0)));
         vm.expectRevert(ArioR63P256ConsumeRegistry.InvalidFounderSignature.selector);
-        registry.submit(_request(keccak256("empty-result")), _sig(), _sig());
+        registry.submit(emptyResult, _sig(), _sig());
         _assert(registry.latestSeq() == 0, "bad results mutated state");
     }
 
     function test_highSAndZeroScalarsFailClosed() public {
+        ArioR63P256ConsumeRegistry.Request memory highSRequest = _request(keccak256("high-s"));
+        ArioR63P256ConsumeRegistry.Request memory zeroRRequest = _request(keccak256("zero-r"));
+        ArioR63P256ConsumeRegistry.Request memory zeroSRequest = _request(keccak256("zero-s"));
         bytes memory highS = abi.encodePacked(uint256(1), CURVE_N - 1);
+
         vm.expectRevert(ArioR63P256ConsumeRegistry.InvalidFounderSignature.selector);
-        registry.submit(_request(keccak256("high-s")), highS, _sig());
+        registry.submit(highSRequest, highS, _sig());
         vm.expectRevert(ArioR63P256ConsumeRegistry.InvalidFounderSignature.selector);
-        registry.submit(_request(keccak256("zero-r")), abi.encodePacked(uint256(0), uint256(1)), _sig());
+        registry.submit(zeroRRequest, abi.encodePacked(uint256(0), uint256(1)), _sig());
         vm.expectRevert(ArioR63P256ConsumeRegistry.InvalidFounderSignature.selector);
-        registry.submit(_request(keccak256("zero-s")), abi.encodePacked(uint256(1), uint256(0)), _sig());
+        registry.submit(zeroSRequest, abi.encodePacked(uint256(1), uint256(0)), _sig());
         _assert(registry.latestSeq() == 0, "bad signature mutated state");
     }
 
