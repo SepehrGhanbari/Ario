@@ -13,26 +13,26 @@
 
 Can a source-bound, revisable evaluative state make an incremental causal contribution to later attention, retrieval, inquiry, and planning decisions, beyond what is explained by the same evidence, a static controller, strong guided instruction, or simple version history?
 
-The hypothesis concerns an **engineered appraisal-like intermediate state**, called (E_t) for research convenience. It is not an emotion label, reward score, personality trait, self-report, or permission token.
+The hypothesis concerns an **engineered appraisal-like intermediate state**, called `E_t` for research convenience. It is not an emotion label, reward score, personality trait, self-report, or permission token.
 
 The central prediction is conditional:
 
-- When a new, admissible outcome changes a decision-relevant appraisal dimension, the derived (E_t) state should change in the corresponding scoped field.
+- When a new, admissible outcome changes a decision-relevant appraisal dimension, the derived `E_t` state should change in the corresponding scoped field.
 - When a new record is irrelevant, duplicated, unsupported, or does not alter an appraisal-relevant fact, the state should not change merely because more text was added.
-- When (E_t) is available to the Planner, it should change a raw proposal only on cases where the preregistered evaluative information is decision-relevant, and it should improve or preserve independently scored decision quality relative to matched simpler alternatives.
-- A later cognitive inquiry can generate a candidate correction to (E_t), but the candidate must not become an accepted state update until its supporting evidence passes the declared admission procedure.
+- When `E_t` is available to the Planner, it should change a raw proposal only on cases where the preregistered evaluative information is decision-relevant, and it should improve or preserve independently scored decision quality relative to matched simpler alternatives.
+- A later cognitive inquiry can generate a candidate correction to `E_t`, but the candidate must not become an accepted state update until its supporting evidence passes the declared admission procedure.
 
 These predictions are falsifiable. The absence of a state update, a wrong-direction update, an effect indistinguishable from a static controller, or a state that changes on irrelevant/sham input all count against the hypothesis.
 
 ## 2. Operational definition
 
-**Proposed definition:** (E_t) is a time-indexed, scope-bound, source-attributed projection of (a) declared value relevance, (b) pre-outcome expectation and observed outcome, (c) causal attribution status, (d) feasible alternatives, (e) uncertainty and evidence coverage, and (f) repairability. It is available to later cognitive operations as structured context, while the original observations and earlier state revisions remain preserved.
+**Proposed definition:** `E_t` is a time-indexed, scope-bound, source-attributed projection of (a) declared value relevance, (b) pre-outcome expectation and observed outcome, (c) causal attribution status, (d) feasible alternatives, (e) uncertainty and evidence coverage, and (f) repairability. It is available to later cognitive operations as structured context, while the original observations and earlier state revisions remain preserved.
 
 This definition is functional, not phenomenal. A system may compute and use such a state without that fact establishing that anything is felt.
 
 ### 2.1 Required state envelope
 
-Every candidate (E_t) record must bind at least:
+Every candidate `E_t` record must bind at least:
 
 - `schema`: exact schema/version identifier;
 - `scope`: task/goal, workspace or environment, relevant stakeholder/value frame, and time horizon;
@@ -54,7 +54,7 @@ The proposal deliberately uses a **vector**, not one global affect/reward scalar
 |---|---|---|---|
 | `V` — value appraisal | How an observed or anticipated consequence relates to a declared goal/value, separately for each named stakeholder and goal | A frozen value/rubric version and an outcome assessment made against it | No inferred preference from tone; no universal value function; no merging stakeholders into one score |
 | `P` — prediction record | The pre-observation forecast and the later observed result | A time-ordered forecast captured before the outcome; probabilities only when the model genuinely supplied them | A post-hoc explanation is not a forecast; no Brier/log score for categorical prose |
-| `D` — prediction discrepancy | Difference between the frozen forecast and admissible observation | For a categorical outcome with a predeclared probability vector, retain the vector residual (1[y=i]-p_i) for each outcome class; score calibration separately over multiple cases | Do not call any unexpected text “surprise”; no invented probability |
+| `D` — prediction discrepancy | Difference between the frozen forecast and admissible observation | For a categorical outcome with a predeclared probability vector, retain the vector residual `1[y=i] - p_i` for each outcome class; score calibration separately over multiple cases | Do not call any unexpected text “surprise”; no invented probability |
 | `C` — causal attribution | Whether the event's causal contribution is supported, contradicted, or unknown | A pinned causal model/design with its assumptions and identifying conditions, or a separately validated causal observation | Harmful outcome alone does not imply culpability; correlation, repetition, or model self-report do not establish cause |
 | `A` — alternatives and control | Which actions and omissions were genuinely feasible at the relevant decision time, and their supported consequences | Frozen action menu, capability/access state, constraints, and time-bound evidence | A hypothetical alternative not available at that time is not a preventable option |
 | `U` — uncertainty/coverage | What remains uncertain, unobserved, inaccessible, contradictory, or outside the source coverage | Source coverage, uncertainty intervals/distributions, missingness and contradiction records | Missing is not negative; a single confidence scalar cannot erase separate sources of uncertainty |
@@ -80,7 +80,7 @@ Affect labels, if mentioned by a model, may be preserved as utterances, but they
 
 No current-main E transition function was identified in the audit. The following is a **proposed specification for a future implementation review**, not a description of current code.
 
-Let (E_t) be the last accepted state revision within scope (S). Let (e_{t+1}) be a new admissible observation, a validated causal result, or an explicitly versioned change to the declared value frame.
+Let `E_t` be the last accepted state revision within scope `S`. Let `e_{t+1}` be a new admissible observation, a validated causal result, or an explicitly versioned change to the declared value frame.
 
 The transition is:
 
@@ -93,7 +93,7 @@ where (V_{mathrm{spec}}) is the frozen value/rubric definition and (mathcal{A}_{
 The projection procedure must:
 
 1. Verify the event's exact scope, source references, temporal order and admission status. Reject cross-scope receipt copying.
-2. Preserve the prior (E_t) bytes and the original observations. A correction creates a new revision linked to the old one; it never overwrites history.
+2. Preserve the prior `E_t` bytes and the original observations. A correction creates a new revision linked to the old one; it never overwrites history.
 3. Update only the fields whose admissible inputs changed. Recompute `V`, `P`, `D`, `C`, `A`, `U` and `R` independently; retain `UNKNOWN` or missingness where inputs do not support a value.
 4. Require a forecast recorded before an outcome before populating a forecast discrepancy. If no forecast exists, set that component to `NOT_OBSERVED`; do not reconstruct one retrospectively.
 5. Require a causal identification basis before changing `C) to a supported/contradicted causal status. If causal assumptions, overlap, intervention support or measurement are insufficient, leave `C=UNKNOWN`.
