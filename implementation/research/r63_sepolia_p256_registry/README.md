@@ -4,6 +4,10 @@
 
 This isolated prototype tests whether a public non-upgradeable EVM state machine can retain a single-use intent and monotonic consume head outside the publisher's local snapshot. It does not replace the merged Windows signer or GCS WORM mock, and it does not satisfy R63's single exit gate.
 
+## Design companion — StableActionSlot and ProtectedUse
+
+The separate [Stable Action Slot and Protected Key-Use Design](STABLE_ACTION_SLOT_AND_PROTECTED_USE_DESIGN_2026-12-11.md) defines issuer-authenticated semantic identity, external consume acknowledgements, rollback-resistant protected key use, ACK replay and direct-key-bypass tests, and the at-most-once versus exactly-once boundary. It is a reviewable design only; it does not implement or pass these controls. R63 decision gates remain unchanged.
+
 ## Why Sepolia can test P-256
 
 EIP-7951 defines P256VERIFY at precompile \`0x100\`. It consumes exactly 160 bytes: SHA-256 digest, r, s, qx and qy, each 32-byte big-endian. Valid signatures return a 32-byte word equal to one; invalid inputs return no output. The specified operation costs 6,900 gas. Fusaka includes EIP-7951 and was activated on Sepolia on 14 October 2025. Sources: [EIP-7951](https://eips.ethereum.org/EIPS/eip-7951), [EIP-7607](https://eips.ethereum.org/EIPS/eip-7607).
