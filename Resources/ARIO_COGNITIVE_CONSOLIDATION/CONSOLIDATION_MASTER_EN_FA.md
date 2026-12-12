@@ -400,3 +400,50 @@ Three questions were answered:
 The review records 15 findings, 12 two-implementer divergence probes, and 24 recommended adversarial fixtures. Critical blockers include a normative typed schema and deterministic field-transition rules; canonicalization/digest test vectors; an explicit ADM trust boundary; trusted forecast chronology; a compatibility matrix for status/value/validity/basis; deterministic idempotency/concurrency rules; and a complete per-field transition receipt. It also recommends narrowing `NOT_SCORABLE` to D or another explicitly typed metric-status field.
 
 **Disposition:** `H1_CONTRACT_ADVERSARIAL_REVIEW_V0_1 / MAJOR_REVISION_REQUIRED / DESIGN_ONLY / NOT_IMPLEMENTED / NOT_EXECUTED / PB01_HOLD`. Do not implement H1 until the normative blockers are closed and the revised contract receives external review or an independent implementer challenge. This review does not validate ADM/CA, establish source truth, or authorize experiments. No H1 execution, model calls, runtime/schema/workflow changes, main merge, deployment, trust/authority change or resource allocation occurred.
+
+
+### 11.13 Third human-listed ResearchHub peer review — Johannes Itai Bhanye (4/5)
+The live ResearchHub Reviews tab for proposal #33957 displayed **four reviews** at capture:
+- Human-listed peer reviews: Pritam Bose (3/5), Bodhisattwa Bhat (3/5), and Johannes Itai Bhanye (4/5).
+- One AI Review: ResearchHub account “AI Review” (4/5).
+
+The new review is recorded at [`RESEARCHHUB_REVIEW_4_JOHANNES_ITAI_BHANYE_2026-12-12.md`](https://github.com/SepehrGhanbari/Ario/blob/integration/cognitive-consolidation-20261205/implementation/research/reviews/RESEARCHHUB_REVIEW_4_JOHANNES_ITAI_BHANYE_2026-12-12.md). ResearchHub displayed the reviewer as a Peer review by [Johannes Itai Bhanye](https://www.researchhub.com/author/8735732), score **4/5**. This intake preserves the platform classification; credentials, conflicts and the reviewer's AI-use status were not independently verified here. Scores remain individual; no average is calculated. The 4/5 is not a funding award.
+
+The review recognizes the three independently falsifiable hypotheses, bidirectional causal interventions, transparent negative findings and the distinction between functional organization and phenomenal consciousness. It recommends major revision followed by funding consideration, preferably milestone-based.
+
+#### New or strengthened requirements and crosswalk
+| Requirement | Existing coverage | Disposition |
+|---|---|---|
+| Distinguish engineered function from emergent system-level organization | H1–H3 define bounded functional claims and deny automatic phenomenal inference. | **New higher-level claim gate.** H1–H3 success must not be called emergence. A separate L4 comparison is required if emergence is claimed. |
+| Constituent-preserving non-recurrent comparator | H2 has static/guided/content-equivalent controls but not yet the requested recurrence-off comparator preserving all constituent computations. | Added as a separate proposed L4 comparator; design only. |
+| Intervention fidelity and conditionally matched sham signals | PB05 effective-input checks; PB06 controls; H2 sham/content-equivalent arms. | Strengthen with edge-specific manipulation checks, conditional signal-distribution matching and preregistered temporal-lag analysis. |
+| Factorial interaction scale and fair rival optimization | PB08 statistical gates and PB01 matched-input controls. | Add explicit outcome-scale/estimand lock and parity of development data, compute, search budget and tuning access. |
+| Regret/curiosity discriminant validity; structural holdouts | PB02 contrasts; H3 inquiry path; PB08 held-out analysis. | Add contrasts against generic error correction, uncertainty reduction and instrumental optimization; require structurally novel holdout environments. |
+| Milestone-based funding/feasibility | PB09 already records delivery, cost and partner-readiness risks. | Add staged gates tied to readiness, H1 conformance, H2/H3 intervention readiness, bounded confirmatory execution and independent reproduction. No amount or award is claimed. |
+
+**Disposition:** `RESEARCHHUB_REVIEW_4 / HUMAN_LISTED_PEER_REVIEW / SCORE_4_OF_5 / MAJOR_REVISION_RECOMMENDED / MILESTONE_BASED_FUNDING_CONSIDERATION / NOT_AWARD`. Current page tally at capture: **3 human-listed peer reviews + 1 AI Review**. The new review is the third human-listed review and fourth displayed review.
+
+### 11.14 Emergence discrimination added as an optional higher-level claim gate
+A separate design document now records [`ARIO_FUNCTIONAL_AFFECT_EMERGENCE_DISCRIMINATION_V0_1.md`](https://github.com/SepehrGhanbari/Ario/blob/integration/cognitive-consolidation-20261205/implementation/research/ARIO_FUNCTIONAL_AFFECT_EMERGENCE_DISCRIMINATION_V0_1.md).
+
+The key correction is a claim boundary:
+- H1 tests whether a declared E state/update procedure follows its operational rules.
+- H2 tests whether accepted E causally contributes to the pinned Planner pathway.
+- H3 tests whether inquiry obtains admitted evidence that causes a later justified E revision.
+- Even if H1–H3 all pass, they establish only the tested functional pathway. **They do not automatically establish emergence.**
+
+If the proposal claims emergent system-level organization, a separate L4 gate is required. The draft specifies:
+- a preregistered system-level temporal/organizational target;
+- source/prompt/policy audit for directly scripted target behavior;
+- a constituent-preserving feed-forward/non-recurrent comparator that disables only the declared recurrent feedback edges;
+- a yoked/replay control that preserves declared signal distributions while breaking semantic/temporal feedback alignment, with sham material excluded from accepted E evidence;
+- edge-specific intervention-fidelity and temporal-order/lag checks;
+- fair optimization/development/resource budgets for rival architectures;
+- a frozen outcome scale and factorial interaction estimand;
+- discriminant tests for regret-like vs generic error correction and curiosity-like vs generic uncertainty reduction/instrumental optimization;
+- structurally novel held-out environments;
+- optional milestone-based feasibility/funding gates.
+
+The document uses the cautious term **operationally emergent-like functional organization** and expressly excludes metaphysical emergence, phenomenal affect, sentience or consciousness claims.
+
+**Disposition:** `EMERGENCE_DISCRIMINATION_DESIGN_V0_1 / DESIGN_ONLY / NOT_IMPLEMENTED / NOT_EXECUTED / NO_EMERGENCE_CLAIM`. This is a prospective design response, not a result. No experiments, model calls, runtime/schema/workflow/main-branch changes, deployment, trust/authority changes or funding commitments occurred.
