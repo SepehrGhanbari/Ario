@@ -469,3 +469,33 @@ A fresh critical AI assessment supplied on 2026-12-12 is archived at [`AI_PEER_R
 **Permitted conclusion:** even if H1–H3 pass, the maximum supported claim remains a tested engineered functional pathway in the declared domain—not emergence or phenomenal affect. The separate L4 gate remains distinct.
 
 **Disposition:** `AI_REVIEW_INTAKE / MAJOR_REVISION_REQUIRED / NOT_READY_FOR_CONFIRMATORY_RESEARCH / DESIGN_REVIEW_ONLY / NOT_IMPLEMENTED / NOT_EXECUTED`. No experiments, model calls, runtime/schema/workflow/main changes, merge, deployment, trust/authority changes, funding award or resource commitment resulted from this review.
+
+
+### 11.16 Consolidated AI review — full source-grounded assessment (2026-12-12)
+
+The complete review supplied in this conversation is preserved verbatim (with a brief archive/provenance note) at [`CONSOLIDATED_AI_REVIEW_FUNCTIONAL_AFFECT_2026-12-12.md`](https://github.com/SepehrGhanbari/Ario/blob/integration/cognitive-consolidation-20261205/implementation/research/reviews/CONSOLIDATED_AI_REVIEW_FUNCTIONAL_AFFECT_2026-12-12.md).
+
+**Classification:** owner-supplied AI-generated review; originating platform/model identity and reviewer independence are not independently verified. This is a separate supplemental assessment, not a human peer review, and it does not change the ResearchHub tally or replace the prior AI-review entry. The review reports that it inspected PR #513 and the eight named project/review artifacts, but the original ResearchHub proposal and the full Pritam Bose and Bodhisattwa Bhat review bodies were not directly accessible to it. Treat claims depending only on those inaccessible sources as conditional.
+
+**Assessment:** overall **3.0/5 — major revision required**; novelty **4.0/5**, methodological rigor **2.5/5**, feasibility **2.0/5**, conditional impact **4.0/5**. Readiness is limited to **exploratory research / pilot validation**; **not ready for confirmatory research**.
+
+**Main determinations:**
+- H1/H2/H3 are conceptually distinct, but not yet operationally ready: H1 lacks a deterministic normative schema and independent validated admissibility oracle; H2 lacks a fully specified intervention graph and adequate compute/context/off-manifold controls; H3 remains vulnerable to inquiry-selection endogeneity and loop-induced pseudo-evidence.
+- The proposed constituent-preserving non-recurrent comparator and sham/yoked interventions are not yet operationally adequate. The review calls for preregistered constituency-equivalence/trace checks and edge-specific intervention-fidelity diagnostics.
+- The statistical plan remains incomplete: outcome scale and factorial estimand, power, nested unit of analysis, rival optimization budgets and structurally novel holdouts require operational definitions.
+- Regret-like and curiosity-like constructs lack sufficient discriminant validity against error correction, information gain, uncertainty reduction and instrumental optimization.
+- A six-month confirmatory timeline is judged unrealistic; a staged readiness process is recommended.
+- Even passing H1–H3 would support, at most, a tested engineered functional pathway in a declared domain—not emergence, phenomenal affect or sentience. L4 remains a separate claim gate.
+
+**Prior-review crosswalk:** all five Johannes/Bhanye concerns are assessed as **PARTIALLY ADDRESSED**, not closed: (JIB-01) engineered function vs emergence; (JIB-02) intervention fidelity/shams; (JIB-03) interaction scale/rival optimization; (JIB-04) construct validity/generalization; (JIB-05) feasibility/funding.
+
+**Additional weaknesses raised:** evaluator/scorer contamination without blind or third-party adjudication; foundation-model version confounding; and verbal self-reports leaking into primary outcome scoring.
+
+**Prioritized revision and readiness gates:**
+- **G0:** typed intervention graph and machine-verifiable constituent-equivalence tests.
+- **G1:** H1 against a frozen evaluation suite with ground-truth admissibility labels and evaluator independence.
+- **G2:** intervention-fidelity and signal-distribution matching report with preregistered off-manifold thresholds.
+- **G3:** public preregistration of estimands, outcome scale, power, exclusions and stopping rules.
+- **G4:** a genuinely independent replication partner with agreed data-access terms.
+
+**Disposition:** `SUPPLEMENTAL_AI_REVIEW / MAJOR_REVISION_REQUIRED / EXPLORATORY_OR_PILOT_ONLY / NOT_READY_FOR_CONFIRMATORY_RESEARCH / DESIGN_REVIEW_ONLY`. No implementation, experiment, funding decision, runtime/schema/workflow/security/trust change, or main-branch modification is authorized by this review.
