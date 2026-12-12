@@ -447,3 +447,25 @@ If the proposal claims emergent system-level organization, a separate L4 gate is
 The document uses the cautious term **operationally emergent-like functional organization** and expressly excludes metaphysical emergence, phenomenal affect, sentience or consciousness claims.
 
 **Disposition:** `EMERGENCE_DISCRIMINATION_DESIGN_V0_1 / DESIGN_ONLY / NOT_IMPLEMENTED / NOT_EXECUTED / NO_EMERGENCE_CLAIM`. This is a prospective design response, not a result. No experiments, model calls, runtime/schema/workflow/main-branch changes, deployment, trust/authority changes or funding commitments occurred.
+
+
+### 11.15 Supplemental AI peer review — functional affect (3.0/5; major revision)
+A fresh critical AI assessment supplied on 2026-12-12 is archived at [`AI_PEER_REVIEW_FUNCTIONAL_AFFECT_2026-12-12.md`](https://github.com/SepehrGhanbari/Ario/blob/integration/cognitive-consolidation-20261205/implementation/research/reviews/AI_PEER_REVIEW_FUNCTIONAL_AFFECT_2026-12-12.md).
+
+**Assessment:** overall **3.0/5 — major revision required**; novelty 4/5, methodological rigor 2.5/5, feasibility 2/5, conditional impact 4/5. The review judges the proposal **not ready for confirmatory research**. These are reviewer scores, not empirical measurements or a funding outcome.
+
+**Provenance limitation:** the supplied review states that neither the full proposal text nor Bhanye's review was present in the reviewer's `/workspace`. It relied on the closest documented main-branch artifacts and the design as reconstructed from the review request. The full published proposal and Bhanye text were therefore not directly verified by this assessment. The producing platform/model and independence status were not independently verified in this intake. It is classified as an owner-supplied AI review output, **not a human peer review**, and is not added to the ResearchHub human-review count or presumed to replace the earlier ResearchHub “AI Review” entry.
+
+**Additional or sharpened concerns** (distinguished from themes already raised by Bhanye and in the L4/CodeRabbit review):
+- H3 has an inquiry-selection endogeneity risk: evidence selected downstream of the current E state can create loop-induced pseudo-evidence or self-corroboration. Proposed safeguards include pre-committed inquiry budgets, externally/randomly assigned disconfirming probes, and evidence-lineage independence scoring.
+- H1 needs an external admissibility oracle independent of the agent's own admission policy, or correctness risks becoming self-scoring.
+- H2 positives need to be separated from off-manifold anomaly response and added context/compute. The review recommends edge-specific interventions, semantic-direction checks, mediation, stale/permuted-E controls, compute/token-matched controls, heuristic E proxies, and feed-forward alternatives.
+- Construct validity needs orthogonal contrasts for valence, causal contribution and counterfactual feasibility; curiosity-like behavior must be distinguished from information gain, novelty and instrumental utility. A costly repair condition is proposed as an additional discriminant.
+- Further safeguards include hierarchical units-of-analysis/power planning, evaluator/blinding independence, model-version blocking, and a preregistered rule preventing verbal self-reports from changing primary outcome coding.
+- Feasibility is reframed as staged readiness gates G0–G4: intervention graph/equivalence artifact, independent H1 oracle, fidelity diagnostics, preregistration deposit, and a contracted independent replication partner.
+
+**Overlap / reconciliation:** the engineered-function-versus-emergence boundary, comparator adequacy, sham/yoked fidelity, scale-specific factorial analysis, discriminant validity, structural holdouts and milestone funding overlap with prior review requirements and the L4 design. They should be treated as reinforced critiques, not all claimed as novel. CodeRabbit's separate cross-document findings on the H3/H1 trigger mismatch, H2 success-rule ambiguity and the master's “frozen” wording remain distinct reconciliation items; this AI review does not resolve them.
+
+**Permitted conclusion:** even if H1–H3 pass, the maximum supported claim remains a tested engineered functional pathway in the declared domain—not emergence or phenomenal affect. The separate L4 gate remains distinct.
+
+**Disposition:** `AI_REVIEW_INTAKE / MAJOR_REVISION_REQUIRED / NOT_READY_FOR_CONFIRMATORY_RESEARCH / DESIGN_REVIEW_ONLY / NOT_IMPLEMENTED / NOT_EXECUTED`. No experiments, model calls, runtime/schema/workflow/main changes, merge, deployment, trust/authority changes, funding award or resource commitment resulted from this review.
