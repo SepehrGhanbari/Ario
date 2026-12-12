@@ -306,3 +306,40 @@ No PB requirement is closed merely by writing this decomposition.
 This document narrows the claims and separates the testable pathways. It does not replace or silently revise the parent Functional E v0.1 document. Both remain research drafts until independently reviewed and frozen for preregistration.
 
 No model calls, tests, runtime code, memory schema, workflow, main branch, trust/authority, deployment, or resource allocation were changed or authorized by this document.
+
+
+## 10. Review-driven methodological addenda — 2026-12-12
+
+The ResearchHub review by Johannes Itai Bhanye (displayed 4/5) supports the three-hypothesis separation but adds requirements that should be integrated without collapsing the hypotheses.
+
+### 10.1 H2/H3 intervention fidelity and matched controls
+- Verify the targeted causal edge was actually manipulated and that unrelated modules, evidence, options, permissions, timing and host gates were not unintentionally changed.
+- A sham/frozen signal must be conditionally matched on preregistered non-semantic properties (format, length/token exposure, field/status pattern, missingness, value ranges, update cadence and relevant temporal-distribution features) while breaking the targeted semantic or feedback alignment.
+- Sham material must be explicitly marked and excluded from accepted E evidence.
+- Capture exact pre/post edge traces and effective model inputs.
+- Freeze temporal ordering and lag windows so an observed effect is not attributed to the intervention if it occurs before the manipulated edge could act.
+
+### 10.2 Statistical interaction scale and rival parity
+For any factorial interaction:
+- define the outcome type and primary effect scale before execution;
+- define the interaction estimand and smallest meaningful effect on that scale;
+- do not treat additive, ratio and odds-ratio interactions as interchangeable;
+- preregister any justified sensitivity scales and multiplicity handling;
+- provide rival architectures comparable development data, environment/tool access, optimization/search budgets, compute/context/call limits and tuning opportunity;
+- report actual resource use and human tuning effort. A deliberately weak or under-optimized rival is not a meaningful baseline.
+
+### 10.3 Discriminant validity for regret-like and curiosity-like constructs
+- **Regret-like:** distinguish counterfactual-sensitive evaluation of a genuinely feasible decision-time alternative from generic error correction after a bad outcome. Hold the observed outcome/factual feedback fixed while varying supported preventability and counterfactual consequence.
+- **Curiosity-like:** distinguish information-seeking from mere novelty response, uncertainty reduction or instrumental task optimization. Control novelty, expected information gain, immediate task utility and probe cost; score inquiry quality and appropriateness, not the number of questions or a self-report.
+- If the behavior is fully explained by an ordinary error-correction or information-gain policy, report that simpler functional account rather than a distinct regret-like/curiosity-like construct.
+
+### 10.4 Structural generalization
+Held-out environments must vary relevant structure (for example causal graph topology, action dependencies, temporal/expiry relations, stakeholder-value conflicts or instrument availability), not merely provide new instances, names or seeds from a familiar template. Independent holdout custody remains required.
+
+### 10.5 Emergence is not implied by H1–H3
+The three hypotheses remain the functional claim set. Even three passes do not establish emergent system-level organization. If the project makes an emergence claim, it must separately satisfy the optional L4 gate in [`ARIO_FUNCTIONAL_AFFECT_EMERGENCE_DISCRIMINATION_V0_1.md`](https://github.com/SepehrGhanbari/Ario/blob/integration/cognitive-consolidation-20261205/implementation/research/ARIO_FUNCTIONAL_AFFECT_EMERGENCE_DISCRIMINATION_V0_1.md), including a constituent-preserving non-recurrent comparator. Do not rename successful engineered functionality as emergence.
+
+### 10.6 Feasibility/funding boundary
+The review recommends milestone-based funding consideration because the six-month delivery plan has readiness risks. Candidate milestones are described in the emergence-discrimination design. This is a funding-process recommendation only: no award, partner confirmation, budget, or payment is implied. Each milestone may be satisfied by a faithful negative or indeterminate result if the protocol and reporting requirements were met; funding must not reward positive results alone.
+
+These addenda modify the future preregistration checklist, not the current runtime or experimental status. They do not close PB01–PB12 and do not authorize testing.
