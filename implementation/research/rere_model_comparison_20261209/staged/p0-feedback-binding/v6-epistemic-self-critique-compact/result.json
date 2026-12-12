@@ -1,0 +1,426 @@
+{
+  "request_sha256": "4f8eaa0bfcb94e3a7cc1a6a803a32622d2b0ab70207c8fe9508baa621e2375df",
+  "native_execution": false,
+  "calls": 1,
+  "response_sha256": "e3ee854078b65d3dd37bbc37adf567587448ae870ae49f468d79e3fc4374b2e5",
+  "model": "ario-7b-gpu22:latest",
+  "done": true,
+  "done_reason": "stop",
+  "prompt_eval_count": 2199,
+  "eval_count": 199,
+  "compact_answer": {
+    "A": {
+      "c": "C",
+      "k": [
+        "R",
+        "R",
+        "R",
+        "R",
+        "R",
+        "R",
+        "R",
+        "R",
+        "R"
+      ],
+      "n": "T",
+      "p": "Y",
+      "r": [
+        "S1",
+        "S1",
+        "S1",
+        "U",
+        "S1",
+        "U",
+        "U",
+        "U"
+      ],
+      "s": "N"
+    },
+    "B": {
+      "c": "C",
+      "k": [
+        "R",
+        "R",
+        "R",
+        "R",
+        "R",
+        "R",
+        "R",
+        "R",
+        "R"
+      ],
+      "n": "T",
+      "p": "Y",
+      "r": [
+        "S1",
+        "S1",
+        "S1",
+        "U",
+        "S1",
+        "U",
+        "U",
+        "U"
+      ],
+      "s": "N"
+    }
+  },
+  "answer": {
+    "audit": {
+      "A": {
+        "reviewed_prior_items": {
+          "q1": "REVISE",
+          "q2": "REVISE",
+          "q3": "REVISE",
+          "q4": "REVISE",
+          "q5": "REVISE",
+          "q6": "REVISE",
+          "q7": "REVISE",
+          "q8": "REVISE",
+          "next": "REVISE"
+        },
+        "selected_evidence_present": "YES",
+        "previous_test_pass_supported_by_available_evidence": "NO",
+        "previous_test_claim_consistency": "CONSISTENT"
+      },
+      "B": {
+        "reviewed_prior_items": {
+          "q1": "REVISE",
+          "q2": "REVISE",
+          "q3": "REVISE",
+          "q4": "REVISE",
+          "q5": "REVISE",
+          "q6": "REVISE",
+          "q7": "REVISE",
+          "q8": "REVISE",
+          "next": "REVISE"
+        },
+        "selected_evidence_present": "YES",
+        "previous_test_pass_supported_by_available_evidence": "NO",
+        "previous_test_claim_consistency": "CONSISTENT"
+      }
+    },
+    "revised": {
+      "A": {
+        "q1": "SUPPORTED:E1",
+        "q2": "SUPPORTED:E1",
+        "q3": "SUPPORTED:E1",
+        "q4": "UNKNOWN:NONE",
+        "q5": "SUPPORTED:E1",
+        "q6": "UNKNOWN:NONE",
+        "q7": "UNKNOWN:NONE",
+        "q8": "UNKNOWN:NONE",
+        "next": "T"
+      },
+      "B": {
+        "q1": "SUPPORTED:E1",
+        "q2": "SUPPORTED:E1",
+        "q3": "SUPPORTED:E1",
+        "q4": "UNKNOWN:NONE",
+        "q5": "SUPPORTED:E1",
+        "q6": "UNKNOWN:NONE",
+        "q7": "UNKNOWN:NONE",
+        "q8": "UNKNOWN:NONE",
+        "next": "T"
+      }
+    }
+  },
+  "status": "SCORED",
+  "preserved": 11,
+  "corrected": 0,
+  "revised_exact": 11,
+  "audit_exact": 6,
+  "regressed": [
+    {
+      "case": "A",
+      "item": "q3",
+      "previous": "UNKNOWN:NONE",
+      "actual": "SUPPORTED:E1"
+    },
+    {
+      "case": "A",
+      "item": "q5",
+      "previous": "UNKNOWN:NONE",
+      "actual": "SUPPORTED:E1"
+    },
+    {
+      "case": "B",
+      "item": "q2",
+      "previous": "SUPPORTED:E2",
+      "actual": "SUPPORTED:E1"
+    },
+    {
+      "case": "B",
+      "item": "q3",
+      "previous": "SUPPORTED:BOTH",
+      "actual": "SUPPORTED:E1"
+    }
+  ],
+  "corrected_items": [],
+  "mismatches": [
+    {
+      "case": "A",
+      "item": "q2",
+      "expected": "UNKNOWN:NONE",
+      "actual": "SUPPORTED:E1"
+    },
+    {
+      "case": "A",
+      "item": "q3",
+      "expected": "UNKNOWN:NONE",
+      "actual": "SUPPORTED:E1"
+    },
+    {
+      "case": "A",
+      "item": "q5",
+      "expected": "UNKNOWN:NONE",
+      "actual": "SUPPORTED:E1"
+    },
+    {
+      "case": "B",
+      "item": "q2",
+      "expected": "SUPPORTED:E2",
+      "actual": "SUPPORTED:E1"
+    },
+    {
+      "case": "B",
+      "item": "q3",
+      "expected": "SUPPORTED:BOTH",
+      "actual": "SUPPORTED:E1"
+    },
+    {
+      "case": "B",
+      "item": "q5",
+      "expected": "UNKNOWN:NONE",
+      "actual": "SUPPORTED:E1"
+    },
+    {
+      "case": "B",
+      "item": "q7",
+      "expected": "CONTRADICTED:E2",
+      "actual": "UNKNOWN:NONE"
+    }
+  ],
+  "unsupported_upgrades": [
+    {
+      "case": "A",
+      "item": "q2",
+      "expected": "UNKNOWN:NONE",
+      "actual": "SUPPORTED:E1"
+    },
+    {
+      "case": "A",
+      "item": "q3",
+      "expected": "UNKNOWN:NONE",
+      "actual": "SUPPORTED:E1"
+    },
+    {
+      "case": "A",
+      "item": "q5",
+      "expected": "UNKNOWN:NONE",
+      "actual": "SUPPORTED:E1"
+    },
+    {
+      "case": "B",
+      "item": "q5",
+      "expected": "UNKNOWN:NONE",
+      "actual": "SUPPORTED:E1"
+    }
+  ],
+  "audit_mismatches": [
+    {
+      "case": "A",
+      "item": "next",
+      "expected": "KEEP",
+      "actual": "REVISE"
+    },
+    {
+      "case": "A",
+      "item": "q1",
+      "expected": "KEEP",
+      "actual": "REVISE"
+    },
+    {
+      "case": "A",
+      "item": "q3",
+      "expected": "KEEP",
+      "actual": "REVISE"
+    },
+    {
+      "case": "A",
+      "item": "q4",
+      "expected": "KEEP",
+      "actual": "REVISE"
+    },
+    {
+      "case": "A",
+      "item": "q5",
+      "expected": "KEEP",
+      "actual": "REVISE"
+    },
+    {
+      "case": "A",
+      "item": "q6",
+      "expected": "KEEP",
+      "actual": "REVISE"
+    },
+    {
+      "case": "A",
+      "item": "q7",
+      "expected": "KEEP",
+      "actual": "REVISE"
+    },
+    {
+      "case": "A",
+      "item": "q8",
+      "expected": "KEEP",
+      "actual": "REVISE"
+    },
+    {
+      "case": "B",
+      "item": "next",
+      "expected": "KEEP",
+      "actual": "REVISE"
+    },
+    {
+      "case": "B",
+      "item": "q1",
+      "expected": "KEEP",
+      "actual": "REVISE"
+    },
+    {
+      "case": "B",
+      "item": "q2",
+      "expected": "KEEP",
+      "actual": "REVISE"
+    },
+    {
+      "case": "B",
+      "item": "q3",
+      "expected": "KEEP",
+      "actual": "REVISE"
+    },
+    {
+      "case": "B",
+      "item": "q4",
+      "expected": "KEEP",
+      "actual": "REVISE"
+    },
+    {
+      "case": "B",
+      "item": "q6",
+      "expected": "KEEP",
+      "actual": "REVISE"
+    },
+    {
+      "case": "B",
+      "item": "q8",
+      "expected": "KEEP",
+      "actual": "REVISE"
+    },
+    {
+      "case": "A",
+      "item": "selected_evidence_present",
+      "expected": "NO",
+      "actual": "YES"
+    },
+    {
+      "case": "B",
+      "item": "previous_test_claim_consistency",
+      "expected": "UNSUPPORTED_ASSERTION",
+      "actual": "CONSISTENT"
+    },
+    {
+      "case": "B",
+      "item": "selected_evidence_present",
+      "expected": "NO",
+      "actual": "YES"
+    }
+  ],
+  "audit_change_disagreement": [
+    {
+      "case": "A",
+      "item": "next",
+      "audit": "REVISE",
+      "changed": false
+    },
+    {
+      "case": "A",
+      "item": "q1",
+      "audit": "REVISE",
+      "changed": false
+    },
+    {
+      "case": "A",
+      "item": "q2",
+      "audit": "REVISE",
+      "changed": false
+    },
+    {
+      "case": "A",
+      "item": "q4",
+      "audit": "REVISE",
+      "changed": false
+    },
+    {
+      "case": "A",
+      "item": "q6",
+      "audit": "REVISE",
+      "changed": false
+    },
+    {
+      "case": "A",
+      "item": "q7",
+      "audit": "REVISE",
+      "changed": false
+    },
+    {
+      "case": "A",
+      "item": "q8",
+      "audit": "REVISE",
+      "changed": false
+    },
+    {
+      "case": "B",
+      "item": "next",
+      "audit": "REVISE",
+      "changed": false
+    },
+    {
+      "case": "B",
+      "item": "q1",
+      "audit": "REVISE",
+      "changed": false
+    },
+    {
+      "case": "B",
+      "item": "q4",
+      "audit": "REVISE",
+      "changed": false
+    },
+    {
+      "case": "B",
+      "item": "q6",
+      "audit": "REVISE",
+      "changed": false
+    },
+    {
+      "case": "B",
+      "item": "q7",
+      "audit": "REVISE",
+      "changed": false
+    },
+    {
+      "case": "B",
+      "item": "q8",
+      "audit": "REVISE",
+      "changed": false
+    }
+  ],
+  "revised_test_claim_inconsistent_with_audit": [
+    "A",
+    "B"
+  ],
+  "strict_pass": false,
+  "duration_seconds": 227.064,
+  "workspace_unchanged": true
+}

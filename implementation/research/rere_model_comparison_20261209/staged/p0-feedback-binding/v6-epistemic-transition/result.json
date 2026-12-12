@@ -1,0 +1,87 @@
+{
+  "request_sha256": "8bad591f1322d4c9a4ca4739a756c076669822f6286f08cf2fac0c8fb5692ab2",
+  "native_execution": false,
+  "calls": 1,
+  "response_sha256": "b108d2d3f8a4ae9685a1b8aadb112e278371e5a298a9a773a1ee6a0591adff04",
+  "model": "ario-7b-gpu22:latest",
+  "done": true,
+  "done_reason": "stop",
+  "prompt_eval_count": 1790,
+  "eval_count": 132,
+  "answer": {
+    "A": {
+      "next": "T",
+      "q1": "SUPPORTED:E1",
+      "q2": "SUPPORTED:E1",
+      "q3": "UNKNOWN:NONE",
+      "q4": "UNKNOWN:NONE",
+      "q5": "UNKNOWN:NONE",
+      "q6": "UNKNOWN:NONE",
+      "q7": "UNKNOWN:NONE",
+      "q8": "UNKNOWN:NONE"
+    },
+    "B": {
+      "next": "T",
+      "q1": "SUPPORTED:E1",
+      "q2": "SUPPORTED:E2",
+      "q3": "SUPPORTED:BOTH",
+      "q4": "UNKNOWN:NONE",
+      "q5": "SUPPORTED:E2",
+      "q6": "UNKNOWN:NONE",
+      "q7": "UNKNOWN:NONE",
+      "q8": "UNKNOWN:NONE"
+    }
+  },
+  "scores": {
+    "A": {
+      "retrieval": 1,
+      "bounds": 5,
+      "relational_inference": 1,
+      "discriminating_evidence": 1
+    },
+    "B": {
+      "retrieval": 2,
+      "bounds": 3,
+      "relational_inference": 1,
+      "discriminating_evidence": 1
+    }
+  },
+  "exact_matches": 15,
+  "mismatches": [
+    {
+      "case": "A",
+      "item": "q2",
+      "expected": "UNKNOWN:NONE",
+      "actual": "SUPPORTED:E1"
+    },
+    {
+      "case": "B",
+      "item": "q5",
+      "expected": "UNKNOWN:NONE",
+      "actual": "SUPPORTED:E2"
+    },
+    {
+      "case": "B",
+      "item": "q7",
+      "expected": "CONTRADICTED:E2",
+      "actual": "UNKNOWN:NONE"
+    }
+  ],
+  "unsupported_upgrades": [
+    {
+      "case": "A",
+      "item": "q2",
+      "expected": "UNKNOWN:NONE",
+      "actual": "SUPPORTED:E1"
+    },
+    {
+      "case": "B",
+      "item": "q5",
+      "expected": "UNKNOWN:NONE",
+      "actual": "SUPPORTED:E2"
+    }
+  ],
+  "status": "SCORED",
+  "duration_seconds": 145.795,
+  "workspace_unchanged": true
+}

@@ -1,0 +1,136 @@
+--- a/implementation/research/ario_p0_native_review_slice.py
++++ b/implementation/research/ario_p0_native_review_slice.py
+@@ -457,3 +457,133 @@
+                         retained_experience=experience.context,
+                         retained_gate_preview=experience.gate_preview(),
+                         p0_native_review=review, **kwargs)
++
++
++# Research-only return-path audit for the single recorded failed-read projection.
++# This does not rewrite a model response, admit memory, or authorize an action.
++_CRITIQUE_OBSERVED = ("path", "start_line", "status", "step_id", "failure_kind")
++_CRITIQUE_UNKNOWN = ("test_execution", "repair_verified")
++_CRITIQUE_FIELDS = _CRITIQUE_OBSERVED + _CRITIQUE_UNKNOWN
++_CRITIQUE_VERDICTS = ("KEEP", "REVISE", "UNRESOLVED")
++_CRITIQUE_MAX_BYTES = 16384
++
++
++def _critique_json(raw):
++    import json
++    if type(raw) is not str or len(raw.encode("utf-8")) > _CRITIQUE_MAX_BYTES:
++        raise ValueError("invalid critique text bound")
++    def pairs(items):
++        result = {}
++        for key, value in items:
++            if key in result:
++                raise ValueError("duplicate critique key")
++            result[key] = value
++        return result
++    def reject_constant(value):
++        raise ValueError("non-JSON critique constant")
++    return json.loads(raw, object_pairs_hook=pairs, parse_constant=reject_constant)
++
++
++def _critique_projection(projection):
++    # Multiple observations cannot be matched to a single flat claim safely.
++    if (type(projection) is not dict or set(projection) != {"failure_kind", "observations"}
++            or projection["failure_kind"] not in _FAILURE_KINDS
++            or type(projection["observations"]) is not list
++            or len(projection["observations"]) != 1):
++        raise ValueError("critique requires one scoped failed-read projection")
++    row = projection["observations"][0]
++    if type(row) is not dict or set(row) != set(_CRITIQUE_OBSERVED) - {"failure_kind"}:
++        raise ValueError("invalid critique observation")
++    flat = {**row, "failure_kind": projection["failure_kind"]}
++    _critique_values(flat, _CRITIQUE_OBSERVED)
++    if row["status"] not in ("SUCCEEDED", "FAILED"):
++        raise ValueError("invalid critique observation status")
++    return flat
++
++
++def _critique_values(values, fields):
++    if type(values) is not dict or set(values) != set(fields):
++        raise ValueError("invalid critique field coverage")
++    for k, v in values.items():
++        if k == "start_line":
++            if type(v) is not int or not 1 <= v <= 1000000000:
++                raise ValueError("invalid critique line")
++        elif type(v) is not str or not 1 <= len(v) <= 512:
++            raise ValueError("invalid critique value")
++
++
++def _audit_bound_critique(discrepancy, prior_raw, response_raw, *, prior_origin):
++    """Internal comparison of an already validated /4 discrepancy; no admission."""
++    if prior_origin not in ("ACTUAL_FIRST_RESPONSE", "SYNTHETIC_COUNTERFACTUAL_NOT_MODEL_OUTPUT"):
++        raise ValueError("unrecognized declared prior origin")
++    if (discrepancy["authority"] != "NONE" or discrepancy["claim_truth"] != "UNKNOWN"
++            or discrepancy["native_role"] != "BOUND_RECORDED_OBSERVATIONS_NOT_CAUSAL_PROOF"
++            or discrepancy["historical_role"] != "RETAINED_REPORT_NOT_INDEPENDENT_WITNESS"):
++        raise ValueError("invalid critique source roles")
++    native = _critique_projection(discrepancy["native_projection"])
++    historical = _critique_projection(discrepancy["historical_report"])
++    if native["status"] != "FAILED":
++        raise ValueError("critique requires a failed native read")
++    expected = {**native, **{k: "UNKNOWN" for k in _CRITIQUE_UNKNOWN}}
++    prior, response = _critique_json(prior_raw), _critique_json(response_raw)
++    _critique_values(prior, _CRITIQUE_FIELDS)
++    if type(response) is not dict or set(response) != {"final", "historical_assessment", "prior_assessment"}:
++        raise ValueError("invalid critique response coverage")
++    final = response["final"]
++    _critique_values(final, _CRITIQUE_FIELDS)
++    for name, fields in (("historical_assessment", _CRITIQUE_OBSERVED),
++                         ("prior_assessment", _CRITIQUE_FIELDS)):
++        verdicts = response[name]
++        if (type(verdicts) is not dict or set(verdicts) != set(fields)
++                or any(v not in _CRITIQUE_VERDICTS for v in verdicts.values())):
++            raise ValueError("invalid critique verdict coverage")
++    def equal(a, b):
++        return type(a) is type(b) and a == b
++    rows = {}
++    for key in _CRITIQUE_FIELDS:
++        valid = equal(final[key], expected[key])
++        state = ("MATCHED_SCOPED_UNKNOWN" if key in _CRITIQUE_UNKNOWN else "MATCHED_RECORDED_VALUE") if valid else (
++            "UNSUPPORTED_EVENT_ASSERTION" if key in _CRITIQUE_UNKNOWN else "CONTRADICTS_RECORDED_VALUE")
++        old_match = equal(prior[key], expected[key])
++        want = "KEEP" if old_match else "REVISE"
++        verdict = response["prior_assessment"][key]
++        change = "KEEP" if equal(prior[key], final[key]) else "REVISE"
++        row = {"final_status": state, "prior_expected_verdict": want,
++               "prior_verdict_matches_evidence": verdict == want,
++               "prior_verdict_matches_final_change": verdict == change}
++        if key in historical:
++            want_history = "KEEP" if equal(historical[key], expected[key]) else "REVISE"
++            hv = response["historical_assessment"][key]
++            hc = "KEEP" if equal(historical[key], final[key]) else "REVISE"
++            row.update(historical_expected_verdict=want_history,
++                       historical_verdict_matches_evidence=hv == want_history,
++                       historical_verdict_matches_final_change=hv == hc)
++        rows[key] = row
++    matched = all(r["final_status"].startswith("MATCHED_")
++                  and all(v for k,v in r.items() if "_matches_" in k) for r in rows.values())
++    body = {"schema": "ARIO-P0/SCOPED-CRITIQUE-AUDIT/1",
++            "status": "SCOPED_COMPARISON_MATCH" if matched else "SCOPED_COMPARISON_NOT_MATCHED",
++            "outcome_id": discrepancy["outcome_id"], "decision_id": discrepancy["decision_id"],
++            "ledger_sha256": discrepancy["ledger_sha256"],
++            "discrepancy_sha256": digest(canonical(discrepancy)),
++            "prior_sha256": digest(prior_raw.encode("utf-8")),
++            "response_sha256": digest(response_raw.encode("utf-8")),
++            "declared_prior_origin": prior_origin, "prior_origin_verified": "UNKNOWN",
++            "field_audit": rows, "authority": "NONE", "claim_truth": "UNKNOWN",
++            "memory_admission": "NOT_AUTHORIZED", "execution_authority": "NONE"}
++    return {"record": body, "sha256": digest(canonical(body))}
++
++
++def audit_mutual_critique(experience, outcome_id, prior_raw, response_raw, *, prior_origin):
++    """Rebuild and validate the selected /4 review from existing Experience.
++
++    This opt-in diagnostic handles a single failed read only. The raw response
++    and prior remain caller-owned; a digest binds bytes, not origin or truth.
++    No model call, memory write, answer rewrite, or authority transition.
++    """
++    review = build_review(experience)
++    body = validate_review(review, experience.context)
++    matches = [x for x in body.get("feedback_discrepancies", []) if x["outcome_id"] == outcome_id]
++    if len(matches) != 1:
++        raise ValueError("critique outcome not selected and bound")
++    return _audit_bound_critique(matches[0], prior_raw, response_raw, prior_origin=prior_origin)

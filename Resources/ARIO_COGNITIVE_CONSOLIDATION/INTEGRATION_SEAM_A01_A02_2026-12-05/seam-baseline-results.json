@@ -1,0 +1,42 @@
+{
+  "mode": "baseline",
+  "checks": [
+    {
+      "name": "fresh_revision_wire",
+      "fresh_bound_outcome": false,
+      "scope": [
+        "SESSION_START_VALIDATED_OUTCOMES"
+      ],
+      "transport_calls": 2,
+      "original_failure_preserved": true
+    },
+    {
+      "name": "restart_same_conditions_block",
+      "blocking": 1,
+      "native_calls": 0
+    },
+    {
+      "name": "changed_conditions_existing_gate",
+      "status": "COMPLETED",
+      "repair_verified": "UNKNOWN"
+    },
+    {
+      "name": "missing_native_prefix",
+      "exit": 0,
+      "native_calls": 1,
+      "diagnostic": "legacy execution"
+    },
+    {
+      "name": "STOP_unchanged",
+      "native_calls": 0
+    },
+    {
+      "name": "valid_empty_history",
+      "status": "COMPLETED"
+    }
+  ],
+  "mock_transport_calls": 8,
+  "model_calls": 0,
+  "actual_network_calls": 0,
+  "status": "PASS"
+}

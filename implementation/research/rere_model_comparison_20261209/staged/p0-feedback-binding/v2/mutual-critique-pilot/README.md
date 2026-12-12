@@ -1,0 +1,3 @@
+# Mutual critique pilot (development only)
+
+Frozen before inference in #7587233256. Exact local candidate v2 and existing test helpers required. `prepare.py` creates a disposable actual read failure with harness-injected source change, then modifies the historical summary only. `run.py` uses the frozen generated packet and a pinned local model, at most two calls. First answer is passed exactly with SHA256 into the second call. This is an extracted P0 projection, not full Planner inference. No independent witness, autonomous repair, or live acceptance claim. Raw native ledger and full captured request remain local because they contain temporary paths. No private memory involved. This snapshot is not a runnable stand-alone engine. Results not included here.
