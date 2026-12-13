@@ -1,19 +1,22 @@
 ARIO FUNCTIONAL E READINESS ARCHIVE — HANDOFF MANIFEST
 Record date: 2026-12-14
-Archive status: RECONSTRUCTED_ARCHIVE_RECORD / NOT_BYTE_IDENTICAL_TO_PRIOR_V0_2
+Archive status: RECONSTRUCTED_ARCHIVE_RECORD + SUPPLEMENTAL_RESIDUAL_AUDIT
 Repository target: implementation/research/functional_e_readiness/
 Intended branch: research/functional-e-readiness-archive-2026-12-14
-Branch base (main HEAD at creation): 00fbddf289f395a41d219377ffc746f971f6d188
+Branch base (main HEAD at branch creation): 00fbddf289f395a41d219377ffc746f971f6d188
 
-ARCHIVE FILES — SHA-256 OF EXACT BYTES IN THIS ARCHIVE
+ARCHIVE FILES — SHA-256 OF EXACT BYTES
 a1d2835c51b0ccd15aefa1f1baeabb4e279e7f07eef739d9c07f2de40baf2928  FUNCTIONAL_E_CONSOLIDATED_PREREGISTRATION_READINESS_V0_2_ARCHIVE_RECORD.md
-5f50c1a15b65c75e569c5f705e2b255c143341f4a8af0f16d82970e1893c7c31  README.md
+7f04d25d065f74c47c6a974aa59b8bc8fbb23e15ae8ab94175e82ef22eb2659e  FUNCTIONAL_E_V0_2_RESIDUAL_GATE_AUDIT_2026-12-14.md
+8fa469ee3b4e6a681f464c311174ceaaddbaef1bffc345494c63701fa99f6cb9  README.md
 
-HISTORICAL CHECKSUMS RECORDED FOR PRIOR ORIGINAL V0.2 DELIVERABLES
-These digests are transcribed from the prior handoff summary and were not revalidated in this workspace. The corresponding original files were not accessible during this archive operation. They are NOT checksums of the reconstructed archive record above.
+The SHA-256 of this manifest is supplied as the detached companion file HANDOFF_MANIFEST.sha256; it is intentionally not embedded in this file to avoid a self-referential digest.
+
+HISTORICAL / REVIEWER-REPORTED CHECKSUMS FOR ORIGINAL V0.2 DELIVERABLES
+These checksums refer to the original deliverables, not to the reconstructed archive files. They are retained as provenance metadata and were not independently recomputed in this operation because the original bytes were unavailable.
 
 c979c41c68580884d694170de2c6f0f8ee2fa47a5cf07737e11c23c51ece03af  Functional_E_Consolidated_Preregistration_Readiness_Report_v0_2.md (historical; not revalidated)
-04368c048e216ac6396246b97b600d8a4cefb48d881153a819bca4b6d7d6e0ec  Functional_E_Consolidated_Preregistration_Readiness_Report_v0_2.docx (historical; not revalidated)
+04368c048e216ac6396246b97b600d8a4cefb48d881153a819bca4b6d7d6e0ec  Functional_E_Consolidated_Preregistration_Readiness_Report_v0_2.docx (reviewer-reported; not rehashed here)
 
 PINNED SOURCE BLOBS (PR #513 HEAD 0832f14c1a9628cdb28fb996812b4a5d94c4a773)
 6ce06181c0e1082b9e932c3afb6acb54c7d10624  implementation/research/ARIO_FUNCTIONAL_E_H1_STATE_EVIDENCE_CONTRACT_V0_1.md
@@ -21,21 +24,25 @@ e0861659475a13c8c3e99c0fbabc92610c58721f  implementation/research/ARIO_FUNCTIONA
 14407efc6629d3bb67b38d2a6875ee3ae56e45d5  implementation/research/ARIO_FUNCTIONAL_AFFECT_EMERGENCE_DISCRIMINATION_V0_1.md
 b8d5794b80d598b57ec3b96788417c92ad91178b  Resources/ARIO_COGNITIVE_CONSOLIDATION/CONSOLIDATION_MASTER_EN_FA.md
 
-BASELINE IDENTITIES
+BASELINE IDENTITIES — RECHECKED 2026-12-14
 PR #513 base / merge base: 57f1674d790ff21e6d6923409573217739deb5b1
 PR #513 research head:      0832f14c1a9628cdb28fb996812b4a5d94c4a773
 Runtime main HEAD:          00fbddf289f395a41d219377ffc746f971f6d188
+57f1674... -> 00fbddf...: ahead 141 / behind 0
+00fbddf... -> 0832f14...: ahead 113 / behind 141; merge base 57f1674...
 
 DISPOSITION
 NOT_READY / NOT_PREREGISTRATION_READY / DESIGN_ONLY / NOT_IMPLEMENTED /
 NOT_EXECUTED / PB01_HOLD / NO_GO_FOR_IMPLEMENTATION
 
-PROVENANCE LIMITATION
-The Grok critique is USER_ATTRIBUTED / PROVENANCE_NOT_INDEPENDENTLY_VERIFIED.
-This manifest does not authenticate model identity, prompts, execution environment,
-source access, or independent human review.
+REVIEW PROVENANCE
+The first Grok critique is USER_ATTRIBUTED / PROVENANCE_NOT_INDEPENDENTLY_VERIFIED.
+The R1-R10 supplemental audit is USER_SUPPLIED; reviewer identity, model/product,
+prompt, execution environment, tool access, and independent custody are not authenticated.
+Neither review is represented as independent human approval or experiment evidence.
 
 ARCHIVAL LIMITATION
-The original long-form v0.2 Markdown/DOCX deliverables could not be retrieved from
-the current conversation or Library. The repository archive is an explicitly labelled
+The original long-form v0.2 Markdown/DOCX deliverables were not retrievable during
+this archive operation. The v0.2 archive record is explicitly labelled as a
 reconstruction from the retained handoff summary, not a byte-identical restoration.
+The DOCX digest above is reviewer-reported and not rehashed in this operation.
