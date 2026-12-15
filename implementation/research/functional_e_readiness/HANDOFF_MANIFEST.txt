@@ -8,7 +8,7 @@ Branch base (main HEAD at branch creation): 00fbddf289f395a41d219377ffc746f971f6
 ARCHIVE FILES — SHA-256 OF EXACT BYTES
 2f2329d4d4e08f5853c4e8e222db96e1354f08476f7482955eb74df84cfbc1b3  FUNCTIONAL_E_CONSOLIDATED_PREREGISTRATION_READINESS_V0_2_ARCHIVE_RECORD.md
 a8b3a9d28f3d46e057d309e7c406b52fc4e9e851a9cea0ba558a4aa3f8c63583  FUNCTIONAL_E_V0_2_RESIDUAL_GATE_AUDIT_2026-12-14.md
-02efcffa92774d603ba2a28e3a4330985daaab704f46121cbb95dcff172e9567  README.md
+b1407a721cff8f0c19f856793ca440aed49c77216698f824082671fb7d4ae6b1  README.md
 
 cf650d1781847224c2b0d7757ae48306f3c81d90d094c0a1a32fff7157ae07e1  FUNCTIONAL_E_V0_2_SOURCE_RECOVERY_CROSSWALK_2026-12-16.md
 
@@ -58,6 +58,5 @@ The DOCX digest above is reviewer-reported and not rehashed in this operation.
 8a489aff851866254e835ba0655dca5271df9cb32555184ad382aef3524875b0  FUNCTIONAL_E_W1_INDEPENDENT_METHOD_REVIEW_BRIEF_2026-12-16.md
 cf650d1781847224c2b0d7757ae48306f3c81d90d094c0a1a32fff7157ae07e1  FUNCTIONAL_E_V0_2_SOURCE_RECOVERY_CROSSWALK_2026-12-16.md
 a8b3a9d28f3d46e057d309e7c406b52fc4e9e851a9cea0ba558a4aa3f8c63583  FUNCTIONAL_E_V0_2_RESIDUAL_GATE_AUDIT_2026-12-14.md
-b1407a721cff8f0c19f856793ca440aed49c77216698f824082671fb7d4ae6b1  README.md
 
 W1 status: owner-held v0.2 DOCX retrieval is satisfied for the hash-matched copy, but numerical practical-effect/TOST margins remain UNKNOWN, `Δπ`/`R_gap` utility bridges remain unvalidated, and independent non-author human methodological review has not been secured. No numeric margin or alpha is selected here.
