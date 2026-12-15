@@ -184,6 +184,63 @@ As of that check:
 
 Issue #543 includes owner-supplied ResearchHub review text and scores. The current record does not authenticate the reviewer profile/permalink or execution/read provenance. The record must therefore remain `OWNER_SUPPLIED_RESEARCHHUB_REVIEW / IDENTITY_NOT_INDEPENDENTLY_AUTHENTICATED / NOT_EXECUTION_EVIDENCE`, not authenticated independent human peer review. A second supplied review text with missing profile/permalink remains unverified and must not be counted as a separate reviewer until independently identified.
 
+### 6.1 W1 preliminary source trace — 2026-12-15
+
+This is a bounded, read-only source audit of the pinned v0.1 documents and the public ResearchHub proposal page. It is **not** recovery of the missing original v0.2 report and does not close W1.
+
+#### Findings by source
+
+| Source | What is actually specified | What is not specified / source conflict |
+|---|---|---|
+| Parent hypothesis v0.1, PR #513 blob `33a55b2e981849f6a6334ef5ce1fb535070d72be` | Defines E as a multi-dimensional engineered appraisal-like state; describes V/P/D/C/A/U/R; gives a categorical probability residual `1[y=i] - p_i` for D; calls for a predeclared smallest meaningful effect. | P §2.2 bundles the pre-observation forecast and later observed result in P. No `Δπ`, `R_gap`, TOST, `±Δ`, numeric margin or externally anchored practical-effect threshold is defined. It mentions equivalence margins only as something still to specify. |
+| H1 state/evidence contract v0.1, PR #513 blob `6ce06181c0e1082b9e932c3afb6acb54c7d10624` | Defines P as an immutable forecast captured before outcome; defines D from a genuine prior probability forecast and admitted outcome as class-wise residual `d_i = y_i - p_i`; distinguishes genuine probability, categorical and narrative forecasts; states calibration is an aggregate property over multiple cases. | It contains no `Δπ`, `R_gap`, TOST or numeric equivalence margin. Its own open blockers include forecast classes, proper scoring convention, numeric tolerance rules, sample size, acceptance thresholds, independent adjudication/custody and budget. |
+| Decomposed hypotheses v0.1, PR #513 blob `e0861659475a13c8c3e99c0fbabc92610c58721f` | Separates H1 state correctness, H2 E-to-cognition contribution and H3 cognition-to-E revision. Requires each hypothesis to freeze its own unit, estimand, endpoint, scoring rubric, smallest meaningful effect, equivalence margin and multiplicity plan. | These are requirements to define the quantities, not actual formulas or numerical choices. No `Δπ` or `R_gap` definition appears in this pinned document. |
+| L4 emergence discrimination v0.1, PR #513 blob `14407efc6629d3bb67b38d2a6875ee3ae56e45d5` | Separates engineered representation, functional causal contribution, inquiry-mediated revision and any optional L4 organization claim. | It does not define the missing `Δπ`, `R_gap` or TOST quantities. |
+| Consolidation master, PR #513 blob `b8d5794b80d598b57ec3b96788417c92ad91178b` | Says PB01 needs an exact pinned E implementation/source; explicitly reports no pinned executable E state schema/transition function or E→Planner path in the inspected baseline. It defers coefficients/thresholds until rubrics, estimands, sample size, equivalence margins and independent custody are frozen. | It is an audit/coordination record, not a normative equation source. It contains no `Δπ` or `R_gap` definition. |
+
+#### Source conflict: P
+
+The parent hypothesis v0.1 and H1 state/evidence contract v0.1 disagree about whether the later observed outcome is part of P. The current v0.1.1 proposal explicitly chooses the H1-contract interpretation: P contains only the immutable pre-outcome forecast; the admitted outcome remains a separate input to D. This is a proposal-level resolution, not proof of what missing v0.2 said.
+
+#### What was checked for the missing v0.2 original
+
+- The connected Library semantic search was run for the original v0.2 readiness report and both reported SHA-256 digests; it returned no matching file.
+- A recursive Library metadata listing inspected the first 600 document/text entries; no v0.2 readiness DOCX/Markdown or matching title appeared there. The listing was paginated and still had further items, so this is not an exhaustive statement about every Library object.
+- Gmail searches for the exact reported hashes, Functional E v0.2 with attachments, DOCX filenames, and the Functional E subject/date range did not surface the original document. The exact-hash hit was a GitHub notification thread, not the DOCX.
+- The public ResearchHub proposal/reviews pages were fetched. They expose a short proposal summary but no downloadable v0.2 readiness attachment or iframe in the extracted page.
+- PR #542 comment [#7716947469](https://github.com/SepehrGhanbari/Ario/pull/542#issuecomment-7716947469) records a reviewer-reported recovery of a 54-page DOCX and a claimed matching digest, but explicitly states that the bytes were not attached or retrievable in that review pass. This remains `REVIEWER_REPORTED_RECOVERY / MATCHES_HISTORICAL_REPORTED_DIGEST / NOT_INDEPENDENTLY_REVERIFIED_HERE`.
+
+Reported historical digests (not recomputed from original bytes):
+- Markdown: `c979c41c68580884d694170de2c6f0f8ee2fa47a5cf07737e11c23c51ece03af`
+- DOCX: `04368c048e216ac6396246b97b600d8a4cefb48d881153a819bca4b6d7d6e0ec`
+
+#### W1 partial disposition
+
+| Component | Current evidence state |
+|---|---|
+| E seven-field semantics | SOURCE_PRESENT in pinned v0.1 design sources; DESIGN_ONLY |
+| P forecast chronology | SOURCE_PRESENT, but source conflict between parent hypothesis and H1 contract remains explicitly recorded |
+| D base residual | PARTIALLY_SOURCE_PRESENT for genuine categorical probability forecasts; this does not define overall predictive performance or validate calibration |
+| V numeric scale/rubric | OPEN per-test rubrics required; no universal numeric scale |
+| C causal attribution | External CA/design/assumption boundary specified; no validated general causal engine |
+| A feasible alternatives | Field semantics present; completeness and feasibility adjudication still require frozen procedures |
+| U typed uncertainty | Field semantics present; final vocabulary/compatibility matrix remains open |
+| R repairability | Field semantics present; dynamic current feasibility/permission is not action authorization |
+| `Δπ` | NOT_FOUND_IN_THE_INSPECTED_PINNED_V0.1_SOURCE_SET; current v0.1.1 definition is a proposal, not recovered source |
+| `R_gap` | NOT_FOUND_IN_THE_INSPECTED_PINNED_V0.1_SOURCE_SET; current v0.1.1 definition is a proposal, not recovered source |
+| TOST `±Δ` and task-utility floor | Only general requirements to define/freeze are present; no numeric value or validated selection rule is present |
+| Original v0.2 source bytes | OPEN / UNKNOWN / HOLD |
+
+This audit does **not** prove that `Δπ` or `R_gap` never appeared in any separate source outside the inspected pinned set. It proves only that they are absent from the exact source files listed above.
+
+#### Next W1 actions
+
+1. Obtain the exact original v0.2 Markdown and/or 54-page DOCX bytes from an authoritative source or from the reviewer who reported recovery.
+2. Recompute SHA-256 directly from the unmodified bytes; record byte length, filename, format, provenance, date/time and the exact command/output.
+3. Inspect the original DOCX table structure and validate the reported REP-07/REP-B defect without treating the table formatting issue as validation of any Q90 criterion.
+4. Build an equation/parameter crosswalk across original v0.2, the ResearchHub proposal version, PR #513 parent hypothesis, H1 contract and PR #547 v0.1.1. Mark every item SOURCE_CONFIRMED, CONFLICTING, ABSENT or UNKNOWN.
+5. Only after that crosswalk, independently justify the practical-effect threshold and freeze the TOST margin-selection rule before power simulations. Do not fill missing values from reviewer paraphrases or pilot outcomes.
+
 ## 7. Next actions — ordered and bounded
 
 1. **Keep this handoff index current.** Each substantial continuation should update this file or append a dated GitHub comment with exact heads, decisions, artifacts, open blockers, and next action. Do not rely on chat history alone.
