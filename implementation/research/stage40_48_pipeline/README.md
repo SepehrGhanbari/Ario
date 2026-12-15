@@ -26,7 +26,7 @@ python -B implementation/research/stage40_48_pipeline/run_pipeline.py \
   --replays 2
 ```
 
-The output path must be new or empty. Existing non-empty directories are refused; outputs are not overwritten.
+The output path must be new or empty. Existing non-empty directories are refused; outputs are not overwritten. The runner retains an `.ario-stage40-48.claim` ownership marker in the output directory after success or failure, so every run must use a fresh path and a delayed concurrent caller cannot overwrite the finished manifest.
 
 Expected terminal summary on a successful replay:
 
