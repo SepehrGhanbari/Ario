@@ -44,10 +44,11 @@ This is an expected shape, not a claim that the pipeline has already passed. The
 
 ## Tests
 
-From repository root:
+From the repository root, enter the same `implementation/` working directory used by CI:
 
 ```bash
-python -B -m pytest -p no:cacheprovider -q implementation/tests/test_stage40_48_pipeline.py
+cd implementation
+python -B -m pytest -p no:cacheprovider -q tests/test_stage40_48_pipeline.py
 ```
 
 The existing `Implementation Regression` workflow already runs `pytest -q tests` from `implementation/` on Linux Python 3.13, Windows Python 3.13, and a Python 3.14 differential job. The new focused test therefore runs inside existing read-only CI; this package does not introduce a model-inference workflow or broaden workflow permissions.
