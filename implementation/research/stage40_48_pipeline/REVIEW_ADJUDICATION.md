@@ -52,3 +52,13 @@ The first exact-head Windows run (`Implementation Regression`, run [49566302666]
 This is a checkout-byte representation failure, not a Stage simulation result: the runner stopped before executing the Stage chain on Windows. The earlier failure is retained as a failed CI record and is not overwritten or reclassified.
 
 A scoped `.gitattributes` rule was added for `/implementation/research/stage40_48_pipeline/source/*.py -text` so Windows checkouts preserve those snapshot bytes exactly. The next exact-head Windows run must verify this fix; until that run passes, cross-platform Stage 40–48 replay remains unverified on Windows.
+
+## CodeRabbit follow-up — 2026-12-15
+
+The three valid review findings on PR #546 are addressed on this branch:
+
+1. The focused-test command now enters `implementation/` and uses the CI-relative `tests/test_stage40_48_pipeline.py` path.
+2. The runner forces `PYTHONOPTIMIZE=0` for child processes and records that setting, preserving the initialization side effect in the byte-pinned Stage 42 script.
+3. The runner atomically creates `.ario-stage40-48.claim` with `O_CREAT | O_EXCL` before writing the RUNNING manifest. Concurrent callers that lose the claim write no files. A claim left by abrupt termination is not automatically broken; manual recovery requires inspection of the retained output directory.
+
+Two focused tests cover the inherited-optimization override and exclusive/non-mutating claim behavior. These code changes do not alter the nine pinned historical source snapshots or the scientific interpretation ceiling. Final acceptance remains dependent on exact-head CI.
