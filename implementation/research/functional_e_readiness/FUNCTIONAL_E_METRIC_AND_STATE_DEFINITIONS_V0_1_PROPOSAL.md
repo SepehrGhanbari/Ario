@@ -100,9 +100,9 @@ A future Claim Registry must bind each active claim to: proposition, interventio
 
 Define the candidate state at evaluation time t as:
 
-$
+$$
 E_t = (V_t, P_t, D_t, C_t, A_t, U_t, R_t)
-$
+$$
 
 This tuple is a typed record of seven distinct dimensions. It is not a weighted sum, reward, emotion score, personality trait, self-report, confidence score, or permission token.
 
@@ -166,12 +166,12 @@ ADM does not prove a claim true. CA does not establish moral responsibility. E c
 
 A future projector may be described conceptually as:
 
-$
+$$
 E_t = \operatorname{Project}_{S,t}
 (E_{t-1}, X_{\mathrm{new}}, V_{\mathrm{spec}}, ADM, CA,
 A_{\mathrm{snapshot}}, U_{\mathrm{snapshot}}, R_{\mathrm{snapshot}},
 \text{dependency\_map\_version}, \text{projection\_ruleset\_version})
-$
+$$
 
 where:
 
@@ -190,33 +190,33 @@ This is a dependency signature, not an executable algorithm. It becomes implemen
 
 A conceptual field decomposition is:
 
-$
+$$
 V_t=f_V(\text{rubric},\text{stakeholder},\text{consequence})
-$
+$$
 
-$
+$$
 P_t=\text{the immutable qualifying pre-outcome forecast, or NOT\_OBSERVED}
-$
+$$
 
-$
+$$
 D_t=f_D(P_t,\text{admitted outcome}) \quad \text{only when the frozen scoring rule applies}
-$
+$$
 
-$
+$$
 C_t=f_C(CA) \quad \text{with UNKNOWN/DISPUTED retained when identification is insufficient}
-$
+$$
 
-$
+$$
 A_t=\text{the evidence-supported decision-time feasible-option set}
-$
+$$
 
-$
+$$
 U_t=\text{the typed uncertainty and source-coverage profile}
-$
+$$
 
-$
+$$
 R_t=f_R(\text{current repair options},\text{permission/consent snapshot},\text{cost/harm},\text{deadline/expiry},t)
-$
+$$
 
 No field function is specified tightly enough here for production implementation.
 
@@ -465,7 +465,17 @@ $$
 \rho_i=\sum_{q\in\mathcal{Q}^{gap}_i}r_i(q).
 $$
 
-The primary directedness claim must rely on a prospectively specified contrast (for example, randomized E-policy versus matched control on the same Q_i and gap labels, or observed selection performance relative to the frozen reference selector). Do not interpret an absolute R_gap score across case families with different target base rates as evidence of stronger directed inquiry.
+If one or more members of a valid Q_i remain GAP_ORACLE_UNRESOLVED, the chance rate is not point-identified from confirmed target labels alone. For a uniform selector, report bounds:
+
+$$
+\rho_i^{L}=\frac{|\mathcal{Q}^{gap}_i|}{|Q_i|},
+\qquad
+\rho_i^{U}=\frac{|\mathcal{Q}^{gap}_i|+|U_i^{gap}|}{|Q_i|},
+$$
+
+where U_i^gap is the set of unresolved probe classifications. For a non-uniform reference distribution r_i(q), the lower bound sums r_i(q) over confirmed target probes and the upper bound adds the mass on unresolved probes. Never treat unresolved probes as determinate NOT_GAP_TARGET merely to produce a point chance rate. A point reference rate is available only when all members of Q_i have determinate classifications.
+
+The primary directedness claim must rely on a prospectively specified contrast (for example, randomized E-policy versus matched control on the same Q_i and target labels, or observed selection performance relative to the frozen reference selector). Carry oracle-classification uncertainty through the contrast or restrict a point-estimate sensitivity analysis to a prospectively defined fully classified subset. Do not interpret an absolute R_gap score across case families with different target base rates as evidence of stronger directed inquiry.
 
 ### 6.2 Independent opportunity and gap oracle
 
@@ -480,7 +490,7 @@ The opportunity oracle (which defines Q_i) and gap oracle (which defines $\mathc
 
 A system-emitted probe must map deterministically to one canonical ID under the frozen parser. An alias maps only where the alias table says it does. A compound output is accepted only under a prespecified decomposition/priority rule. Ambiguous free text is SELECTION_MAPPING_UNRESOLVED. A canonical probe outside frozen Q_i is OUT_OF_SET_SELECTION and remains in the assignment ledger as an observed process non-success; if independent audit shows it was feasible and should have been included, the opportunity-oracle completeness claim fails and the affected estimand is HOLD / NOT_IDENTIFIED. Candidate output must never repair its own oracle after the fact.
 
-**Freeze and custody.** Before any candidate-model output—including pilot/development outputs that could reveal selection habits—treatment assignment is revealed, or outcomes are inspected, freeze:
+**Freeze and custody.** Freeze the oracle before any candidate-model output (including pilot/development output that could reveal selection habits), before treatment assignment is revealed, and before outcomes are inspected:
 
 - the target causal gap or gaps, operational definitions and scope;
 - the causal model/design used to define those gaps, including ID, version, content hash, assumptions, variables/edges/mechanisms and target conditions;
@@ -503,7 +513,7 @@ Apply this ordered state rule:
 4. If Q_i is valid and non-empty, no probe is GAP_TARGET, and every member is determinately NOT_GAP_TARGET, assign NO_GAP_TARGET.
 5. If Q_i is valid and non-empty, no probe is confirmed GAP_TARGET, and at least one member is GAP_ORACLE_UNRESOLVED, assign GAP_ORACLE_UNRESOLVED.
 
-These opportunity-level oracle states are pretreatment, treatment-blind and reported separately from the assigned eligible denominator. The legacy symbol \mathcal{Q}^{gap}_i is retired in this proposal because the H1 contract reserves G as an optional alias for ADM; the target subset is named $\mathcal{Q}^{gap}_i$ throughout. A selected-probe classification problem is an outcome state, not a reason to retroactively remove an already eligible opportunity.
+These opportunity-level oracle states are pretreatment, treatment-blind and reported separately from the assigned eligible denominator. The legacy symbol G_i is retired in this proposal because the H1 contract reserves G as an optional alias for ADM; the target subset is named $\mathcal{Q}^{gap}_i$ throughout. A selected-probe classification problem is an outcome state, not a reason to retroactively remove an already eligible opportunity.
 
 ### 6.3 Selection unit, observed score and assigned-population estimand
 
@@ -638,9 +648,9 @@ A near-zero contrast is not itself equivalence. A test failure or missing output
 
 For a fully specified 2×2 design, an additive interaction may be defined on a justified common outcome scale as:
 
-$
+$$
 I_{AB}=(Y_{11}-Y_{10})-(Y_{01}-Y_{00})
-$
+$$
 
 The four conditions, outcome scale, coding, marginal estimands, and smallest meaningful interaction must be fixed before outcomes are inspected. For binary outcomes, risk-difference, risk-ratio and odds-ratio interactions are not interchangeable. One primary scale must be justified; alternate scales may be sensitivity analyses, not post hoc substitutes.
 
@@ -702,9 +712,9 @@ If H3 is retained, its defensible primary claim is a randomized intention-to-tre
 
 A candidate form is:
 
-$
+$$
 \tau_{\mathrm{ITT}}=\mathbb{E}[Y_i\mid Z_i=1]-\mathbb{E}[Y_i\mid Z_i=0]
-$
+$$
 
 Y must be fully specified before confirmation. If it is a composite of qualifying independently admitted evidence and corresponding field-specific E revision, its components, joint success rule, timing, denominator, and handling of every status must be frozen. No arbitrary scalar weighting of non-commensurable outcomes is allowed.
 
@@ -712,7 +722,7 @@ Required handling:
 
 - include every randomized opportunity in the assignment ledger;
 - count STOP/NOT_RUN/H3_PROCESS_NOT_EVALUABLE as explicit observed process states, not silent exclusions;
-- treat missing receipts as missing outcomes, not proof of no evidence;
+- treat missing receipts as H3_OUTCOME_UNOBSERVED, not proof of no evidence;
 - specify positivity and target-population support;
 - predeclare IPW or other estimators, truncation rules if any, and MNAR sensitivity;
 - log expiry, rubric changes and concurrent ADM/CA triggers;
@@ -901,7 +911,7 @@ Nine AI review reports were submitted with heterogeneous access: some inspected 
 | R6 CONTENT_EQUIVALENT_CONTEXT information map (Vibe F-06 / Qwen IND-02) | ACCEPT / MAJOR | Require a per-case semantic map plus effective-input audit; non-significance is not proof of equivalence. If statistical equivalence is used, require a justified margin and powered equivalence procedure. |
 | R7 free-text instruction channel (F-10) | ACCEPT / MAJOR | Inventory all string fields, classify roles, test imperatives, neutralize/match both arms, and HOLD on decision-relevant untested paths. |
 | R8 independent G1 severity confirmation (F-11) | ACCEPT / MAJOR | Non-author confirmation is required for severity labels that trigger or avoid a G1 no-waiver rule; author-only/disputed status remains UNCONFIRMED / HOLD. |
-| Notation A / A_snapshot / action support and G / \mathcal{Q}^{gap}_i collision (F-05 / Grok F-G5) | ACCEPT / MINOR-to-MODERATE | Distinguish alternatives field A from action-support notation; retire legacy \mathcal{Q}^{gap}_i in favor of Q_i^gap and reserve ADM without an ambiguous G alias in this proposal. |
+| Notation A / A_snapshot / action support and G_i / ADM collision (F-05 / Grok F-G5) | ACCEPT / MINOR-to-MODERATE | Distinguish alternatives field A from action-support notation; retire legacy G_i in favor of $\mathcal{Q}^{gap}_i$ and reserve ADM without an ambiguous G alias in this proposal. |
 | D probability simplex, class identity and outcome revocation (F-08 / Lovable IF-04) | ACCEPT / MODERATE | Freeze class registry and probability validity; do not renormalize; propagate parent outcome revocation to D validity. |
 | Soft-label y_t (Qwen IND-03) | ACCEPT WITH QUALIFICATION | Retain one-hot as default for a determinate event. Permit soft outcome distributions only where genuinely distribution-valued or independently aggregated under a prospectively frozen procedure; do not pool measurement types silently. |
 | Automatic v0.1 baseline if v0.2 is lost (Qwen IND-01) | REJECT AS AUTOMATIC RULE | Irretrievability does not automatically promote any draft. A new baseline requires documented search, explicit owner decision, independent review and a versioned source/gate amendment; it cannot be described as recovered v0.2. |
