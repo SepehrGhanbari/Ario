@@ -66,6 +66,15 @@ def test_full_stage_40_48_chain_replays_byte_identically(tmp_path: Path) -> None
     saved = json.loads((output / "run_manifest.json").read_text(encoding="utf-8"))
     assert saved["status"] == "REPLAY_PASS"
 
+    # Successful output remains single-use: the persistent claim marker and
+    # non-empty directory prevent a delayed contender from rewriting the run.
+    claim_marker = output / ".ario-stage40-48.claim"
+    assert claim_marker.is_file()
+    manifest_before = (output / "run_manifest.json").read_bytes()
+    with pytest.raises(PipelineError, match="output directory must be new or empty"):
+        run_pipeline(output, replays=2, timeout_seconds=300, max_output_mib=128)
+    assert (output / "run_manifest.json").read_bytes() == manifest_before
+
 
 
 def test_child_environment_disables_inherited_python_optimization(monkeypatch: pytest.MonkeyPatch) -> None:
