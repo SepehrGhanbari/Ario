@@ -3,7 +3,12 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
+import pytest
+
 from research.stage40_48_pipeline.run_pipeline import (
+    PipelineError,
+    _child_environment,
+    _claim_output_directory,
     load_manifest,
     run_pipeline,
     verify_sources,
@@ -60,3 +65,29 @@ def test_full_stage_40_48_chain_replays_byte_identically(tmp_path: Path) -> None
 
     saved = json.loads((output / "run_manifest.json").read_text(encoding="utf-8"))
     assert saved["status"] == "REPLAY_PASS"
+
+
+
+def test_child_environment_disables_inherited_python_optimization(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("PYTHONOPTIMIZE", "1")
+
+    child_env = _child_environment()
+
+    assert child_env["PYTHONOPTIMIZE"] == "0"
+    assert child_env["PYTHONHASHSEED"] == "0"
+    assert child_env["PYTHONDONTWRITEBYTECODE"] == "1"
+
+
+def test_output_directory_claim_is_exclusive_and_rejection_is_non_mutating(tmp_path: Path) -> None:
+    output = tmp_path / "claimed-output"
+    output.mkdir()
+
+    claim = _claim_output_directory(output)
+    before = {path.name: path.read_bytes() for path in output.iterdir()}
+
+    with pytest.raises(PipelineError, match="already claimed"):
+        _claim_output_directory(output)
+
+    after = {path.name: path.read_bytes() for path in output.iterdir()}
+    assert after == before
+    claim.unlink()
