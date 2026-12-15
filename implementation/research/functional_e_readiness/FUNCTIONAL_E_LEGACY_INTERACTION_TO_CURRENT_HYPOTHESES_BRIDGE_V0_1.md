@@ -64,6 +64,33 @@ The current programme separates three claims:
 | `D513-H2-EC` | Does supplying an accepted E record change the Planner's raw proposal in the predicted cases and improve or preserve independently scored decision quality? | That inquiry can independently find useful new evidence and revise E. |
 | `D513-H3-IR` | Can an inquiry find useful evidence, have it independently admitted, and cause only the justified E fields to be revised? | That the revised E improves later decisions; that requires a separate H2 test. |
 
+### 2.1 The old and new H1/H2/H3 numbering must not be mixed
+
+The ResearchHub review preserved in [Issue #543's source-record comment](https://github.com/SepehrGhanbari/Ario/issues/543#issuecomment-7715655772) described an earlier three-hypothesis layout:
+
+| Earlier ResearchHub label | Earlier question |
+|---|---|
+| Legacy H1 | Reciprocal causal influence: memory/cognition to E and E back to cognition. |
+| Legacy H2 | Non-additivity in the 2×2 auditable-memory × SCM+RERE-revision factorial. This is `RH-LEGACY-H2 / FE-INT-AB`. |
+| Legacy H3 | Whether the proposed organization generalizes beyond the engineered E representation in held-out environments and against rival baselines. |
+
+The later D513 decomposition uses the same numbers for different, more narrowly separated questions:
+
+| Current D513 label | Current question |
+|---|---|
+| `D513-H1-STATE` | Correct construction and revision of the E record. |
+| `D513-H2-EC` | Causal contribution of accepted E to the Planner and independent decision quality. |
+| `D513-H3-IR` | Inquiry leading to independently admitted evidence and a justified E revision. |
+
+**These labels are not interchangeable just because their numbers match.**
+
+- Legacy H1 was a broad reciprocal claim. The current H2 and H3 examine specific pathways separately; neither alone is the whole old reciprocal claim.
+- Legacy H2 is the factorial interaction retained as Track A. It is not current D513-H2-EC.
+- Legacy H3 was a broader generalization/construct-discrimination question. It is not current D513-H3-IR. Some of its work is related to the later comparator and held-out-environment work (including W5), but it has no automatic one-to-one replacement.
+- Current D513-H1-STATE is a state-correctness foundation. It should not be retroactively substituted for Legacy H1.
+
+For all new records, use the full qualified identifiers (`RH-LEGACY-H1`, `RH-LEGACY-H2 / FE-INT-AB`, `RH-LEGACY-H3`, and `D513-H1-STATE`, `D513-H2-EC`, `D513-H3-IR`). Do not write a bare "H1", "H2", or "H3" when the source generation is unclear.
+
 The current metric proposal adds two process measures:
 
 - **`Δπ`** describes how the policy's distribution over available actions changes under a defined comparison. It is a measure of policy change, **not** a reward or proof of better decisions.
@@ -159,8 +186,9 @@ No numeric interaction margin, equivalence bound, power target, sample size, or 
    - `ARIO_FUNCTIONAL_E_H1_STATE_EVIDENCE_CONTRACT_V0_1.md` (blob `6ce06181c0e1082b9e932c3afb6acb54c7d10624`).
 2. [PR #547 — current E metric/state proposal](https://github.com/SepehrGhanbari/Ario/pull/547), head `4e2a46e3e6c58124bcef64ed93ee2bbfbe8ed986`, file blob `0356fc17ee874fb9fb97b4c9e465e0f4f310ce5b`.
 3. [Issue #543 — W1–W4 work-package record](https://github.com/SepehrGhanbari/Ario/issues/543).
-4. [PR #542 — owner-side historical interaction note](https://github.com/SepehrGhanbari/Ario/pull/542#issuecomment-7752151134).
-5. [PR #542 — source check for the reported zero-interaction result](https://github.com/SepehrGhanbari/Ario/pull/542#issuecomment-7752171975).
+4. [Issue #543 — preserved ResearchHub description of the earlier H1/H2/H3 labels](https://github.com/SepehrGhanbari/Ario/issues/543#issuecomment-7715655772).
+5. [PR #542 — owner-side historical interaction note](https://github.com/SepehrGhanbari/Ario/pull/542#issuecomment-7752151134).
+6. [PR #542 — source check for the reported zero-interaction result](https://github.com/SepehrGhanbari/Ario/pull/542#issuecomment-7752171975).
 
 ## 8. Disposition and non-authorization
 
