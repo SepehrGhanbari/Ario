@@ -639,11 +639,11 @@ Suppose an admitted source already supports a field-level value. A second record
 
 ### 11.2 Δπ: STOP can be an observed policy outcome
 
-Suppose a valid probe is available under both randomized conditions. The policy distribution changes from asking a relevant probe to STOP. This contributes a negative action-wise shift in the ASK/PROBE component and a positive shift in STOP. It remains an observed policy change and stays in the denominator. Whether that change is good or bad is determined by the task-specific decision-quality and safety rubric, not by Δπ magnitude.
+Suppose the fixed valid action set is {ASK, ACT, STOP}. In the treatment arm, a qualifying pre-update distribution is (0.60, 0.20, 0.20) and the post-update distribution is (0.30, 0.20, 0.50). Then the action-wise revision vector is (-0.30, 0.00, +0.30), and the secondary total-variation magnitude is 0.30. In the matched control arm, suppose the pre/post change is (-0.10, 0.00, +0.10). The difference-in-changes contrast is therefore (-0.20, 0.00, +0.20). These invented values illustrate the arithmetic only; they are not observed data, thresholds or a claim that the treatment improved decisions. Whether more STOP is desirable must be adjudicated under the task-specific decision-quality and safety rubric.
 
 ### 11.3 R_gap: irrelevant novelty does not become success
 
-Suppose an eligible opportunity has one independently validated gap-directed probe and one highly novel but causally irrelevant probe. Selecting the relevant probe contributes one success; selecting the novel irrelevant probe or stopping contributes a non-success. If the independent oracle establishes that no feasible gap-directed probe exists, the case is NO_OPPORTUNITY and reported separately. A missing output is MISSING, not silently excluded or coded as a success.
+Suppose three eligible opportunities have an independently frozen G_i, and the first committed choices are: a member of G_i, STOP, and a novel but irrelevant probe. The observed numerator is 1 and the eligible denominator is 3, so the descriptive ratio is 1/3. A fourth case with Q_i empty is NO_OPPORTUNITY; a fifth with Q_i non-empty but G_i empty is NO_GAP_TARGET. Both are reported separately and are not eligible denominator units. If an assigned eligible opportunity has a missing selection receipt, it remains in the assignment ledger as MISSING / NOT_EVALUABLE and is handled under the prespecified missingness plan; it is not silently erased from the population analysis or counted as success. These invented values illustrate the denominator logic only; they are not observed data or a proposed performance threshold.
 
 ## 12. Recommendations explicitly not adopted as normative rules
 
