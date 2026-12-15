@@ -43,3 +43,12 @@ Other R1/R2/R6/R7/R8/G1/H2 findings concern the Functional E normative specifica
 ## Status boundary
 
 This package is a deterministic, synthetic, offline replay harness. It is not a runtime integration, a model experiment, a Functional E implementation, a preregistration, or an approval to promote PR #513 or #542. The historical PRs remain OPEN / DRAFT unless separately adjudicated.
+
+
+## Cross-platform byte-preservation finding — first Windows CI attempt
+
+The first exact-head Windows run (`Implementation Regression`, run [49566302666](https://github.com/SepehrGhanbari/Ario/actions/runs/49566302666)) reached the new tests but failed source-pin verification because the Windows checkout converted the pinned Stage 40 source from LF to CRLF. The observed working-tree blob calculation was therefore `ede341b8430bb59ac8cadde5052c7ea68f824440`, while the expected source Git blob was `aa4d4911a6b0fd3e03b38c744ea1ff06c15ea6a7`.
+
+This is a checkout-byte representation failure, not a Stage simulation result: the runner stopped before executing the Stage chain on Windows. The earlier failure is retained as a failed CI record and is not overwritten or reclassified.
+
+A scoped `.gitattributes` rule was added for `/implementation/research/stage40_48_pipeline/source/*.py -text` so Windows checkouts preserve those snapshot bytes exactly. The next exact-head Windows run must verify this fix; until that run passes, cross-platform Stage 40–48 replay remains unverified on Windows.
