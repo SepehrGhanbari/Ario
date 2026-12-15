@@ -248,6 +248,25 @@ These papers demonstrate that Ario's broader causal-experiential writing contain
 
 The two Library files were read as documents, but their original byte SHA-256 values were not recomputed in this pass. They must not be substituted for the missing v0.2 readiness source or for the reviewer-reported 54-page DOCX.
 
+#### Direct retrieval follow-up — reviewer-source chase (2026-12-16)
+
+The recovery path was extended from the local Library and repository into the connected Dropbox and Gmail accounts, and the original report's provenance trail was rechecked.
+
+| Channel | Exact check | Result |
+|---|---|---|
+| Dropbox | Search for `Functional E v0.2`, the full DOCX SHA-256, the full Markdown SHA-256, `54-page readiness report`, and the reported table token `Q_0.90(|D|)`. | No original DOCX/Markdown result. The phrase search returned unrelated research PDFs/text; the digest searches returned zero results. |
+| Gmail | Search for attachments received 2026-12-14 through 2026-12-16; relevant attachment queries for Functional E/readiness; exact DOCX hash; and phrases `54-page DOCX` / `original DOCX Functional E`. | No matching attachment/thread. The only exact-hash hit remained a GitHub notification email containing an issue-comment excerpt, not the source file. The eight broader Functional E/readiness attachment hits were older unrelated journal/invitation email threads. |
+| Current conversation attachments | Files conversation-surface search. | No file attachment is present in this conversation. |
+| Connected Library | Previously completed recursive DOCX-only inventory. | 52 DOCX files, no next cursor; neither the target report nor a matching 54-page DOCX is listed. |
+| Public ResearchHub page | Proposal/reviews/bounties extraction. | Summary text only; no direct DOCX attachment or embedded viewer was exposed. |
+| GitHub source identity | Re-read Issue #543 comment #7716946715 and PR #542 comment #7716947469. | The report is described only as one of five AI-assisted review inputs, labelled “source-grounded review.” No reviewer/model name, source account, Library path/file ID, or download locator is recorded. The six ResearchHub review records are separately archived and are not identified as this source-grounded review. |
+
+A public, documentation-only request for the original bytes or a stable source locator was posted to [PR #542 comment #7749128754](https://github.com/SepehrGhanbari/Ario/pull/542#issuecomment-7749128754). It asks the source-grounded reviewer/person who supplied the review to provide: exact original bytes or retrievable file locator, original filename, byte length, provenance, timestamp/timezone, and the SHA-256 command/output. It explicitly rejects a reconstructed/normalized copy, screenshot, hash-only response, or manifest-derived digest.
+
+**Current retrieval outcome:** no DOCX bytes received in this pass. The request is outstanding; do not infer that the reviewer has responded. The source identity and source account remain UNKNOWN. The claimed digest remains reviewer-reported and has not been recomputed against original bytes.
+
+**Next valid action:** when the reviewer or source owner supplies the file, preserve it unchanged, compute SHA-256 directly from those bytes, compare against the claimed DOCX digest, inspect all 54 pages and the REP-07/REP-B table cells, then perform the requested three-layer crosswalk. Do not change the archive manifest, R10, W1 status or any source contract before that inspection.
+
 #### W1 partial disposition
 
 | Component | Current evidence state |
