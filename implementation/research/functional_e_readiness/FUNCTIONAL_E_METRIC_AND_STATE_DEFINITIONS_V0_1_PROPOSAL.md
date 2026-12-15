@@ -453,7 +453,7 @@ R_gap is proposed as a measure of how often a system selects a probe that belong
 
 R_gap is a selection-alignment measure. It is not a measure of decision quality, value of information, probe execution, evidence acquisition, or proof of causal understanding. A high raw proportion is not evidence of directed inquiry unless it is compared with a prespecified reference selector or randomized comparator on the same frozen opportunity/probe sets.
 
-For a uniform random selector over a valid Q_i, the opportunity-specific chance rate is:
+For a uniform random selector over a valid, non-empty Q_i, the opportunity-specific chance rate is. Q_i empty is NO_OPPORTUNITY and has no chance-rate denominator:
 
 $$
 \rho_i=\frac{|\mathcal{Q}^{gap}_i|}{|Q_i|}.
@@ -465,7 +465,7 @@ $$
 \rho_i=\sum_{q\in\mathcal{Q}^{gap}_i}r_i(q).
 $$
 
-If one or more members of a valid Q_i remain GAP_ORACLE_UNRESOLVED, the chance rate is not point-identified from confirmed target labels alone. For a uniform selector, report bounds:
+If one or more members of a valid, non-empty Q_i remain GAP_ORACLE_UNRESOLVED, the chance rate is not point-identified from confirmed target labels alone. For a uniform selector, report bounds:
 
 $$
 \rho_i^{L}=\frac{|\mathcal{Q}^{gap}_i|}{|Q_i|},
@@ -499,7 +499,7 @@ A system-emitted probe must map deterministically to one canonical ID under the 
 - the canonical probe universe, parser, aliases, compound/free-text rules and immutable Q_i records;
 - the independent gap labels and their provenance, adjudication record, timestamps and digests.
 
-At least two qualified non-author assessors must independently classify the available probes under the frozen rubric. They must disclose conflicts and be blinded to candidate-model identity, treatment assignment, pilot/development/confirmatory selections, and candidate output. Preserve each initial classification, inter-rater agreement and disagreement; specify an independent adjudication rule before the study. The adjudicator must not inspect the selected probe to resolve a disagreement. If non-author custody, blinding, or complete oracle provenance cannot be established, the relevant G1/G2/G4 gate remains HOLD. AI review and author-side review do not satisfy W3.
+At least two qualified non-author assessors must independently classify the available probes under the frozen rubric. They must disclose conflicts and be blinded to candidate-model identity, treatment assignment, pilot/development/confirmatory selections, and candidate output. Preserve each initial classification, inter-rater agreement and disagreement. If the two assessors disagree, a separately designated qualified non-author adjudicator, also blinded to candidate selections and outputs, must resolve the disagreement under the rule frozen before the study. The adjudicator must not inspect the selected probe to resolve a disagreement. If non-author custody, blinding, or complete oracle provenance cannot be established, the relevant G1/G2/G4 gate remains HOLD. AI review and author-side review do not satisfy W3.
 
 **Separate source-dependence and answer-key leakage.** Record the provenance and information ancestry of each gap-oracle input relative to all ADM/CA/model-context records supplied to every arm. If the gap model or target labels are also delivered to E_ON through CA or another channel, assess whether the arm is being given the answer key. Either (a) provide the same gap-relevant information to the control through a frozen content-equivalence map, or (b) derive oracle labels from sources not delivered to any arm. A blinded assessor does not remove source dependence or treatment-information leakage. Include a leak-rival that selects probes named in the delivered CA/context; if that rival matches the E_ON result, the R_gap directedness claim is not identified.
 
@@ -541,13 +541,15 @@ $$
 \{i\in\mathcal{O}^{ITT}:Y_i\in\{SUCCESS,OBSERVED\_NON\_SUCCESS\}\}.
 $$
 
-Then:
+Then, only when $|\mathcal{O}_{obs}|>0$:
 
-$$
+$
 R_{gap,obs}=
 \frac{\sum_{i\in\mathcal{O}_{obs}}\mathbf{1}[Y_i=SUCCESS]}
 {|\mathcal{O}_{obs}|}.
-$$
+$
+
+If $|\mathcal{O}_{obs}|=0$, report the observed-case ratio as NOT_EVALUABLE; do not divide by zero or substitute zero.
 
 This is descriptive and is not automatically the assigned-population estimand. Report the full assigned denominator, observed successes, observed non-successes, unobserved outcomes, reason-specific missing counts, and coverage by arm and prespecified stratum.
 
@@ -631,9 +633,9 @@ No numerical threshold is adopted by this proposal. A numerical margin without a
 
 The final study-level decision must be a deterministic, mutually exclusive classification. Apply the following precedence order; the first satisfied condition determines the single reported classification:
 
-1. **STUDY_NOT_EVALUABLE:** a required primary score or observation cannot be validly formed under the frozen measurement rule.
-2. **NOT_IDENTIFIED:** the target causal contrast is not identified under the design, support, positivity, or frozen assumptions. Do not use this merely as a synonym for low precision.
-3. **ADVERSE:** a prespecified harm or safety boundary is crossed. This label overrides an otherwise favorable efficacy contrast.
+1. **ADVERSE:** a valid, prespecified harm or safety endpoint crosses its frozen adverse boundary. This label overrides favorable efficacy, equivalence, non-inferiority, floor, or precision interpretations.
+2. **STUDY_NOT_EVALUABLE:** the required primary score/outcome cannot be formed after applying the frozen measurement and missingness rules. A single missing observation does not automatically make the study not evaluable when the assigned-population estimand and its prespecified bounds remain calculable.
+3. **NOT_IDENTIFIED:** the target causal contrast is not identified under the design, support, positivity, or frozen assumptions. Do not use this merely as a synonym for low precision.
 4. **FLOOR_FAILED:** one or more required absolute arm-performance floors fail. A contrast cannot pass by comparing two poorly performing arms.
 5. **SUPERIOR:** the prespecified effect estimate and interval satisfy the superiority rule and all required arm floors and safety guardrails are met.
 6. **EQUIVALENT:** the prespecified TOST procedure rejects both one-sided nulls at declared alpha, the corresponding 100(1−2α)% confidence interval lies wholly within independently justified equivalence bounds, and all arm floors and safety guardrails are met.
