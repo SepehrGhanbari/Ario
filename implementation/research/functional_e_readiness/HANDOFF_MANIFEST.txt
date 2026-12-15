@@ -7,8 +7,10 @@ Branch base (main HEAD at branch creation): 00fbddf289f395a41d219377ffc746f971f6
 
 ARCHIVE FILES — SHA-256 OF EXACT BYTES
 2f2329d4d4e08f5853c4e8e222db96e1354f08476f7482955eb74df84cfbc1b3  FUNCTIONAL_E_CONSOLIDATED_PREREGISTRATION_READINESS_V0_2_ARCHIVE_RECORD.md
-420560509fdaa612a99c69fb7bcc6f01193a63c4e54733477cb75c1587510850  FUNCTIONAL_E_V0_2_RESIDUAL_GATE_AUDIT_2026-12-14.md
-713b8b524af04a209030cec6bdd4cd10b982e70018cac77c30efa7496b980820  README.md
+a8b3a9d28f3d46e057d309e7c406b52fc4e9e851a9cea0ba558a4aa3f8c63583  FUNCTIONAL_E_V0_2_RESIDUAL_GATE_AUDIT_2026-12-14.md
+02efcffa92774d603ba2a28e3a4330985daaab704f46121cbb95dcff172e9567  README.md
+
+cf650d1781847224c2b0d7757ae48306f3c81d90d094c0a1a32fff7157ae07e1  FUNCTIONAL_E_V0_2_SOURCE_RECOVERY_CROSSWALK_2026-12-16.md
 
 The SHA-256 of this manifest is supplied as the detached companion file HANDOFF_MANIFEST.sha256; it is intentionally not embedded in this file to avoid a self-referential digest.
 
@@ -46,3 +48,6 @@ The original long-form v0.2 Markdown/DOCX deliverables were not retrievable duri
 this archive operation. The v0.2 archive record is explicitly labelled as a
 reconstruction from the retained handoff summary, not a byte-identical restoration.
 The DOCX digest above is reviewer-reported and not rehashed in this operation.
+
+
+2026-12-16 source-recovery note: the original-named v0.2 DOCX was located as an owner-held Downloads copy and its SHA-256 was independently recomputed to match the historical/reviewer-reported value. Source-transfer provenance and reviewer identity remain unauthenticated; original Markdown and the reported 54-page pagination remain unverified. REP-07/REP-B structural corruption is reproduced in the dated crosswalk. The earlier archive-time checksum note below remains a historical record of the 2026-12-14 operation.
