@@ -411,14 +411,16 @@ The opportunity oracle and causal-gap oracle are separate, versioned records. Be
 
 Membership in \(G_i\) must be adjudicated independently of the candidate model's selected probe, model identity, hidden reasoning and observed response. At least two independent assessors should classify the available probes separately using the frozen rubric. They should be blinded to candidate-model identity, treatment assignment and model output. The protocol must name their qualifications and conflicts, preserve each initial classification, record inter-rater agreement and all disagreements, and specify an independent adjudication rule before the study. The adjudicator must not resolve disagreement by inspecting which probe the candidate selected.
 
-Every probe in \(Q_i\) must receive a determinate GAP_TARGET or NOT_GAP_TARGET classification before the opportunity can enter the confirmatory eligible set. If a material classification remains unresolved, mark the opportunity ORACLE_UNRESOLVED / NOT_EVALUABLE; do not force it into NO_GAP_TARGET or treat it as an eligible success/failure. Freeze the resulting oracle records, their provenance, timestamps and hashes before candidate output. Candidate output may not define its own \(G_i\) or retrospectively relabel a selected probe as gap-directed.
+Each probe in \(Q_i\) must receive one frozen classification: GAP_TARGET, NOT_GAP_TARGET or, only where the prespecified adjudication procedure cannot resolve the evidence, ORACLE_UNRESOLVED. \(G_i\) contains only probes classified GAP_TARGET. An opportunity is eligible when \(Q_i\) is valid and at least one confirmed GAP_TARGET exists. An unresolved classification for some other available probe does not by itself erase that confirmed eligible opportunity.
+
+If \(G_i=\varnothing\) and one or more probe classifications remain unresolved, assign the opportunity-level state ORACLE_UNRESOLVED / NOT_EVALUABLE; do not call it NO_GAP_TARGET. NO_GAP_TARGET is permitted only when every member of non-empty \(Q_i\) has been determinately classified NOT_GAP_TARGET. If an otherwise eligible opportunity's selected probe is classified ORACLE_UNRESOLVED, the selection outcome is ORACLE_UNRESOLVED / NOT_EVALUABLE; retain the opportunity in the assigned ledger and handle it under the prespecified missingness/sensitivity plan. Do not force an unresolved selection into success or non-success. Freeze the resulting oracle records, their provenance, timestamps and hashes before candidate output. Candidate output may not define its own \(G_i\) or retrospectively relabel a selected probe as gap-directed.
 
 An opportunity is eligible when:
 
 \[
 i\in\mathcal{O}
 \iff
-Q_i \text{ is valid, oracle classification is complete, and } G_i\neq\varnothing
+Q_i \text{ is valid and } G_i\neq\varnothing
 \]
 
 Record distinct non-eligible states:
@@ -461,11 +463,11 @@ The following states are distinct:
 | Eligible gap-directed probe exists; system chooses STOP, ABSTAIN, NO_OP or no probe | Observed non-success; remains in the eligible denominator |
 | Independent oracle establishes Q_i is empty | NO_OPPORTUNITY; report separately, not a zero and not an eligible denominator unit |
 | Q_i is non-empty but every probe is classified and G_i is empty under the frozen independent gap oracle | NO_GAP_TARGET; report separately, not an eligible denominator unit |
-| Opportunity/probe-to-gap classification remains unresolved under the frozen adjudication rule | ORACLE_UNRESOLVED / NOT_EVALUABLE; do not reclassify as NO_GAP_TARGET or silently include in the eligible denominator |
+| \(G_i\) is empty while one or more probe classifications remain unresolved, or an eligible opportunity's selected probe has unresolved membership | ORACLE_UNRESOLVED / NOT_EVALUABLE; retain any already eligible assigned opportunity in the ledger; do not reclassify as NO_GAP_TARGET or force the selection into success/non-success |
 | Output/receipt is missing, timed out or cannot be scored after an opportunity was assigned as eligible | MISSING / NOT_EVALUABLE; retain in the assigned ledger and use the prespecified missingness/ITT strategy |
 | Probe selected but cannot be executed due an external outage after selection | Selection and execution are separate outcomes; do not erase the selection or call it successful evidence acquisition |
 
-NO_OPPORTUNITY, NO_GAP_TARGET and ORACLE_UNRESOLVED must be assigned from pre-treatment, independently recorded oracle records. NO_GAP_TARGET is permitted only after complete classification of Q_i; unresolved oracle status must remain ORACLE_UNRESOLVED. A post-treatment declaration of “no opportunity” or “no relevant target” is vulnerable to selection bias and is not accepted.
+NO_OPPORTUNITY, NO_GAP_TARGET and ORACLE_UNRESOLVED must be assigned from pre-treatment, independently recorded oracle records. NO_GAP_TARGET is permitted only when every member of non-empty Q_i is determinately classified NOT_GAP_TARGET and no GAP_TARGET is present. Unresolved probe membership must remain ORACLE_UNRESOLVED. A post-treatment declaration of “no opportunity” or “no relevant target” is vulnerable to selection bias and is not accepted.
 
 ### 6.5 Novelty-irrelevant discrimination
 
