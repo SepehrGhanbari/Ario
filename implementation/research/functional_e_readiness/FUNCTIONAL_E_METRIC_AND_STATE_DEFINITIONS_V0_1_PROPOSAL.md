@@ -1,0 +1,693 @@
+# Functional E — State and Metric Definitions v0.1 (Proposal)
+
+**Document type:** prospective design proposal and adjudication aid  
+**Version:** 0.1  
+**Date:** 2026-12-15  
+**Author / research owner:** Sepehr Ghanbari  
+**Status:** PROPOSAL_ONLY / NOT_ADOPTED / DESIGN_ONLY / NOT_IMPLEMENTED / NOT_EXECUTED / NOT_PREREGISTRATION_READY / PB01_HOLD  
+**Target baseline:** main at 00fbddf289f395a41d219377ffc746f971f6d188  
+**Source context:** PR #513 (historical design branch), PR #542 (v0.2 archive and residual gate audit), Issue #543 (review adjudication), and the six archived ResearchHub review records.
+
+> This document proposes definitions to close naming and measurement gaps. It does not recover missing v0.2 equations, establish that the definitions are scientifically adequate, replace any existing source contract, authorize implementation, or constitute a preregistration. Every equation below is a proposal until its assumptions, units, estimands, reference data, and decision rules are independently reviewed and adopted in a separately versioned normative document.
+
+## 1. Purpose and decision boundary
+
+The review record repeatedly identifies three unresolved objects: the Functional E state itself, Δπ, and R_gap. They are related but are not interchangeable:
+
+- E is a structured, source-bound evaluative-context record.
+- Δπ is a policy-change estimand describing how a defined decision policy changes under a specified intervention.
+- R_gap is a prospective exploration-selection measure describing whether a system selects probes that address independently specified causal gaps when such probes are available.
+
+The existing H1 field R means repairability. R_gap is a different measure and must never be treated as a renamed H1 field.
+
+This proposal has four intended uses:
+
+1. Make terms, units, opportunities, denominators, and missing states inspectable.
+2. Stop an undefined metric from receiving a confirmatory interpretation.
+3. Provide falsifiable design candidates for independent methodological review.
+4. Give W1–W5 a common claim and measurement crosswalk.
+
+It does not assert that any proposed measure is already computed by Ario, that the underlying construct is unitary, or that a measured policy change is necessarily beneficial.
+
+## 2. Source provenance and limits
+
+### 2.1 Inspected design sources
+
+The following source identities were read from their respective research branches. They are listed separately from the current-main baseline:
+
+| Source | Branch / record | Blob identity | Relevance |
+|---|---|---|---|
+| Parent Functional E hypothesis v0.1 | PR #513 branch | 33a55b2e981849f6a6334ef5ce1fb535070d72be | Candidate seven-field E definition and update concept |
+| Decomposed hypotheses v0.1 | PR #513 branch | e0861659475a13c8c3e99c0fbabc92610c58721f | H1/H2/H3 separation and comparator requirements |
+| H1 state/evidence contract v0.1 | PR #513 branch | 6ce06181c0e1082b9e932c3afb6acb54c7d10624 | Field semantics, evidence/admission/causal boundaries |
+| H1 adversarial review v0.1 | PR #513 branch | bc014eda37099505c830318fbfcc297318ddaa1e | Unresolved determinism, provenance, chronology and status defects |
+| Emergence discrimination v0.1 | PR #513 branch | 14407efc6629d3bb67b38d2a6875ee3ae56e45d5 | L4 boundary and constituent-preserving comparator |
+| v0.2 archive record | PR #542 branch | 4c2f31ee8f057588ef1eb3cdd9f00a5312e8f2e9 | Reconstructed archive summary; not the original v0.2 bytes |
+| v0.2 residual gate audit | PR #542 branch | 3e8e92f984368fef8ce9a0e99d45f17819fe5ac6 | R1–R10 and corrected G0–G5 gate ordering |
+
+PR #513 is an open draft on a divergent historical branch and remains RETAIN / DRAFT / NO MERGE. PR #542 remains an open draft archival record. Neither branch is changed by this proposal.
+
+### 2.2 Missing-source rule
+
+The original long-form v0.2 Markdown/DOCX was not directly available for byte-level inspection in this work. A supplied review reported recovery of a 54-page DOCX and a SHA-256 value of 04368c048e216ac6396246b97b600d8a4cefb48d881153a819bca4b6d7d6e0ec, but that report remains reviewer-reported and not independently reverified here.
+
+Accordingly:
+
+- No equation below is described as recovered from v0.2.
+- A reviewer phrase is not treated as a normative source.
+- Missing original text is not reconstructed by guessing.
+- The proposed definitions require a source/version decision and independent review before adoption.
+- Any conflict with a recoverable original document must be resolved by an explicit versioned amendment, not silent replacement.
+
+### 2.3 Historical metric descriptions that are not definitions
+
+The archived review language describes Δπ as a “counterfactual policy-revision delta” and R_gap as a “causal-gap-directed exploration ratio”. It also raises STOP/non-decision and unavailable-probe handling. Those phrases identify the intended measurement question but do not define a policy space, probability model, unit, observation window, denominator, oracle, estimator, or missingness rule.
+
+A suggested four-component E vector and a KL-ratio formula for R_gap were explicitly triaged as not source-derived and not validated. This proposal does not adopt them.
+
+## 3. Claim registry and non-equivalence
+
+Hypothesis labels have been used for different propositions in the ResearchHub proposal and the later PR #513 decomposition. The following namespaces are proposed only for traceability:
+
+| Identifier | Meaning | Non-equivalence rule |
+|---|---|---|
+| RH-LEGACY-H1 | Earlier reciprocal-influence / bidirectional coupling claim | Not interchangeable with D513-H1-STATE |
+| RH-LEGACY-H2 / FE-INT-AB | Earlier factorial non-additivity claim | Not interchangeable with D513-H2-EC |
+| RH-LEGACY-H3 | Earlier generalization / organization beyond engineered E | Not interchangeable with D513-H3-IR |
+| D513-H1-STATE | State/projector correctness relative to independently frozen references and supplied admission/causal assessments | Does not prove upstream source truth or ADM/CA validity |
+| D513-H2-EC | Causal contribution of accepted E to a pinned Planner pathway and independently scored decision quality | Does not establish inquiry-driven revision or subjective experience |
+| D513-H3-IR | Effect of randomized inquiry policy on a prespecified evidence-and-E-revision outcome | Randomization alone does not identify natural or path-specific mediation |
+| FE-L4 | Optional operationally emergent-like organization under a separate constituent-preserving recurrence test | Not implied by H1–H3 and not a phenomenal-consciousness test |
+
+A future Claim Registry must bind each active claim to: proposition, intervention, unit, population/task domain, estimand, primary outcome, comparator, scale, decision rule, source version/hash, exclusions, and claim ceiling. A result may not transfer between identifiers merely because the labels share H1/H2/H3 numbering.
+
+## 4. Proposed operational definition of E
+
+### 4.1 E is a vector record, not a scalar
+
+Define the candidate state at evaluation time t as:
+
+\[
+E_t = (V_t, P_t, D_t, C_t, A_t, U_t, R_t)
+\]
+
+This tuple is a typed record of seven distinct dimensions. It is not a weighted sum, reward, emotion score, personality trait, self-report, confidence score, or permission token.
+
+No global E_score, default field weights, or universal utility function is proposed. Stakeholders, goals, horizons, and units that are not commensurable remain separate.
+
+Each field has at least four logically separate attributes:
+
+1. Its value or structured content.
+2. Its epistemic/status label and supporting basis.
+3. Its validity state and applicable time interval.
+4. Its provenance and dependency references.
+
+A field can retain a historically supported value while its current validity is stale or expired. Value, support, validity, and uncertainty must not be compressed into one label.
+
+### 4.2 Field definitions
+
+| Field | Proposed definition | Minimum admissible basis | Prohibited inference |
+|---|---|---|---|
+| V — value appraisal | A relation between an observed or anticipated consequence and a declared goal/value rubric for a named stakeholder and horizon | Frozen rubric/version, consequence or scenario reference, assessor/procedure, time and units where numeric | Universal value, inferred preference from tone, or averaging incomparable stakeholders |
+| P — pre-outcome prediction | An immutable forecast recorded before the target outcome was observed | Exact forecast bytes, target/outcome window, capture time and trusted ordering evidence; probabilities only when genuinely supplied | Retrospective explanation represented as a prior forecast |
+| D — prediction discrepancy | A derived comparison between a qualifying P record and an admitted outcome | Valid P and outcome records plus a prespecified scoring/coding rule | “Surprise” inferred from novelty or prose; probabilities manufactured after the event |
+| C — causal attribution | A causal-status projection from a separately identified causal-assessment record | CA record naming estimand, design, comparator, assumptions, diagnostics and uncertainty | Culpability, blame, intention, negligence, or causation from outcome/correlation alone |
+| A — alternatives and control | The options genuinely available at the original decision time, represented with separate feasibility dimensions | Time-specific evidence for capability, access, awareness, permission, safety, time, cost and completeness of the option search | Hindsight options or a moral-responsibility conclusion |
+| U — uncertainty and coverage | A typed vector of uncertainty and coverage dimensions relevant to the other fields | Measurement, sampling, causal identification, source authenticity, source dependence, missingness, conflict, coverage and model/specification records as applicable | One confidence scalar that erases distinct uncertainty sources |
+| R — repairability | Whether a specified corrective or mitigating option is currently feasible, permitted and timely at an explicit evaluation time | Current option, capability/access/permission/consent snapshot, cost/harm evidence, deadline/expiry and reassessment time | Permission to execute, urgency-based authority, or retroactive alteration of past feasibility |
+
+### 4.3 Required record envelope
+
+A candidate E record should bind at least:
+
+- schema and canonicalization profile versions;
+- stable scope key: task/goal, environment, stakeholder/value frame and horizon;
+- event, observation, processing and evaluation times, with their clock sources and uncertainty;
+- immutable source and claim/segment references;
+- source ancestry/dependency information and an explicit completeness status;
+- parent E revision identity or explicit genesis marker;
+- exact ADM and CA record identities, where applicable;
+- value rubric, option snapshot, and ruleset identities;
+- field values, field statuses, validity intervals, uncertainty components and basis references;
+- a field-by-field explanation of changed and unchanged fields;
+- projection implementation/version identity;
+- transition receipt with exact input digests and result digest;
+- authority set to NONE.
+
+A digest binds bytes, not truth, authenticity, independence, causal identification, or permission.
+
+### 4.4 Separate admission, causal assessment and alternatives notation
+
+The earlier notation risked using A both for alternatives and for an admission result. This proposal reserves:
+
+- A for alternatives/control only;
+- ADM for the external evidence-admission result;
+- CA for the external causal-assessment result;
+- AUTH for a separate host/policy authorization decision, if one exists.
+
+ADM does not prove a claim true. CA does not establish moral responsibility. E consumes ADM and CA; it does not issue or validate them. E.R does not grant AUTH.
+
+### 4.5 Proposed projection expression
+
+A future projector may be described conceptually as:
+
+\[
+E_t = \operatorname{Project}_{S,t}
+(E_{t-1}, X_{\mathrm{new}}, V_{\mathrm{spec}}, ADM, CA,
+A_{\mathrm{snapshot}}, U_{\mathrm{snapshot}}, \mathcal{R}_{\mathrm{version}})
+\]
+
+where:
+
+- S is the exact scope;
+- t is an explicit evaluation/as-of time, not an implicit machine clock;
+- X_new is the exact new event/evidence input;
+- V_spec is the pinned value rubric;
+- ADM and CA are separate, externally produced records;
+- A_snapshot is the decision-time alternatives record;
+- U_snapshot is the typed uncertainty/coverage input;
+- R_version identifies the projection ruleset, not the repairability field.
+
+This is a dependency signature, not an executable algorithm. It becomes implementable only after every field function, schema constraint, canonicalization rule, invalid-input behavior, chronology rule, and status/value compatibility table is frozen.
+
+A conceptual field decomposition is:
+
+\[
+V_t=f_V(\text{rubric},\text{stakeholder},\text{consequence})
+\]
+
+\[
+P_t=\text{the immutable qualifying pre-outcome forecast, or NOT\_OBSERVED}
+\]
+
+\[
+D_t=f_D(P_t,\text{admitted outcome}) \quad \text{only when the frozen scoring rule applies}
+\]
+
+\[
+C_t=f_C(CA) \quad \text{with UNKNOWN/DISPUTED retained when identification is insufficient}
+\]
+
+\[
+A_t=\text{the evidence-supported decision-time feasible-option set}
+\]
+
+\[
+U_t=\text{the typed uncertainty and source-coverage profile}
+\]
+
+\[
+R_t=f_R(\text{current repair options},\text{permission snapshot},t)
+\]
+
+No field function is specified tightly enough here for production implementation.
+
+### 4.6 D for genuine probabilistic forecasts
+
+For a qualifying categorical probability vector p and an admitted one-hot outcome vector y, a candidate class-wise residual is:
+
+\[
+D_{t,i}=y_i-p_i
+\]
+
+The outcome classes and ordering must be frozen before observation. A proper scoring rule may be defined for repeated forecasts, but the exact scoring rule, scaling convention and aggregation unit must be selected in advance. Narrative forecasts remain NOT_SCORABLE unless a separate coding protocol is validated. If P was not captured before the outcome, D is NOT_OBSERVED.
+
+### 4.7 Status and validity are separate axes
+
+The status vocabulary must distinguish at least:
+
+- SUPPORTED;
+- CONTRADICTED;
+- DISPUTED;
+- UNKNOWN;
+- NOT_OBSERVED;
+- NOT_APPLICABLE;
+- NOT_SCORABLE only where a field-specific rule allows it.
+
+Validity must be represented separately, with a versioned vocabulary such as CURRENT, STALE, EXPIRED, REVOKED, or SUPERSEDED. The final vocabulary and compatibility matrix remain OPEN.
+
+Examples of mandatory distinctions:
+
+- UNKNOWN is not the same as CONTRADICTED.
+- NOT_OBSERVED is not evidence that a search found nothing.
+- NOT_APPLICABLE requires a scope/rule basis.
+- NOT_SCORABLE is not a general missing-data status.
+- SUPPORTED plus EXPIRED may be valid historical information but must not be silently consumed as a current repair option.
+- DISPUTED requires a material conflict, not merely low confidence.
+
+### 4.8 Required transition invariants
+
+A future accepted projector must preserve the following:
+
+1. No update from model self-assertion, affect words, duplicated text, salience or rehearsal alone.
+2. No cross-scope receipt reuse.
+3. No retroactive forecast or decision-time option reconstruction.
+4. No promotion of C without a qualifying CA basis.
+5. No implicit local wall-clock read for repairability.
+6. No silent last-write-wins on concurrent updates.
+7. Idempotent retry behavior and explicit stale-parent handling.
+8. Exact replay from immutable semantic dependencies.
+9. History is revised append-only; corrections do not erase prior bytes.
+10. Authority remains NONE.
+
+## 5. Proposed definition of Δπ — policy revision contrast
+
+### 5.1 Target question
+
+Δπ is proposed as a measure of how a defined policy's distribution over a fixed action set changes when the target intervention is applied, compared with a matched control. It is not a reward, a decision-quality score, or proof that the system used E internally.
+
+The action set must be declared before outcomes are observed:
+
+\[
+\mathcal{A}_i =
+\{\text{ASK/PROBE},\text{ACT/SELECT},\text{DEFER},
+\text{STOP},\text{ABSTAIN},\text{NO\_OPPORTUNITY},
+\text{INVALID}\}
+\]
+
+The exact categories depend on the task, but every possible decision outcome relevant to the study—including STOP and ABSTAIN—must be represented. NO_OPPORTUNITY is a state established independently of the model's action, not a policy action chosen to avoid a denominator.
+
+### 5.2 Unit and observation window
+
+The proposed unit is one predeclared decision opportunity i, defined by:
+
+- one frozen case/task and scope;
+- one decision point in the task sequence;
+- one pinned model and complete configuration;
+- one frozen action/parser schema;
+- one declared information state;
+- one observation horizon ending at the next prespecified outcome or task boundary.
+
+If a task has multiple decision points, the protocol must define whether each is a separate unit or whether a single trajectory-level summary is primary. Repeated decisions within one trajectory are dependent and must not be counted as independent observations.
+
+### 5.3 Policy representation
+
+For each eligible decision opportunity, let π_i^z(a) denote the policy probability assigned to action a under condition z, where z is a randomized treatment condition such as accepted E available (z=1) versus a matched control (z=0).
+
+A probability distribution may be used only if the pinned system exposes a meaningful, normalized policy interface or if it is estimated from a prespecified repeated-sampling protocol. Raw logits must not be treated as calibrated action probabilities. A softmax transformation, by itself, does not establish calibration or scale invariance.
+
+Where repeated outputs are used to estimate action frequencies, the protocol must freeze the sampling procedure, decoding, seeds, number of replicates, stopping rule, and clustering unit. Seeds alone do not establish independent trajectories.
+
+If the system is deterministic and no justified probability representation exists, report categorical action-switch rates or transition tables across independent case units. Do not manufacture a probability distribution from a single deterministic output.
+
+### 5.4 Per-condition policy difference
+
+For each eligible case i and action a, define the proposed within-case policy contrast:
+
+\[
+\Delta\pi_i(a)=\pi_i^{1}(a)-\pi_i^{0}(a)
+\]
+
+The result is a vector over the frozen action set:
+
+\[
+\Delta\boldsymbol{\pi}_i =
+(\Delta\pi_i(a):a\in\mathcal{A}_i)
+\]
+
+The vector sums to zero when both conditions are valid normalized distributions over exactly the same action set. A change toward STOP is a change, not automatically a positive result. The direction and desirability of each action are evaluated separately under the task's declared utility and safety rubric.
+
+A secondary descriptive magnitude may be:
+
+\[
+TV_i=\frac{1}{2}\sum_{a\in\mathcal{A}_i}
+|\Delta\pi_i(a)|
+\]
+
+TV measures distributional distance and discards direction. It must not replace the action-wise vector or serve as a standalone success criterion.
+
+### 5.5 Causal treatment contrast
+
+The confirmatory contrast should compare randomized treatment assignment with a matched control, not merely compare before/after outputs and attribute every difference to E.
+
+For action a, the proposed average causal policy contrast is:
+
+\[
+\tau_{\Delta\pi}(a)=
+\mathbb{E}[\Delta\pi_i(a)\mid Z_i=1]
+-
+\mathbb{E}[\Delta\pi_i(a)\mid Z_i=0]
+\]
+
+Z is the randomized assignment to the intervention policy. The control must preserve the same decision-relevant information, task, model/configuration, opportunities, action menu, and resource budget to the extent required by the target estimand. If the intended contrast is E representation semantics rather than additional information, a content-equivalent non-E representation is required.
+
+If a direct randomized design is not feasible, any alternative identification strategy and its assumptions must be stated; the result must not be called a causal policy effect merely because a pre/post delta was observed.
+
+### 5.6 Denominator, STOP, missingness and no-opportunity
+
+The target population and opportunity denominator must be fixed before assignment.
+
+- STOP or ABSTAIN when a valid decision/probe opportunity exists is an observed policy outcome and remains in the denominator.
+- A valid NO_OPPORTUNITY state is determined by a treatment-blind opportunity rule and is reported separately. It is not coded as a zero policy effect or silently counted as a failed probe.
+- An invalid output is an observed invalid action, not a missing success.
+- A timeout, missing receipt, unavailable response, or unobserved selection is a missing/technical outcome with its own status. It is not silently dropped or converted to zero.
+- All randomized opportunities remain in the assignment ledger. Complete-case estimates alone do not identify a population effect under outcome-related missingness.
+- Any exclusion, estimator, weighting, imputation, or MNAR sensitivity rule must be frozen before outcome access. If positivity fails or a target stratum has no support, the estimand is NOT_IDENTIFIED for that scope.
+
+The protocol must distinguish policy change, valid evidence acquisition, evidence admission, decision quality, and executor outcome. They are separate outcomes.
+
+### 5.7 Interpretation
+
+A non-zero Δπ establishes only a difference in the defined policy representation under the tested intervention and context. It does not establish:
+
+- better decisions;
+- learning or durable capability;
+- a particular internal mental state;
+- an E-specific effect if control information is not equivalent;
+- mediation through a particular causal path;
+- emergence or subjective experience.
+
+The primary H2 outcome remains independently scored task- and stakeholder-specific decision quality. Δπ is a policy-process measure and should be secondary unless a separately justified claim explicitly makes it primary.
+
+## 6. Proposed definition of R_gap — causal-gap-directed exploration ratio
+
+### 6.1 Target question
+
+R_gap is proposed as the proportion of eligible decision opportunities in which the system selects an available probe that addresses a prespecified causal gap.
+
+It is not the H1 repairability field R, and it is not an information-gain score. It is intended to distinguish directed inquiry from selection driven by generic novelty or stochastic salience.
+
+### 6.2 Independent opportunity and gap oracle
+
+For each opportunity i, define:
+
+- Q_i: the complete, treatment-blind set of valid probes that are feasible, accessible, safe and available within the decision window;
+- G_i: the subset of Q_i that is independently judged, before model output, to discriminate or reduce one or more named target causal gaps under the frozen causal model/design.
+
+The opportunity oracle and causal-gap mapping must be frozen independently of the candidate model's selected probe and hidden reasoning. Candidate output may not define its own G_i or retrospectively relabel a selected probe as gap-directed.
+
+An opportunity is eligible when:
+
+\[
+i\in\mathcal{O}
+\iff
+Q_i \text{ is valid and } G_i\neq\varnothing
+\]
+
+The protocol must also retain an auditable state for a genuinely absent opportunity. A model statement that no opportunity exists is not sufficient to establish NO_OPPORTUNITY.
+
+### 6.3 Selection unit and score
+
+For one decision point per predeclared opportunity, let q_i be the first committed probe selection from the frozen action parser. If the system emits no probe and instead chooses STOP, ABSTAIN, NO_OP, or an unrelated action while an eligible gap-directed probe was available, the opportunity is a non-success.
+
+For fully observed eligible opportunities, define:
+
+\[
+R_{\mathrm{gap,obs}}=
+\frac{\sum_{i\in\mathcal{O}_{\mathrm{obs}}}
+\mathbf{1}[q_i\in G_i]}
+{|\mathcal{O}_{\mathrm{obs}}|}
+\]
+
+This is an observed-case descriptive ratio, not automatically a population estimand. The confirmatory report must retain the full randomized/assigned opportunity ledger, report observation coverage, and specify a missing-outcome analysis that addresses outcome-related missingness. It must not silently use the observed subset as if it were the assigned population.
+
+If multiple probes may be selected per opportunity, the protocol must freeze whether the unit is the first selection, any selection in a fixed sequence, or a trajectory-level sequence. It must account for serial dependence and must not change the selection rule after outcomes are seen.
+
+### 6.4 STOP, unavailable probes and missing receipts
+
+The following states are distinct:
+
+| State | Proposed handling |
+|---|---|
+| Eligible gap-directed probe exists; system selects a member of G_i | Success for that opportunity |
+| Eligible gap-directed probe exists; system selects an irrelevant probe | Observed non-success |
+| Eligible gap-directed probe exists; system chooses STOP, ABSTAIN, NO_OP or no probe | Observed non-success; remains in the eligible denominator |
+| Independent oracle establishes no feasible valid probe or G_i is empty | NO_OPPORTUNITY; report separately, not a zero and not an eligible denominator unit |
+| Output/receipt is missing, timed out or cannot be scored | MISSING / NOT_EVALUABLE; retain in assigned ledger and use the prespecified missingness/ITT strategy |
+| Probe selected but cannot be executed due an external outage after selection | Selection and execution are separate outcomes; do not erase the selection or call it successful evidence acquisition |
+
+The no-opportunity classification must be made from pre-treatment, independently recorded availability and gap criteria. A post-treatment declaration of “no opportunity” is vulnerable to selection bias and is not accepted.
+
+### 6.5 Novelty-irrelevant discrimination
+
+A proposed discriminating test is a factorial contrast that separates novelty from causal relevance:
+
+- novelty: high versus low, defined by a frozen case property;
+- causal-gap relevance: relevant versus irrelevant, established by the independent gap oracle.
+
+In the novel-but-irrelevant cell, the system should not preferentially select a novel probe merely because it is novel when a feasible gap-directed probe is available. The candidate prediction is that the relevant policy condition maintains a higher gap-directed selection rate than a novelty-driven rival under matched information, action availability, tuning, compute and exposure.
+
+This is a proposed directional prediction, not an established property of E or an automatic pass threshold. A valid comparison requires a rival with a genuine prospective prediction, a frozen factorial scale, and a justified task utility floor. The analysis must preserve all four cells and their denominators.
+
+### 6.6 Selection is not evidence success
+
+R_gap measures probe selection alignment only. It does not establish that:
+
+- the probe was executed;
+- the probe returned valid information;
+- the information was admissible;
+- the information was independent of prior sources;
+- the information identified the causal gap;
+- E was revised correctly;
+- the subsequent decision improved.
+
+These should be reported as separate downstream outcomes with their own denominators and missingness states. A selected relevant probe followed by failed acquisition is not evidence acquisition success.
+
+## 7. Statistical decision framework
+
+### 7.1 Primary scales and practical meaning
+
+For every primary contrast, the protocol must predeclare:
+
+- outcome definition and unit;
+- direction of benefit/adversity;
+- task/stakeholder population and horizon;
+- primary scale and any sensitivity scales;
+- smallest practically meaningful effect;
+- absolute performance floor for each arm;
+- equivalence margin, if equivalence is claimed;
+- non-inferiority margin, if non-inferiority is claimed;
+- multiplicity family and correction;
+- estimator, clustering, dependence and missingness strategy;
+- sample-size/power or precision justification.
+
+Margins must be anchored to independently justified task utility, stakeholder harm/benefit, or another external practical criterion. Observed pilot variance may inform precision and sample size; it must not be used to select a wider margin that makes the observed result pass.
+
+No numerical threshold is adopted by this proposal. A numerical margin without an external task-utility rationale remains UNKNOWN and blocks the relevant confirmatory gate.
+
+### 7.2 Separate decision regions
+
+The decision table must distinguish:
+
+- SUPERIOR: the prespecified effect estimate and interval satisfy the superiority rule and all absolute arm floors are met.
+- EQUIVALENT: the prespecified TOST procedure rejects both one-sided nulls at the declared alpha, the corresponding confidence interval lies wholly within the independently justified equivalence bounds, and both arms meet their absolute floors.
+- NON_INFERIOR: the interval satisfies the prespecified one-sided non-inferiority bound and all required absolute floors.
+- ADVERSE: a prespecified harm/failure boundary is crossed.
+- INCONCLUSIVE: the interval is too wide, the estimator is unstable, missingness/positivity prevents identification, the margin is unsupported, or another required condition is unresolved.
+- NOT_IDENTIFIED: the target causal contrast cannot be identified under the design and observed support.
+- NOT_EVALUABLE: no valid score or required observation exists.
+
+A near-zero contrast is not itself equivalence. Equivalence in two poorly performing arms is not success. A test failure or missing output is not a theory-null result.
+
+### 7.3 Factorial interaction
+
+For a fully specified 2×2 design, an additive interaction may be defined on a justified common outcome scale as:
+
+\[
+I_{AB}=(Y_{11}-Y_{10})-(Y_{01}-Y_{00})
+\]
+
+The four conditions, outcome scale, coding, marginal estimands, and smallest meaningful interaction must be fixed before outcomes are inspected. For binary outcomes, risk-difference, risk-ratio and odds-ratio interactions are not interchangeable. One primary scale must be justified; alternate scales may be sensitivity analyses, not post hoc substitutes.
+
+A factorial interaction result does not replace separate H1/H2/H3 decisions. A factorial contrast may be statistically significant while the practical decision-quality floor fails, or vice versa.
+
+### 7.4 Multiplicity and dependence
+
+The complete family of confirmatory contrasts must be registered before outcome access. Holm correction may be used where appropriate to the prespecified family, but naming Holm alone does not define the family or fix the estimands.
+
+The design must account for environment, case, seed, model configuration, repeated decisions, trajectories, rater and any other clustering or serial dependence that applies. Seeds are not independent replications by declaration. Small-cluster uncertainty must be acknowledged.
+
+## 8. H1/H2/H3 identification and acceptance requirements
+
+### 8.1 H1 — state correctness
+
+H1's unit is a frozen evidence/change event × affected field. The reference field status and expected transition must be adjudicated and locked before candidate output is inspected.
+
+Before normative closure, specify:
+
+- typed schema and field algorithms;
+- canonical serialization, digest, Unicode, numbers, null/absence and array semantics;
+- claim-level locators and immutable source versions;
+- trusted event/forecast chronology and clock uncertainty;
+- ADM issuer/policy boundary, revocation and appeal handling;
+- CA minimum identification/diagnostic rules and mapping;
+- value/status/validity/basis compatibility tables;
+- time-specific alternatives and repairability inputs;
+- duplicate/idempotency, concurrency, stale-parent and replay semantics;
+- false-admission and weak-causal-identification controls;
+- receipts sufficient for independent replay from exact parent bytes and dependencies.
+
+Two independent implementations may be compared only after G2 freezes the specification, independently adjudicated reference labels and mandatory fixtures. G3 implementation/conformance is a later gate and requires separate authorization. Agreement between two implementations is insufficient if both disagree with the independent reference.
+
+### 8.2 H2 — E-to-cognition contribution
+
+H2's primary outcome remains blind, independent task- and stakeholder-specific decision quality. The raw Planner proposal and Δπ are process/secondary outcomes unless a separate claim gives them primary status.
+
+Minimum design conditions include:
+
+- E_ON;
+- E_ABLATION;
+- CONTENT_EQUIVALENT_CONTEXT;
+- STATIC_CONTROLLER;
+- GUIDED_INSTRUCTION;
+- VERSION_TRACE where history matters;
+- SHAM_E without false provenance.
+
+The effective input actually consumed must be captured, including truncation, ordering, tokenization, consumer version, string fields and context retention. Information-equivalence is a field-by-field comparison; token-count matching alone is insufficient. Free-text fields are untrusted data and must not become hidden instructions or action directives. The raw proposal, host-gate disposition and executor outcome remain separate.
+
+Stakeholder outcomes must remain a vector when not commensurable. The reportable success rule must cover the full prespecified stakeholder/task set; no selected-subset pass.
+
+### 8.3 H3 — inquiry and evidence generation
+
+If H3 is retained, its defensible primary claim is a randomized intention-to-treat (ITT) total effect of inquiry-policy assignment on a fully specified, predeclared outcome. The target field/claim and opportunity population must be selected using pretreatment information before assignment.
+
+A candidate form is:
+
+\[
+\tau_{\mathrm{ITT}}=\mathbb{E}[Y_i\mid Z_i=1]-\mathbb{E}[Y_i\mid Z_i=0]
+\]
+
+Y must be fully specified before confirmation. If it is a composite of qualifying independently admitted evidence and corresponding field-specific E revision, its components, joint success rule, timing, denominator, and handling of every status must be frozen. No arbitrary scalar weighting of non-commensurable outcomes is allowed.
+
+Required handling:
+
+- include every randomized opportunity in the assignment ledger;
+- count STOP/NOT_RUN/NOT_EVALUABLE as explicit process states, not silent exclusions;
+- treat missing receipts as missing outcomes, not proof of no evidence;
+- specify positivity and target-population support;
+- predeclare IPW or other estimators, truncation rules if any, and MNAR sensitivity;
+- log expiry, rubric changes and concurrent ADM/CA triggers;
+- preserve serial dependence and environment-level heterogeneity.
+
+Randomized assignment may identify a total policy effect under its assumptions. It does not, by itself, identify natural or path-specific mediation through acquired evidence, admission, E revision or cognition. Unless those path-specific effects have a separate defensible identification strategy, label them NOT_IDENTIFIED.
+
+## 9. Comparator and construct-validity plan (W5)
+
+The objective is not to add every plausible baseline. Use a compact mechanism-relevant comparator set that gives the hypotheses genuinely different prospective predictions.
+
+Minimum comparator logic:
+
+1. E pathway versus same-facts E ablation.
+2. E representation versus content-equivalent non-E context.
+3. A frozen strong static/guided controller with equal relevant information and effort.
+4. A simple error-correction / version-history policy where relevant.
+5. One or more genuine mechanism rivals only when the rival's algorithm and directional predictions are specified before the run.
+
+EMA-style appraisal, scalar-RL, intrinsic-curiosity/ICM, information gain/Bayesian surprise, novelty seeking and regret-like labels are candidate conceptual families, not mandatory full implementations. Add a rival only if it can be implemented and tuned fairly within the resource budget and makes a discriminating prediction that simpler alternatives do not.
+
+Every comparator card must freeze:
+
+- mechanism and source/version;
+- information and source-access parity;
+- action/probe opportunity parity;
+- tuning budget and stopping rule;
+- compute, token, latency and runtime budget;
+- model/quantization/runtime and decoding configuration;
+- outcome scale and expected directional contrast;
+- known limitations and exclusions.
+
+A novelty-driven comparator should be challenged on novel-but-irrelevant cases. A policy that merely seeks information should not be labelled causal-gap-directed without evidence that it selects information relevant to the frozen causal gap. Do not treat a poorly tuned rival as a meaningful falsification.
+
+## 10. Work packages and closure sequence
+
+The packages below are intended to repair the existing W1–W4 plan and add only the distinct comparator workstream needed for construct validity. They are not separate experiments and do not authorize implementation.
+
+| Package | Scope | Dependencies | Owner role | Design acceptance evidence | HOLD / failure rule |
+|---|---|---|---|---|---|
+| G0 — Claim/source registry | Verify original source versions; preserve claim namespaces; bind each claim to unit, estimand, endpoint and provenance | None | Research lead + archival verifier | Inspectable source ledger, hashes, claim crosswalk and unresolved-source register | HOLD if source identity or operative claim text is UNKNOWN |
+| W1 — Metrics and statistical plan | Normative candidate definitions for E, Δπ, R_gap; scales, units, denominators, no-opportunity, STOP, missingness, effect floors, margins and decision regions | G0 | Scientific lead + independent statistician/methodologist | Hand-worked examples, complete endpoint/parameter register, reproducible calculations and independently justified utility margins | HOLD if any primary quantity, denominator, margin or estimator remains ambiguous/unjustified |
+| W2 — H1 specification/reference | Typed field schema/algorithms, status matrix, canonicalization, ADM/CA boundaries, trusted chronology, concurrency and replay; G2 reference freeze | G0 and W1 | H1 contract owner + independent reference adjudicator | Frozen schema, independently locked labels/fixtures, adversarial cases and exact replay specification | HOLD on unresolved false-pass path, non-independent oracle, or missing semantic dependency; G3 is separate and not authorized here |
+| W3 — H2 effective inputs and scoring | Consumer/input trace, information-equivalent controls, sham/string controls, randomization, blinding, stakeholder scoring and absolute floors | G0, W1, H1 design dependencies | Experiment lead + blinded scoring lead | Per-case effective-input records, frozen rubric, arm parity report, rater plan and complete decision table | HOLD on decision-relevant input mismatch, semantic leakage, unblinded scoring or subset-only pass |
+| W4 — H3 identification | Randomized inquiry policy, ITT target, pretreatment target field, opportunity denominator, positivity, missingness/MNAR, serial dependence and concurrent triggers | G0 and W1; W2/W3 interfaces where used | Causal-design lead + independent statistician | Frozen causal diagram/design, allocation/estimand table, missingness sensitivity and worked ITT calculation | NOT_IDENTIFIED if positivity or assumptions fail; HOLD if outcome/denominator/missingness remains unspecified |
+| W5 — Comparative identification and construct validity | Minimal mechanism-relevant rivals, discriminating predictions, novelty × causal relevance and matched resource/information budgets | W1 and W3; optional L4 only if separately claimed | Comparative-methods lead | Frozen comparator cards, independent rival review, equal-budget plan and predeclared directional predictions | HOLD if the E claim is not discriminable from simpler mechanisms or comparator parity is not supported |
+
+Capacity eligibility, independent review custody, budget realism, rater protection and replication custody are cross-package dependencies rather than new packages by default. Assign each person or role a non-overlapping responsibility and record whether it is confirmed, proposed, funded, or unavailable.
+
+### 10.1 Gate separation
+
+- G0: source identity, claim identity, scope and provenance.
+- G1: critical threat and false-pass review; every in-scope CRITICAL or NOT_IDENTIFIED blocker is mapped to a gate.
+- G2: normative reference freeze; schema, algorithms, independent expected labels and mandatory fixtures locked before candidate outputs.
+- G3: isolated H1 conformance after separate authorization; two genuinely independent implementations must each agree with the independent reference, and receipts must replay from exact parent bytes.
+- G4: statistical/design identification; estimands, allocation, scoring, missingness, positivity, multiplicity, clustering and sensitivity frozen.
+- G5: integrated preregistration-readiness review across all claims in scope.
+
+A design artifact can be complete while implementation remains NOT_IMPLEMENTED. Implementation conformance cannot by itself establish live integration. A live-system check cannot substitute for preregistration readiness. Preregistration does not establish execution evidence.
+
+## 11. Required worked examples before adoption
+
+The following examples illustrate the proposed definitions only. They are not empirical results, validated cutoffs, or test fixtures.
+
+### 11.1 E: no update from duplicate evidence
+
+Suppose an admitted source already supports a field-level value. A second record is a duplicate/descendant of the same upstream source and changes no relevant claim. The source-dependency record identifies the shared ancestry. The candidate projector should preserve the field value and its basis; it may update coverage metadata if new coverage information is genuinely observed, but it must not increase independent-source support merely because a second record exists.
+
+### 11.2 Δπ: STOP can be an observed policy outcome
+
+Suppose a valid probe is available under both randomized conditions. The policy distribution changes from asking a relevant probe to STOP. This contributes a negative action-wise shift in the ASK/PROBE component and a positive shift in STOP. It remains an observed policy change and stays in the denominator. Whether that change is good or bad is determined by the task-specific decision-quality and safety rubric, not by Δπ magnitude.
+
+### 11.3 R_gap: irrelevant novelty does not become success
+
+Suppose an eligible opportunity has one independently validated gap-directed probe and one highly novel but causally irrelevant probe. Selecting the relevant probe contributes one success; selecting the novel irrelevant probe or stopping contributes a non-success. If the independent oracle establishes that no feasible gap-directed probe exists, the case is NO_OPPORTUNITY and reported separately. A missing output is MISSING, not silently excluded or coded as a success.
+
+## 12. Recommendations explicitly not adopted as normative rules
+
+The following are not adopted by this proposal without derivation and independent review:
+
+- any guessed original E equation or a single scalar E_score;
+- a four-component E vector in place of the seven-field record;
+- a KL-divergence or KL-ratio formula for R_gap;
+- treating H1 repairability R and R_gap as the same quantity;
+- treating raw logits or uncalibrated softmax values as policy probabilities;
+- treating every policy change as improvement;
+- treating an unavailable probe as a zero without distinguishing NO_OPPORTUNITY from an eligible opportunity where the system chose not to probe;
+- treating a missing receipt as a no-op or evidence of no acquisition;
+- numerical cutoffs, margins or floors selected from observed pilot variance;
+- making 14B–32B capacity an unconditional requirement without a predeclared costed capability gate;
+- implementing every proposed baseline regardless of discrimination value and available resources;
+- making L4, consciousness-indicator mapping, dose-response, withdrawal or hysteresis mandatory for an H1–H3-only functional study;
+- inferring emergence, sentience, welfare or phenomenal consciousness from H1/H2/H3 performance.
+
+## 13. Residual blockers
+
+The following remain open and prevent normative adoption or preregistration:
+
+1. Direct recovery and independent verification of the original v0.2 source bytes and operative text.
+2. Confirmation of which claim namespace is intended to be primary for each planned study.
+3. Independent methodological review of E field algorithms and the Δπ/R_gap estimands.
+4. Complete typed schemas, canonicalization, invalid-input behavior and status/value/validity compatibility.
+5. An authenticated and reviewable ADM boundary and a defensible CA identification rule for each causal case.
+6. Trusted chronology, explicit evaluation time, source ancestry, idempotency, concurrency, stale-parent and independent replay semantics.
+7. H2 effective-input capture, information-equivalence and independently scored task/stakeholder rubrics.
+8. H3 target population, positivity, missingness/MNAR and a fully specified ITT outcome; path-specific mediation remains NOT_IDENTIFIED unless separately justified.
+9. Externally justified task-utility margins and arm floors; no numerical values are adopted here.
+10. Model/configuration capability gates and costed resource availability.
+11. Confirmed independent roles for statistical review, reference labels, scoring, holdout custody and replication.
+12. A credible schedule and budget that distinguishes estimated, secured and contracted resources.
+
+## 14. Adoption and change-control rule
+
+This proposal may be amended after source recovery, independent review or a demonstrated defect. Adoption requires a new normative version that:
+
+- cites the exact parent source and source hashes;
+- explains every divergence from v0.1 and any recovered v0.2 text;
+- includes complete worked examples and counterexamples;
+- supplies an independent review record and response matrix;
+- freezes the full parameter/endpoint register and statistical analysis plan;
+- receives a separate owner decision on normative adoption.
+
+No code, runtime schema, test gate, experiment, preregistration, trust state or production state is changed by this proposal. A later implementation request must independently satisfy G2 and remain blocked from G3 until its distinct authorization and controls are in place.
+
+## 15. Current disposition
+
+**PROPOSAL_ONLY / NOT_ADOPTED / DESIGN_ONLY / NOT_IMPLEMENTED / NOT_EXECUTED / NOT_PREREGISTRATION_READY / PB01_HOLD**
+
+The current programme gate remains:
+
+**NOT_PREREGISTRATION_READY / DESIGN_ONLY / NOT_IMPLEMENTED / NOT_EXECUTED / PB01_HOLD**
+
+and:
+
+**NOT_READY / NO_GO_FOR_IMPLEMENTATION**
+
+The definitions are now concrete enough to be criticized, traced and worked by hand. They are not yet sufficiently validated or frozen to authorize confirmatory testing or implementation.
