@@ -234,6 +234,19 @@ This register deliberately distinguishes a field's semantic description from an 
 
 **Key distinction:** the H1 symbolic form (E_{t+1}=\operatorname{Project}_{S}(E_t,e_{t+1},V_{spec},A_{t+1})) is a notation for a future projection operation, not the actual field equations or an implementation contract. The current main audit in the consolidation master reports no pinned executable E state schema/transition or E→Planner call path at its inspected baseline.
 
+#### Additional related Library manuscripts located — not the target v0.2 readiness report
+
+The DOCX-only Library inventory (52 DOCX files; the listing had no further cursor) surfaced two related working papers. Both were read through the Files retrieval path. They are useful adjacent E/causal-cognition sources, but neither is the reported 54-page Functional E v0.2 readiness DOCX.
+
+| Library file | Metadata | What it contributes | Why it is not the missing target |
+|---|---|---|---|
+| `Ario_Causal_Experience_and_Evolution_of_Thought.docx` | Version 1.0 working paper; 11 pages; 105,111 bytes; created 2026-12-02; Library file ID `libfile_a3d96bd603e4819194636bd536fb0692`. | Proposes a broad causal-experiential architecture. Equation (4) writes (E_t=f_e(B_t,A_t,Y_t,V_t,C_t,H_t)); the text labels the equations as a proposed model class, not an estimated/deployed SCM. | It is a general working paper, not a Functional E readiness report. It contains no `Δπ`, `R_gap`, TOST, equivalence margin or smallest-meaningful-effect definition. |
+| `Ario_Causal_Experience_and_Evolution_of_Thought_v2.docx` | Version 2.0 expanded working paper; 19 pages; 115,768 bytes; created 2026-12-02; Library file ID `libfile_4c623bc2e7ac8191a0c57ff5c4f35114`. | Retains the broad temporal SCM equation family (including (E_t=f_e(B_t,A_t,Y_t,V_t,C_t,H_t))) and adds an alternate party/criterion/prediction/observation/attribution/scope representation in equation (10). | It is a later/expanded working manuscript, not the reported 54-page consolidated readiness DOCX. It also contains no `Δπ`, `R_gap`, TOST, equivalence margin or smallest-meaningful-effect definition. |
+
+These papers demonstrate that Ario's broader causal-experiential writing contains more than one E representation across manuscript versions. That is a **version/abstraction crosswalk issue**, not proof of a contradiction by itself: the papers describe a broad causal model and appraisal record, whereas the #513 v0.1 Functional E contract defines a seven-field structured projection. A future crosswalk must identify whether each representation is a parent theory, an earlier abstraction, a different layer, or a normative field definition. Do not silently merge them.
+
+The two Library files were read as documents, but their original byte SHA-256 values were not recomputed in this pass. They must not be substituted for the missing v0.2 readiness source or for the reviewer-reported 54-page DOCX.
+
 #### W1 partial disposition
 
 | Component | Current evidence state |
