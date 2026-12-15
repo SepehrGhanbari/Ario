@@ -228,7 +228,7 @@ $$
 D_{t,k}=y_{t,k}-p_{t,k},\qquad k\in K.
 $$
 
-The default one-hot y_t represents one determinate observed class. A soft outcome distribution is permitted only as a separately declared extension where the target is genuinely distribution-valued or where a predeclared, independent adjudication procedure produces an outcome distribution. Its provenance, aggregation rule, assessor population, and uncertainty must be frozen before outcome inspection. One-hot event residuals and soft-label residuals must not be silently pooled as if they had identical measurement meaning.
+The default one-hot y_t has exactly one component equal to 1 and all other components equal to 0, representing one determinate observed class. A soft outcome distribution is permitted only as a separately declared extension where the target is genuinely distribution-valued or where a predeclared, independent adjudication procedure produces an outcome distribution. Every soft y_t component must be finite and in [0,1], the vector must align exactly with the frozen class registry K, and its components must sum to 1 under a tolerance fixed before data capture. Its provenance, aggregation rule, assessor population, inter-rater procedure, and uncertainty must be frozen before outcome inspection. One-hot event residuals and soft-label residuals must not be silently pooled as if they had identical measurement meaning.
 
 For every qualifying p_t:
 
@@ -346,7 +346,7 @@ The protocol must specify allocation concealment, clustering, carryover, contami
 
 ### 5.3 Policy representation
 
-For each eligible decision opportunity, let $\pi_i^z(b)$ denote the probability of the parser-mapped, committed terminal output b under randomized condition z, the pinned model, and the complete frozen decoding/output procedure, where $b\in\mathcal{B}_i$. The primary object is the distribution of outputs actually committed by that frozen procedure, including INVALID; it is not an arbitrary internal score.
+For each eligible decision opportunity, let $\pi_i^{post}(b;z)$ denote the post-intervention probability of the parser-mapped, committed terminal output b under randomized condition z, the pinned model, and the complete frozen decoding/output procedure, where $b\in\mathcal{B}_i$. Let $\pi_i^{pre}(b)$ denote the common pretreatment baseline distribution, captured before assignment and therefore not indexed by z. The primary object is the distribution of outputs actually committed by that frozen procedure, including INVALID; it is not an arbitrary internal score.
 
 A directly exposed probability interface may represent this object only if the protocol verifies that it is the distribution governing the same committed, parser-mapped output under the frozen decoder. Otherwise logits, softmax values, confidence fields, or internal scores are secondary diagnostics and must not substitute for the committed-output distribution.
 
