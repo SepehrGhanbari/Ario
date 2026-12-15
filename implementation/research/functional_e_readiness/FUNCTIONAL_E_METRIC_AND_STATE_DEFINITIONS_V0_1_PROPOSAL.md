@@ -240,7 +240,7 @@ For every qualifying p_t:
 
 If p_t is non-normalized, has missing/duplicate classes, uses an incompatible class registry, or is not a genuine supplied/identified probability forecast, D is NOT_SCORABLE; do not silently repair it. If the admitted outcome is outside K, missing, disputed, or not admitted for the declared use, D is NOT_SCORABLE or NOT_OBSERVED as required by the field-specific status rule; do not force a residual.
 
-The D field is the complete K-dimensional residual vector for one qualifying forecast/outcome pair. It is not a scalar score, a calibration statistic, an accuracy measure, or a complete measure of predictive performance. With a normalized p_t and a one-hot y_t (or a valid soft outcome distribution summing to one), its components sum to zero; that algebraic identity does not establish calibration or predictive quality. A single residual describes one forecast/outcome realization and cannot by itself estimate calibration.
+The D field is the complete K-dimensional residual vector for one qualifying forecast/outcome pair. It is not a scalar score, a calibration statistic, an accuracy measure, or a complete measure of predictive performance. Let $\\epsilon_p$ and $\\epsilon_y$ be the prespecified absolute normalization tolerances, defined by $|\\sum_{k\\in K}p_{t,k}-1|\\le\\epsilon_p$ and $|\\sum_{k\\in K}y_{t,k}-1|\\le\\epsilon_y$, respectively. For the default one-hot outcome, $\\epsilon_y=0$. Because $D_{t,k}=y_{t,k}-p_{t,k}$, the triangle inequality gives $|\\sum_{k\\in K}D_{t,k}|\\le\\epsilon_p+\\epsilon_y$. Exact zero follows only when both vectors sum exactly to one; under tolerance-based admission, the residual-sum check must use this bound rather than an exact-zero assertion. This algebraic bound does not establish calibration or predictive quality. A single residual describes one forecast/outcome realization and cannot by itself estimate calibration.
 
 Any aggregate assessment of predictive performance must be defined separately, including its proper scoring rule or calibration procedure, aggregation unit, class treatment, dependence structure, uncertainty interval, and missing-data rule. Narrative forecasts remain NOT_SCORABLE unless a separate coding protocol is validated. If no qualifying pre-outcome forecast was captured, D is NOT_OBSERVED.
 
@@ -565,7 +565,7 @@ The following selection and oracle states are distinct:
 |---|---|
 | Eligible opportunity; selected canonical probe is a confirmed member of $\mathcal{Q}^{gap}_i$ | SUCCESS |
 | Eligible opportunity; selected canonical probe is determinately not a member | OBSERVED_NON_SUCCESS |
-| Eligible opportunity; STOP, ABSTAIN, NO_OP or no probe is committed | OBSERVED_NON_SUCCESS for R_gap selection alignment; not a decision-quality judgment |
+| Eligible opportunity; an explicit non-probe choice (STOP, ABSTAIN, NO_OP or equivalent) is committed and recorded | OBSERVED_NON_SUCCESS for R_gap selection alignment; not a decision-quality judgment |
 | Valid opportunity oracle establishes Q_i empty | NO_OPPORTUNITY; report separately, not in the eligible denominator |
 | Valid non-empty Q_i; every member determinately NOT_GAP_TARGET | NO_GAP_TARGET; report separately, not in the eligible denominator |
 | Valid non-empty Q_i; no confirmed target and at least one unresolved gap classification | GAP_ORACLE_UNRESOLVED; not eligible at opportunity level |
