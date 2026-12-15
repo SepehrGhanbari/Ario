@@ -90,4 +90,6 @@ def test_output_directory_claim_is_exclusive_and_rejection_is_non_mutating(tmp_p
 
     after = {path.name: path.read_bytes() for path in output.iterdir()}
     assert after == before
-    claim.unlink()
+    # The marker deliberately persists after the first claimant completes.
+    # It prevents a caller that passed the initial empty-dir check earlier
+    # from acquiring the directory after the first run releases a transient lock.
