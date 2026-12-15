@@ -59,6 +59,6 @@ The three valid review findings on PR #546 are addressed on this branch:
 
 1. The focused-test command now enters `implementation/` and uses the CI-relative `tests/test_stage40_48_pipeline.py` path.
 2. The runner forces `PYTHONOPTIMIZE=0` for child processes and records that setting, preserving the initialization side effect in the byte-pinned Stage 42 script.
-3. The runner atomically creates `.ario-stage40-48.claim` with `O_CREAT | O_EXCL` before writing the RUNNING manifest. Concurrent callers that lose the claim write no files. A claim left by abrupt termination is not automatically broken; manual recovery requires inspection of the retained output directory.
+3. The runner atomically creates `.ario-stage40-48.claim` with `O_CREAT | O_EXCL` before writing the RUNNING manifest. Concurrent callers that lose the claim write no files. The marker remains in the output directory after both success and failure, closing the delayed-caller race as well as simultaneous claims. Each run therefore uses a fresh output path. A crash-stale marker is never automatically broken; recovery requires inspection of retained artifacts.
 
 Two focused tests cover the inherited-optimization override and exclusive/non-mutating claim behavior. These code changes do not alter the nine pinned historical source snapshots or the scientific interpretation ceiling. Final acceptance remains dependent on exact-head CI.
