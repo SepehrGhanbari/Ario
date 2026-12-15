@@ -8,3 +8,7 @@ Repository-side archive for the Functional E consolidated preregistration-readin
 - HANDOFF_MANIFEST.sha256 — detached SHA-256 checksum of HANDOFF_MANIFEST.txt.
 
 The v0.2 archive record is explicitly labelled as a reconstruction from the retained handoff summary; it is not byte-identical to the original long-form v0.2 Markdown/DOCX. The supplemental review identifies its target DOCX by a reviewer-reported SHA-256, which was not independently recomputed here. No experiment, implementation, or runtime validation is claimed. Status remains NOT_PREREGISTRATION_READY / DESIGN_ONLY / NOT_IMPLEMENTED / NOT_EXECUTED / PB01_HOLD / NO_GO_FOR_IMPLEMENTATION.
+
+- FUNCTIONAL_E_V0_2_SOURCE_RECOVERY_CROSSWALK_2026-12-16.md — dated recovery receipt, hash match, direct REP-07/REP-B table inspection, and source crosswalk against causal-cognition v1/v2, PR #513, and PR #547.
+
+**2026-12-16 source-recovery update:** an owner-held Downloads copy of the original-named v0.2 DOCX was directly SHA-256 hashed and matched the previously reported digest. This verifies the copy's bytes against that digest, not upstream transfer provenance or reviewer identity. REP-07/REP-B table corruption is now reproduced from the hash-matched DOCX. The earlier “not recomputed / not reproduced here” statements above describe the archive-time state on 2026-12-14 and are superseded only by the dated addenda. The original Markdown and 54-page pagination remain unverified. No experiment, implementation, or runtime validation is claimed.
