@@ -361,3 +361,32 @@ Updated W1 status:
 - Therefore W1 overall remains `OPEN / HOLD`; no preregistration or implementation gate is lifted.
 
 This is a dated addendum and does not rewrite the historical 2026-12-15 failed-retrieval findings. No raw DOCX was uploaded to the public repository. No changes were made to `main`, source contracts, PR #513, PR #547, runtime, tests, experiments, workflows, authority or trust state. PR #542 remains OPEN / DRAFT / NOT MERGED.
+
+
+## 11. W1 margin derivation and independent-review solicitation — 2026-12-16
+
+Two documentation-only W1 artifacts have been added to the #542 archive branch:
+
+- `implementation/research/functional_e_readiness/FUNCTIONAL_E_W1_SESOI_AND_TOST_MARGIN_JUSTIFICATION_PROTOCOL_V0_1.md`
+- `implementation/research/functional_e_readiness/FUNCTIONAL_E_W1_INDEPENDENT_METHOD_REVIEW_BRIEF_2026-12-16.md`
+
+The derivation protocol separates SESOI/minimum practical effect, TOST equivalence bounds, one-sided harm/non-inferiority margins, absolute arm floors, and operational failure/missingness limits. It requires the estimand to be frozen first, followed by an externally or task-utility justified anchor and a deterministic anchor-to-margin rule. Pilot data may inform variance/precision and feasibility; it cannot be used to widen a margin to make the confirmatory result pass. No numeric margin, alpha, sample size or power target is chosen.
+
+A central W1 interpretation is now explicit:
+- H2 independent task/stakeholder decision quality remains the primary practical utility outcome in the current design lineage.
+- `Δπ` is a committed-output policy-revision process measure, not utility or improvement by itself. It needs a predeclared and justified utility mapping if used to derive a practical-effect floor.
+- `R_gap` is probe-selection alignment, not successful acquisition, admission, E revision or decision benefit. Without a validated bridge through those downstream outcomes and their costs/risks, it stays descriptive/secondary.
+- Incomparable actions or stakeholders cannot be collapsed into one universal margin or one weighted outcome without an externally justified trade-off rule.
+- The TOST confidence interval, alpha, endpoint family and multiplicity plan must be aligned; no alpha or numeric bound has been selected.
+
+The independent review brief defines the needed human non-author methodologist/statistician profile, source-access record, conflict disclosure, review questions and deliverables. It discloses that there is **no secured budget or contract**; the initial solicitation is volunteer-only. No reviewer has accepted or completed the review.
+
+**Current W1 disposition:** `PARTIAL_SOURCE_RECOVERY / MARGIN_NOT_JUSTIFIED / INDEPENDENT_REVIEW_NOT_SECURED / OPEN_HOLD`. The recovered DOCX subtask is satisfied for the hash-matched owner-held copy; the original Markdown, source origin, 54-page rendering claim, P source conflict, utility anchors, numeric margins and independent human review remain open.
+
+Public methodology references used for the process (not for any Ario-specific numeric value):
+- Lakens, Scheel & Isager (2018), *Equivalence Testing for Psychological Research: A Tutorial*, https://doi.org/10.1177/2515245918770963
+- Anvari & Lakens (2021), *Using anchor-based methods to determine the smallest effect size of interest*, https://doi.org/10.1016/j.jesp.2021.104159
+- Giner-Sorolla et al. (2024), *Power to Detect What?*, https://doi.org/10.1177/10888683241228328
+- ICH E9(R1) (2019), https://database.ich.org/sites/default/files/E9-R1_Step4_Guideline_2019_1203.pdf (general estimand discipline only; not binding regulation for Ario)
+
+A volunteer-only reviewer solicitation has been posted in Issue #543. Until a qualified reviewer explicitly accepts and supplies the required declaration/report, W3 remains open and W1 cannot close. No implementation, test, experiment, preregistration, workflow, authority/trust, `main`, or merge action was performed.
