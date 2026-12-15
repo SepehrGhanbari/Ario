@@ -212,4 +212,4 @@ When continuing this programme:
 
 ## 9. Audit note for this handoff itself
 
-This file is a newly created, documentation-only continuity record. Its creation does not alter the underlying research sources, PR #513, PR #542, PR #546, PR #547, Issue #543, `main`, project gates, or production/trust/authority state. It should remain a draft source record until reviewed by the project owner.
+This file is a newly created, documentation-only continuity record. It does not change the underlying research source files, the existing source branches or PR bodies, `main`, project gates, or production/trust/authority state. Cross-reference comments linking to this handoff were added to Issue #543 and PRs #546/#547; those comments do not change source artifacts or status. It should remain a draft source record until reviewed by the project owner.
