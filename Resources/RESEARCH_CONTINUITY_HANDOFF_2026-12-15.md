@@ -323,3 +323,41 @@ When continuing this programme:
 ## 9. Audit note for this handoff itself
 
 This file is a newly created, documentation-only continuity record. It does not change the underlying research source files, the existing source branches or PR bodies, `main`, project gates, or production/trust/authority state. Cross-reference comments linking to this handoff were added to Issue #543 and PRs #546/#547; those comments do not change source artifacts or status. It should remain a draft source record until reviewed by the project owner.
+
+
+## 10. Source recovery update — 2026-12-16
+
+The owner-authorized read-only search of the connected Windows computer's Downloads directory located the original-named v0.2 DOCX:
+
+`C:\Users\xx4773\Downloads\Functional_E_Consolidated_Preregistration_Readiness_Report_v0_2.docx`
+
+Direct PowerShell `Get-FileHash -Algorithm SHA256` returned:
+
+`04368c048e216ac6396246b97b600d8a4cefb48d881153a819bca4b6d7d6e0ec`
+
+The exact value matches the previously reviewer-reported DOCX digest. File size is 55,980 bytes. This verifies the bytes of the owner-held Downloads copy against the reported checksum; it does **not** authenticate the upstream source account, reviewer identity, transfer chain, or original download provenance. The original Markdown bytes were not located or rehashed. The “54-page” pagination claim was not independently checked in Word/PDF rendering.
+
+A direct DOCX structure check found 559 body children, 407 paragraphs, 23 tables, zero embedded images, and a passing ZIP integrity check. REP-07 and REP-B equation fragments are split across table cells. This independently reproduces the previously reported table-structure defect. It does not validate the Q90 statistical target.
+
+A new documentation-only crosswalk was added to the #542 archive branch:
+- `implementation/research/functional_e_readiness/FUNCTIONAL_E_V0_2_SOURCE_RECOVERY_CROSSWALK_2026-12-16.md`
+- Commit: `5e2f524d6b78455b0c77e12323006236e78de1f0`
+- Branch: `research/functional-e-readiness-archive-2026-12-14`
+
+Key source findings:
+- Recovered v0.2 confirms the seven-field `V/P/D/C/A/U/R` design boundary and separate H1/H2/H3/L4 claims, but it does not provide an accepted runtime schema or complete field algorithms.
+- The parent #513 hypothesis and H1 contract still conflict on P (forecast plus later outcome versus forecast-only). Recovered v0.2 does not resolve that conflict. #547 v0.1.1's forecast-only choice remains proposal-level.
+- `Δπ`, `R_gap`, and TOST do not occur in the recovered v0.2 text. Their absence here does not prove absence from every separate source. The #547 definitions are new proposal-level operationalizations, not recovered historical equations.
+- Jaccard and the H3 invocation/result matrix are labelled in v0.2 as proposed amendments, not pinned normative source requirements.
+- `Q_0.90(|D|)` appears as a candidate repeatability amendment and is explicitly `NOT_IDENTIFIED`; it is not a pinned source requirement. R10/REP-07/REP-B table corruption is now `REPRODUCED_FROM_HASH_MATCHED_DOCX`.
+- The adjacent causal-cognition papers v1.0/v2.0 use broader representations (`E_t=f_e(B_t,A_t,Y_t,V_t,C_t,H_t)`; and v2's six-element party/criterion/prediction/observation/attribution/scope tuple). These are distinct abstraction levels and must not be silently merged with the H1 seven-field contract.
+
+Updated W1 status:
+- Original v0.2 DOCX source-recovery subtask: `SATISFIED_FOR_HASH-MATCHED_OWNER-HELD-COPY`.
+- Original v0.2 Markdown: `NOT_RECOVERED`.
+- Source-origin/reviewer provenance: `UNKNOWN / NOT_AUTHENTICATED`.
+- 54-page pagination: `REPORTED / NOT_VERIFIED`.
+- TOST numeric margin, task-utility basis, power/precision, complete estimands and independent non-author methodological review: still open.
+- Therefore W1 overall remains `OPEN / HOLD`; no preregistration or implementation gate is lifted.
+
+This is a dated addendum and does not rewrite the historical 2026-12-15 failed-retrieval findings. No raw DOCX was uploaded to the public repository. No changes were made to `main`, source contracts, PR #513, PR #547, runtime, tests, experiments, workflows, authority or trust state. PR #542 remains OPEN / DRAFT / NOT MERGED.
