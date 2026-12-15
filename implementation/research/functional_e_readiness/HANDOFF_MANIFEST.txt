@@ -51,3 +51,13 @@ The DOCX digest above is reviewer-reported and not rehashed in this operation.
 
 
 2026-12-16 source-recovery note: the original-named v0.2 DOCX was located as an owner-held Downloads copy and its SHA-256 was independently recomputed to match the historical/reviewer-reported value. Source-transfer provenance and reviewer identity remain unauthenticated; original Markdown and the reported 54-page pagination remain unverified. REP-07/REP-B structural corruption is reproduced in the dated crosswalk. The earlier archive-time checksum note below remains a historical record of the 2026-12-14 operation.
+
+
+2026-12-16 W1 design documents — SHA-256 of exact repository file content
+72786c8e336f3821c7b1b36507707c2df038eab336ffb170a0ac87c38253c060  FUNCTIONAL_E_W1_SESOI_AND_TOST_MARGIN_JUSTIFICATION_PROTOCOL_V0_1.md
+8a489aff851866254e835ba0655dca5271df9cb32555184ad382aef3524875b0  FUNCTIONAL_E_W1_INDEPENDENT_METHOD_REVIEW_BRIEF_2026-12-16.md
+cf650d1781847224c2b0d7757ae48306f3c81d90d094c0a1a32fff7157ae07e1  FUNCTIONAL_E_V0_2_SOURCE_RECOVERY_CROSSWALK_2026-12-16.md
+a8b3a9d28f3d46e057d309e7c406b52fc4e9e851a9cea0ba558a4aa3f8c63583  FUNCTIONAL_E_V0_2_RESIDUAL_GATE_AUDIT_2026-12-14.md
+b1407a721cff8f0c19f856793ca440aed49c77216698f824082671fb7d4ae6b1  README.md
+
+W1 status: owner-held v0.2 DOCX retrieval is satisfied for the hash-matched copy, but numerical practical-effect/TOST margins remain UNKNOWN, `Δπ`/`R_gap` utility bridges remain unvalidated, and independent non-author human methodological review has not been secured. No numeric margin or alpha is selected here.
