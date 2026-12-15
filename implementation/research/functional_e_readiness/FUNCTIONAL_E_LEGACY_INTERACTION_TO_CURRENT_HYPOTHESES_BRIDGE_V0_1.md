@@ -66,7 +66,7 @@ The current programme separates three claims:
 
 ### 2.1 The old and new H1/H2/H3 numbering must not be mixed
 
-The ResearchHub review preserved in [Issue #543's source-record comment](https://github.com/SepehrGhanbari/Ario/issues/543#issuecomment-7715655772) described an earlier three-hypothesis layout:
+The ResearchHub review preserved in [Issue #543's source-record comment](https://github.com/SepehrGhanbari/Ario/issues/543#issuecomment-7715655772) described an earlier three-hypothesis layout. This mapping is based on the reviewer's recorded description; the original ResearchHub proposal artifact itself has not been authenticated here, so this is a source-bounded historical crosswalk rather than a claim that the original proposal bytes were recovered:
 
 | Earlier ResearchHub label | Earlier question |
 |---|---|
