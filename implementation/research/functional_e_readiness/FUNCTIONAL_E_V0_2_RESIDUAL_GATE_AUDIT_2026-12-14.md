@@ -163,3 +163,19 @@ Historical SHA-256 of original v0.2 Markdown from the earlier handoff: c979c41c6
 The archive includes a reconstructed v0.2 summary, this supplemental audit, README and manifest. A detached HANDOFF_MANIFEST.sha256 carries the manifest digest; the manifest does not contain its own digest.
 
 **End of supplemental audit.**
+
+## 9. 2026-12-16 owner-held source recovery addendum
+
+The original-named v0.2 DOCX has now been located on the connected owner-held Windows computer at `C:\\Users\\xx4773\\Downloads\\Functional_E_Consolidated_Preregistration_Readiness_Report_v0_2.docx`. Its size is 55,980 bytes. A direct PowerShell `Get-FileHash -LiteralPath <path> -Algorithm SHA256` returned:
+
+`04368c048e216ac6396246b97b600d8a4cefb48d881153a819bca4b6d7d6e0ec`
+
+This exactly matches the reviewer-reported digest recorded in the 2026-12-14 audit. The result is `OWNER_HELD_COPY / SHA256_MATCH`; it does not authenticate the upstream source account, reviewer identity, transfer chain, or original download provenance. The original Markdown remains unrecovered. The reported 54-page pagination has not been independently verified in a Word/PDF render.
+
+Direct DOCX inspection found 559 body children, 407 paragraphs, 23 tables, zero embedded images, and a passing DOCX ZIP integrity check. REP-07 and REP-B equation fragments are split across table cells. Therefore the former R10 disposition `ACCEPTED_AS_REPORTED / NOT_REPRODUCED_HERE` is superseded **as of this 2026-12-16 inspection** by `REPRODUCED_FROM_HASH_MATCHED_DOCX`. The original table in §1 remains an accurate record of what was known during the 2026-12-14 operation; it is not retroactively rewritten.
+
+The structural defect is not a statistical validation. `Q_0.90(|D|)` remains a candidate amendment, explicitly `NOT_IDENTIFIED`, not a pinned source requirement or a validated gate. The recovered DOCX contains no `Δπ`, `R_gap`, or TOST term/definition. Absence from this report does not prove absence from every other possible primary source. See the dated crosswalk:
+
+`implementation/research/functional_e_readiness/FUNCTIONAL_E_V0_2_SOURCE_RECOVERY_CROSSWALK_2026-12-16.md`
+
+The programme disposition is unchanged: `NOT_PREREGISTRATION_READY / DESIGN_ONLY / NOT_IMPLEMENTED / NOT_EXECUTED / PB01_HOLD / NO_GO_FOR_IMPLEMENTATION`.
