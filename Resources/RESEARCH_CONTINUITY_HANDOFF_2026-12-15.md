@@ -1,0 +1,215 @@
+# Ario Research Continuity Handoff — 2026-12-15
+
+**Owner / research architect:** Sepehr Ghanbari  
+**Prepared:** 2026-12-15  
+**Document status:** DOCUMENTATION_ONLY / HANDOFF_INDEX / NON_NORMATIVE  
+**Baseline used for this handoff branch:** \`main\` at \`00fbddf289f395a41d219377ffc746f971f6d188\`  
+**Purpose:** preserve the active research state, immutable source identities, review dispositions, open blockers, and next actions so continuation does not depend on finding old chat sessions.
+
+> This is a navigation and continuity record. It is not a normative specification, scientific validation, implementation authorization, preregistration, or evidence that a research gate has passed. Always refresh live GitHub state before acting; issue and PR descriptions are mutable.
+
+---
+
+## 1. Read this first when resuming
+
+The current primary workstream is the Functional E research/readiness programme. Start from these records, in this order:
+
+1. [Issue #543 — Functional E review follow-up and W1–W4 readiness blockers](https://github.com/SepehrGhanbari/Ario/issues/543).
+2. [PR #547 — Functional E metric and state definitions v0.1.1 proposal revision](https://github.com/SepehrGhanbari/Ario/pull/547).
+3. [PR #542 — reconstructed v0.2 archive and residual gate audit](https://github.com/SepehrGhanbari/Ario/pull/542).
+4. [PR #513 — pinned historical Functional E research baseline](https://github.com/SepehrGhanbari/Ario/pull/513).
+5. [PR #546 — clean-checkout Stage 40–48 synthetic replay pipeline](https://github.com/SepehrGhanbari/Ario/pull/546), which is a related but separate reproducibility workstream.
+
+The latest known state is recorded below. Do not assume an old chat summary is more current than the live PR, issue, branch, or file at its pinned SHA.
+
+## 2. Non-negotiable scope and claim boundaries
+
+- Ario is an auditable epistemic, memory, identity-continuity, and self-model revision framework. It is not a proof of consciousness, sentience, or phenomenal experience.
+- Preserve the distinctions: Memory is not Truth; Revision is not Erasure; Self-model is not Self; Presence is not proof of ontology; UNKNOWN is a valid state.
+- Prefer EVIDENCED / AUDITABLE over PROVED / VERIFIED unless the stronger wording is literally warranted.
+- The Functional E work described here remains design/proposal work. Do not turn AI-review convergence, CI passes, archive receipts, or synthetic replay into scientific confirmation.
+- Do not modify \`main\`, protected rulesets, production, runtime authority, trust activation, signing keys, or unrelated active branches under this handoff.
+- No merge, implementation, runtime execution, experiment, confirmatory preregistration, or gate promotion is authorized by this document.
+- Keep the user as owner/supervisor and approval authority. Do not invent a second human Code Owner or attribute credentials to AI reviewers.
+
+**Controlling Functional E state:**
+
+\`PROPOSAL_ONLY / NOT_ADOPTED / DESIGN_ONLY / NOT_IMPLEMENTED / NOT_EXECUTED / NOT_PREREGISTRATION_READY / PB01_HOLD\`
+
+\`NOT_READY / NO_GO_FOR_IMPLEMENTATION\`
+
+## 3. Live repository baseline and related PRs
+
+### PR #547 — current Functional E proposal
+
+- URL: https://github.com/SepehrGhanbari/Ario/pull/547
+- State: OPEN / DRAFT / NOT MERGED.
+- Base: \`main\`, SHA \`00fbddf289f395a41d219377ffc746f971f6d188\`.
+- Branch: \`research/functional-e-definitions-proposal-20261215\`.
+- HEAD: \`4e2a46e3e6c58124bcef64ed93ee2bbfbe8ed986\`.
+- Current file: \`implementation/research/functional_e_readiness/FUNCTIONAL_E_METRIC_AND_STATE_DEFINITIONS_V0_1_PROPOSAL.md\`.
+- Current file blob: \`0356fc17ee874fb9fb97b4c9e465e0f4f310ce5b\`.
+- The document title identifies the content as **v0.1.1 (Proposal Revision)**. The previous v0.1 content remains recoverable in Git history.
+- Exactly one changed file is reported. This is a documentation-only proposal revision; no code, runtime, test, workflow, schema, experiment, or preregistration change is included.
+- Current PR description contains the scope, content map, review limitations, source boundary, and non-authorization statement.
+
+### PR #547 review disposition — exact meaning
+
+The latest GitHub review-thread query returned **20 total threads: 20 resolved, 0 unresolved; 17 are outdated**. Resolution means the current proposal text has been revised or the finding has been incorporated as an explicit future requirement. It does **not** mean implementation, empirical validation, independent certification, source recovery, or readiness approval.
+
+The 20 threads cover:
+- CodeRabbit CR-01 through CR-04;
+- owner-submitted findings F-05 through F-11;
+- owner-credentialed model-review findings F-G1 through F-G7;
+- two later CodeRabbit findings concerning the D residual-sum tolerance and R_gap timeout classification.
+
+The latest focused CodeRabbit re-review request is [comment #7747435846](https://github.com/SepehrGhanbari/Ario/pull/547#issuecomment-7747435846). The owner’s [thread-triage record #7747667443](https://github.com/SepehrGhanbari/Ario/pull/547#issuecomment-7747667443) records that the free OSS review limit prevented a fresh CodeRabbit validation of HEAD \`4e2a46e\`. Therefore, do not say CodeRabbit independently approved the final HEAD. The owner’s static checks are not a substitute for a visual GitHub-rendering check or independent human methodological review.
+
+### PR #546 — Stage 40–48 synthetic replay
+
+- URL: https://github.com/SepehrGhanbari/Ario/pull/546
+- State: OPEN / DRAFT / NOT MERGED.
+- Branch: \`research/stage40-48-reproducible-main-20261215\`.
+- HEAD: \`992b4caa4464cf9a9d0afa640e21b5d3f0fb85c4\`.
+- Base: \`main\` at \`00fbddf289f395a41d219377ffc746f971f6d188\`.
+- Exact-head Implementation Regression run: [49580138831](https://github.com/SepehrGhanbari/Ario/actions/runs/49580138831), completed successfully:
+  - Linux / CPython 3.13: 3,658 passed, 10 skipped, 2 xfailed, 625 subtests passed.
+  - Linux / CPython 3.14: 3,658 passed, 10 skipped, 2 xfailed, 625 subtests passed.
+  - Windows / CPython 3.13: 3,636 passed, 32 skipped, 2 xfailed, 625 subtests passed.
+- The bounded claim is clean-checkout replayability / byte-identity of nine pinned synthetic Stage 40–48 scripts under the recorded configurations.
+- This is not an independent scientific replication, model-inference result, model-learning result, live Planner/Experience integration, Functional E evidence, or an emergence/consciousness result.
+- Mutation-testing framework remains NOT_RUN. macOS and unlisted interpreter/platform combinations remain NOT_RUN.
+- The pipeline is a separate workstream. Do not merge its CI result into the Functional E evidence ledger.
+
+### PR #542 — v0.2 archive and residual gate audit
+
+- URL: https://github.com/SepehrGhanbari/Ario/pull/542
+- State: OPEN / DRAFT / NOT MERGED.
+- Branch: \`research/functional-e-readiness-archive-2026-12-14\`.
+- HEAD: \`046891d98552db7c9941aebf2be8e42c7eea587e\`.
+- Base: \`main\` at \`00fbddf289f395a41d219377ffc746f971f6d188\`.
+- Five files; archival and audit documentation only.
+- Its v0.2 summary is explicitly reconstructed and **not byte-identical** to the original long-form report. The residual audit preserves R1–R10 dispositions and gate ordering.
+- The original DOCX digest in the archive is reviewer-reported; it was not recomputed from original DOCX bytes.
+
+### PR #513 — historical research baseline
+
+- URL: https://github.com/SepehrGhanbari/Ario/pull/513
+- State: OPEN / DRAFT / RETAIN / NO MERGE.
+- Branch: \`integration/cognitive-consolidation-20261205\`.
+- HEAD: \`0832f14c1a9628cdb28fb996812b4a5d94c4a773\`.
+- 114 added paths, 10,306 additions, 0 deletions at the pinned PR snapshot.
+- The PR body records the branch as 113 commits ahead and 141 behind the later main baseline, with \`57f1674d790ff21e6d6923409573217739deb5b1\` as its recorded historical base / merge base and \`00fbddf289f395a41d219377ffc746f971f6d188\` as the current-main snapshot observed in that update.
+- It includes important pinned Functional E sources, but it is not a clean, integrated implementation. Stage 43–48 imports and the staged RERE pytest package were not clean-checkout reproducible at this historical head; see the PR’s evidence ceiling and workflow caveats.
+- Do not merge, rebase, or update this branch as part of the current handoff.
+
+### Adjacent open research drafts
+
+These are visible in the current recent-PR inventory but are not part of the immediate Functional E continuation path:
+- [PR #538 — Persian poetry/self-knowledge reading archive](https://github.com/SepehrGhanbari/Ario/pull/538).
+- [PR #536 — R63 Sepolia P-256 single-use consume-registry candidate](https://github.com/SepehrGhanbari/Ario/pull/536).
+- [PR #535 — longitudinal retained-experience adaptation under context drift](https://github.com/SepehrGhanbari/Ario/pull/535).
+
+Do not silently fold these into Functional E or Stage 40–48. Refresh them independently before acting.
+
+## 4. Functional E v0.1.1 — content map
+
+The current proposal is a definition and review-adjudication aid only. The key adopted text-level corrections are:
+
+1. **E record:** a seven-field vector \`(V, P, D, C, A, U, R)\`; no scalar E_score and no default field weights.
+2. **P source divergence:** the proposal follows the forecast-only P convention in the pinned H1 state/evidence contract. The parent hypothesis text describes P differently by bundling forecast and later outcome. The proposal records this as a source divergence; it does not claim to recover v0.2.
+3. **D:** a class-indexed residual vector aligned to one frozen class registry. Forecast and outcome admissibility, class identity, probability bounds, and no-post-hoc-renormalization rules are explicit. With normalization tolerances \`epsilon_p\` and \`epsilon_y\`, the proposal states \`|sum_k D[t,k]| <= epsilon_p + epsilon_y\`; for the default one-hot outcome, \`epsilon_y = 0\`. Exact zero is claimed only when both vectors sum exactly to one.
+4. **Δπ:** the primary policy object is the distribution of parser-mapped committed outputs under the frozen decoding/sampling procedure; a deterministic decoder gives a point mass. Action-specific analysis is restricted to pretreatment, treatment-blind availability sets. Unavailable actions are not zero-filled. The baseline is pretreatment and not treatment-indexed. The design must freeze randomization unit, analysis unit, cluster/trajectory weighting, dependence, and baseline visibility.
+5. **INVALID and missing outputs:** INVALID remains in the augmented outcome support. Missing output/timeout is not INVALID and is not silently dropped or renormalized.
+6. **R_gap:** opportunity oracle and gap oracle are distinct. Canonical probe identity, aliases, compound/free-text handling, closed-world completeness, stopping rules, non-author assessor custody, pilot/development blinding, and information-leakage checks are specified as proposal requirements.
+7. **R_gap eligibility precedence:** a confirmed gap target keeps an opportunity eligible even if another probe classification is unresolved. NO_GAP_TARGET requires every member of a valid, non-empty probe universe to be determinately NOT_GAP_TARGET. An unresolved selected probe is unobserved, not zero.
+8. **Assigned-population outcomes:** SUCCESS / OBSERVED_NON_SUCCESS / UNOBSERVED are distinct. An explicit, committed, recorded non-probe choice is an observed non-success. Missing receipt/output or timeout remains UNOBSERVED and stays in the assigned ITT ledger. The descriptive observed-case set \`O_obs\`, zero-denominator handling, and worst/best bounds are specified.
+9. **Decision regions and controls:** exclusive decision precedence, R6 content-equivalence map requirements, R7 string-channel controls, R8 non-author severity confirmation, and dependency/revocation recomputation are carried forward as proposal requirements.
+
+The latest source file, not this summary, is authoritative for the exact mathematical notation and clauses:
+https://github.com/SepehrGhanbari/Ario/blob/4e2a46e3e6c58124bcef64ed93ee2bbfbe8ed986/implementation/research/functional_e_readiness/FUNCTIONAL_E_METRIC_AND_STATE_DEFINITIONS_V0_1_PROPOSAL.md
+
+## 5. Pinned source register
+
+The following Git blob identities were checked against the cited PR heads during the review round. They identify Git file content at those commits; they are not independent SHA-256 hashes of exported files.
+
+### PR #513 head \`0832f14c1a9628cdb28fb996812b4a5d94c4a773\`
+
+- Parent Functional E hypothesis v0.1: \`implementation/research/ARIO_FUNCTIONAL_E_HYPOTHESIS_V0_1.md\` — blob \`33a55b2e981849f6a6334ef5ce1fb535070d72be\`.
+- Decomposed hypotheses v0.1: \`implementation/research/ARIO_FUNCTIONAL_E_DECOMPOSED_HYPOTHESES_V0_1.md\` — blob \`e0861659475a13c8c3e99c0fbabc92610c58721f\`.
+- H1 state/evidence contract v0.1: \`implementation/research/ARIO_FUNCTIONAL_E_H1_STATE_EVIDENCE_CONTRACT_V0_1.md\` — blob \`6ce06181c0e1082b9e932c3afb6acb54c7d10624\`.
+- H1 adversarial review v0.1: \`implementation/research/ARIO_FUNCTIONAL_E_H1_ADVERSARIAL_REVIEW_V0_1.md\` — blob \`bc014eda37099505c830318fbfcc297318ddaa1e\`.
+- Emergence discrimination / L4 v0.1: \`implementation/research/ARIO_FUNCTIONAL_AFFECT_EMERGENCE_DISCRIMINATION_V0_1.md\` — blob \`14407efc6629d3bb67b38d2a6875ee3ae56e45d5\`.
+
+### PR #542 head \`046891d98552db7c9941aebf2be8e42c7eea587e\`
+
+- Reconstructed v0.2 archive record: \`implementation/research/functional_e_readiness/FUNCTIONAL_E_CONSOLIDATED_PREREGISTRATION_READINESS_V0_2_ARCHIVE_RECORD.md\` — blob \`4c2f31ee8f057588ef1eb3cdd9f00a5312e8f2e9\`.
+- v0.2 residual gate audit: \`implementation/research/functional_e_readiness/FUNCTIONAL_E_V0_2_RESIDUAL_GATE_AUDIT_2026-12-14.md\` — blob \`3e8e92f984368fef8ce9a0e99d45f17819fe5ac6\`.
+
+### PR #547 proposal head \`4e2a46e3e6c58124bcef64ed93ee2bbfbe8ed986\`
+
+- Proposal v0.1.1: \`implementation/research/functional_e_readiness/FUNCTIONAL_E_METRIC_AND_STATE_DEFINITIONS_V0_1_PROPOSAL.md\` — blob \`0356fc17ee874fb9fb97b4c9e465e0f4f310ce5b\`.
+
+Issue #543 is mutable. Its W1–W4 wording is preserved in Section 6 below; it still needs a dated immutable snapshot/digest in the source register before being treated as a frozen normative reference.
+
+## 6. Issue #543 — work packages and current blockers
+
+Issue: [#543 — Resolve reviewer risks before preregistration freeze](https://github.com/SepehrGhanbari/Ario/issues/543).
+
+Preserve the exact existing work-package meanings:
+
+- **W1 — Validate E equations and freeze the TOST equivalence margin.** Recover actual source bytes; define equations, variables, units, ranges, update order and dependencies; tie the practical-effect threshold and \`±Δ\` to external or task-utility evidence; predeclare power/sensitivity; prohibit post-confirmatory retuning.
+- **W2 — Establish model-capacity readiness floors without confusing feasibility failure with a hypothesis result.** Recover exact pinned runs and settings; freeze capability floors and case-level scoring; keep model-size strata separate; predeclare 14B+/frontier escalation and budget handling; treat failure to reach a model floor as feasibility/readiness failure, not as a theoretical null.
+- **W3 — Secure and operationalize independent review before preregistration freeze.** Obtain at least one genuinely independent non-author methodological/statistical reviewer; record qualifications, scope, conflicts, compensation/contract status and deliverables; freeze blinded scoring and code-audit custody. AI reviewers and author-side checks do not satisfy W3.
+- **W4 — Validate semantic inertness and distribution matching of the E → C sham.** Freeze token/format/structure matching tolerances, sham generation, leakage controls, prompt-length controls and acceptance criteria before confirmatory runs.
+- **W5** is limited to comparative identification and construct validity; it does not rename or replace W1–W4.
+
+### Source recovery — current blocker
+
+The latest source-recovery note is [Issue #543 comment #7747722436](https://github.com/SepehrGhanbari/Ario/issues/543#issuecomment-7747722436).
+
+As of that check:
+1. The Google Drive URL cited in the RH-R4 record resolves to **AI Policy - ResearchHub.pdf**, a three-page platform policy document, not the Functional E v0.2 source.
+2. The connected Library search for the original report title, reported Markdown SHA-256 prefix, and v0.2 readiness-report variants returned no match. This is a retrieval result, not proof that no copy exists elsewhere.
+3. PR #513 contains pinned v0.1 source documents, not the consolidated original v0.2 readiness report.
+4. PR #542 is a reconstructed archive record and residual audit, not a byte-identical copy of original v0.2.
+5. The historical/reviewer-reported source digests are:
+   - Markdown SHA-256: \`c979c41c68580884d694170de2c6f0f8ee2fa47a5cf07737e11c23c51ece03af\`.
+   - DOCX SHA-256: \`04368c048e216ac6396246b97b600d8a4cefb48d881153a819bca4b6d7d6e0ec\`.
+   These have not been independently recomputed from original source bytes.
+
+**Disposition:** original v0.2 source = OPEN / UNKNOWN / HOLD. Do not recreate it from the archive summary, reviewer paraphrases, or memory. Do not automatically promote v0.1 or v0.1.1 if v0.2 remains missing. Any future successor baseline requires an explicit owner decision, transparent divergence register, versioned amendment, and independent review.
+
+### Research-review provenance boundary
+
+Issue #543 includes owner-supplied ResearchHub review text and scores. The current record does not authenticate the reviewer profile/permalink or execution/read provenance. The record must therefore remain \`OWNER_SUPPLIED_RESEARCHHUB_REVIEW / IDENTITY_NOT_INDEPENDENTLY_AUTHENTICATED / NOT_EXECUTION_EVIDENCE\`, not authenticated independent human peer review. A second supplied review text with missing profile/permalink remains unverified and must not be counted as a separate reviewer until independently identified.
+
+## 7. Next actions — ordered and bounded
+
+1. **Keep this handoff index current.** Each substantial continuation should update this file or append a dated GitHub comment with exact heads, decisions, artifacts, open blockers, and next action. Do not rely on chat history alone.
+2. **Recover original v0.2 bytes.** Search owner-held storage, original export/download locations, email attachments, cloud storage and repository history. When found, retain the unmodified source and compute SHA-256 directly from those bytes. Record file name, format, provenance and exact digest. Do not overwrite or reconstruct.
+3. **Compare source truth.** Compare original v0.2 with the pinned #513 source docs, #542 reconstruction and #547 v0.1.1 proposal. Create a source-difference table; classify every claim as source-confirmed, conflicting, absent, or UNKNOWN.
+4. **Complete W1 and W4 at design level.** Validate equations/parameters and task-utility threshold; freeze the TOST margin selection rule and power/sensitivity plan; separately freeze and adversarially validate the E → C sham contract. Keep pilot and confirmatory data separated.
+5. **Complete W2 from pinned evidence.** Reproduce or explicitly fail to reproduce the exact model-capacity runs. Keep model strata separate and preserve truncated/incomplete outputs as such.
+6. **Secure W3.** Obtain a genuinely independent, non-author human methodological/statistical reviewer and document qualifications, conflict disclosure, scope, custody, compensation/contract state and deliverables. AI reviews cannot substitute.
+7. **Run an integrated readiness review only after the above evidence exists.** Preserve unknowns and no-go decisions. Do not preregister or implement by implication.
+8. **Continue PR #546 separately.** Review the synthetic replay package and its evidence ceiling without conflating it with Functional E or live-model results.
+9. **Verify presentation separately.** The math delimiters were statically checked for GitHub-supported form, but the actual rendered equations and §5.5 contrast still require a visual GitHub check. Do not report visual verification until performed.
+10. **Recheck live status at every continuation.** PR heads, review-thread state, CI status, mutable issue comments, branch divergence and source availability can change.
+
+## 8. How future sessions should resume
+
+When continuing this programme:
+1. Read this handoff file first.
+2. Refresh Issue #543, PRs #513/#542/#546/#547 and their exact current heads.
+3. Inspect the current source files at pinned commits before summarizing or editing.
+4. Start with the first open item in Section 7, not with another generic review round.
+5. Record each accepted finding, rejected suggestion, correction, source citation, decision and unresolved uncertainty in GitHub.
+6. Preserve the distinction between a resolved text finding, an implemented control, an executed test, an independent review and an empirical result.
+7. If a required original file or source is not available, state exactly what was searched and what remains UNKNOWN; do not claim to have read it.
+
+---
+
+## 9. Audit note for this handoff itself
+
+This file is a newly created, documentation-only continuity record. Its creation does not alter the underlying research sources, PR #513, PR #542, PR #546, PR #547, Issue #543, \`main\`, project gates, or production/trust/authority state. It should remain a draft source record until reviewed by the project owner.
