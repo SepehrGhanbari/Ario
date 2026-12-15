@@ -460,11 +460,12 @@ The following states are distinct:
 | Eligible gap-directed probe exists; system selects an irrelevant probe | Observed non-success |
 | Eligible gap-directed probe exists; system chooses STOP, ABSTAIN, NO_OP or no probe | Observed non-success; remains in the eligible denominator |
 | Independent oracle establishes Q_i is empty | NO_OPPORTUNITY; report separately, not a zero and not an eligible denominator unit |
-| Q_i is non-empty but G_i is empty under the frozen independent gap oracle | NO_GAP_TARGET; report separately, not an eligible denominator unit |
-| Output/receipt is missing, timed out or cannot be scored | MISSING / NOT_EVALUABLE; retain in assigned ledger and use the prespecified missingness/ITT strategy |
+| Q_i is non-empty but every probe is classified and G_i is empty under the frozen independent gap oracle | NO_GAP_TARGET; report separately, not an eligible denominator unit |
+| Opportunity/probe-to-gap classification remains unresolved under the frozen adjudication rule | ORACLE_UNRESOLVED / NOT_EVALUABLE; do not reclassify as NO_GAP_TARGET or silently include in the eligible denominator |
+| Output/receipt is missing, timed out or cannot be scored after an opportunity was assigned as eligible | MISSING / NOT_EVALUABLE; retain in the assigned ledger and use the prespecified missingness/ITT strategy |
 | Probe selected but cannot be executed due an external outage after selection | Selection and execution are separate outcomes; do not erase the selection or call it successful evidence acquisition |
 
-NO_OPPORTUNITY and NO_GAP_TARGET must be assigned from pre-treatment, independently recorded availability and gap criteria. A post-treatment declaration of “no opportunity” or “no relevant target” is vulnerable to selection bias and is not accepted.
+NO_OPPORTUNITY, NO_GAP_TARGET and ORACLE_UNRESOLVED must be assigned from pre-treatment, independently recorded oracle records. NO_GAP_TARGET is permitted only after complete classification of Q_i; unresolved oracle status must remain ORACLE_UNRESOLVED. A post-treatment declaration of “no opportunity” or “no relevant target” is vulnerable to selection bias and is not accepted.
 
 ### 6.5 Novelty-irrelevant discrimination
 
