@@ -1,22 +1,24 @@
 ARIO FUNCTIONAL E READINESS ARCHIVE — HANDOFF MANIFEST
-Record date: 2026-12-14
-Archive status: RECONSTRUCTED_ARCHIVE_RECORD + SUPPLEMENTAL_RESIDUAL_AUDIT
+Record date: 2026-12-14; dated updates: 2026-12-16
+Archive status: RECONSTRUCTED_ARCHIVE_RECORD + SUPPLEMENTAL_RESIDUAL_AUDIT + SOURCE_RECOVERY_CROSSWALK + W1_DESIGN_PROTOCOL
 Repository target: implementation/research/functional_e_readiness/
 Intended branch: research/functional-e-readiness-archive-2026-12-14
 Branch base (main HEAD at branch creation): 00fbddf289f395a41d219377ffc746f971f6d188
 
-ARCHIVE FILES — SHA-256 OF EXACT BYTES
+SHA-256 OF EXACT REPOSITORY FILE CONTENT
 2f2329d4d4e08f5853c4e8e222db96e1354f08476f7482955eb74df84cfbc1b3  FUNCTIONAL_E_CONSOLIDATED_PREREGISTRATION_READINESS_V0_2_ARCHIVE_RECORD.md
+a8b3a9d28f3d46e057d309e7c406b52fc4e9e851a9cea0ba558a4aa3f8c63583  FUNCTIONAL_E_V0_2_RESIDUAL_GATE_AUDIT_2026-12-14.md
 b1407a721cff8f0c19f856793ca440aed49c77216698f824082671fb7d4ae6b1  README.md
+cf650d1781847224c2b0d7757ae48306f3c81d90d094c0a1a32fff7157ae07e1  FUNCTIONAL_E_V0_2_SOURCE_RECOVERY_CROSSWALK_2026-12-16.md
+72786c8e336f3821c7b1b36507707c2df038eab336ffb170a0ac87c38253c060  FUNCTIONAL_E_W1_SESOI_AND_TOST_MARGIN_JUSTIFICATION_PROTOCOL_V0_1.md
+8a489aff851866254e835ba0655dca5271df9cb32555184ad382aef3524875b0  FUNCTIONAL_E_W1_INDEPENDENT_METHOD_REVIEW_BRIEF_2026-12-16.md
 
-
-The SHA-256 of this manifest is supplied as the detached companion file HANDOFF_MANIFEST.sha256; it is intentionally not embedded in this file to avoid a self-referential digest.
+The SHA-256 of this manifest is supplied as the detached companion file HANDOFF_MANIFEST.sha256. It is intentionally not embedded here to avoid a self-referential digest.
 
 HISTORICAL / REVIEWER-REPORTED CHECKSUMS FOR ORIGINAL V0.2 DELIVERABLES
-These checksums refer to the original deliverables, not to the reconstructed archive files. They are retained as provenance metadata and were not independently recomputed in this operation because the original bytes were unavailable.
-
-c979c41c68580884d694170de2c6f0f8ee2fa47a5cf07737e11c23c51ece03af  Functional_E_Consolidated_Preregistration_Readiness_Report_v0_2.md (historical; not revalidated)
-04368c048e216ac6396246b97b600d8a4cefb48d881153a819bca4b6d7d6e0ec  Functional_E_Consolidated_Preregistration_Readiness_Report_v0_2.docx (reviewer-reported; not rehashed here)
+These checksums refer to original deliverables, not to the reconstructed archive files:
+c979c41c68580884d694170de2c6f0f8ee2fa47a5cf07737e11c23c51ece03af  Functional_E_Consolidated_Preregistration_Readiness_Report_v0_2.md (historical; not recovered/rehashed)
+04368c048e216ac6396246b97b600d8a4cefb48d881153a819bca4b6d7d6e0ec  Functional_E_Consolidated_Preregistration_Readiness_Report_v0_2.docx (directly rehashed on 2026-12-16 from owner-held Downloads copy; matches historically reported digest)
 
 PINNED SOURCE BLOBS (PR #513 HEAD 0832f14c1a9628cdb28fb996812b4a5d94c4a773)
 6ce06181c0e1082b9e932c3afb6acb54c7d10624  implementation/research/ARIO_FUNCTIONAL_E_H1_STATE_EVIDENCE_CONTRACT_V0_1.md
@@ -31,30 +33,24 @@ Runtime main HEAD:          00fbddf289f395a41d219377ffc746f971f6d188
 57f1674... -> 00fbddf...: ahead 141 / behind 0
 00fbddf... -> 0832f14...: ahead 113 / behind 141; merge base 57f1674...
 
-DISPOSITION
-NOT_READY / NOT_PREREGISTRATION_READY / DESIGN_ONLY / NOT_IMPLEMENTED /
-NOT_EXECUTED / PB01_HOLD / NO_GO_FOR_IMPLEMENTATION
+2026-12-16 SOURCE-RECOVERY UPDATE
+Owner-held copy:
+C:\Users\xx4773\Downloads\Functional_E_Consolidated_Preregistration_Readiness_Report_v0_2.docx
+Size: 55,980 bytes
+SHA-256: 04368c048e216ac6396246b97b600d8a4cefb48d881153a819bca4b6d7d6e0ec
+Result: hash match to historically/reviewer-reported digest. This establishes the inspected owner's copy's byte identity against that digest; it does not authenticate the source account, reviewer identity, or transfer chain. The original Markdown was not recovered. The 54-page rendered pagination claim was not independently verified.
+REP-07 / REP-B table-cell splitting was directly reproduced from the hash-matched DOCX. Q90 remains a proposed NOT_IDENTIFIED target, not a verified statistical gate.
 
-REVIEW PROVENANCE
-The first Grok critique is USER_ATTRIBUTED / PROVENANCE_NOT_INDEPENDENTLY_VERIFIED.
-The R1-R10 supplemental audit is USER_SUPPLIED; reviewer identity, model/product,
-prompt, execution environment, tool access, and independent custody are not authenticated.
-Neither review is represented as independent human approval or experiment evidence.
+2026-12-16 W1 DESIGN UPDATE
+The W1 margin protocol separates SESOI, equivalence bounds, harm/non-inferiority margins, absolute arm floors, and operational failure/missingness boundaries. It requires task-utility anchors and an estimand-first deterministic margin derivation. No numeric margin, alpha, sample size, or power target is selected.
+The W1 independent-review brief specifies a qualified human non-author reviewer, conflict/source-access declarations, review questions and deliverables. No reviewer has accepted. No budget or contract is secured; the initial request is volunteer-only.
+W1 status: DOCX source retrieval satisfied for hash-matched owner-held copy; original Markdown, source provenance, 54-page rendering, numeric practical-effect/TOST margin, Δπ/R_gap utility bridges, power/precision, and independent non-author review remain open.
+W3 remains OPEN / HOLD.
 
-ARCHIVAL LIMITATION
-The original long-form v0.2 Markdown/DOCX deliverables were not retrievable during
-this archive operation. The v0.2 archive record is explicitly labelled as a
-reconstruction from the retained handoff summary, not a byte-identical restoration.
-The DOCX digest above is reviewer-reported and not rehashed in this operation.
+REVIEW PROVENANCE AND ARCHIVAL LIMITS
+The original long-form v0.2 Markdown/DOCX were not available during the 2026-12-14 archive operation. The v0.2 archive record remains a reconstruction from retained handoff material, not a byte-identical restoration.
+The R1–R10 supplemental review was user-supplied; reviewer identity, model/product, prompt, execution environment, tool access, and independent custody were not authenticated.
+The 2026-12-16 owner-held DOCX hash match does not retroactively authenticate the prior reviewer or source-transfer provenance.
 
-
-2026-12-16 source-recovery note: the original-named v0.2 DOCX was located as an owner-held Downloads copy and its SHA-256 was independently recomputed to match the historical/reviewer-reported value. Source-transfer provenance and reviewer identity remain unauthenticated; original Markdown and the reported 54-page pagination remain unverified. REP-07/REP-B structural corruption is reproduced in the dated crosswalk. The earlier archive-time checksum note below remains a historical record of the 2026-12-14 operation.
-
-
-2026-12-16 W1 design documents — SHA-256 of exact repository file content
-72786c8e336f3821c7b1b36507707c2df038eab336ffb170a0ac87c38253c060  FUNCTIONAL_E_W1_SESOI_AND_TOST_MARGIN_JUSTIFICATION_PROTOCOL_V0_1.md
-8a489aff851866254e835ba0655dca5271df9cb32555184ad382aef3524875b0  FUNCTIONAL_E_W1_INDEPENDENT_METHOD_REVIEW_BRIEF_2026-12-16.md
-cf650d1781847224c2b0d7757ae48306f3c81d90d094c0a1a32fff7157ae07e1  FUNCTIONAL_E_V0_2_SOURCE_RECOVERY_CROSSWALK_2026-12-16.md
-a8b3a9d28f3d46e057d309e7c406b52fc4e9e851a9cea0ba558a4aa3f8c63583  FUNCTIONAL_E_V0_2_RESIDUAL_GATE_AUDIT_2026-12-14.md
-
-W1 status: owner-held v0.2 DOCX retrieval is satisfied for the hash-matched copy, but numerical practical-effect/TOST margins remain UNKNOWN, `Δπ`/`R_gap` utility bridges remain unvalidated, and independent non-author human methodological review has not been secured. No numeric margin or alpha is selected here.
+PROGRAMME DISPOSITION
+NOT_READY / NOT_PREREGISTRATION_READY / DESIGN_ONLY / NOT_IMPLEMENTED / NOT_EXECUTED / PB01_HOLD / NO_GO_FOR_IMPLEMENTATION
