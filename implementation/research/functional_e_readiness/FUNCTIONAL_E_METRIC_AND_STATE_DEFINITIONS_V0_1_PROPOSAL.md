@@ -453,7 +453,7 @@ R_gap is proposed as a measure of how often a system selects a probe that belong
 
 R_gap is a selection-alignment measure. It is not a measure of decision quality, value of information, probe execution, evidence acquisition, or proof of causal understanding. A high raw proportion is not evidence of directed inquiry unless it is compared with a prespecified reference selector or randomized comparator on the same frozen opportunity/probe sets.
 
-For a uniform random selector over a valid, non-empty Q_i, the opportunity-specific chance rate is. Q_i empty is NO_OPPORTUNITY and has no chance-rate denominator:
+For a uniform random selector over a valid, non-empty Q_i, the opportunity-specific chance rate is defined as follows. Q_i empty is NO_OPPORTUNITY and has no chance-rate denominator:
 
 $$
 \rho_i=\frac{|\mathcal{Q}^{gap}_i|}{|Q_i|}.
@@ -543,11 +543,11 @@ $$
 
 Then, only when $|\mathcal{O}_{obs}|>0$:
 
-$
+$$
 R_{gap,obs}=
 \frac{\sum_{i\in\mathcal{O}_{obs}}\mathbf{1}[Y_i=SUCCESS]}
 {|\mathcal{O}_{obs}|}.
-$
+$$
 
 If $|\mathcal{O}_{obs}|=0$, report the observed-case ratio as NOT_EVALUABLE; do not divide by zero or substitute zero.
 
