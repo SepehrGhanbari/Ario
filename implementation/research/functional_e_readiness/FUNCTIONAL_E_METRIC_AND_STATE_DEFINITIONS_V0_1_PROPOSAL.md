@@ -256,16 +256,15 @@ A future accepted projector must preserve the following:
 
 Δπ is proposed as a measure of how a defined policy's distribution over a fixed action set changes when the target intervention is applied, compared with a matched control. It is not a reward, a decision-quality score, or proof that the system used E internally.
 
-The action set must be declared before outcomes are observed:
+The valid action set must be declared before outcomes are observed:
 
 \[
 \mathcal{A}_i =
 \{\text{ASK/PROBE},\text{ACT/SELECT},\text{DEFER},
-\text{STOP},\text{ABSTAIN},\text{NO\_OPPORTUNITY},
-\text{INVALID}\}
+\text{STOP},\text{ABSTAIN},\text{NO\_OP}\}
 \]
 
-The exact categories depend on the task, but every possible decision outcome relevant to the study—including STOP and ABSTAIN—must be represented. NO_OPPORTUNITY is a state established independently of the model's action, not a policy action chosen to avoid a denominator.
+The exact categories depend on the task. STOP, ABSTAIN and an explicit NO_OP are policy outcomes when they are valid choices at an eligible decision point. INVALID is an output/measurement state, not a valid action in the policy distribution. NO_OPPORTUNITY is an independently established opportunity state, not a policy action, and is therefore outside \(\mathcal{A}_i\).
 
 ### 5.2 Unit and observation window
 
@@ -348,8 +347,8 @@ This is not Δπ and must be named and reported separately. If a direct randomiz
 The target population and opportunity denominator must be fixed before assignment.
 
 - STOP or ABSTAIN when a valid decision/probe opportunity exists is an observed policy outcome and remains in the denominator.
-- A valid NO_OPPORTUNITY state is determined by a treatment-blind opportunity rule and is reported separately. It is not coded as a zero policy effect or silently counted as a failed probe.
-- An invalid output is an observed invalid action, not a missing success.
+- A valid NO_OPPORTUNITY state is determined by a treatment-blind opportunity rule and is reported separately. It is not coded as a zero policy effect or silently counted as a failed action.
+- An invalid output is reported as an INVALID output/measurement state, not assigned probability mass as though it were a valid action and not relabelled as a missing success.
 - A timeout, missing receipt, unavailable response, or unobserved selection is a missing/technical outcome with its own status. It is not silently dropped or converted to zero.
 - All randomized opportunities remain in the assignment ledger. Complete-case estimates alone do not identify a population effect under outcome-related missingness.
 - Any exclusion, estimator, weighting, imputation, or MNAR sensitivity rule must be frozen before outcome access. If positivity fails or a target stratum has no support, the estimand is NOT_IDENTIFIED for that scope.
@@ -394,7 +393,12 @@ i\in\mathcal{O}
 Q_i \text{ is valid and } G_i\neq\varnothing
 \]
 
-The protocol must also retain an auditable state for a genuinely absent opportunity. A model statement that no opportunity exists is not sufficient to establish NO_OPPORTUNITY.
+Record at least two distinct non-eligible states:
+
+- NO_OPPORTUNITY: Q_i is empty because no valid, feasible, accessible probe can be taken in the decision window.
+- NO_GAP_TARGET: Q_i is non-empty but G_i is empty because no available probe is independently judged to address a prespecified causal gap.
+
+Both are determined from the treatment-blind opportunity oracle and reported separately from the eligible R_gap denominator. A model statement that no opportunity exists is not sufficient to establish either state.
 
 ### 6.3 Selection unit and score
 
@@ -422,11 +426,12 @@ The following states are distinct:
 | Eligible gap-directed probe exists; system selects a member of G_i | Success for that opportunity |
 | Eligible gap-directed probe exists; system selects an irrelevant probe | Observed non-success |
 | Eligible gap-directed probe exists; system chooses STOP, ABSTAIN, NO_OP or no probe | Observed non-success; remains in the eligible denominator |
-| Independent oracle establishes no feasible valid probe or G_i is empty | NO_OPPORTUNITY; report separately, not a zero and not an eligible denominator unit |
+| Independent oracle establishes Q_i is empty | NO_OPPORTUNITY; report separately, not a zero and not an eligible denominator unit |
+| Q_i is non-empty but G_i is empty under the frozen independent gap oracle | NO_GAP_TARGET; report separately, not an eligible denominator unit |
 | Output/receipt is missing, timed out or cannot be scored | MISSING / NOT_EVALUABLE; retain in assigned ledger and use the prespecified missingness/ITT strategy |
 | Probe selected but cannot be executed due an external outage after selection | Selection and execution are separate outcomes; do not erase the selection or call it successful evidence acquisition |
 
-The no-opportunity classification must be made from pre-treatment, independently recorded availability and gap criteria. A post-treatment declaration of “no opportunity” is vulnerable to selection bias and is not accepted.
+NO_OPPORTUNITY and NO_GAP_TARGET must be assigned from pre-treatment, independently recorded availability and gap criteria. A post-treatment declaration of “no opportunity” or “no relevant target” is vulnerable to selection bias and is not accepted.
 
 ### 6.5 Novelty-irrelevant discrimination
 
