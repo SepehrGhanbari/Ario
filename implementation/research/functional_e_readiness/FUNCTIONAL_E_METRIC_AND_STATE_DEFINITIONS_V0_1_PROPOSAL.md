@@ -290,48 +290,58 @@ Where repeated outputs are used to estimate action frequencies, the protocol mus
 
 If the system is deterministic and no justified probability representation exists, report categorical action-switch rates or transition tables across independent case units. Do not manufacture a probability distribution from a single deterministic output.
 
-### 5.4 Per-condition policy difference
+### 5.4 Per-opportunity policy revision
 
-For each eligible case i and action a, define the proposed within-case policy contrast:
-
-\[
-\Delta\pi_i(a)=\pi_i^{1}(a)-\pi_i^{0}(a)
-\]
-
-The result is a vector over the frozen action set:
+For each eligible opportunity i and assigned condition z, define the policy distribution immediately before the prespecified update and at the fixed post-update decision point:
 
 \[
-\Delta\boldsymbol{\pi}_i =
-(\Delta\pi_i(a):a\in\mathcal{A}_i)
+\Delta\pi_{i,z}(a)=
+\pi^{post}_{i,z}(a)-\pi^{pre}_{i,z}(a)
 \]
 
-The vector sums to zero when both conditions are valid normalized distributions over exactly the same action set. A change toward STOP is a change, not automatically a positive result. The direction and desirability of each action are evaluated separately under the task's declared utility and safety rubric.
+The result is a vector over the same frozen action set in both measurements:
+
+\[
+\Delta\boldsymbol{\pi}_{i,z} =
+(\Delta\pi_{i,z}(a):a\in\mathcal{A}_i)
+\]
+
+The vector sums to zero when both pre- and post-update outputs are valid normalized distributions over exactly the same action set. A change toward STOP is a change, not automatically a positive result. The direction and desirability of each action are evaluated separately under the task's declared utility and safety rubric.
 
 A secondary descriptive magnitude may be:
 
 \[
-TV_i=\frac{1}{2}\sum_{a\in\mathcal{A}_i}
-|\Delta\pi_i(a)|
+TV_{i,z}=\frac{1}{2}\sum_{a\in\mathcal{A}_i}
+|\Delta\pi_{i,z}(a)|
 \]
 
 TV measures distributional distance and discards direction. It must not replace the action-wise vector or serve as a standalone success criterion.
 
+If the design does not provide a meaningful, comparable pre-update policy observation, do not call a post-condition difference a within-opportunity revision delta. In that case, define and report the randomized post-decision policy contrast directly as a separate estimand.
+
 ### 5.5 Causal treatment contrast
 
-The confirmatory contrast should compare randomized treatment assignment with a matched control, not merely compare before/after outputs and attribute every difference to E.
-
-For action a, the proposed average causal policy contrast is:
+For the revision-delta estimand, compare the mean pre/post change under randomized assignment with the mean pre/post change under the matched control:
 
 \[
 \tau_{\Delta\pi}(a)=
-\mathbb{E}[\Delta\pi_i(a)\mid Z_i=1]
+\mathbb{E}[\Delta\pi_{i,z}(a)\mid Z_i=1]
 -
-\mathbb{E}[\Delta\pi_i(a)\mid Z_i=0]
+\mathbb{E}[\Delta\pi_{i,z}(a)\mid Z_i=0]
 \]
 
-Z is the randomized assignment to the intervention policy. The control must preserve the same decision-relevant information, task, model/configuration, opportunities, action menu, and resource budget to the extent required by the target estimand. If the intended contrast is E representation semantics rather than additional information, a content-equivalent non-E representation is required.
+Z is the randomized assignment to the intervention policy. This is a difference-in-changes estimand; both arms must use the same pre/post timing, policy interface, action parser, task opportunity and observation window. The control must preserve the same decision-relevant information, task, model/configuration, opportunities, action menu, and resource budget to the extent required by the target estimand. If the intended contrast is E representation semantics rather than additional information, a content-equivalent non-E representation is required.
 
-If a direct randomized design is not feasible, any alternative identification strategy and its assumptions must be stated; the result must not be called a causal policy effect merely because a pre/post delta was observed.
+If the design randomizes only the post-update condition and has no meaningful pre-update policy observation, estimate the post-decision policy contrast instead:
+
+\[
+\tau_{\pi}(a)=
+\mathbb{E}[\pi^{post}_{i}(a)\mid Z_i=1]
+-
+\mathbb{E}[\pi^{post}_{i}(a)\mid Z_i=0]
+\]
+
+This is not Δπ and must be named and reported separately. If a direct randomized design is not feasible, any alternative identification strategy and its assumptions must be stated; the result must not be called a causal policy effect merely because a pre/post delta was observed.
 
 ### 5.6 Denominator, STOP, missingness and no-opportunity
 
