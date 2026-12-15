@@ -71,9 +71,10 @@ def _claim_output_directory(target: Path) -> Path:
     """Atomically claim an output directory before the first artifact is written.
 
     O_EXCL makes the claim operation exclusive across concurrent processes on
-    the local filesystem. A stale claim after an abrupt process termination is
-    intentionally not broken automatically; inspect the retained artifacts
-    before manually clearing it.
+    the local filesystem. The claim marker is retained for the lifetime of the
+    output directory, including after success or a handled failure. Each run
+    therefore requires a fresh output path. A crash-stale marker is never
+    automatically broken; inspect the retained artifacts before recovery.
     """
     claim_path = target / ".ario-stage40-48.claim"
     payload = (
@@ -336,7 +337,7 @@ def run_pipeline(
     # Claim ownership before writing RUNNING or any replay artifact. If two
     # callers passed the emptiness check concurrently, only one O_EXCL claim
     # can succeed; the rejected caller writes nothing.
-    claim_path = _claim_output_directory(target)
+    _claim_output_directory(target)
 
     run_record: dict[str, Any] = {
         "schema": RUN_SCHEMA,
@@ -384,7 +385,6 @@ def run_pipeline(
             run_record["replays"].append(failure)
             run_record["status"] = "FAILED"
             _write_pretty_json(target / "run_manifest.json", run_record)
-            claim_path.unlink()
             return run_record
         run_record["replays"].append({
             "replay": index,
@@ -418,7 +418,6 @@ def run_pipeline(
     run_record["all_stages_completed"] = all_stages_completed
     run_record["all_replays_byte_identical"] = all_identical
     _write_pretty_json(target / "run_manifest.json", run_record)
-    claim_path.unlink()
     return run_record
 
 
