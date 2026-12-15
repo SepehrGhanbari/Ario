@@ -23,6 +23,7 @@ The historical claim is recorded in the current claim crosswalk as:
 
 - `RH-LEGACY-H2 / FE-INT-AB`
 - Historical shorthand: `I_AB`
+- Proposed clearer label for new records: `I_MS` (with `I_AB` retained as the historical alias).
 - Proposed factor names for clarity:
   - `M`: auditable memory OFF / ON
   - `S`: SCM+RERE revision OFF / ON
@@ -165,4 +166,4 @@ No numeric interaction margin, equivalence bound, power target, sample size, or 
 
 `PROPOSAL_ONLY / NOT_ADOPTED / DESIGN_ONLY / NOT_IMPLEMENTED / NOT_EXECUTED / W1_OPEN / PB01_HOLD`
 
-This document is a research-design bridge only. It does not modify PR #513, PR #542, PR #547, Issue #543, or `main`. It does not select numeric margins, authorize model calls, run tests or experiments, alter runtime/schema/workflow code, change trust/authority, or authorize production deployment. A separate owner decision is required before normative adoption, preregistration, or confirmatory execution.
+This document is a research-design bridge only. It does not alter the bodies or source files of PR #513, PR #542, PR #547, Issue #543, or `main`. It does not select numeric margins, authorize model calls, run tests or experiments, alter runtime/schema/workflow code, change trust/authority, or authorize production deployment. A separate owner decision is required before normative adoption, preregistration, or confirmatory execution.
