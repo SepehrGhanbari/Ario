@@ -53,6 +53,53 @@ def _write_pretty_json(path: Path, value: Any) -> None:
     os.replace(temp, path)
 
 
+def _child_environment() -> dict[str, str]:
+    """Return the pinned child-process environment for historical stage scripts."""
+    env = os.environ.copy()
+    env.update({
+        "PYTHONHASHSEED": "0",
+        "PYTHONDONTWRITEBYTECODE": "1",
+        "PYTHONIOENCODING": "utf-8",
+        # Stage 42 intentionally performs initialization inside an assert.
+        # Do not let a caller's PYTHONOPTIMIZE remove that historical side effect.
+        "PYTHONOPTIMIZE": "0",
+    })
+    return env
+
+
+def _claim_output_directory(target: Path) -> Path:
+    """Atomically claim an output directory before the first artifact is written.
+
+    O_EXCL makes the claim operation exclusive across concurrent processes on
+    the local filesystem. A stale claim after an abrupt process termination is
+    intentionally not broken automatically; inspect the retained artifacts
+    before manually clearing it.
+    """
+    claim_path = target / ".ario-stage40-48.claim"
+    payload = (
+        f"pid={os.getpid()}\n"
+        f"created_at_utc={datetime.now(timezone.utc).isoformat()}\n"
+    )
+    flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL
+    try:
+        descriptor = os.open(claim_path, flags, 0o600)
+    except FileExistsError as exc:
+        raise PipelineError(f"output directory is already claimed: {target}") from exc
+
+    try:
+        with os.fdopen(descriptor, "w", encoding="utf-8", newline="\n") as handle:
+            handle.write(payload)
+            handle.flush()
+            os.fsync(handle.fileno())
+    except BaseException:
+        try:
+            claim_path.unlink()
+        except FileNotFoundError:
+            pass
+        raise
+    return claim_path
+
+
 def load_manifest() -> dict[str, Any]:
     manifest = json.loads(MANIFEST_PATH.read_text(encoding="utf-8"))
     if manifest.get("schema") != "ario.stage40-48.pipeline-manifest.v1":
@@ -136,12 +183,7 @@ def _run_once(
         workspace = Path(raw_workspace)
         _prepare_workspace(workspace, manifest)
 
-        env = os.environ.copy()
-        env.update({
-            "PYTHONHASHSEED": "0",
-            "PYTHONDONTWRITEBYTECODE": "1",
-            "PYTHONIOENCODING": "utf-8",
-        })
+        env = _child_environment()
 
         for item in manifest["stages"]:
             number = item["stage"]
@@ -291,6 +333,10 @@ def run_pipeline(
     if target.exists() and (not target.is_dir() or any(target.iterdir())):
         raise PipelineError(f"output directory must be new or empty: {target}")
     target.mkdir(parents=True, exist_ok=True)
+    # Claim ownership before writing RUNNING or any replay artifact. If two
+    # callers passed the emptiness check concurrently, only one O_EXCL claim
+    # can succeed; the rejected caller writes nothing.
+    claim_path = _claim_output_directory(target)
 
     run_record: dict[str, Any] = {
         "schema": RUN_SCHEMA,
@@ -306,6 +352,7 @@ def run_pipeline(
             "PYTHONHASHSEED": "0",
             "PYTHONDONTWRITEBYTECODE": "1",
             "PYTHONIOENCODING": "utf-8",
+            "PYTHONOPTIMIZE": "0",
         },
         "source_verification": source_verification,
         "replays_required": replays,
@@ -337,6 +384,7 @@ def run_pipeline(
             run_record["replays"].append(failure)
             run_record["status"] = "FAILED"
             _write_pretty_json(target / "run_manifest.json", run_record)
+            claim_path.unlink()
             return run_record
         run_record["replays"].append({
             "replay": index,
@@ -370,6 +418,7 @@ def run_pipeline(
     run_record["all_stages_completed"] = all_stages_completed
     run_record["all_replays_byte_identical"] = all_identical
     _write_pretty_json(target / "run_manifest.json", run_record)
+    claim_path.unlink()
     return run_record
 
 
