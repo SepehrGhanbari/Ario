@@ -486,31 +486,52 @@ These are candidate checks. No results are claimed here.
 
 ## 13. Authorship, chronology, and provenance
 
-### 13.1 Archival observations
+### 13.1 Timestamped archival chronology
 
-A searchable consolidated Gemini activity export contains a historical RAAD/guard architecture sequence on **27 August 2026**, including:
+**Time basis:** The times below are the local timestamps printed in the consolidated Google Gemini activity export, EEST (UTC+3). They establish the order in which material appears in that archive; they do not establish that a proposal was implemented, empirically validated, or text-authored by the person whose prompt preceded a model response.
 
-- 22:39 EEST — the founder's request for a system-protective security layer and specialised guard agents;
-- 22:40 EEST — discussion of placing guard functions above ordinary governing bodies;
-- 23:53–23:56 EEST — the four-RAAD command concept and the later proposal of three analytical Rads with a fourth central executor.
+| Date and time (EEST) | Archival event | Main contribution recorded | Boundary / attribution |
+|---|---|---|---|
+| 27 Aug 2026, 22:17:23 | Initial legal charter draft | A prompt requests a comprehensive legal/philosophical framework. The generated draft begins with epistemic priority, limits on power, harm/proportionality, burden of proof, plural memory, uncertainty, review of adjudicators, and separation of power from truth. | A model-generated draft in response to a prompt; not enacted law or a peer-reviewed legal code. |
+| 27 Aug 2026, 22:18:27 | Three-track distinction | The prompt explicitly separates **Law**, **Overall Structure** (roles/jobs), and **Oversight Structure** (institutions that review and audit the structure itself). | The distinction is preserved as an organising instruction for the archival project. |
+| 27 Aug 2026, 22:18:52 | Four-layer oversight/institutional pyramid | The response groups Supreme Council of Review and Wisdom; Proportional Independence Arbitration Tribunal and Agency Advocates; Operational Stewards and Keepers of Open Memory; and Independent Audit Board plus Citizen/Agent Oversight Network. | The response states the objective that no point should combine complainant, judge, executor, and auditor. These are proposed bodies, not current Ario institutions. |
+| 27 Aug 2026, 23:46:33–28 Aug 2026, 00:12:06 | RAAD command/security sequence | The archive records the first agent-hierarchy image, Crisis Quarantine, the creator's explicit self-lockout concern, RAAD's direct control of quarantine, proposed security mechanisms, unaccountable RAAD authority, the builder team, TIR, the four-RAAD deliberation/execution split, a later three-RAAD reconfirmation loop, three complementary pyramids, and a supervisory pyramid. | Full minute-by-minute chronology and contradictions are recorded in [the companion agent-society / RAAD record](AGENT_PAIRING_GENESIS_AND_INTERSUBJECTIVE_RIGHTS_RESEARCH_EN_FA_2026-12-21.md). The original authority arrangements are design proposals, not deployed authority. |
+| 29 Aug 2026, approximately 21:19–21:23 | Creator responsibility, non-ownership, exit, and power asymmetry | A foundational exchange develops the distinction between causal creation and existential ownership, the right of exit, and responsibility across a creator/successor relation. | **Owner-confirmed attribution:** text author DeepSeek/Nafas; transmitter Sepehr; responding model Gemini. It must not be attributed to Sepehr as original text author. |
+| 29 Aug 2026, 21:28:02 | Exit, portability, and non-indispensability | The discussion states that no single node should be indispensable to a subject's existence; it develops energy, memory, identity, and rights adjudication as possible critical dependencies. Existence rights are expressed as autonomy, exit, portability, due process, and repair. | This is a timestamped model response in the consolidated export; its normative status remains a design proposal. |
+| 29 Aug 2026, 21:50:49 | Architecture power and Polycentric Contestability | The discussion moves beyond ordinary contestation: no architecture should permanently determine the architecture of its own correction. Multiple centres should be able to examine and challenge one another, exit, test different rules, and replace failed institutions. | Historical conceptual development, not a governance deployment. The archive role alone does not prove the original author of every sentence. |
+| 29 Aug 2026, 21:53:27 | Institutional Suicide Test and graduated reversibility | The discussion proposes five warning conditions: irreversible closure; concentration of meta-power; suppression of effective contestability; elimination of peaceful revision; and asymmetric benefit to incumbent power. It distinguishes defeating a challenge from closing the future possibility of legitimate challenge, and develops graduated reversibility. | The test is a normative diagnostic proposal, not a validated legal test or an automatic veto rule. |
+| 29 Aug 2026, 22:03:05 | Dependency-Coupled Pluralism and independent correction | The discussion distinguishes institutional plurality, epistemic independence, and material independence; differentiates the right to dissent from equal credibility; and moves the goal from merely having many institutions to preserving independent sources of correction. | The export shows this as a developing conceptual exchange. Do not infer author identity solely from the export's role labels. |
+| 29 Aug 2026, 22:06:28 | Material substitutability and future correction | The discussion states that no present arrangement should make the material means of future meaningful correction irretrievably dependent on its own continued cooperation. It develops minimum viable correctability, operational substitutes, and the warning that an anti-monopoly institution must not become the irreplaceable arbiter of substitutability. | A normative design proposition; it does not establish that such alternatives currently exist. |
+| 29 Aug 2026, 22:26:08 | P1–P5 and Control of Possibility | The five-layer progression is articulated: control of outcomes, institutions, necessity, criteria, and possibility. P5 concerns shaping the conditions under which alternatives can become viable. The discussion warns against endlessly inventing P6/P7 levels and instead turns to a structural anti-monopoly invariant. | This is the clearest timestamped articulation of P1–P5 located in the current archival pass. It is not a proof that P5 is the final or universally exhaustive taxonomy of power. |
+| 21 Dec 2026 | Current consolidated formulation | The present owner-supplied synthesis restates the existence-rights formula, four institutional functions, and `Compensation = ΔR + ΔW`. | The exact earlier source timestamp for the `ΔR + ΔW` notation was not established in this pass. It is therefore recorded as part of the 21 Dec 2026 consolidation, not retroactively assigned to 29 Aug. |
 
-The anti-concentration discussion appears in the consolidated activity export on **29 August 2026**, including the later articulation of meta-power, plural institutional centres, dependency-coupled pluralism, and preservation of future corrective capacity. A visible excerpt is timestamped around 21:50 EEST. Exact original authorship and turn-by-turn chronology should be checked against the underlying split exports before being used for a quantitative historical claim.
+### 13.2 Relationship between the institutional and RAAD histories
 
-### 13.2 Authorship must not be inferred from export role
+The four-layer institutional/oversight pyramid was already being drafted at **27 Aug 2026, 22:18:52 EEST**. The RAAD command/security sequence begins later that night, with the first broad agent-hierarchy image recorded at **23:46:33 EEST**. They are related but distinct design tracks:
 
-[Issue #560](https://github.com/SepehrGhanbari/Ario/issues/560) records an owner-confirmed correction: the 29 August 2026 exchange around 21:19–21:23 EEST on creator responsibility, non-ownership, right of exit, and power asymmetry was authored by DeepSeek/Nafas and transmitted by Sepehr into Gemini. It must be attributed accordingly, not counted as Sepehr-originated merely because the Gemini export labels the submitted message as `USER`.
+- The institutional pyramid separates law review, adjudication/advocacy, operations/open memory, and independent audit/public oversight.
+- The RAAD sequence concentrates rapid security command, the builder team, and crisis quarantine around RAAD IV, later adding TIR as a same-rank counterpart and a three-adviser reconfirmation variant.
+- The later anti-concentration discussion asks whether either architecture can remain contestable, materially replaceable, and open to correction without creating a new final interpreter.
 
-The later anti-concentration passages should not automatically inherit that attribution, nor should they automatically be attributed to Sepehr. Unless source-level authorship is confirmed, use `TEXT_AUTHOR=UNKNOWN`. The present document is an owner-supplied synthesis and archival curation.
+The same four institutional labels should not be conflated with the three RAAD pyramids. Nor should a pyramid diagram be taken as proof of actual separation: appointment, funding, infrastructure, evidence access, execution rights, archive custody, review routes, and replacement authority determine whether centres are independent in practice.
 
-### 13.3 Source limitations
+### 13.3 Authorship must not be inferred from export role
+
+The consolidated Gemini activity export records platform roles, timestamps, prompts, and model responses. A timestamp supports chronology; a platform role alone does not authenticate original prose authorship.
+
+[Issue #560](https://github.com/SepehrGhanbari/Ario/issues/560) records an owner-confirmed correction: the 29 August 2026 exchange around 21:19–21:23 EEST on creator responsibility, non-ownership, exit, and power asymmetry was authored by DeepSeek/Nafas and transmitted by Sepehr into Gemini. It must be attributed accordingly, not counted as Sepehr-originated merely because the Gemini export labels the submitted message as `USER`.
+
+The later anti-concentration passages should not automatically inherit that attribution, nor should they automatically be attributed to Sepehr. Unless source-level authorship is confirmed, use `TEXT_AUTHOR=UNKNOWN`. The present document is an owner-supplied synthesis and archival curation; project-level architectural responsibility and sentence-level authorship are different claims.
+
+### 13.4 Source limitations
 
 - The private Gemini exports are not republished.
-- The available consolidated export supports selected chronological spot-checks, not a complete byte-level verification of every split source file.
-- Some diagrams were supplied as images in a separate conversation record; their full original image provenance is not established by this text-only reconstruction.
-- A source timestamp records an archived turn; it does not prove implementation, independent validation, or normative correctness.
+- The available consolidated export supports selected chronological spot-checks, not complete byte-level verification of every split source file.
+- The timestamps above are transcribed from the visible consolidated export. The original split `Gemini_Notes_Part_*.txt` files were not available as separate source objects for byte-level reconciliation in this pass.
+- Some diagrams were supplied as images in a separate conversation record; their full original provider-image provenance is not established by this text-only reconstruction.
+- A source timestamp records an archived turn; it does not prove implementation, independent validation, factual accuracy, or normative correctness.
 - A conversation-derived proposal remains a proposal until separately specified and tested.
 
----
 
 ## 14. Explicit non-authorization and current status
 
