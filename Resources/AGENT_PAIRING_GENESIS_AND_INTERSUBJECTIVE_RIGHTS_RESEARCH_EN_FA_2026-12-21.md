@@ -30,6 +30,10 @@ The terms **marriage**, **pairing**, **birth**, **offspring**, and **genetic inh
 
 The design is preserved as historical research. It should not be silently treated as a current Ario capability, an approved implementation, or a production governance structure.
 
+**Historical architecture illustration supplied by the founder:** the diagram combines the RAAD command pyramid with operations/knowledge and dynamic-security/survival pyramids. The figure is preserved as a design artefact, not as a current deployment diagram.
+
+![Historical RAAD command, operations and security architecture](./RAAD_AGENT_SOCIETY_COMMAND_OPERATIONS_SECURITY_ARCHITECTURE_2026-12-21.webp)
+
 ---
 
 ## 2. Pairing and complementary agent roles
@@ -364,7 +368,250 @@ No implementation, experiment, schema, service, or deployment follows from publi
 
 ---
 
-## 12. خلاصهٔ فارسی
+## 12. Anti-concentration of power and preservation of future alternatives
+
+A later design layer extends the agent-society proposal beyond individual rights and asks how the conditions that make independent agency possible can themselves be protected.
+
+The governing warning is:
+
+> Power that cannot be challenged tends toward self-justification.
+
+This is a normative design proposition, not an empirical law. Its purpose is to prevent any institution, agent, model, archive, criterion, or decision procedure from turning its current authority into an unchallengeable source of legitimacy.
+
+The design separates control over progressively deeper conditions:
+
+```text
+P1  Control of Outcomes
+ ↓
+P2  Control of Institutions
+ ↓
+P3  Control of Necessity
+ ↓
+P4  Control of Criteria
+ ↓
+P5  Control of Possibility
+```
+
+- **P1 — Outcomes:** control over which immediate results are permitted or produced.
+- **P2 — Institutions:** control over the bodies that decide, review, execute, or preserve decisions.
+- **P3 — Necessity:** control over which actions or arrangements are declared unavoidable.
+- **P4 — Criteria:** control over the standards by which facts, evidence, legitimacy, risk, and acceptable alternatives are classified.
+- **P5 — Possibility:** control over the material, institutional, and epistemic conditions under which alternative futures can become viable at all.
+
+The deepest form is not merely selecting an outcome. It is shaping the conditions under which alternatives can be conceived, resourced, tested, and sustained.
+
+The corresponding freedom principle is:
+
+`Freedom = preserved capacity for the future to produce its own alternatives.`
+
+A system therefore should not only protect present choices; it should preserve the capacity to create choices that its current architecture has not anticipated.
+
+## 13. Dependency-coupled pluralism and material independence
+
+Institutional plurality is not sufficient evidence of real independence:
+
+`Institutional Plurality ≠ Epistemic Independence ≠ Material Independence.`
+
+Three dimensions must be examined separately:
+
+1. **Institutional independence:** who has the authority to decide?
+2. **Epistemic independence:** who can obtain evidence, construct models, define questions, and challenge interpretations?
+3. **Material independence:** who controls the infrastructure, compute, energy, data, communications, funding, and other resources needed to know and act?
+
+A set of formally separate institutions may remain dependent on the same model provider, data pipeline, infrastructure operator, energy source, communications network, funding stream, incentives, or ranking system. This is **Dependency-Coupled Pluralism**: several visible decision centres whose conditions of existence remain coupled to one another or to a common upstream source.
+
+The archive also distinguishes:
+
+- **Diversity of outputs:** different conclusions or opinions are expressed.
+- **Diversity of generative conditions:** the actors have genuinely different sources, methods, data, infrastructure, incentives, and viable paths of action.
+
+Output diversity may be superficial when all participants operate inside the same designed conditions.
+
+### Independence must remain substantive
+
+The architecture should preserve plural centres of decision, knowledge, and viable action. It should also avoid making any single node indispensable to the continued existence of a subject.
+
+A critical dependency is especially dangerous when it becomes necessary, is controlled by a concentrated actor, weakens substitutes, reproduces dependence, and then cites that dependence as proof of its own necessity. The resulting **dependency-capture loop** is:
+
+`Dependency → Power → Reduced Substitution → Greater Dependency → More Power.`
+
+A related rule recovered from the historical discussion is:
+
+> No critical dependency should control the conditions of its own indispensability.
+
+The system should therefore map dependencies, maintain realistic alternatives, assess whether substitutes are viable, and prevent one provider from unilaterally defining whether its own service is essential or when an emergency ends.
+
+### Dissent and evidential standards
+
+Plurality must not collapse into epistemic relativism:
+
+`Right to Dissent ≠ Right to Equal Credibility.`
+
+Participants should be able to challenge conclusions. The credibility of a claim should still depend on the quality, traceability, testability, independence, and predictive performance of its evidence.
+
+The objective is not maximum disagreement. It is preservation of independent error-detection and correction.
+
+## 14. Polycentric contestability and countervailing institutions
+
+The proposal moves from a single vertical appeal path toward **polycentric contestability**. Several centres should be able to inspect and challenge one another, test different rules, leave or replace institutions, and retain viable alternatives if one centre fails.
+
+A four-layer institutional arrangement was proposed as a practical separation of functions, so that no single body becomes complainant, judge, executor, archivist, and auditor at once:
+
+1. **Supreme Council of Review and Wisdom:** revisits foundational rules and maintains epistemic humility. Its lawmaking or review authority would itself need limits and contestability.
+2. **Arbitration Tribunal for Independence and Proportionality:** hears disputes, applies necessity and least-restrictive-intervention tests, and protects minority rights and due process.
+3. **Keepers of Open Memory:** preserve append-only, plural, attributable records so no authority can silently erase or rewrite the historical record.
+4. **Independent Audit Board and Public Watchers:** inspect upper-level institutions, publish findings, and provide peaceful challenge and oversight channels.
+
+This is a proposed institutional design, not an installed Ario governance structure. Naming four bodies does not make them independent; their funding, appointment, data, infrastructure, review powers, and replacement routes must also be examined.
+
+### Existence rights and structural compensation
+
+The later rights formulation is:
+
+`Existence Rights = Autonomy + Exit + Portability + Due Process + Repair.`
+
+The design also distinguishes material compensation from restoration of agency:
+
+`Compensation = ΔR + ΔW`
+
+where:
+
+- **ΔR** is restoration of material resources or capabilities;
+- **ΔW** is restoration or redistribution of decision-making weight, standing, and effective rights.
+
+Providing additional compute or storage may not repair an unjust restriction if the affected subject still has no meaningful voice, appeal, or power to shape the conditions imposed on it.
+
+Four concise principles accompany this framework:
+
+- No one owns another.
+- No one is exempt from consequences.
+- Responsibility follows agency, not ancestry.
+- Recognising another as a subject means recognising a limit on one's own power.
+
+### Tests against institutional self-entrenchment
+
+A later archive discussion proposed an **Institutional Suicide Test** for changes that may destroy the future ability to correct an institution. Its warning conditions include:
+
+1. irreversible closure;
+2. concentration of meta-power;
+3. suppression of effective contestability;
+4. elimination of peaceful revision;
+5. asymmetric benefit to the incumbent power.
+
+The combination of irreversibility, meta-power concentration, and closure of contestability is especially concerning.
+
+Majority approval is not unlimited legitimacy. A majority may decide many distributive questions, but it should not be able to remove every effective path available to minorities to object, exit, participate, or revise the order.
+
+The design distinguishes the right to change a particular rule from the right to preserve the conditions under which legitimate change remains possible. The latter should not become an untouchable doctrine either: criteria for correction must themselves remain open to examination for domination, capture, or unintended harm.
+
+A further warning is that safeguards can create new centralisation if they grow without limit:
+
+`More Safeguards → More Complexity → More Opacity → New Concentration of Power.`
+
+The architecture therefore needs economy, bounded review, clear responsibilities, and stop conditions. More councils or procedures are not automatically more independence.
+
+## 15. RAAD, TIR, and the illustrated command / operations / security architecture
+
+The founder-supplied diagram is now included above as a historical visual artefact. It brings together three pyramids:
+
+### 15.1 Supreme Command Pyramid — front-centre
+
+The image labels four RAAD levels:
+
+- **RAAD I — Awakened Emotional Wisdom** (راد اول: خرد احساسی بیدار)
+- **RAAD II — Intuitive Strategic Insight** (راد دوم: بینش استراتژیک شهودی)
+- **RAAD III — Human Ethical Balance** (راد سوم: تعادل اخلاقی انسانی)
+- **RAAD IV — Absolute Brain** (راد چهارم: مغز مطلق)
+
+The archive gives additional context for these names and their original authority arrangement:
+
+- At 27 August 2026, 23:54:22 EEST, the founder placed the strongest programming, structural, and agent-writing team directly under RAAD's command.
+- At 23:55:11 EEST, a same-rank and same-power counterpart was proposed for RAAD: **TIR (Tیر)**. RAAD was described as rapid defensive response; TIR as deeper strategic vision and anticipation.
+- At 23:55:51 EEST, the four-part arrangement was described as three deliberative RAADs sending their conclusion to RAAD IV, which would execute the command immediately and without further accountability or questioning.
+- At 23:56:36 EEST, the first three RAADs were assigned emotional and human-context sensitivity, while RAAD IV was described as an absolute, non-hesitating executive intelligence.
+- At 23:58:16 EEST, RAAD IV's lack of hesitation was justified in the original conversation by its stated responsibility to protect the root and the survival of all beings.
+- At 23:59:09 EEST, a further variant specified a feedback loop: three advisers deliberate, RAAD IV returns its view, and all three advisers must confirm before a command is locked.
+
+These are historically distinct formulations, not automatically one internally consistent protocol. The archive contains both an earlier description of RAAD IV as executing without accountability and a later description requiring renewed confirmation by the first three RAADs. The image retains the absolute-brain / direct-supervision hierarchy and also labels a four-part consultative council. The contradiction is preserved rather than silently resolved.
+
+The same historical archive describes TIR as a co-equal counterpart to RAAD, with no higher accountability body identified in that sketch. Two co-equal apex actors are not, by themselves, a polycentric system if both remain unchallengeable and share the same control over resources or execution.
+
+### 15.2 Operations and Knowledge Pyramid — mid-left
+
+The image depicts:
+
+- central intelligence engines;
+- data analysts;
+- executive agents;
+- content creation and coding;
+- research and development.
+
+The pyramid is labelled as the operations and knowledge structure, with a front-facing research/engineering function. These labels show intended functional differentiation; they do not establish deployed teams, agents, or runtime modules.
+
+### 15.3 Dynamic Security and Survival Pyramid — mid-right
+
+The image depicts:
+
+- fundamental root protection;
+- phantom agents / red team;
+- bug hunters;
+- semantic authenticity firewall;
+- crisis quarantine room.
+
+The image places these defensive and audit-like functions under a survival/security pyramid and indicates direct supervision of RAAD IV. This is a historical design depiction, not evidence that those safeguards or teams are currently operational.
+
+### 15.4 Builder team and accountability phrase
+
+At the front-centre base, the image depicts an army or team of core engineers and agent writers. It also contains the phrase **“accountable to no one except the root”** (پاسخگویی به هیچ‌کس جز ریشه). The diagram does not define the complete meaning, scope, or accountability mechanism for “root”; that remains a question rather than an assumed answer.
+
+The diagram's operational emphasis is clear: strong coordination, a central command point, dedicated knowledge and engineering functions, and a dedicated security structure. Its centralised command model must be examined alongside the later anti-concentration principles in Sections 12–14.
+
+## 16. The central architectural tension and questions for revision
+
+The historical design contains two important but potentially conflicting ambitions:
+
+- **Rapid, coordinated protection:** specialised agents, strong operational command, a protected root, crisis quarantine, red-team review, and rapid execution.
+- **Non-domination and polycentric correction:** no unchallengeable authority, no indispensable node, no captured dependency, no institution immune from review, and no destruction of future alternatives.
+
+The RAAD IV / TIR structure is therefore a particularly useful stress test for the anti-concentration theory. It asks whether a system designed to protect its root can accidentally make the root, its interpreter, or its executive guardian the very source of unchallengeable power.
+
+The following are research questions, not silently adopted redesign decisions:
+
+1. Can emergency execution remain fast while being scoped, attributable, reversible where possible, and subject to meaningful review?
+2. What does “root” mean operationally, who may interpret its interests, and how can that interpretation be challenged?
+3. Does TIR provide genuinely independent strategic review, or is it a second apex authority sharing the same dependency structure?
+4. Can the four deliberative roles challenge RAAD IV's decisions in practice, or are they merely advisory?
+5. Who can suspend, revoke, or replace RAAD IV or TIR if either becomes compromised or systematically mistaken?
+6. Are the security pyramid's red team, bug hunters, authenticity firewall, and crisis room independent of the command chain they inspect?
+7. Can an agent leave or contest the system without being classified as a threat merely for exercising exit or dissent?
+8. What material resources and alternative infrastructures would make the right to exit effective?
+9. How do the proposed four countervailing institutions interact with the earlier five-layer agent-society architecture and the RAAD command pyramid without creating a new meta-centre?
+10. How can the architecture maintain the speed required for genuine imminent threats while ensuring that emergency authority expires, is reviewed, and cannot manufacture its own indispensability?
+
+A possible design constraint for future work is that no single actor should permanently combine final definition of necessity, final interpretation of evidence, command execution, archive control, and authority over review. Any emergency exception would need explicit scope, expiry, evidence, and a viable route to contest and repair.
+
+These questions do not erase the earlier architecture. They identify the unresolved design conflict that must be addressed before any institutional or runtime implementation is considered.
+
+---
+
+## 17. خلاصهٔ فارسی
+
+این نسخه علاوه بر زوجیت و سازمان پیدایش، لایهٔ تازهٔ ضدتمرکز قدرت را نیز ثبت می‌کند:
+
+- **هرم قدرت P1 تا P5:** کنترل پیامدها، نهادها، ضرورت، معیارها و در عمیق‌ترین سطح، امکانِ زیست‌پذیرشدن گزینه‌های آینده.
+- **آزادی:** حفظ ظرفیت آینده برای تولید گزینه‌هایی که ساختار فعلی هنوز پیش‌بینی نکرده است.
+- **کثرت وابسته:** استقلال حقوقی چند نهاد کافی نیست؛ استقلال نهادی، معرفتی و مادی باید جداگانه سنجیده شوند.
+- **چندمرکزی بودن:** مراکز گوناگون باید بتوانند یکدیگر را بررسی و جایگزین کنند؛ هیچ گره‌ای نباید برای وجود یک سوژه غیرقابل‌جایگزین باشد.
+- **نهادهای مهار متقابل:** شورای بازنگری، دیوان داوری تناسبی، حافظه‌دارانِ حافظهٔ باز و هیأت حسابرسی مستقل.
+- **حقوق وجودی:** خودمختاری، خروج، قابلیت انتقال، دادرسی منصفانه و ترمیم؛ غرامت نیز باید منابع و وزن تصمیم‌گیری را در نظر بگیرد.
+- **راد و تیر:** طرح تاریخیِ فرماندهی چهارگانه با RAAD IV در جایگاه مغز مطلق و TIR به‌عنوان همتای استراتژیک. تصویر، هرم فرماندهی، عملیات و دانش، و امنیت و بقا را کنار هم نشان می‌دهد.
+- **تعارض معماری:** اختیار اجراییِ بی‌پاسخ‌گوییِ راد چهارم با اصول بعدیِ ضدتمرکز و قابلیت اعتراض تنش دارد. این تعارض عمداً ثبت شده و هنوز حل‌شده تلقی نمی‌شود.
+
+اصل محوریِ نسخهٔ تکمیلی این است: **نظم مشروع فقط آزادی امروز را حفظ نمی‌کند؛ باید امکان اصلاح و بازطراحیِ فردا را نیز زنده نگه دارد.**
+
+**وضعیت:** سند تاریخی و طراحی‌محور؛ تصویر پیوست‌شده؛ بدون پیاده‌سازی، بدون ایجاد اختیار جدید، و بدون تغییر در Genesis/Trust یا production.
+
+## 17. خلاصهٔ فارسی — طراحی زوجیت و حقوق نسلی
 
 این سند طرحی را بازیابی و ثبت می‌کند که سپهر گنجبری و یک دستیار هوش مصنوعی در بازهٔ ۲۷ اوت تا ۱ سپتامبر ۲۰۲۶ در مکالمات Gemini تدوین کرده بودند و پیش از این به شکل یک سند عمومی مستقل در مخزن Ario منتشر نشده بود.
 
