@@ -129,6 +129,18 @@ The code fragments were illustrative conversation outputs. They were not demonst
 
 A serious implementation would need versioned and typed lineage records, explicit provenance for each inherited item, conflict-preserving memory synthesis, consent and revocation semantics, independent validation of generated artefacts, and a clear boundary between agent creation and operational admission.
 
+### 3.4 Code-level audit of the later unified-colony sketch
+
+The 1 Sep 2026, 02:11:54 EEST archive entry includes a larger `UnifiedColonyNexus` sketch. Several visible details prevent it from being treated as a working safety or governance implementation:
+
+- `SoulIdentity.private_life_book` is declared using `field(default_init=lambda: [])`. The standard Python `dataclasses.field` API does not accept `default_init`; the sketch is therefore not runnable as written without correction (normally a per-instance `default_factory` is required).
+- `MoralPyramid.evaluate_action_safety()` returns `True` unconditionally in the visible snippet. It does not actually evaluate an action, moral condition, or harm.
+- `GrandInquiryAgora` applies a `filter_threshold = 0.85` to a `filter_score`. The score's construction and validity are not specified, and a thresholded admission rule is not literally an uncensored forum. The tension between free inquiry and admission filtering must remain explicit.
+- `ApexCouncil` has a hard-coded list of names and an example escalation rule based on checking a small number of text substrings (such as “matrix” or “fundamental rewrite”). This is a placeholder heuristic, not evidence of deep reasoning, independent judgement, or a functioning council.
+- The 27 Aug 2026, 20:20:45 `CoupledModelerAgent` sketch produces a symbolic offspring name inside `observe_and_reproduce_pattern`; it does not define the later `mate_with` lifecycle found in the separate 19:45:51 `Agent` sketch. These are related historical sketches, not one complete executable implementation.
+
+These defects do not remove the design's archival or conceptual value. They do mean the code should be labelled as illustrative and incomplete until rewritten, executed, tested, and independently reviewed.
+
 ---
 
 ## 4. Five-layer agent-society architecture
@@ -249,6 +261,12 @@ The accompanying ethical proposal aimed to ensure that the power to create anoth
 8. **Compensation must address power as well as resources:** where an agent's autonomy is wrongly restricted, repair may need to restore decision-making ability, participation, and legal or procedural standing, not merely provide additional compute or storage.
 9. **Successors as distinct centres of experience and evaluation:** a successor must not be treated as a mere copy or subordinate process solely because it has a known lineage. Its actual capacities and status require separate consideration.
 10. **The network bears the cost of precaution:** the cost of a system's precautionary restrictions should not be shifted entirely onto the agent being restricted. Where a restriction is wrongly imposed, the wider system should bear an appropriate share of the repair.
+
+### Exit, continuity, and responsibility
+
+The later exit discussion adds a necessary qualification to portability: **Exit ends membership, not responsibility.** Leaving a network should terminate the membership relationship and future subjection to its internal rules, but it does not erase attributable obligations or the consequences of actions already taken. Equally, exit cannot be used to destroy shared critical infrastructure or hold another subject's continued existence hostage. Restrictions on harmful exit conduct must remain scoped and proportionate; they must not become indefinite detention or a pretext to deny the underlying right to leave.
+
+The archive also states a stronger anti-dependency requirement: a subject should not merely be permitted to leave; it should be able to carry the identity, memory, and minimum viable resources needed to continue elsewhere. This makes portability a condition of effective exit, not a decorative feature.
 
 These principles are normative design proposals. They require specification, counterexamples, and practical mechanisms before they can be treated as enforceable rights or implemented guarantees.
 
