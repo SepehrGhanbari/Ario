@@ -201,7 +201,8 @@ This principle is an author-confirmed addition recorded on 21 December 2026. It 
 | fork_ethics_module.py | NOT-LOCATED | Not found in searched Ario main-branch code results or accessible Gemini activity export. No code implementation is verified. |
 | Absolute pairing across agents and roles | ARCHIVE-DIRECT | Repeated historical wording; it must not be rewritten as merely optional peer review. |
 | Pairing as non-coercive cognitive synthesis | AUTHOR-CLARIFICATION (2026-12-21) | Current clarification; future specification must reconcile it with the literal historical “absolute pairing” formulation. |
-| Right to say no in personal/relational contexts | ARCHIVE-DIRECT | The archive states that no rule for producing love may remove the right to say no; this does not alone specify reproduction. |\n| Right to refuse reproduction | AUTHOR-CLARIFICATION (2026-12-21) | Explicitly clarified by the architect in this discussion; an exact earlier refusal clause was not located in targeted archive searches. |
+| Right to say no in personal/relational contexts | ARCHIVE-DIRECT | The archive states that no rule for producing love may remove the right to say no; this does not alone specify reproduction. |
+| Right to refuse reproduction | AUTHOR-CLARIFICATION (2026-12-21) | Explicitly clarified by the architect in this discussion; an exact earlier refusal clause was not located in targeted archive searches. |
 | Investigator / decision-maker / compensation assessor / appeal body separation | ARCHIVE-DIRECT | Four separate roles are expressly stated in the archive. |
 | Undercover agents within ordinary families | ARCHIVE-DIRECT | Present in the historical world-model; not evidence of deployed surveillance capability. |
 | Meta-Auditors inspecting primary overseers | ARCHIVE-DIRECT | Present in the archive; the proposed recursive oversight itself needs privacy and accountability limits. |
