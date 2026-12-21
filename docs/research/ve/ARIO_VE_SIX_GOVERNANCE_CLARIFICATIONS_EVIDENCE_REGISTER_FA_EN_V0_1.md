@@ -288,6 +288,7 @@ Open source, P2P distribution, or multiple nodes do not alone establish decentra
 | *Being With the Other* v0.3 | Philosophical discussion of created-being vulnerability, agency, relationship safety, leaving, and consent to dialogue/retention/publication | A technical charter, M0 schema, ParentalContract, or deployed governance mechanism |
 | VE Charter v0.2 and Gemini archive | Historical VE roles, absolute-pairing wording, Passage Council, Gate of Threshold, and earlier undercover-agent concepts; v0.2 editorial privacy safeguards | Implemented agents, validated simulation, or an already-approved VE v0.3 constitution |
 | Mizan-named preprint draft | NOTEBOOKLM-EXTRACTION-REPORTED / USER-TEXT-SUPPLIED / DIRECT-SOURCE-ACCESS-NOT-INDEPENDENTLY-VERIFIED | Google Docs ID reported as `1HUocwgMpa5KoXYFu41KEIEiFsuWjshFoSZIAdoQCclA`; preliminary textual comparison is recorded in `MIZAN_DRAFT_SOURCE_REVIEW_AND_VE_CLAUSE_COMPARISON_FA_EN_V0_1.md`. This does not establish verbatim completeness, authorship, implementation, validation, or support for VE governance clauses. |
+| Mizan v0.2 corrective requirements package | PROPOSAL-ONLY | Four technical issue classes and candidate acceptance criteria are recorded in `MIZAN_V0_2_CORRECTIVE_REQUIREMENTS_PROPOSAL_FA_EN_V0_1.md`; this is not an original Mizan release and does not authorize implementation. |
 
 ## 8. Evidence register
 
@@ -326,3 +327,8 @@ No changes are authorized to frozen M0, IRG-01–IRG-05, Cross-IRG Integrity, im
 ## 10. Mizan source-status update
 
 The earlier `SOURCE-NOT-RETRIEVED` status is superseded for the 21 December 2026 review by a qualified source-identification and text-supplied status. The original Google Docs document was not directly readable by the reviewer because the fetch returned `login_required`; the NotebookLM-reported extraction must remain distinguished from independently verified source text. See [Mizan draft source review and VE clause comparison](MIZAN_DRAFT_SOURCE_REVIEW_AND_VE_CLAUSE_COMPARISON_FA_EN_V0_1.md) for the source boundary, six-clause comparison, technical issues, and non-authorization statement.
+
+
+## 11. Mizan corrective-requirements follow-up
+
+The four structural criticisms supplied by the architect on 21 December 2026 have been converted into a separate, versioned proposal for future review. The package is labelled `PROPOSAL_VERSION_0.1 / NOT_MIZAN_RELEASE / NOT_IMPLEMENTED / NOT_VALIDATED`. Its proposed acceptance areas are typed state dimensions, ledger threat model and integrity controls, ClaimTuple data provenance/attestation, and reproducible formal/adversarial evidence. Candidate cryptographic mechanisms remain options pending a threat model and independent review.
