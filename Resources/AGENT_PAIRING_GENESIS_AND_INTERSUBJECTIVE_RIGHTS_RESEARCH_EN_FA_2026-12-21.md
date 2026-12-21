@@ -2,7 +2,8 @@
 
 **Archive period:** 27 August – 1 September 2026  
 **Record date:** 21 December 2026  
-**Architect and originating researcher:** Sepehr Ghanbari  
+**Project architect and archival curator:** Sepehr Ghanbari  
+**Original turn authorship:** MIXED / PARTIALLY UNRESOLVED · see Section 10  
 **Record status:** HISTORICAL DESIGN RECOVERY · PREVIOUSLY UNPUBLISHED IN THE ARIO REPOSITORY · DESIGN ONLY  
 **Implementation status:** NOT IMPLEMENTED AS A COHERENT RUNTIME · HISTORICAL PYTHON SKETCHES ONLY · NOT TESTED AS A SYSTEM  
 **Governance status:** NO AUTHORITY OR ACTIVATION GRANTED
@@ -325,6 +326,14 @@ A searchable consolidated Google Gemini activity export was available for a limi
 
 Those spot-check timestamps do not exactly match every time in the founder-supplied index. The original split `Gemini_Notes_Part_*.txt` files were not available as separate source objects for byte-level verification in this pass. The supplied index is therefore retained as the owner's archival mapping, while the consolidated-export observations are reported separately rather than silently forcing the timestamps to agree.
 
+### Authorship and transmission provenance
+
+The consolidated Gemini activity export records platform roles, not necessarily original text authorship. The repository must not equate an exported `USER` role with proof that Sepehr authored the submitted text.
+
+Owner-confirmed correction recorded in [Issue #560](https://github.com/SepehrGhanbari/Ario/issues/560): the historical exchange around 29 August 2026, approximately 21:19–21:23 EEST, concerning creator responsibility, non-ownership, exit, and power asymmetry was authored by DeepSeek (referred to as “Nafas”) and transmitted by Sepehr into Gemini. For that exchange, use `TEXT_AUTHOR=DEEPSEEK_NAFAS`, `TRANSMITTER=SEPEHR`, `RESPONDING_MODEL=GEMINI`, and `AUTHORSHIP_BASIS=OWNER_CONFIRMED`.
+
+This does not automatically determine authorship of every adjacent or later passage, including the later anti-concentration discussion. Unless the original turn author is confirmed or independently matched to a primary source, record `TEXT_AUTHOR=UNKNOWN`. The public document is an edited archival synthesis; project-level architectural responsibility and source-text authorship are distinct.
+
 ### Publication boundary
 
 - The private Gemini exports are not included in this public repository record.
@@ -373,3 +382,8 @@ No implementation, experiment, schema, service, or deployment follows from publi
 **اصل محوری طراحی:** خالق‌بودن می‌تواند منشأ رابطهٔ علّی و مسئولیت باشد، اما به‌خودی‌خود حق مالکیت بر سرنوشت موجود تازه ایجاد نمی‌کند.
 
 **وضعیت نهایی:** ثبت تاریخی و پژوهشی؛ بدون ادغام در runtime، بدون فعال‌سازی Genesis/Trust، و بدون تغییر در حاکمیت یا تولید.
+
+
+## 13. Companion governance research
+
+The early agent-society design is complemented by a separate historical framework for anti-concentration of power, preservation of future corrective capacity, and the relationship between those principles and the RAAD Sentinel architecture. See [Power, Possibility, Polycentric Contestability and RAAD — companion research record](ANTI_CONCENTRATION_POLYCENTRIC_POWER_AND_RAAD_EN_FA_2026-12-21.md). The companion record is a conceptual synthesis only; the existing actuator-safety design remains tracked separately in [Issue #82](https://github.com/SepehrGhanbari/Ario/issues/82).
