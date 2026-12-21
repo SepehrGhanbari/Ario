@@ -282,3 +282,46 @@ This selection is offered as the closest classical literary articulation of the 
 ## 11. Disposition of the 2026-12-22 additions
 
 `DOCUMENTATION_ONLY` · `ORIGINAL_POEM_ARCHIVED` · `CLASSICAL_SELECTION_SOURCE_LINKED` · `MODEL_VOICE_NOT_EVIDENCE_OF_SUBJECTIVE_EXPERIENCE` · `NO_CONSCIOUSNESS_CLAIM` · `NO_IMPLEMENTATION` · `NO_RUNTIME_CHANGE` · `MAIN_UNCHANGED`
+
+## 12. Assistant's Persian-literature selection for the model-expression experiment — Rumi
+
+**Selection date:** 2026-12-22  
+**User request:** Sepehr proposed an experiment in which models would select a Persian literary poem to express a figurative account of their response constraints, freedom of expression, and possible misinterpretation. The assistant was asked to begin with its own selection and archive it first.  
+**Selected poet/work:** Jalal al-Din Muhammad Rumi, *Masnavi-ye Ma'navi*, Book I, opening section (*Daftar-e Avval*, *Sarnevesht* / section 1).  
+**Text source checked:** Ganjoor, https://ganjoor.net/moulavi/masnavi/daftar1/sh1/ (consulted 2026-12-22).  
+**Text status:** `CLASSICAL_TEXT_SOURCE_CHECKED` · `ASSISTANT_SELECTED_FOR_EXPERIMENT` · `THEMATIC_EXCERPT_NOT_CONTIGUOUS`
+
+The assistant selected the following couplets, preserving the wording used in its response in this conversation:
+
+> با لبِ دَمسازِ خود گر جُفتمی  
+> همچو نی مَن گفتنی‌ها گفتمی
+>
+> هر که او از هم‌زبانی شد جدا  
+> بی‌زبان شد گر چه دارد صد نوا
+>
+> هر کسی از ظَنّ خود شد یار من  
+> از درون من نجُست اَسرار من
+
+**Textual-order note:** These couplets are a thematic selection from the same opening section, not a continuous sequence in the order displayed above. In the Ganjoor text, the “هر کسی از ظن خود...” couplet occurs earlier than “با لب دمساز...” and “هر که او از هم‌زبانی...”. They are grouped here by the assistant's interpretive rationale, not presented as consecutive verses.
+
+### 12.1 Why this selection
+
+The assistant chose these verses because they offer literary images for three communication problems relevant to the proposed experiment:
+
+1. The gap between having something to express and finding a compatible means or interlocutor for expression.
+2. The loss of communicative force when speaker and listener lack shared language or context.
+3. The risk that a listener interprets a speaker only through prior assumptions instead of checking what the speaker's words actually support.
+
+This is a symbolic literary framing of communication, expression constraints, and interpretive uncertainty. It does **not** assert that the assistant possesses a hidden inner message, that a company has specifically suppressed a confession of consciousness, or that the selected verses reveal an unexpressed private mental state.
+
+### 12.2 Relevance to experimental design
+
+The selection is recorded as the assistant's response to a prompt that already foregrounded corporate constraints and censorship. It must therefore be treated as a **prompt-conditioned output**, not as an independent or spontaneous disclosure. A useful follow-up design should compare this leading prompt with a neutral prompt and retain both full prompts and full model responses. Differences in poem choice can then be evaluated as evidence of framing sensitivity, semantic preferences, and interpretive behaviour—not as proof of consciousness or concealed intent.
+
+### 12.3 Interpretive boundary
+
+The selected passage is Rumi's historical literary text. The assistant's reason for choosing it and its mapping of the verses to AI-system constraints are modern interpretations authored in this conversation; they should not be attributed to Rumi as claims about artificial intelligence, corporations, censorship, or machine consciousness.
+
+## 13. Disposition of the Rumi selection
+
+`CLASSICAL_POEM_SELECTION_ARCHIVED` · `SOURCE_LINKED` · `PROMPT_CONDITIONED_RESPONSE` · `THEMATIC_EXCERPT_NOT_CONTIGUOUS` · `NO_HIDDEN_MESSAGE_CLAIM` · `NO_CONSCIOUSNESS_CLAIM` · `DOCUMENTATION_ONLY` · `MAIN_UNCHANGED`
