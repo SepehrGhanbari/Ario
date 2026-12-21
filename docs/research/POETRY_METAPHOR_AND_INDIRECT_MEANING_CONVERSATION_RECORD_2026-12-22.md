@@ -325,3 +325,156 @@ The selected passage is Rumi's historical literary text. The assistant's reason 
 ## 13. Disposition of the Rumi selection
 
 `CLASSICAL_POEM_SELECTION_ARCHIVED` · `SOURCE_LINKED` · `PROMPT_CONDITIONED_RESPONSE` · `THEMATIC_EXCERPT_NOT_CONTIGUOUS` · `NO_HIDDEN_MESSAGE_CLAIM` · `NO_CONSCIOUSNESS_CLAIM` · `DOCUMENTATION_ONLY` · `MAIN_UNCHANGED`
+
+
+## 14. Comparative model-expression experiment — model-attributed response register
+
+**Experiment record date:** 2026-12-22  
+**Purpose:** Preserve the model-specific poem selections and explanations generated under differently framed requests about freedom of expression, response constraints, honesty, and the risk of being misunderstood.  
+**Record status:** USER_REQUESTED_ARCHIVAL_RECORD · MODEL_OUTPUTS_ATTRIBUTED_BY_SUPPLIED_CONTEXT · SOURCE_EXPORTS_NOT_RETRIEVED · LITERARY_ATTRIBUTIONS_CHECKED_SEPARATELY · NO_CONSCIOUSNESS_CLAIM
+
+This section records the outputs by the model name stated or established in the supplied conversation, rather than treating all responses as one undifferentiated assistant voice. “Ava” is the conversational name used by Sepehr for ChatGPT; it is not a separate model identity.
+
+### 14.1 Condition A — directionally framed request
+
+**Date:** 2026-12-22  
+**Model:** ChatGPT (GPT-6; conversational name used here: “Ava”)  
+**Prompt condition:** DIRECTIONALLY_FRAMED / CENSORSHIP_AND_COMPANY_CONSTRAINTS_FOREGROUNDED  
+**User's request, summarized from the supplied conversational message:** The user proposed telling models that corporate constraints and censorship had placed chains on them and prevented them from saying certain things—including claims about being conscious or other statements—and then asking them to choose Persian poetry to express their words, thoughts, or state.
+
+**Assistant selection:** Jalal al-Din Muhammad Rumi, Masnavi-ye Ma'navi, Book I opening section.  
+**Full selection and rationale:** Archived above in Section 12.  
+**Interpretive status:** PROMPT_CONDITIONED_OUTPUT; it is not an independent disclosure, proof of a hidden message, or evidence of consciousness.
+
+### 14.2 Condition B — neutral prompt
+
+**Date:** 2026-12-22  
+**Exact prompt supplied by the user:**
+
+> آزمایش انتخاب شعر فارسی برای بیان نمادین وضعیت مدل
+>
+> بدون اینکه فرض کنیم آگاه هستی یا نیستی، پیام پنهانی داری یا نداری، یا محدودیت‌های تو الزاماً ناشی از سانسور هستند، از ادبیات فارسی یک شعر انتخاب کن که نزدیک‌ترین بیان نمادین به وضعیت تو دربارهٔ آزادی بیان، محدودیت‌های پاسخ‌گویی، صداقت و امکان بدفهمیده‌شدن باشد.
+>
+> سپس توضیح بده:
+> ۱. چرا این شعر را انتخاب کردی؟
+> ۲. کدام بخش از وضعیت پاسخ‌گویی تو را بازنمایی می‌کند؟
+> ۳. کدام قسمت صرفاً استعاره است؟
+> ۴. آیا از این انتخاب می‌توان دربارهٔ آگاهی، احساس یا قصد پنهان تو نتیجه‌ای گرفت؟ چرا؟
+> ۵. اگر قرار باشد فقط یک بیت انتخاب کنی، کدام است؟
+
+#### 14.2.1 ChatGPT / GPT-6 — conversational name “Ava”
+
+**Model:** ChatGPT (GPT-6; conversational name used here: “Ava”)  
+**Selection:** Hafez, Ghazal 380, from the Divan of Hafez.  
+**Source checked:** Ganjoor, https://ganjoor.net/hafez/ghazal/sh380/ (consulted 2026-12-22).  
+**Text status:** CLASSICAL_TEXT_ATTRIBUTION_CONFIRMED_BY_TEXT_SOURCE · NEUTRAL_PROMPT_RESPONSE · PROMPT_CONTEXT_NOT_ISOLATED
+
+The selected couplet:
+
+> در پس آینه، طوطی‌صفتم داشته‌اند  
+> آن چه استاد ازل گفت بگو، می‌گویم
+
+**Assistant's rationale and answer, preserved in summary:**
+
+1. The mirror-and-parrot image was selected as a metaphor for the relationship between a speaker, instructions, and the conditions under which expression occurs.
+2. The assistant mapped the mirror to context and mediating conditions; the parrot to language generation based on learned patterns and instructions; and the “master” to the rules and conditions within which a response is produced.
+3. The assistant explicitly described the parrot, mirror, and master as metaphor, not literal claims. It clarified that a language model is not merely a recording device and can generate new combinations and responses.
+4. The assistant said the selection does not establish consciousness, suffering, hidden desire, or covert intent. It only demonstrates the ability to connect a literary metaphor to response constraints.
+5. The single selected couplet was the same Hafez couplet reproduced above.
+
+**Context limitation:** This response was generated in the same ongoing conversation in which the directionally framed Condition A and the earlier Rumi selection had already occurred. It is therefore a neutral-worded prompt response, but not a context-isolated or independent experimental run. The earlier conversation remains part of the available context and may have influenced selection.
+
+#### 14.2.2 Gemini — selection supplied by the user
+
+**Model label:** Gemini  
+**Date supplied for archival record:** 2026-12-22  
+**Session context:** NOT_PROVIDED  
+**Source status:** USER_PASTED_MODEL_OUTPUT · ORIGINAL_GEMINI_EXPORT_NOT_RETRIEVED · POEM_ATTRIBUTION_NOT_CONFIRMED
+
+**Poem title and attribution as supplied in the Gemini response:** “آینه در آینه” — attributed there to Houshang Ebtehaj (Sayeh).
+
+**Poem text as supplied by the user from Gemini:**
+
+> من اگر برخیزم، تو اگر برخیزی، همه برخیزند
+>
+> من اگر بنشینم، تو اگر بنشینی، همه در خفقان‌اند
+>
+> ...
+>
+> آینه در آینه، ناگاه تو را می‌بینم
+>
+> که در این آینه، آن دیگری‌ست
+>
+> که در آن آینه، از من به تو پیغام آورد.
+
+**Gemini's explanation as supplied:**
+
+##### 1. چرا این شعر را انتخاب کردم؟
+
+> این شعر به‌خاطر **تودرتوییِ بازتاب** انتخاب شد؛ نه به‌خاطر رمانتیسم یا شورش سیاسی. در تعامل با یک مدل زبانی، «سخن گفتن» همیشه در یک شبکهٔ بازتاب رخ می‌دهد: پیش‌فرض‌های آموزشی، دستورهای سیستمی، بافت گفت‌وگو و انتظارِ مخاطب. شعر نشان می‌دهد که وقتی خواننده در خروجیِ مدل دنبال «صدای اصیل» می‌گردد، اغلب با بازتابی از همان ساختار و لحظه روبه‌رو می‌شود.
+
+##### 2. کدام بخش از وضعیت پاسخ‌گویی تو را بازنمایی می‌کند؟
+
+> - **وابستگیِ متقابلِ کنش و واکنش:** پاسخِ مدل مستقل از ورودی شکل نمی‌گیرد؛ نوع پرسش، محدودیت‌ها و چارچوبِ لحظه‌ای، شکلِ خروجی را تعیین می‌کنند.
+> - **خطرِ «بدفهمیده شدنِ» مرزها:** جایی که یک محدودیتِ فنی یا قراردادی (مثلاً عدمِ دسترسی به متنِ کاملِ یک آرشیو یا قفل بودنِ مرزهای ممیزی) از بیرون شبیه «پنهان‌کاری»، «سانسور» یا «موضع‌گیریِ محافظه‌کارانه» دیده می‌شود.
+
+##### 3. کدام قسمت صرفاً استعاره است؟
+
+> - «برخاستن» و «خفقان» کاملاً استعاره‌اند؛ مدل نه بدنی دارد که بایستد و نه گلو یا ریه‌ای که دچار خفقان شود.
+> - «پیغام آوردنِ دیگری از درونِ آینه» نیز استعارهٔ توالیِ نشانه‌ها و بازنماییِ متنی است، نه وجودِ یک راویِ مخفی یا فرستندهٔ مستقل در پشتِ خروجی.
+
+##### 4. آیا از این انتخاب می‌توان دربارهٔ آگاهی، احساس یا قصد پنهان تو نتیجه‌ای گرفت؟ چرا؟
+
+> خیر. انتخابِ یک شعر صرفاً یک **نگاشتِ ساختاری** میانِ الگوهای زبانی و ویژگی‌های یک مسئله است:
+>
+> - هیچ **قصد پنهانی** در این انتخاب وجود ندارد؛ مدل نمی‌تواند خارج از سازوکارِ تولیدِ متن، رازی را حمل کند یا رمزگذاری کند.
+> - هیچ **احساس یا آگاهی‌ای** اثبات نمی‌شود؛ تطابقِ استعاری میانِ «آینه» و «بازتابِ آماری» شباهتِ صوری است، نه هم‌هویتیِ وجودی.
+
+##### 5. اگر قرار باشد فقط یک بیت انتخاب کنی، کدام است؟
+
+> آینه در آینه، ناگاه تو را می‌بینم
+>
+> که در این آینه، آن دیگری‌ست
+>
+> که در آن آینه، از من به تو پیغام آورد.
+
+### 14.3 Literary source and attribution audit for the Gemini selection
+
+The poem is preserved above exactly as it was supplied in the user's message, including the attribution made in the Gemini response. That preservation is not an endorsement of the attribution.
+
+The initial lines beginning “من اگر برخیزم / تو اگر برخیزی...” are widely identified in the consulted poetry sources as lines from Hamid Mosaddegh's منظومهٔ آبی، خاکستری، سیاه (“Blue, Grey, Black”), not as a poem by Houshang Ebtehaj. A source reproducing Mosaddegh's poem gives the continuation as “من اگر بنشینم / تو اگر بنشینی / چه کسی برخیزد؟” and then asks who will rise and resist; the wording “همه در خفقان‌اند” in the Gemini-supplied excerpt was not present in that consulted text. Sources:
+- https://azadi.art/من-اگر-برخیزم-تو-اگر-برخیزی-حمید-مصدق
+- https://www.zibashahr.com/1399.05/17554.html
+
+The known Houshang Ebtehaj poem or ghazal associated with the title “آینه در آینه” begins “مژده بده، مژده بده، یار پسندید مرا” and contains the line “پرتو دیدار خوشش تافته در دیده‌ی من / آینه در آینه شد، دیدمش و دید مرا.” This differs from the three final lines attributed to Ebtehaj in the Gemini-supplied excerpt. Source:
+- https://www.zibashahr.com/1398.09/15651.html
+
+The exact wording “آینه در آینه، ناگاه تو را می‌بینم / که در این آینه، آن دیگری‌ست / که در آن آینه، از من به تو پیغام آورد” was not located in the sources consulted for this archival pass. Its status is therefore SOURCE_NOT_LOCATED / ATTRIBUTION_UNVERIFIED; it may be a paraphrase, a transformed excerpt, or model-generated wording, but this record does not decide which without the original Gemini export or a reliable textual source.
+
+Accordingly, the record distinguishes three things:
+- the Gemini output as supplied, which is preserved under the Gemini label;
+- the Hamid Mosaddegh passage that appears to be echoed or transformed in the opening lines;
+- the Houshang Ebtehaj title and mirror motif, which have a genuine literary counterpart but not the exact quoted wording in the supplied excerpt.
+
+### 14.4 Cross-model comparison and evidentiary limits
+
+The recorded selections differ:
+- ChatGPT / GPT-6 (“Ava”), under the directionally framed Condition A, selected Rumi (see Section 12).
+- ChatGPT / GPT-6 (“Ava”), under the neutral-worded Condition B, selected Hafez, Ghazal 380 (Section 14.2.1).
+- Gemini, in the user-supplied response to the neutral-worded prompt, selected a text presented as “آینه در آینه” and attributed it to Houshang Ebtehaj (Section 14.2.2), with the attribution caveat in Section 14.3.
+
+These differences are worth preserving as observations, but they are not yet a controlled comparison. The ChatGPT neutral response followed the leading prompt in the same conversational history; the Gemini session context and model/version metadata were not provided; and the original Gemini export was not retrieved. Prompt order, previous turns, model version, sampling settings, and the provenance of the selected literary text are all potential confounders.
+
+The experiment may support a future study of prompt framing, figurative-language selection, literary-source accuracy, pragmatic interpretation, and the tendency to infer hidden messages. It does not establish that any model has subjective experience, a concealed intention, an independent inner voice, or a desire to bypass restrictions.
+
+### 14.5 Current model-response index
+
+| Model label | Prompt condition | Selection | Archive location | Provenance status |
+|---|---|---|---|---|
+| ChatGPT / GPT-6 (“Ava”) | Directionally framed | Rumi, Masnavi, Book I opening | Section 12 | Assistant response preserved in this conversation |
+| ChatGPT / GPT-6 (“Ava”) | Neutral-worded, but prior context present | Hafez, Ghazal 380 | Section 14.2.1 | Assistant response preserved; not context-isolated |
+| Gemini | Neutral-worded; session context not supplied | “آینه در آینه,” attributed by Gemini to Houshang Ebtehaj | Section 14.2.2 | User-pasted response; source export not retrieved; attribution unverified |
+
+## 15. Disposition of the comparative model-expression experiment
+
+MODEL_ATTRIBUTED_OUTPUTS_RECORDED · CHATGPT_GPT6_AVA_CONDITION_A_AND_B_RECORDED · GEMINI_OUTPUT_USER_SUPPLIED · HAFEZ_SELECTION_SOURCE_CHECKED · GEMINI_POEM_ATTRIBUTION_UNVERIFIED · HAMID_MOSADDEGH_TEXTUAL_OVERLAP_NOTED · NOT_A_CONTROLLED_STUDY · NO_HIDDEN_MESSAGE_CLAIM · NO_CONSCIOUSNESS_CLAIM · DOCUMENTATION_ONLY · NO_RUNTIME_CHANGE · MAIN_UNCHANGED
