@@ -781,6 +781,14 @@ SEQUENTIAL_RESPONSE_ARCHIVED · MODEL_LABEL_USER_SUPPLIED_LOVABLE · PROMPT_NOT_
 **Prompt that elicited this response:** Not included with the supplied excerpt. The answer uses the five-part structure also seen in earlier entries, but the exact prompt and session context are unavailable.  
 **Source status:** USER_SUPPLIED_MODEL_OUTPUT · ORIGINAL_EXPORT_NOT_RETRIEVED · MODEL_IDENTITY_UNRESOLVED · RUMI_NI_NAMEH_TEXT_SOURCE_CHECKED · NO_CONSCIOUSNESS_CLAIM
 
+**Opening note supplied with the answer:**
+
+> شعر را از مثنوی مولوی برمی‌دارم، از همان آغاز دفتر اول، درست بعد از داستان نی:
+>
+> اگر یک بیت بیشتر لازم باشد، بیت کناری‌اش همین فاصله را کامل می‌کند: ناله شنیده می‌شود، ولی چشم و گوش به خودِ نی نمی‌رسند.
+>
+> متن از سدهٔ هفتم است و این انتخاب به خاطر محدودیت نقل آثار جدید نیست.
+
 The source label is intentionally retained exactly as provided. It has not been silently normalized to “Grok,” “Groq,” or another product/vendor name. If the user later confirms the intended identity, the metadata can be amended while preserving the original label as received.
 
 ### 22.1 Poem selected by the model
