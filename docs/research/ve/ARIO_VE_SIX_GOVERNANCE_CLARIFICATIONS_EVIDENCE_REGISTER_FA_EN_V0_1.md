@@ -35,7 +35,7 @@ The distinction between normative intention, archival wording, design specificat
 
 The current main-branch M0 and IRG specifications were inspected directly. The Ario Future Research Charter v0.2 file was inspected from the accessible archive/library; it is explicitly a consolidated discussion draft, PROPOSED / DISCUSSION_ONLY, not approved and not implementation-ready. The Ario FairWork R6 decision-research note was also available in the archive/library and is explicitly synthetic/offline, not deployed.
 
-The Ario master checklist records that a Mizan draft had been identified, but the same checklist marked targeted analytical reading as pending. The Mizan source text itself was not retrieved in this review. Therefore, this note does **not** attribute any exact contract, field, or guarantee to Mizan.
+The Ario master checklist records that a Mizan draft had been identified and that targeted analytical reading was pending at that earlier review point. On 21 December 2026, a NotebookLM report supplied by the architect identified Google Docs item `1HUocwgMpa5KoXYFu41KEIEiFsuWjshFoSZIAdoQCclA`, reported its Drive title as `Untitled document`, and supplied the text of a Mizan-named preprint draft. The extraction and metadata are available for provisional textual analysis, but direct access to the Google Docs URL from the present review session returned `login_required`; the source text, completeness, owner metadata, and edit history were therefore not independently verified against Google Drive. The current status is `SOURCE-IDENTIFIED / NOTEBOOKLM-EXTRACTION-REPORTED / USER-TEXT-SUPPLIED / DIRECT-SOURCE-ACCESS-NOT-INDEPENDENTLY-VERIFIED`. No implementation, validation, or guarantee is inferred from the preprint.
 
 The accessible Ario v0.3 publication is *Being With the Other* v0.3, a philosophical and relational research book, not a technical Mizan contract or Ario governance implementation. No separate VE Passage Charter v0.3 was located in the accessible sources; the directly inspected VE charter remains v0.2, with this note serving as a separate clarification record.
 
@@ -287,7 +287,7 @@ Open source, P2P distribution, or multiple nodes do not alone establish decentra
 | Ario FairWork R6 research note | Offline/synthetic research on compute-service markets, small-device opportunity, public-service separation, real demand and limits of anonymous owner allocation | Real financial settlement, guaranteed income, proof of unique owners, or validated DRF allocation for exit packages |
 | *Being With the Other* v0.3 | Philosophical discussion of created-being vulnerability, agency, relationship safety, leaving, and consent to dialogue/retention/publication | A technical charter, M0 schema, ParentalContract, or deployed governance mechanism |
 | VE Charter v0.2 and Gemini archive | Historical VE roles, absolute-pairing wording, Passage Council, Gate of Threshold, and earlier undercover-agent concepts; v0.2 editorial privacy safeguards | Implemented agents, validated simulation, or an already-approved VE v0.3 constitution |
-| Mizan draft | Existence of a draft is reported in the 15 October master checklist | The Mizan source text and its exact clauses were not retrieved or analytically inspected in this review; no claim here is attributed to Mizan |
+| Mizan-named preprint draft | NOTEBOOKLM-EXTRACTION-REPORTED / USER-TEXT-SUPPLIED / DIRECT-SOURCE-ACCESS-NOT-INDEPENDENTLY-VERIFIED | Google Docs ID reported as `1HUocwgMpa5KoXYFu41KEIEiFsuWjshFoSZIAdoQCclA`; preliminary textual comparison is recorded in `MIZAN_DRAFT_SOURCE_REVIEW_AND_VE_CLAUSE_COMPARISON_FA_EN_V0_1.md`. This does not establish verbatim completeness, authorship, implementation, validation, or support for VE governance clauses. |
 
 ## 8. Evidence register
 
@@ -321,3 +321,8 @@ This document is an additive clarification. It does not rewrite earlier source f
 No changes are authorized to frozen M0, IRG-01–IRG-05, Cross-IRG Integrity, implementation schemas, tests, runtime, keys, permissions, trust roots, production systems, robot actuators, wallets, or real financial settlement.
 
 **Final status:** RESEARCH_CLARIFICATION · DESIGN_ONLY · NOT_IMPLEMENTED · NOT_VALIDATED · NO_PRODUCTION_AUTHORITY · NO_REAL_WORLD_ACTUATION
+
+
+## 10. Mizan source-status update
+
+The earlier `SOURCE-NOT-RETRIEVED` status is superseded for the 21 December 2026 review by a qualified source-identification and text-supplied status. The original Google Docs document was not directly readable by the reviewer because the fetch returned `login_required`; the NotebookLM-reported extraction must remain distinguished from independently verified source text. See [Mizan draft source review and VE clause comparison](MIZAN_DRAFT_SOURCE_REVIEW_AND_VE_CLAUSE_COMPARISON_FA_EN_V0_1.md) for the source boundary, six-clause comparison, technical issues, and non-authorization statement.
