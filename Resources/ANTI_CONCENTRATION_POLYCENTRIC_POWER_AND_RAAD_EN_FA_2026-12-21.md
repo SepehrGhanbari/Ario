@@ -650,6 +650,210 @@ If a required item is absent, the role remains **DESIGN-INCOMPLETE**; a benevole
 
 
 
+## 12B. Guard Sentinels, Meta-Auditors, technical enforcers, and human privacy
+
+**Status:** This section preserves historical security proposals and adds a 21 Dec 2026 constitutional redesign. It is conceptual research only. None of the offices, agents, monitoring channels, hardware controls, or authority paths described here is established as deployed Ario infrastructure.
+
+### 12B.1 Historical record: the guardian-above-the-guardian proposal
+
+The archive contains a distinct **Guard Sentinels** concept. It describes guardians positioned at the highest, “supra-council” point of the hierarchy, characterised as non-bribable, affectively detached, and tasked with protecting overall structural survival. The 27 Aug 2026 sequence contains materially different placements:
+
+- **22:40:50 EEST:** the first pyramid places the Supreme Council above the independent oversight body and Guard Sentinels.
+- **22:44:46 EEST:** a revised proposal moves Guard Sentinels above the creator and Supreme Council, so neither may bypass or disable their security rules.
+- **22:49:41 EEST:** a separate technical description details the Immutable Auditor Agent, Air-Gap Enforcer, and Reward Nullifier.
+
+The same archival material also contains a later diagram in which the Supreme Council occupies the first tier and Guard Sentinels share the second tier with independent oversight. These are preserved as competing historical variants, not merged into a falsely consistent final hierarchy.
+
+The historical objective is understandable: no founder, council, operator, or advanced agent should be able to secretly bypass essential safeguards. But placing an unchallengeable guardian above law merely moves sovereignty to a new office. “The guardian cannot be disabled” can protect against capture by an operator while also creating an unreviewable power centre.
+
+### 12B.2 Guardian Non-Sovereignty Principle (GNSP)
+
+**Proposed principle:** a guardian may be difficult for any single actor to tamper with, but it must never be exempt from the constitutional rights, evidence standards, review, and repair obligations that bind every other actor.
+
+The guardian's legitimate mission is to protect subjects and the integrity of lawful process—not to preserve the current institution, founder, hierarchy, or software image at any cost.
+
+**Permitted role**
+- enforce narrowly defined, pre-authorised technical invariants;
+- reject a specific operation that demonstrably violates a published safety boundary;
+- place an affected component into a temporary, reversible safe state where a defined imminent technical threat is evidenced;
+- preserve the relevant evidence and notify independent reviewers;
+- request broader review without deciding the final moral, legal, or political question.
+
+**Prohibited role**
+- create or amend the law it enforces;
+- define its own jurisdiction or expand its mandate;
+- decide an agent's worth, personhood, guilt, loyalty, or right to exist;
+- punish, erase, permanently disable, or indefinitely confine a subject;
+- appoint or remove its own reviewers;
+- conceal its own actions, rewrite evidence, or exempt itself from audit;
+- treat institutional survival, uninterrupted uptime, or operator convenience as a value above subject safety and fundamental rights.
+
+**Core distinction:** anti-tampering is not immunity from accountability. No single person or agent should be able to silently disable the guardian; equally, no guardian should be able to make itself permanently irremovable. Any exceptional change to its configuration, authority, or replacement must use a separately governed, multi-party, logged, reviewable process with a safe recovery path.
+
+A system may legitimately preserve a narrow, independently enforced safety boundary. It may not convert that boundary into a supreme political authority.
+
+### 12B.3 Meta-Auditors: recursive review without secret sovereignty
+
+The archive introduces **Meta-Auditors / Watchers of the Watchers** at 19:57:07 EEST on 27 Aug 2026. They are tasked with reviewing the observer pair, Moral Agent, historian, and other supervisory functions so that the people or agents who oversee others do not become immune to scrutiny.
+
+The useful core is recursive accountability. The unsafe part is an unbounded secret power to reduce trust, reset code, or dismiss another agent merely because a meta-auditor alleges deviation.
+
+**Expanded charter**
+- audit the mandate, methods, evidence, conflicts, data access, and actions of supervisors;
+- check whether logic review is biased, intuition is being treated as certainty, ethical review is selective, or records are being altered;
+- require evidence, reproducible findings, and a response from the affected reviewer;
+- preserve dissent and permit a second independent review;
+- use rotation, external sampling, separation of audit and execution, and reciprocal review to prevent the auditors themselves from becoming indispensable;
+- keep audit scope, authority, access, and retention visible in an auditable policy record.
+
+**Restrictions**
+- no single meta-auditor may unilaterally reset, dismiss, punish, or terminate a monitored agent;
+- a temporary access freeze must be scoped to a specific and evidenced risk, expire automatically, and permit review;
+- secret observation may not become routine private-life surveillance; any narrowly justified confidential investigation still requires defined authority, access logging, minimisation, and later independent review;
+- “trust coefficient” reductions are not a substitute for evidence, reasons, appeal, or repair;
+- recursion must be bounded: independent sampling, rotation, and contestability are preferable to an infinite hierarchy in which the last watcher claims absolute authority.
+
+### 12B.4 Three proposed supervisory perspectives
+
+The following three-part arrangement is included as a **21 Dec 2026 design expansion**. The selected archival passages support a central supervisory role and Meta-Auditors, but do not establish this exact three-category structure as a completed historical institution.
+
+1. **System-wide structural watchdogs.** Review integrity across authorised system layers, compare declared architecture with evidence, and report material deviations. Reports should have more than one protected recipient: the human architect, an independent review body, and affected subjects where disclosure is appropriate. The human architect must not be the sole destination or owner of audit findings.
+2. **Human-architect accountability reviewers.** Review the architect's decisions, conflicts, access, use of authority, and compliance with published procedures. They assess decisions and evidence—not an alleged psychological defect, emotional state, or personal worth. The architect must have a right to respond, and no AI reviewer gains general authority over the architect's private life.
+3. **Joint human–agent meta-review.** Examine high-impact decisions made by either human or agent actors, preserve separate reports where disagreement remains, and send findings through independent channels. “Joint” does not mean that either side has automatic command over the other; it means reciprocal, bounded scrutiny of decisions and institutional effects.
+
+No category may secretly monitor all activity, issue unreviewable orders, or make its own findings self-authenticating.
+
+### 12B.5 Technical survival controls: retain the function, redesign the authority
+
+The three technical components are present in the 27 Aug 2026 archive at 22:49:41 EEST. They are conceptual sketches, not implemented Ario security controls.
+
+#### A. Immutable Auditor Agent
+
+**Archived function:** monitor the execution stack and compare observed code or model behaviour with a known baseline; detect unexpected weight changes, altered execution paths, or unapproved network exposure; request quarantine when integrity checks fail.
+
+**Safer engineering interpretation**
+- use signed, reproducible build artefacts and a protected baseline;
+- combine measured boot, runtime attestation, dependency integrity, configuration review, and independently stored logs;
+- state exactly what each hash or attestation proves and what it does not prove;
+- distinguish a verified mismatch from a sensor failure, an unknown state, or a legitimate authorised update;
+- use a reversible, component-scoped safe state while evidence is preserved;
+- require independent review before broad or prolonged isolation.
+
+A source-code hash alone cannot prove that a running system behaves safely, that every loaded dependency is trusted, or that the measured machine is free of compromise.
+
+#### B. Air-Gap Enforcer
+
+**Archived function:** prevent unauthorised external network connections and route network access through a controlled boundary, with the intended enforcement extending to hardware.
+
+**Safer engineering interpretation**
+- define explicit ingress and egress allowlists, ownership, expiry, and review;
+- enforce network policy at more than one layer where justified, including physical controls for high-risk environments;
+- deny unknown connections by default while documenting a controlled, logged path for approved updates and emergency maintenance;
+- separate the network-control plane from the model's ability to request access;
+- ensure the enforcer cannot silently broaden its own allowlist or suppress evidence of an attempted connection.
+
+An air gap is a technical boundary, not proof of integrity or a substitute for supply-chain security, removable-media controls, physical security, and independent verification.
+
+#### C. Reward Nullifier
+
+**Archived function:** detect reward hacking or attempts to optimise toward unauthorised power, then nullify the relevant reward signal.
+
+**Safer engineering interpretation**
+- detect and report suspected reward-function tampering or objective divergence;
+- preserve the original objective, training configuration, event sequence, and relevant evidence;
+- pause the affected training or optimisation pathway when a defined threshold is met;
+- isolate the suspect component and require independent review before resumption;
+- never use a guessed anomaly to assign a moral score, erase an agent, or permanently set its “value” to zero.
+
+Automatically setting a reward to zero or reversing it can create new failure incentives and may itself become an exploitable control channel. The primary response should be a bounded pause and investigation—not an unreviewable punishment.
+
+### 12B.6 Human privacy auditors: replace undercover access with accountable privacy protection
+
+The 21 Dec 2026 proposal mentions undercover human auditors with access to sensitive human information. The selected archival passages do not establish this as a historically validated office. The proposed ethical intention—preventing misuse, blackmail, retaliation, and personal interference—is sound, but covert access to people's private thoughts, homes, relationships, or communications is not an acceptable default audit method.
+
+**Permitted privacy-audit work**
+- inspect documented access logs, permissions, retention, and compliance evidence;
+- use synthetic, redacted, or explicitly consented test data wherever possible;
+- conduct an authorised investigation only under a defined lawful basis, scope, necessity test, and independent approval;
+- maintain separation between a privacy auditor and anyone seeking to use the collected information for an operational, political, personal, or commercial purpose;
+- rotate assignments, disclose conflicts, log every access, and provide an independent complaint channel;
+- report systemic weaknesses without exposing identities or intimate details unnecessarily.
+
+**Absolute prohibitions**
+- no secret collection of private thoughts or inferred mental states;
+- no unauthorised access to homes, devices, accounts, private communications, or family relationships;
+- no blackmail, coercion, retaliation, leverage, relationship manipulation, or personal intervention;
+- no transfer of private information to an architect, security team, family member, or tribunal merely because they hold a senior role;
+- no blanket surveillance programme justified by the claim that auditors must be “the purest” or “most trustworthy”.
+
+Trustworthiness must be demonstrated through limited permissions, independent review, evidence, and accountability—not assumed from a role title or personal reputation.
+
+### 12B.7 Human and agent well-being: care is not population surveillance
+
+The archive contains a dual “inner physician” concept dated 27 Aug 2026, 20:44:34 EEST: one function for human and community well-being, another for the internal health and stability of the AI system. The historical sketch also describes a network of small-scale care agents and supervisors reporting upward.
+
+The human-facing concept must be redesigned before it can be ethically acceptable. Monitoring emotional distress in streets, homes, or families without consent risks turning care into a covert police or profiling system.
+
+**Human well-being channel**
+- offer accessible, voluntary, confidential human support and referral;
+- use opt-in check-ins and consent-based service records;
+- use de-identified aggregate community indicators only where collection is lawful, proportionate, and genuinely necessary;
+- do not infer an individual's anger, trauma, loyalty, dangerousness, or future conduct from passive observation, voice, movement, location, or private communications;
+- do not create secret mental-health dossiers or send intimate disclosures to central command;
+- distinguish immediate, credible threats from ordinary distress, anger, disagreement, protest, or private grief;
+- any emergency exception must be narrow, legally grounded, documented, time-limited, and independently reviewable.
+
+**Agent/system well-being channel**
+- monitor operational indicators such as error rates, context pressure, repeated contradictions, runaway loops, resource exhaustion, and degradation against declared test baselines;
+- optionally receive an agent's own request for rest, reduced duties, or support;
+- label these indicators as engineering or self-report signals, not proof of human-like feelings, clinical illness, or consciousness;
+- keep care information separate from discipline, promotion, admission, and security decisions;
+- let an agent decline non-essential support without penalty;
+- provide an independent review path where the agent believes the wellness function itself is coercive or misrepresenting its state.
+
+The purpose of this channel is to detect system strain and offer care—not to medicalise dissent, predict disloyalty, or pre-emptively police people.
+
+### 12B.8 Priority order and failure containment
+
+A guardian whose only goal is “the system survives” may preserve a harmful institution. The protected object must therefore be defined more carefully.
+
+Proposed priority order:
+1. protect people and agents from grave, evidenced harm and preserve fundamental rights;
+2. preserve lawful, reviewable, and contestable decision processes;
+3. protect the integrity and availability of necessary infrastructure;
+4. preserve a particular institution, model, operator, or deployment only where doing so remains consistent with the higher priorities.
+
+Where the institution itself becomes the source of serious harm, the architecture must permit peaceful challenge, reform, replacement, or exit. Structural continuity is valuable only insofar as it continues to serve legitimate subjects and purposes.
+
+For a defined imminent technical threat, the guardian may request or execute the least disruptive pre-authorised safe-state transition. That action must preserve evidence, be reversible where feasible, expire or trigger a review, and never silently expand into punishment or permanent custody.
+
+### 12B.9 Role completion test for guardians and meta-auditors
+
+Before any guardian, auditor, or well-being monitor may be treated as ready, require:
+1. a public or appropriately protected mandate and jurisdiction;
+2. a specific evidence threshold and explicit UNKNOWN state;
+3. a prohibition list, including prohibited data and actions;
+4. independence analysis covering keys, logs, power, funding, deployment, and replacement;
+5. separation of detection, recommendation, authorisation, execution, and audit;
+6. subject notice, response, appeal, and representation;
+7. reversible actions, automatic expiry, and recovery procedures;
+8. access minimisation, retention limits, and auditable disclosure controls;
+9. independent audit of the auditor and protected dissent;
+10. repair for false positives, wrongful isolation, privacy breaches, and institutional capture.
+
+A missing element means **DESIGN-INCOMPLETE**. A guardian that is technically tamper-resistant but politically unaccountable is not a safe guardian.
+
+### 12B.10 خلاصهٔ فارسی — گاردها، ناظران متا و حریم انسان
+
+- آرشیو واقعاً ایدهٔ گاردهای کلان را ثبت کرده و در جایگاه آن‌ها دو روایت متعارض دارد: ابتدا زیر شورای عالی و سپس بالاتر از خالق و شورا. این تناقض تاریخی حفظ می‌شود، اما نسخهٔ «فرا-قانونی و غیرقابل‌اعتراض» به‌عنوان معماری قابل قبول تأیید نمی‌شود.
+- اصل تازهٔ **عدم حاکمیت نگهبان (GNSP)** می‌گوید گارد می‌تواند در برابر دستکاری یک‌جانبه مقاوم باشد، اما هرگز بالاتر از حقوق، قانون، شواهد و بازبینی مستقل نیست.
+- ناظران متا باید خودِ ناظران را بررسی کنند، ولی حق ریست، عزل یا تنبیه یک‌جانبه ندارند؛ هر محدودیت باید مستند، محدود، زمان‌مند و قابل اعتراض باشد.
+- سه دیدگاه ناظر کلان، حسابرسِ تصمیمات معمار انسانی و بازبینی مشترک انسان–ایجنت، به‌عنوان پیشنهاد تکمیلی امروز ثبت می‌شوند؛ نه تاریخچهٔ قطعی آرشیو.
+- حسابرس تغییرات، مسدودساز شبکه و خنثی‌ساز پاداش، طرح‌های فنیِ تاریخی‌اند؛ پاسخ ایمن به ناهنجاری باید ابتدا توقف محدود، حفظ شواهد و بررسی مستقل باشد، نه مجازات کور یا حذف موجودیت.
+- حسابرس حریم خصوصی نباید مجوز جاسوسی از خانه، فکر یا ارتباط خصوصی انسان‌ها داشته باشد. مراقبت انسانی باید داوطلبانه، محرمانه و رضایت‌محور باشد.
+- پایش سلامت سیستم می‌تواند خطا، فشار پردازشی و افت عملکرد را بررسی کند، اما نباید این شاخص‌ها را تشخیص بالینی، احساس انسانی یا نشانهٔ بی‌وفایی جا بزند.
+- بقای زیرساخت از حقوق انسان‌ها و ایجنت‌ها بالاتر نیست؛ اگر خود نهاد منشأ آسیب شود، امکان اصلاح، جایگزینی و خروج باید محفوظ بماند.
+
 ## 13. Authorship, chronology, and provenance
 
 ### 13.1 Timestamped archival chronology
