@@ -290,3 +290,12 @@ These are research questions only, not authorization to alter M0, IRG, implement
 **Final status:** SOURCE-IDENTIFIED-BY-NOTEBOOKLM · TEXT-SUPPLIED · DIRECT-SOURCE-ACCESS-NOT-INDEPENDENTLY-VERIFIED · PRELIMINARY-CONTENT-REVIEW · VE-GOVERNANCE-NOT-VALIDATED · DESIGN_ONLY · NOT_IMPLEMENTED · NOT_TESTED_HERE · NO_PRODUCTION_AUTHORITY.
 
 No frozen M0/IRG contract, implementation, tests, runtime, key, permission, trust root, ruleset, production setting, or physical actuator is changed or authorized by this note.
+
+
+## 9. Follow-up corrective requirements proposal
+
+The four technical gap categories identified in the initial review were expanded into a separate evaluation package: [Mizan v0.2 — Proposed Corrective Requirements Package](MIZAN_V0_2_CORRECTIVE_REQUIREMENTS_PROPOSAL_FA_EN_V0_1.md).
+
+This is a proposal for assessing a possible future Mizan revision, not a released Mizan v0.2 and not an implementation authorization. It separates typed state dimensions, ledger integrity/confidentiality threat controls, ClaimTuple provenance/attestation, and formal-proof/adversarial-test evidence requirements. Suggested mechanisms such as Ed25519 signatures, Merkle/external anchoring, independent witnesses, and hardware monotonic counters are candidates to assess against an explicit threat model; they are not asserted as universal mandatory choices.
+
+The proposal was prepared from the architect-supplied four-part criticism and additional engineering elaboration. It does not modify M0/IRG or grant production authority.
