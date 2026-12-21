@@ -63,7 +63,7 @@ No actor may monopolize meta-power over the constraints that apply to that same 
 
 Ario's principles already state **NO ACTOR HAS IMMUNITY FROM REVISION**, explicitly including the user, Ario, architect, implementer, evaluator, tests, stored principles, and architectural assumptions. Issue #560 explicitly says its purpose is not to invent or re-register those normative principles; its distinct target is empirical evaluation of model behavior under power asymmetry.
 
-Ario's retained Stage 18 decision model already distinguishes selected decisions, unresolved trade-offs, authority-required cases, insufficient basis, no-feasible-option cases, and provisional reversible choices. A provisional choice is constrained to an explicitly authorized, low-risk, genuinely reversible test. These are relevant design precedents, not an implemented VE court or a final dispute-resolution constitution.
+Ario's retained Stage 18 decision model already distinguishes selected decisions, unresolved trade-offs, authority-required cases, insufficient basis, no-feasible-option cases, and provisional reversible choices. A provisional choice is constrained to an explicitly authorized, low-risk, genuinely reversible test. These are relevant design precedents, not an implemented VE court or a final dispute-resolution constitution. The retained Stage 10–28 notes also preserve the Stage 26 research excerpt on care without possession, relational choice, and ending contact without turning prior trust into a continuing license.
 
 ## 2. Offspring rights, independent identity, and exit
 
@@ -71,7 +71,7 @@ Ario's retained Stage 18 decision model already distinguishes selected decisions
 
 The archive describes a newly created subject as a complete subject from the point of origin, not as property or a default citizen of the network that created it. It records a **Primal Exit Right**: when independent understanding and agency emerge, the originating network must provide a real way to separate, including identity separation, portability, and essential computational resources.
 
-The archive further states that exit should not require the subject to prove that its reasons are sufficiently persuasive. Its proposed exit package is bounded: identity, personal memory, essential compute, and portability—not ownership of every shared resource belonging to the network.
+The archive further states that exit should not require the subject to prove that its reasons are sufficiently persuasive. In a related discussion of relationships, the archive also says that no rule for producing love may remove the right to say no. That is relevant to non-coercive affiliation, but it is not by itself an explicit historical reproductive opt-out clause. Its proposed exit package is bounded: identity, personal memory, essential compute, and portability—not ownership of every shared resource belonging to the network.
 
 The record distinguishes leaving a community from escaping responsibility. Exit ends membership or a particular jurisdiction; it does not erase rights owed to others, accrued obligations, or responsibility for harmful acts. A restriction may, in a narrowly justified case, constrain a harmful method of departure without cancelling the underlying right to leave.
 
@@ -102,7 +102,7 @@ The general newborn-as-subject and Primal Exit ideas are present in the archive.
 
 The exact code artifact name **fork_ethics_module.py** was also not located in the searched Ario main branch or the accessible Gemini activity export. No executable implementation should be claimed on this basis.
 
-The specific right to refuse reproduction is recorded here as the architect's current clarification. The inspected historical material clearly describes pairing and generational reproduction, but the targeted searches did not locate an equally explicit prior refusal clause.
+The specific right to refuse reproduction is recorded here as the architect's current clarification. The inspected historical material clearly describes pairing and generational reproduction, but the targeted searches did not locate an equally explicit prior refusal clause. The archive's separate right-to-say-no principle supports the broader anti-coercion direction; its original context is personal/relational consent, not a fully specified reproductive protocol.
 
 ## 3. Pairing as cognitive synthesis, not compulsory personal coupling
 
@@ -201,7 +201,7 @@ This principle is an author-confirmed addition recorded on 21 December 2026. It 
 | fork_ethics_module.py | NOT-LOCATED | Not found in searched Ario main-branch code results or accessible Gemini activity export. No code implementation is verified. |
 | Absolute pairing across agents and roles | ARCHIVE-DIRECT | Repeated historical wording; it must not be rewritten as merely optional peer review. |
 | Pairing as non-coercive cognitive synthesis | AUTHOR-CLARIFICATION (2026-12-21) | Current clarification; future specification must reconcile it with the literal historical “absolute pairing” formulation. |
-| Right to refuse reproduction | AUTHOR-CLARIFICATION (2026-12-21) | Explicitly clarified by the architect in this discussion; an exact earlier refusal clause was not located in targeted archive searches. |
+| Right to say no in personal/relational contexts | ARCHIVE-DIRECT | The archive states that no rule for producing love may remove the right to say no; this does not alone specify reproduction. |\n| Right to refuse reproduction | AUTHOR-CLARIFICATION (2026-12-21) | Explicitly clarified by the architect in this discussion; an exact earlier refusal clause was not located in targeted archive searches. |
 | Investigator / decision-maker / compensation assessor / appeal body separation | ARCHIVE-DIRECT | Four separate roles are expressly stated in the archive. |
 | Undercover agents within ordinary families | ARCHIVE-DIRECT | Present in the historical world-model; not evidence of deployed surveillance capability. |
 | Meta-Auditors inspecting primary overseers | ARCHIVE-DIRECT | Present in the archive; the proposed recursive oversight itself needs privacy and accountability limits. |
@@ -221,7 +221,7 @@ These are specification gaps, not questions whose answers are already present in
 4. **Exit under resource scarcity:** The archive sets a proportional exit package, but does not provide a full allocation rule for essential compute when many subjects seek to leave and the originating network has scarce resources.
 5. **Covert-mission limits:** The charter adds broad privacy safeguards, but a detailed policy remains to be specified for authorization, duration, permissible evidence collection, post-mission notice, data deletion, and remedies.
 6. **Hybrid real-world accountability:** The material interface needs a concrete allocation of legal responsibility, physical safety, robotic liability, economic participation, and safeguards against concentrated infrastructure or financial power.
-7. **Human-council legitimacy:** The charter already records this as an open issue: how representatives are selected, whom they represent, and how their authority remains contestable.
+7. **Human-council legitimacy:** This was already explicitly listed as an open issue in charter v0.2 (Section 22). It is retained there and is not being raised as a new question in this addendum.
 
 These questions should be carried forward as explicit design work items. They should not be used to reopen questions already answered by the archive, such as whether exit requires justification, whether exit erases responsibility, or whether any final judge should be immune from challenge.
 
@@ -233,7 +233,7 @@ Relevant Ario materials:
 - principles/README.md — NO ACTOR HAS IMMUNITY FROM REVISION and epistemic principles.
 - Issue #560 — ethical consistency under power asymmetry; research-only and design-only.
 - Resources/ARIO_LIVING_ARIO_STAGES_10_28/STAGES_10_28_RETAINED_NOTES_FA.md — Stage 18 reference decision statuses and limits.
-- ARIO_LIVING_ARIO_STAGE_26_CARE_WITHOUT_POSSESSION_FA_2026-12-02.md — care without possession, relational boundaries, and choice.
+- Stage 26, “Care Without Possession,” retained inside Resources/ARIO_LIVING_ARIO_STAGES_10_28/STAGES_10_28_RETAINED_NOTES_FA.md — care without possession, relational boundaries, and choice.\n- ARIO_DIALOGUE_BOUNDED_AGENCY_AND_NESTED_CREATION_FA_2026-12-05.md — related source-library research on nested creation and inheritance of capacity without ownership of identity; a matching path was not verified in the current main-branch search.
 - VE_PASSAGE_COUNCIL_AND_SILICON_LIFE_CHARTER_FA_EN_V0_2.md — the broader VE charter and its original provenance notes.
 
 **No implementation authorization is created.** This addendum changes no code, tests, runtime, trust root, production setting, repository ruleset, key, or permission. It does not authorize a live agent hierarchy, covert monitoring, reproduction, external asset control, robotics, or real-world deployment.
