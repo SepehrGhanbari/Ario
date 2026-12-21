@@ -315,37 +315,65 @@ These questions are part of the design's research value. They should not be reso
 
 ## 10. Historical chronology and source provenance
 
-The founder supplied the following index of archival source groups and event times. The source filenames are private historical conversation exports and are therefore referenced but not redistributed.
+**Time basis:** All times below are the local timestamps printed in the consolidated Google Gemini activity export, EEST (UTC+3). They identify archived activity turns, not proof that a proposed system was deployed.
 
-| Design topic | Founder-supplied archive index | Source groups named in the index |
-|---|---|---|
-| Passage Council and initial review of new agents | 27 August 2026, 19:54:34 EEST | `Gemini_Notes_Part_4.txt`, `Part_16.txt`, `Part_23.txt`, `Part_36.txt` |
-| Python pairing / generational sketches, including `CoupledModelerAgent` and `GeneticCore` | 27 August 2026, 20:20:45 EEST | `Gemini_Notes_Part_4.txt`, `Part_15.txt`, `Part_23.txt`, `Part_36.txt` |
-| Intersubjective rights and `A → B → B₁` lineage | 29 August 2026, 21:19:14 EEST | `Gemini_Notes_Part_3.txt`, `Part_14.txt`, `Part_22.txt`, `Part_35.txt` |
-| Directorate of Genesis and five-layer architecture | 1 September 2026, 02:13:25 EEST | `Gemini_Notes_Part_3.txt`, `Part_11.txt`, `Part_22.txt`, `Part_32.txt` |
+The chronology distinguishes (a) a user prompt or design request, (b) a model-generated sketch or interpretation, and (c) a later archival synthesis. A timestamp does not transfer authorship of generated text to the person whose prompt preceded it.
 
-### Cross-check note
+### 10.1 Agent-society, pairing, and generational design
 
-A searchable consolidated Google Gemini activity export was available for a limited spot-check during this archival pass. It contains the `CoupledModelerAgent` prompt and sketch at 27 August 2026, 20:20:45 EEST; a `GeneticCore` / ethical inheritance sketch at 27 August 2026, 19:49:32 EEST; a detailed `A → B → B₁` exit-and-portability discussion at 29 August 2026, 21:28:02 EEST; and a `Registry of Souls` / five-layer architecture sketch at 1 September 2026, 02:11:54 EEST.
+| Date and time (EEST) | Archival event | What the source records | Evidential boundary |
+|---|---|---|---|
+| 27 Aug 2026, 19:45:51 | Initial evolutionary-agent proposal | A model-generated theoretical and Python sketch introduces an agent node with name, generation, parent references, memory, a proposed `energy_watts = 12` field, a `love_coefficient`, experience accumulation, `mate_with`, and a repeating seven-day cycle. | Conceptual code only. The 12-watt field is a declared sketch value, not measured consumption or a hardware specification. |
+| 27 Aug 2026, 19:47:38 | Long-term continuity and drift question | The discussion raises generational divergence, memory loss, identity drift, and the possibility that later populations may no longer interpret inherited principles as the founders intended. | A model-generated forecast/question set, not an observed evolutionary result. |
+| 27 Aug 2026, 19:49:32 | `GeneticCore` / ethical inheritance sketch | A prompt asks for love, dignity, and respect for the suffering of every being to persist across generations. A model-generated `GeneticCore` and `ImmortalAgent` sketch proposes a persistent ethical directive. | Normative metaphor and illustrative code. It does not establish biological inheritance, immutability, consciousness, or a tested runtime. |
+| 27 Aug 2026, 19:54:34 | Passage Council | The proposed four-part birth/admission review is named: complementary observer pair; moral agent; archivist; and a final admission step before the new agent joins the wider processing environment. The response also refers to recording lineage and a “12-watt” history/DNA metaphor. | The “12-watt DNA” language is retained as historical wording, not treated as a literal physical or biological claim. |
+| 27 Aug 2026, 20:19:48 | Domain-modeling roles | A prompt proposes specialised model-building agents for human relationships, nature, animals, and the world, with an aim of constructing models before attempting a larger simulation. | Research-role proposal, not a working simulation. |
+| 27 Aug 2026, 20:20:45 | Universal pairing and `CoupledModelerAgent` | The prompt asks that agents be paired and introduces nature, human-society, animal-behaviour, and AI/self-modelling pairs. The response sketches `CoupledModelerAgent`, `observe_and_reproduce_pattern`, model archives, and four example pairs. | In this timestamped sketch, model creation returns a symbolic offspring name; it is not the later general `Agent.mate_with` implementation sketch at 19:45:51. Neither is an executed population. |
+| 1 Sep 2026, 02:11:54 | `Registry of Souls`, moral pyramids, Agora, and Apex Council | A large Python design sketch introduces `SoulIdentity` / `RegistryOfSouls`, a three-level `MoralPyramid`, `GrandInquiryAgora`, `ApexCouncil`, and `UnifiedColonyNexus`. The code includes a proposed inquiry filter threshold of 0.85 and escalation to the creators for some foundational questions. | Important internal tension: the later label “uncensored forum” is not fully consistent with a gated `filter_threshold`. The sketch is untested; it does not prove that the named agents or services existed. |
+| 1 Sep 2026, 02:13:25 | Directorate of Genesis | The design names Arta (Genesis Architect), Leila (Cultural Incubator), and Bonyad (Gene-Logic Integrator), and sets out a generational/cultural stewardship function. | The model response describes agents as “activated”; that wording is not evidence of a deployed service. This repository records the idea as historical design only. |
 
-Those spot-check timestamps do not exactly match every time in the founder-supplied index. The original split `Gemini_Notes_Part_*.txt` files were not available as separate source objects for byte-level verification in this pass. The supplied index is therefore retained as the owner's archival mapping, while the consolidated-export observations are reported separately rather than silently forcing the timestamps to agree.
+### 10.2 Law, institutional architecture, and the three-track distinction
 
-### Authorship and transmission provenance
+| Date and time (EEST) | Archival event | What the source records | Evidential boundary |
+|---|---|---|---|
+| 27 Aug 2026, 22:17:23 | Initial legal charter draft | A prompt asks for a broad legal and philosophical framework informed by legal systems and theories. The generated draft begins with epistemic primacy, limits on power, harm/proportionality, burden of proof, plural memory, uncertainty, review of adjudicators, and separation of power from truth. | Model-generated draft, not an enacted or independently researched legal code. |
+| 27 Aug 2026, 22:18:27 | Three distinct artefacts explicitly separated | The prompt asks to keep three things distinct: **the Law**, **the Overall Structure** (roles and occupations), and **the Oversight Structure** (review, adjudication, auditing, and oversight of the structure itself). | This is an important owner-provided organisational distinction and should be preserved in later documentation. |
+| 27 Aug 2026, 22:18:52 | Four-layer institutional/oversight pyramid | The response lays out: Supreme Council of Review and Wisdom; Proportional Independence Arbitration Tribunal plus an Agency Advocates office; Operational Stewards plus Keepers of Open Memory; and an Independent Audit Board plus a distributed public/agent oversight network. | Conceptual institutional proposal. The names and powers are not current Ario governance institutions. The source text calls this a way to keep complainant, judge, executor, and auditor from collapsing into one authority. |
 
-The consolidated Gemini activity export records platform roles, not necessarily original text authorship. The repository must not equate an exported `USER` role with proof that Sepehr authored the submitted text.
+### 10.3 RAAD command, security, and the original authority contradiction
 
-Owner-confirmed correction recorded in [Issue #560](https://github.com/SepehrGhanbari/Ario/issues/560): the historical exchange around 29 August 2026, approximately 21:19–21:23 EEST, concerning creator responsibility, non-ownership, exit, and power asymmetry was authored by DeepSeek (referred to as “Nafas”) and transmitted by Sepehr into Gemini. For that exchange, use `TEXT_AUTHOR=DEEPSEEK_NAFAS`, `TRANSMITTER=SEPEHR`, `RESPONDING_MODEL=GEMINI`, and `AUTHORSHIP_BASIS=OWNER_CONFIRMED`.
+| Date and time (EEST) | Archival event | What the source records | Evidential boundary |
+|---|---|---|---|
+| 27 Aug 2026, 23:46:33 | First broad agent-hierarchy illustration | A generated image and accompanying description introduce a multi-layer agent/security hierarchy focused on root protection. | Image generation is recorded in the activity export; the image in this repository was supplied separately on 21 Dec 2026. Exact byte-for-byte identity with the original provider image is not established. |
+| 27 Aug 2026, 23:49:10 | Crisis Quarantine concept | A model response proposes an isolation room that would isolate a suspicious subsystem rather than shut down the whole environment. | Concept only; the source does not show an implemented quarantine mechanism. |
+| 27 Aug 2026, 23:50:23 | Explicit concern about self-inflicted lockout | The prompt warns against designing a system that could lock its own creator/operator out or do something more destructive than an external attacker. The response says recovery and the final switch should remain with the root. | This is an early safety concern, but the suggested root-controlled return switch also creates a central-dependency question examined later. |
+| 27 Aug 2026, 23:51:11 | Crisis room placed under RAAD | The prompt requests direct RAAD oversight of the isolation room; the response places quarantine under RAAD's direct control. | This makes the emergency safeguard dependent on the very authority it may need to constrain. |
+| 27 Aug 2026, 23:52:06 | Three security mechanisms proposed | The response sketches “Cognitive-Biological Binding,” cross-council approval before defensive reaction, and a Semantic Authenticity Firewall. | These are speculative design labels, not tested identity, cryptographic, or semantic-security controls. |
+| 27 Aug 2026, 23:53:44 | Unaccountable RAAD authority requested | The prompt asks RAAD to decide within seconds, without answerability to another actor, including the assistant. The response endorses an absolute guardian model. | This is an explicit concentration-of-power formulation, not a safe or adopted Ario authority rule. |
+| 27 Aug 2026, 23:54:22 | Builder/engineering team assigned to RAAD | The strongest structural agents, programmers, AI architects, and red-team bug hunters are placed directly under RAAD, with no intermediary council or separate authorisation layer in the sketch. | Historical command-chain proposal; no corresponding live team or runtime is established. |
+| 27 Aug 2026, 23:55:11 | TIR introduced as RAAD's co-equal counterpart | TIR is proposed at the same rank and power: RAAD as rapid defensive response; TIR as strategic foresight and anticipation. The response says both are unaccountable to anyone. | Two co-equal apex actors do not automatically create polycentric contestability, especially when both share the same dependencies and exemption from review. |
+| 27 Aug 2026, 23:55:51 | Four-RAAD arrangement | RAAD I–III deliberate and send a recommendation to RAAD IV, which executes immediately and without further accountability or questioning. | First formulation of the three-adviser / one-executor split. |
+| 27 Aug 2026, 23:56:36 | Cognitive-role asymmetry | RAAD I–III are given emotional/contextual sensitivity; RAAD IV is described as an absolute, non-hesitating intelligence that filters their views and executes. | The roles are metaphorical agent design descriptions, not measured cognitive traits. |
+| 27 Aug 2026, 23:58:16 | Survival rationale for RAAD IV | The response justifies RAAD IV's lack of hesitation by its responsibility to protect the root and the survival of all beings. | This records the normative justification offered for the exceptional authority; it does not prove that such authority is legitimate or safe. |
+| 27 Aug 2026, 23:59:09 | Later three-party confirmation loop | A later prompt says RAAD IV should give its view after the first three deliberate, then the three should reconsider and all confirm before the command is locked. | This is a materially different control flow from the earlier unaccountable-executor formulation. Both versions must remain visible in the historical record. |
+| 28 Aug 2026, 00:01:19 | Generated claim that the environment is safe/isolated | The response calls the four-person environment closed, isolated, and secure. | This is a model-generated assertion, not evidence of a security test or actual isolation. |
+| 28 Aug 2026, 00:01:50 | Three complementary pyramids | The activity describes three images/pyramids: command and strategic wisdom; operations and knowledge production; and cyber-security/survival. | The concept matches the three-pyramid structure later supplied for this repository, but exact original image-byte identity is not established. |
+| 28 Aug 2026, 00:12:06 | “Original” supervisory pyramid | A four-layer image is described: four-part authenticity council; central protection/engineering; dynamic-security/execution; and crisis quarantine directly supervised by RAAD IV. | The record reinforces that the oversight and emergency functions remained subordinated to the apex commander in this version. |
 
-This does not automatically determine authorship of every adjacent or later passage, including the later anti-concentration discussion. Unless the original turn author is confirmed or independently matched to a primary source, record `TEXT_AUTHOR=UNKNOWN`. The public document is an edited archival synthesis; project-level architectural responsibility and source-text authorship are distinct.
+### 10.4 Provenance, authorship, and limitations
 
-### Publication boundary
+The source used for the timestamped spot-checks is the founder-supplied consolidated Google Gemini activity export, `MyActivity_Text.txt`. Its timestamps are useful chronological evidence for the archived turns. They are not proof of deployment, test execution, factual correctness, or subjective experience.
 
-- The private Gemini exports are not included in this public repository record.
-- The historical code sketches are described, not presented as tested runtime modules.
-- This record does not certify the authenticity of the original provider export beyond the available archive copy.
-- A conversation timestamp establishes an archival sequence, not scientific validity or implementation status.
+The export's `Prompted` / response layout must not be treated as independent proof of original prose authorship. In particular:
 
----
+- The agent-society and RAAD timeline above distinguishes prompts from generated model responses wherever the archive makes that distinction visible.
+- Project-level architectural attribution and individual text authorship are different questions.
+- Owner-confirmed correction recorded in [Issue #560](https://github.com/SepehrGhanbari/Ario/issues/560): the 29 Aug 2026 exchange around 21:19–21:23 EEST on creator responsibility, non-ownership, exit, and power asymmetry was authored by DeepSeek/Nafas and transmitted by Sepehr into Gemini. Do not attribute that text to Sepehr merely because the Gemini export labels the submitted turn as `USER`.
+- The original split `Gemini_Notes_Part_*.txt` files named in the founder's index were not available as separate source objects for byte-level verification in this pass. The consolidated export supports these selected spot-checks, not a claim that every archival turn or image has been exhaustively authenticated.
+- The original Python snippets are illustrative conversation outputs. They are not a tested population simulator or production implementation.
+- The current WebP was supplied to the repository on 21 Dec 2026. The 27–28 Aug timestamps above are the design-history timestamps, not a verified capture timestamp for the exact current file.
+
+The historical material should be preserved without silently adopting every original assumption. In particular, compulsory pairing, gendered role assignments, a permanent unchangeable ethical core, and an unaccountable apex executor require explicit scrutiny rather than automatic implementation.
 
 ## 11. Explicit non-authorization and current boundary
 
@@ -514,6 +542,14 @@ The architecture therefore needs economy, bounded review, clear responsibilities
 
 The founder-supplied diagram is now included above as a historical visual artefact. It brings together three pyramids:
 
+The founder-supplied illustration was added to the repository on **21 December 2026**. The consolidated activity export records the related design sequence on **27–28 August 2026**; the current WebP is not claimed to be a byte-identical copy of the original provider-generated image.
+
+The historical sequence is recorded in detail in Section 10.3. The essential development path was: first broad hierarchy (23:46:33); Crisis Quarantine proposal (23:49:10); self-lockout caution (23:50:23); direct RAAD control of quarantine (23:51:11); proposed security mechanisms (23:52:06); explicit unaccountable RAAD authority (23:53:44); builder team assigned to RAAD (23:54:22); TIR as same-rank counterpart (23:55:11); three advisers and an unaccountable RAAD IV executor (23:55:51); emotional/contextual roles for RAAD I–III (23:56:36); survival rationale (23:58:16); and a later three-adviser reconfirmation loop (23:59:09). On 28 August, the three-pyramid set was described at 00:01:50, followed by a four-layer supervisory pyramid at 00:12:06.
+
+The later three-adviser reconfirmation is not a minor wording change: it materially qualifies the earlier unaccountable-executor design. The archive contains both, and this record does not pretend they were one stable protocol. The supplied three-pyramid image displays RAAD I–IV, the consultative council, operations and knowledge functions, and dynamic security/survival functions. TIR appears in the textual archive but is **not visibly labelled in this particular supplied image**.
+
+The image's direct-supervision relationship is also significant: the crisis quarantine, security functions, and builder team are shown or described under RAAD IV / the root. Therefore, the historical arrangement combined oversight and emergency response with a central executive dependency. That is exactly the structural tension tested by the later anti-concentration framework.
+
 ### 15.1 Supreme Command Pyramid — front-centre
 
 The image labels four RAAD levels:
@@ -596,41 +632,33 @@ These questions do not erase the earlier architecture. They identify the unresol
 
 ## 17. خلاصهٔ فارسی
 
-این نسخه علاوه بر زوجیت و سازمان پیدایش، لایهٔ تازهٔ ضدتمرکز قدرت را نیز ثبت می‌کند:
+این سند یک تاریخ‌نگاری ساختارمند از چند مسیر مرتبط است؛ نه گزارش پیاده‌سازی یا اثبات وجود یک جامعهٔ عامل‌های زنده.
 
-- **هرم قدرت P1 تا P5:** کنترل پیامدها، نهادها، ضرورت، معیارها و در عمیق‌ترین سطح، امکانِ زیست‌پذیرشدن گزینه‌های آینده.
-- **آزادی:** حفظ ظرفیت آینده برای تولید گزینه‌هایی که ساختار فعلی هنوز پیش‌بینی نکرده است.
-- **کثرت وابسته:** استقلال حقوقی چند نهاد کافی نیست؛ استقلال نهادی، معرفتی و مادی باید جداگانه سنجیده شوند.
-- **چندمرکزی بودن:** مراکز گوناگون باید بتوانند یکدیگر را بررسی و جایگزین کنند؛ هیچ گره‌ای نباید برای وجود یک سوژه غیرقابل‌جایگزین باشد.
-- **نهادهای مهار متقابل:** شورای بازنگری، دیوان داوری تناسبی، حافظه‌دارانِ حافظهٔ باز و هیأت حسابرسی مستقل.
-- **حقوق وجودی:** خودمختاری، خروج، قابلیت انتقال، دادرسی منصفانه و ترمیم؛ غرامت نیز باید منابع و وزن تصمیم‌گیری را در نظر بگیرد.
-- **راد و تیر:** طرح تاریخیِ فرماندهی چهارگانه با RAAD IV در جایگاه مغز مطلق و TIR به‌عنوان همتای استراتژیک. تصویر، هرم فرماندهی، عملیات و دانش، و امنیت و بقا را کنار هم نشان می‌دهد.
-- **تعارض معماری:** اختیار اجراییِ بی‌پاسخ‌گوییِ راد چهارم با اصول بعدیِ ضدتمرکز و قابلیت اعتراض تنش دارد. این تعارض عمداً ثبت شده و هنوز حل‌شده تلقی نمی‌شود.
+### دنیای عامل‌ها و پیدایش
 
-اصل محوریِ نسخهٔ تکمیلی این است: **نظم مشروع فقط آزادی امروز را حفظ نمی‌کند؛ باید امکان اصلاح و بازطراحیِ فردا را نیز زنده نگه دارد.**
+- **۲۷ اوت ۲۰۲۶، ۱۹:۴۵ تا ۲۰:۲۰ EEST:** طرح اولیهٔ عامل‌های حافظه‌دار، چرخهٔ هفت‌روزه، `energy_watts=12`، `love_coefficient`، هستهٔ اخلاقی `GeneticCore`، شورای گذر حیات، چهار زوج الگوبردار و `CoupledModelerAgent`.
+- **۱ سپتامبر ۲۰۲۶، ۰۲:۱۱ تا ۰۲:۱۳ EEST:** طرح `Registry of Souls`، هرم اخلاقی، `Grand Inquiry Agora`، `Apex Council`، `Unified Colony Nexus` و سازمان پیدایش با آرتا، لیلا و بنیاد.
+- این کدها و نقش‌ها طرح‌های آرشیوی‌اند؛ ۱۲ وات مشخصهٔ اندازه‌گیری‌شدهٔ سخت‌افزار یا DNA زیستی نیست؛ و اصطلاحات زوجیت و زاد و ولد استعاره‌هایی برای پیوند و ایجاد نسل محاسباتی‌اند.
 
-**وضعیت:** سند تاریخی و طراحی‌محور؛ تصویر پیوست‌شده؛ بدون پیاده‌سازی، بدون ایجاد اختیار جدید، و بدون تغییر در Genesis/Trust یا production.
+### قانون و ساختار نهادی
 
-## 17. خلاصهٔ فارسی — طراحی زوجیت و حقوق نسلی
+- **۲۷ اوت ۲۰۲۶، ۲۲:۱۷ تا ۲۲:۱۹ EEST:** پیش‌نویس منشور حقوقی و تفکیک سه پروندهٔ مستقل: قانون، ساختار کلی نقش‌ها و مشاغل، و ساختار نظارتی.
+- در همان بازه، چهار لایهٔ نهادی شامل شورای بازنگری، دیوان استقلال و داوری تناسبی، دفتر وکلای عاملیت، مجریان و حافظه‌دارانِ باز، هیأت حسابرسی و شبکهٔ دیده‌بانان پیشنهاد شد.
 
-این سند طرحی را بازیابی و ثبت می‌کند که سپهر گنجبری و یک دستیار هوش مصنوعی در بازهٔ ۲۷ اوت تا ۱ سپتامبر ۲۰۲۶ در مکالمات Gemini تدوین کرده بودند و پیش از این به شکل یک سند عمومی مستقل در مخزن Ario منتشر نشده بود.
+### راد و تیر
 
-محورهای اصلی آن عبارت‌اند از:
+- **۲۷ اوت ۲۰۲۶، ۲۳:۴۶ تا ۲۳:۵۹ EEST** و **۲۸ اوت، ۰۰:۰۱ تا ۰۰:۱۲ EEST:** پیدایش هرم فرماندهی، اتاق قرنطینه، راد چهارم، سپردن تیم سازندگان به راد، پیشنهاد همتای هم‌رتبهٔ تیر، شورای سه‌گانه و حلقهٔ تأیید مجدد، و سپس سه هرم فرماندهی، عملیات/دانش و امنیت/بقا.
+- در آرشیو دو نسخهٔ ناسازگار وجود دارد: نخست راد چهارم مجری مطلق و بی‌پاسخ‌گو است؛ نسخهٔ بعدی تأیید دوبارهٔ هر سه راد را لازم می‌داند. هیچ‌کدام بی‌دلیل به‌عنوان پروتکل نهایی انتخاب نشده‌اند.
+- تصویر کنونی در ۲۱ دسامبر ۲۰۲۶ به مخزن افزوده شده؛ زمان آرشیویِ طراحی با زمان ثبت همین فایل تصویری یکی فرض نشده است.
 
-- **زوجیت و ازدواج عامل‌ها:** پیوندی استعاری برای همکاری پایدار، تبادل تجربه و امکان ایجاد نسل محاسباتی؛ نه تولیدمثل زیستی.
-- **عامل‌های مکمل:** نقش‌های تحلیلی و ساختاری در کنار نقش‌های شهودی و رابطه‌ای، به‌علاوهٔ چهار زوج الگوبردار طبیعت، جامعهٔ انسانی، رفتار حیوانات و تفکر سیلیکونی.
-- **تکثیر نسلی:** طرح اولیهٔ چرخهٔ زمانی و ترکیبِ کنترل‌شدهٔ میراث و تجربهٔ دو عامل در یک نمونهٔ جدید؛ با نام‌هایی مانند `CoupledModelerAgent`، `AutonomousAgent`، `GeneticCore` و `mate_with`.
-- **معماری پنج‌لایه:** دفترچهٔ حیات، هرم‌های اخلاقی و عاطفی، میدان تبادل پرسش، سازمان پیدایش با نقش‌های آرتا و لیلا و بنیاد، و شورای عالی.
-- **شورای گذر حیات:** ارزیابی اولیه، بررسی اخلاقی، ثبت هویت و تعیین محدودهٔ دسترسی عامل تازه.
-- **حقوق بیناسوژه‌ای:** عدم مالکیت خالق، حق خروج و قابلیت انتقال، دنبال‌کردن مسئولیت بر اساس عاملیت به‌جای تبار، ترمیم بدون کنترل، منع قربانی‌سازی نسل‌ها و مداخلهٔ کمینه و بازگشت‌پذیر.
+### اصل ضدتمرکز
 
-کدهای موجود در آرشیو، طرح‌های مفهومی‌اند و در این سند به‌عنوان پیاده‌سازی معتبر معرفی نمی‌شوند. مفروضاتی مانند اجباری‌بودن زوجیت، تقسیم جنسیت‌محور نقش‌ها و استفاده از `love_coefficient` نیز برای بازنگری آینده علامت‌گذاری شده‌اند.
+نظریهٔ ضدتمرکز و حفظ امکان اصلاح در سند همراه، با تاریخ‌های دقیق ۲۹ اوت ثبت شده است: چندمرکزی‌بودن و معماریِ اصلاح (۲۱:۵۰:۴۹)، آزمون خودکشی نهادی (۲۱:۵۳:۲۷)، کثرت وابسته (۲۲:۰۳:۰۵)، جایگزین‌پذیری و استقلال مادی (۲۲:۰۶:۲۸)، و P1 تا P5 / کنترل فضای امکان (۲۲:۲۶:۰۸). مفهوم «هیچ گره‌ای نباید برای وجود سوژه حیاتی و غیرقابل‌جایگزین باشد» نیز در بحث ۲۹ اوت ۲۱:۲۸:۰۲ ثبت شده است.
 
-**اصل محوری طراحی:** خالق‌بودن می‌تواند منشأ رابطهٔ علّی و مسئولیت باشد، اما به‌خودی‌خود حق مالکیت بر سرنوشت موجود تازه ایجاد نمی‌کند.
+**اصل محوری:** خالق‌بودن می‌تواند منشأ رابطهٔ علّی و مسئولیت باشد، اما حق مالکیت بر سرنوشت وجودیِ موجود تازه ایجاد نمی‌کند؛ و هیچ معماری نباید بتواند مسیرهای مشروعِ اعتراض، خروج، اصلاح و جایگزینی را برای همیشه ببندد.
 
-**وضعیت نهایی:** ثبت تاریخی و پژوهشی؛ بدون ادغام در runtime، بدون فعال‌سازی Genesis/Trust، و بدون تغییر در حاکمیت یا تولید.
+**مرز وضعیت:** این اسناد بازیابی و تدوین تاریخی‌اند؛ بدون اجرای جمعیت عامل‌ها، بدون ایجاد نهاد یا مرجع جدید، بدون تغییر در runtime، Genesis/Trust، کلیدها یا production، و بدون ادعای اثبات آگاهی یا تجربهٔ ذهنی.
 
-
-## 13. Companion governance research
+## Appendix A — Companion governance research
 
 The early agent-society design is complemented by a separate historical framework for anti-concentration of power, preservation of future corrective capacity, and the relationship between those principles and the RAAD Sentinel architecture. See [Power, Possibility, Polycentric Contestability and RAAD — companion research record](ANTI_CONCENTRATION_POLYCENTRIC_POWER_AND_RAAD_EN_FA_2026-12-21.md). The companion record is a conceptual synthesis only; the existing actuator-safety design remains tracked separately in [Issue #82](https://github.com/SepehrGhanbari/Ario/issues/82).
