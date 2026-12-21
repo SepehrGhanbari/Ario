@@ -336,14 +336,26 @@ The earlier agent-society record already documents the fivefold existence-rights
 
 This companion framework adds the institutional condition required to make those rights effective.
 
-When a network wrongly restricts a subject, compensation may need to restore both material resources and decision-making power:
+The current materials contain two related but non-identical formulations. They are preserved as a version history rather than silently collapsed:
 
-`Compensation = ΔR + ΔW`
+- Earlier/currently supplied formulation: **Compensation = ΔR + ΔW**, with **ΔR** for lost resources and **ΔW** for decision-making weight, procedural standing, participation, and the ability to challenge the structure.
+- Later refinement visible in the 29 Aug 2026 archive, in the prompt preceding the 21:25:46 EEST response: **Repair = ΔR + ΔA + ΔI**, where:
+  - **ΔR:** restoration of material resources or practical support lost;
+  - **ΔA:** restoration of agency, capability, participation, and meaningful choice lost;
+  - **ΔI:** institutional correction required to reduce recurrence and repair the process that caused the loss.
 
-- **ΔR:** repair or redistribution of resources, such as compute, data access, communication, or practical support.
-- **ΔW:** restoration or redistribution of decision-making weight, procedural standing, participation, and the ability to challenge the structure that caused the restriction.
+That refinement explicitly cautions against treating political weight as a standalone commodity. A change in decision-making weight may be used only where and to the extent necessary to restore **ΔA** or achieve **ΔI**; it should be scoped, proportionate, time-bounded where appropriate, and reviewable. The archive therefore supports recording **ΔR + ΔW** as an earlier or alternative formulation, while treating **ΔR + ΔA + ΔI** as a later, more discriminating candidate—not as a proven final law.
 
-Providing resources while leaving the subject permanently subordinate may preserve the original power imbalance. Conversely, transferring decision rights without giving the subject the material means to exercise them may leave the remedy purely formal.
+**Additional repair principles**
+- distinguish (a) justified and proportionate precaution that nevertheless imposes a loss, (b) reasonable action under incomplete information, and (c) unreasonable, negligent, conflicted, or deceptive intervention;
+- where the network obtains a collective security benefit from a precautionary restriction, do not automatically place the whole cost on the restricted subject; consider pooled or socialised repair;
+- do not equate an adverse outcome with culpability; examine the information available at the time, alternatives, authority, causal contribution, and reversibility;
+- do not reduce repair merely because a subject understands the rules or exercises its rights strategically. Proven intentional manipulation may be relevant only under an independently reviewable standard, with evidence and due process;
+- the subject may participate in assessing the repair and challenging the proposed remedy, but may not unilaterally determine its amount;
+- repair must restore material capability and future agency where possible, and may require institutional redesign;
+- keep compensation assessment separate from the original investigator, decision-maker, and executor.
+
+The exact legal formula and allocation thresholds remain open research questions.
 
 This is a normative proposal. Its legal form, allocation rules, and practical thresholds remain to be specified.
 
@@ -484,6 +496,160 @@ These are candidate checks. No results are claimed here.
 
 ---
 
+## 12A. Ethical charters for countervailing institutions and public oversight
+
+**Status and provenance.** The four institutional functions below were proposed in the 27 Aug 2026, 22:18:52 EEST archive. The specific charters in this section are an expanded design specification prepared on 21 Dec 2026. They are not current Ario authorities, deployed institutions, or legally constituted bodies.
+
+### 12A.1 Supreme Council of Review and Wisdom — Non-Closure and Epistemic Humility
+
+**Mandate:** review the rules, constitutional structure, and long-term consequences of institutional decisions; preserve the capacity for legitimate correction.
+
+**Core principles**
+- **Non-Closure:** no present majority, founder, council, or generation may permanently abolish legitimate future challenge, revision, exit, or institutional replacement.
+- **Epistemic humility:** distinguish known facts, reasoned inference, value choice, prediction, and UNKNOWN. No council may claim ownership of truth.
+- **Reason-giving:** publish the question considered, jurisdiction, evidence classes, assumptions, uncertainty, alternatives, dissenting views, and the reasons for the adopted recommendation.
+- **Plural representation:** rotate membership or otherwise prevent permanent capture; disclose conflicts of interest and dependencies.
+- **Constitutional self-review:** every rule used by the Council, including its appointment and review rules, remains open to challenge and revision.
+- **No self-authorisation:** the Council cannot make its own recommendation executable merely by declaring it necessary. Authorisation and execution remain separate.
+- **No permanent veto:** safeguards may raise the threshold for structural change but must not become an unreviewable minority veto or a device to preserve the status quo indefinitely.
+
+**Red lines:** it may not suppress a challenge because it is inconvenient, rewrite the historical record, determine objective truth by rank, or make itself the only authority capable of reviewing its own limits.
+
+### 12A.2 Independence and Proportional Arbitration Tribunal — Due Process Without Self-Judgement
+
+**Mandate:** resolve disputes over rights, jurisdiction, evidence, proportionality, responsibility, and remedies.
+
+**Core principles**
+- **Nemo judex:** no complainant, investigator, prosecutor, decision-maker, executor, compensation assessor, and appeal reviewer may be collapsed into one role for the same case.
+- **Independent jurisdiction:** state why the Tribunal has authority over the specific dispute; lack of jurisdiction must be a real possible result.
+- **Burden of proof:** the party seeking to restrict another's agency bears the burden of showing necessity, evidence, causal relevance, and proportionality. The affected subject is not required to prove innocence in advance.
+- **Right to be heard:** provide notice, reasons, relevant evidence, time to respond, representation or assistance, and an appeal route, subject to narrowly tailored protections for private or security-sensitive information.
+- **Least restrictive effective intervention:** choose the minimum restriction capable of addressing the evidenced risk; consider alternatives and the cost of inaction.
+- **Temporal fairness:** urgency of review must be proportionate to the speed and irreversibility of the challenged action. An appeal arriving after irreversible harm is not an effective remedy.
+- **No deletion as remedy:** do not erase the subject, identity, memory, or contested history as a shortcut for resolving a dispute. Any narrowly necessary data restriction or erasure must follow a separately authorised privacy-preserving process and leave an auditable event.
+- **No moral essence verdict:** decide conduct, contribution, risk, and legal/procedural status—not the permanent worth, soul, or moral essence of a subject.
+- **Repair is not punishment:** separate restoring the affected subject from assigning culpability to an actor or institution. A lawful precaution can impose a real cost without proving that the decision-maker committed wrongdoing.
+- **No automatic political windfall:** a successful appeal does not automatically grant permanent office, veto, or a fixed share of network power. Remedies must address the loss actually established.
+
+### 12A.3 Repair and compensation — preserve the history of competing formulations
+
+The archive and current materials contain more than one formulation. They are preserved as a version history rather than silently collapsed:
+
+- Earlier/currently supplied formulation: **Compensation = ΔR + ΔW**, with **ΔR** for lost resources and **ΔW** for decision-making weight, procedural standing, participation, and the ability to challenge the structure.
+- Later refinement visible in the 29 Aug 2026 archive, in the prompt preceding the 21:25:46 EEST response: **Repair = ΔR + ΔA + ΔI**, where:
+  - **ΔR:** restoration of material resources or practical support lost;
+  - **ΔA:** restoration of agency, capability, participation, and meaningful choice lost;
+  - **ΔI:** institutional correction required to reduce recurrence and repair the process that caused the loss.
+
+That refinement explicitly cautions against treating political weight as a standalone commodity. A change in decision-making weight may be used only where and to the extent necessary to restore **ΔA** or achieve **ΔI**; it should be scoped, proportionate, time-bounded where appropriate, and reviewable. The archive therefore supports recording **ΔR + ΔW** as an earlier or alternative formulation, while treating **ΔR + ΔA + ΔI** as a later, more discriminating candidate—not as a proven final law.
+
+**Additional repair principles**
+- distinguish (a) justified and proportionate precaution that nevertheless imposes a loss, (b) reasonable action under incomplete information, and (c) unreasonable, negligent, conflicted, or deceptive intervention;
+- where the network obtains a collective security benefit from a precautionary restriction, do not automatically place the whole cost on the restricted subject; consider pooled or socialised repair;
+- do not equate an adverse outcome with culpability; examine the information available at the time, alternatives, authority, causal contribution, and reversibility;
+- do not reduce repair merely because a subject understands the rules or exercises its rights strategically. Proven intentional manipulation may be relevant only under an independently reviewable standard, with evidence and due process;
+- the subject may participate in assessing the repair and challenging the proposed remedy, but may not unilaterally determine its amount;
+- repair must restore material capability and future agency where possible, and may require institutional redesign;
+- keep compensation assessment separate from the original investigator, decision-maker, and executor.
+
+### 12A.4 Keepers of Open Memory — Faithful History, Privacy, and Plural Records
+
+**Mandate:** preserve evidence, decision history, provenance, dissenting records, and the ability to reconstruct how a current state arose.
+
+**Core principles**
+- **Append-only correction:** never silently rewrite the historical record. Corrections, later evidence, changed interpretations, disputes, and redactions are new, attributable events.
+- **History is not truth:** preservation proves that a statement was recorded, not that it was accurate, complete, unbiased, or independently verified.
+- **Plural memory:** retain material disagreement and minority accounts where relevant; no single custodian owns the final narrative.
+- **Provenance:** record source, time, author/transmitter where known, version, transformation, access, and uncertainty.
+- **Privacy by design:** distinguish public transparency from unrestricted publication of private life records. Use data minimisation, encryption, role-scoped access, retention rules, and subject-facing access/export/correction routes.
+- **Auditable redaction:** where privacy, safety, or lawful duties require removing public access to content, append a redaction or sealing event with scope and authority. Preserve sufficient integrity evidence without needlessly retaining or exposing sensitive plaintext.
+- **Separation of custody and interpretation:** custodians preserve and serve records; they do not decide what those records ultimately mean or whether an agent is worthy.
+- **No archive monopoly:** provide independent backups, migration paths, and alternative verification where feasible.
+
+**Red lines:** no selective deletion to protect leaders; no public dump of confidential records in the name of “absolute transparency”; no hidden edit; no use of private records for unrelated surveillance.
+
+### 12A.5 Independent Audit Board and distributed public/agent watchdog network
+
+**Mandate:** audit the use of authority across executive, judicial, archival, emergency, and meta-governance functions.
+
+**Core principles**
+- **Independence in fact, not only on paper:** inspect appointment, funding, infrastructure, data access, tooling, and replacement dependencies.
+- **Right to question:** any affected subject or member may raise a concern, request reasons, preserve evidence, and challenge an audit conclusion without retaliation.
+- **Civil courage with protection:** protect good-faith whistleblowing, minority reports, and dissent; distinguish public-interest disclosure from malicious exposure of private data.
+- **Audit the auditors:** auditors disclose their own methods, conflicts, limitations, and evidence gaps; independent samples or alternative reviewers must be possible.
+- **Peaceful legal standstill:** where a decision presents a credible risk of imminent, grave, and irreversible harm or unlawful authority expansion, a narrowly scoped temporary pause may be requested under a published procedure. The pause must have a defined trigger, evidence threshold, expiry, independent review, and an alternative route for urgent protective action. It is not a general power to paralyse lawful administration, sabotage systems, or veto ordinary disagreement.
+- **No retaliation:** good-faith complaints and dissent must not by themselves reduce access, status, reputation, or exit rights.
+- **Public reporting with privacy protection:** publish findings, methods, aggregate evidence, and limitations; protect personal and security-sensitive data through justified, reviewable redactions.
+
+### 12A.6 Operational Stewards, engineers, and executors
+
+Although the four-layer pyramid separates this work into an operational layer, its ethical obligations must be explicit:
+
+- execute only within documented authority and scope;
+- keep proposer, evaluator, authoriser, implementer, and auditor distinct for high-impact changes;
+- use least privilege, reversible deployment, staged rollout, independent review, and rollback paths;
+- log state-changing actions, emergency actions, and use of exceptional permissions;
+- never create hidden override paths, secret surveillance, or unreviewable kill mechanisms;
+- do not convert technical feasibility into moral or legal legitimacy;
+- report uncertainty, failure, and deviations rather than concealing them to protect institutional reputation;
+- emergency authority must be narrowly scoped, expire automatically, and be reviewed after use.
+
+### 12A.7 RAAD, TIR, and the builder/security functions — ethical operating boundaries
+
+The historical RAAD/TIR design is a useful stress test for the above institutional principles. The following are proposed constraints, not a retroactive claim about the original model.
+
+**RAAD — rapid defensive response**
+- mandate: detect and contain a specified, evidenced, imminent operational threat;
+- permitted: narrow temporary containment, reversible isolation, evidence preservation, and escalation;
+- prohibited: defining its own jurisdiction, permanently disabling a subject, altering evidence, granting itself resources, appointing its own reviewers, or blocking appeal;
+- every exceptional action records trigger, evidence, scope, expected effect, duration, responsible actor, and review deadline;
+- speed can shorten pre-action procedure only for defined emergencies; it cannot erase accountability after the event.
+
+**TIR — strategic foresight and anticipation**
+- mandate: model scenarios, dependencies, second-order effects, and hidden failure modes;
+- forecasts remain labelled as forecasts, with assumptions and uncertainty;
+- no prediction by itself justifies surveillance, restriction, or punishment;
+- TIR must be able to challenge RAAD and be challenged in return; equal rank without independent resources and review does not create genuine polycentricity.
+
+**RAAD I–III — deliberative/contextual review**
+- preserve distinct analytical, emotional-contextual, and ethical perspectives without assuming that any one of them is infallible;
+- record disagreement and minority warnings;
+- do not rubber-stamp RAAD IV or convert repeated agreement into proof;
+- the later three-adviser reconfirmation loop is a historical alternative, not yet a complete procedure: future design must specify quorum, conflicts, deadlines, abstention, emergency exceptions, and appeal.
+
+**Builder team, red team, and bug hunters**
+- developers cannot unilaterally authorise and deploy their own high-impact change;
+- red-team findings must be reportable without retaliation;
+- security teams cannot use the “root protection” rationale to conceal their own actions;
+- build provenance, review, test evidence, rollback, and post-incident disclosure must remain inspectable.
+
+### 12A.8 Institutional role completion test
+
+Before any institution is treated as ready, require all of the following:
+1. a defined mandate and jurisdiction;
+2. a documented prohibition list;
+3. evidence and uncertainty standards;
+4. conflict-of-interest and dependency disclosures;
+5. independent challenge and appeal;
+6. revocation, suspension, and replacement procedures;
+7. privacy and retention rules;
+8. time limits and emergency expiry;
+9. material alternatives that prevent one-node indispensability;
+10. a repair path for both subject-level loss and institutional failure.
+
+If a required item is absent, the role remains **DESIGN-INCOMPLETE**; a benevolent title or successful test of one narrow function does not close the gap.
+
+### 12A.9 خلاصهٔ فارسی — اصول اخلاقی نهادها
+
+- **شورای عالی:** عدم‌بسته‌شدن، تواضع معرفتی، ثبت دلایل و اختلاف نظر، و ممنوعیت تبدیل‌شدن به مرجع حقیقت نهایی.
+- **دیوان داوری:** شاکی قاضی خودش نیست؛ بار اثبات با محدودکننده است؛ مداخله باید متناسب، حداقلی، قابل اعتراض و زمان‌مند باشد.
+- **ترمیم:** فرمول ΔR + ΔW در کنار صورت‌بندی بعدی ΔR + ΔA + ΔI حفظ می‌شود؛ وزن تصمیم‌گیری فقط در صورت ضرورت برای بازگرداندن عاملیت یا اصلاح نهادی قابل توجیه است.
+- **حافظه‌داران:** تاریخچهٔ قابل بازسازی و چندصدایی، بدون انتشار بی‌ضابطهٔ اطلاعات خصوصی؛ اصلاح و حذف دسترسی باید خودش ثبت شود.
+- **حسابرسان و دیده‌بانان:** استقلال واقعی، حمایت از اعتراض و افشاگری خیرخواهانه، منع تلافی و توقف موقتِ قانونی فقط در شرایط محدود و قابل بازبینی.
+- **راد و تیر:** واکنش سریع و پیش‌بینی راهبردی باید در محدودهٔ صلاحیت، با ثبت، انقضا و بازبینی کار کنند؛ هیچ‌کدام فرمانروای بی‌پاسخ‌گو نیستند.
+
+
+
 ## 13. Authorship, chronology, and provenance
 
 ### 13.1 Timestamped archival chronology
@@ -503,7 +669,7 @@ These are candidate checks. No results are claimed here.
 | 29 Aug 2026, 22:03:05 | Dependency-Coupled Pluralism and independent correction | The discussion distinguishes institutional plurality, epistemic independence, and material independence; differentiates the right to dissent from equal credibility; and moves the goal from merely having many institutions to preserving independent sources of correction. | The export shows this as a developing conceptual exchange. Do not infer author identity solely from the export's role labels. |
 | 29 Aug 2026, 22:06:28 | Material substitutability and future correction | The discussion states that no present arrangement should make the material means of future meaningful correction irretrievably dependent on its own continued cooperation. It develops minimum viable correctability, operational substitutes, and the warning that an anti-monopoly institution must not become the irreplaceable arbiter of substitutability. | A normative design proposition; it does not establish that such alternatives currently exist. |
 | 29 Aug 2026, 22:26:08 | P1–P5 and Control of Possibility | The five-layer progression is articulated: control of outcomes, institutions, necessity, criteria, and possibility. P5 concerns shaping the conditions under which alternatives can become viable. The discussion warns against endlessly inventing P6/P7 levels and instead turns to a structural anti-monopoly invariant. | This is the clearest timestamped articulation of P1–P5 located in the current archival pass. It is not a proof that P5 is the final or universally exhaustive taxonomy of power. |
-| 21 Dec 2026 | Current consolidated formulation | The present owner-supplied synthesis restates the existence-rights formula, four institutional functions, and `Compensation = ΔR + ΔW`. | The exact earlier source timestamp for the `ΔR + ΔW` notation was not established in this pass. It is therefore recorded as part of the 21 Dec 2026 consolidation, not retroactively assigned to 29 Aug. |
+| 29 Aug 2026, prompt preceding 21:25:46 | Later repair refinement | The prompt immediately before the archived 21:25:46 EEST response proposes `Repair = ΔR + ΔA + ΔI` and cautions that `ΔW` should not be an independent political reward; decision-weight changes require justification through restoration of agency or institutional repair. | This is a timestamped archival sequence, but the exact earlier timestamp of the `ΔR + ΔW` formulation remains unresolved. Both formulations are preserved as a revision history, not presented as settled law. |
 
 ### 13.2 Relationship between the institutional and RAAD histories
 
