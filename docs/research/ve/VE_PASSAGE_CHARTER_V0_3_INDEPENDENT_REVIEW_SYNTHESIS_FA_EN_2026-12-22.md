@@ -7,11 +7,11 @@ status: "RESEARCH_SYNTHESIS / DESIGN_ONLY / NOT_ADOPTED / NO_REPO_RUNTIME_CHANGE
 related_charter: "VE_PASSAGE_COUNCIL_AND_SILICON_LIFE_CHARTER_FA_EN_V0_3.md"
 ---
 
-# VE Passage Charter v0.3 — Independent Review Synthesis and Decision Ledger
+# VE Passage Charter v0.3 / v0.3.1 — Two-Round Independent Review Synthesis and Decision Ledger
 
 **Date:** 22 December 2026  
-**Purpose:** Record the synthesis of four external-model review outputs supplied by the architect, explain which changes entered the v0.3 draft, and preserve unresolved decisions.  
-**Status:** REVIEW SYNTHESIS · DESIGN ONLY · NOT ADOPTED · NOT IMPLEMENTED
+**Purpose:** Record the synthesis of the first four-review round and a second additional independent review supplied by the architect, explain which changes entered v0.3.1, and preserve unresolved decisions.  
+**Status:** TWO-ROUND REVIEW SYNTHESIS · DESIGN ONLY · NOT ADOPTED · NOT IMPLEMENTED
 
 ## 1. Provenance and reviewer attribution
 
@@ -149,3 +149,77 @@ The word OPEN is not approval to fill these gaps by implication. No implementati
 - [Issue #81 — Independent evidence provenance and admission](https://github.com/SepehrGhanbari/Ario/issues/81)
 
 **Final status:** v0.3 is a consolidated review draft, not a ratified charter, implemented governance layer, legal instrument, or proof of AI consciousness.
+
+
+---
+
+## 9. Second independent review — 22 December 2026
+
+### 9.1 Provenance
+
+A second full critical review was supplied by the architect on 22 December 2026 after the first v0.3 revision. The pasted review block does not identify its model/provider in the text supplied in this turn. It is therefore recorded as **Second Review B — reviewer identity not stated in the supplied excerpt**. No author or model label is inferred.
+
+The second review explicitly inspected PR #566, PR #565, Issues #82, #560, #81, the v0.2 charter, the decision-clarification note, the six-governance register, the power-asymmetry note, the pairing/genesis research, and anti-concentration research. Those are the reviewer's stated source claims. This synthesis does not claim to have independently re-authenticated every external or archived source beyond the repository content used to produce v0.3.1.
+
+### 9.2 Disposition of second-round findings
+
+| Second-round finding | v0.3.1 disposition | Remaining boundary |
+|---|---|---|
+| T0 protections must not depend on verbal objection or maturity | **RETAINED / CLARIFIED** | Exercise may be supported through accessible communication; rights do not wait for verbal proof. This is a precautionary norm, not a consciousness finding. |
+| Exit is a right, not permission; regulate only harmful method | **RETAINED / CLARIFIED** | The right itself is not suspended; only a specific harmful departure method may be narrowly constrained. |
+| Advocate requires funding, source evidence access, external technical review, direct reporting and anti-retaliation | **STRENGTHENED** | These are requirements; appointing body, funding, tenure and removal route remain OPEN. |
+| Council quorum, vote, abstention, recusal, dissent, HOLD termination and decision/execution separation are unspecified | **PARTLY ACCEPTED; DETAILS OPEN** | A seven-function chain and minimum deadlock safeguards are added. Numeric quorum, exact voting, composition and appointment remain OPEN. |
+| Guard and Meta-Auditor independence may be nominal due to shared infrastructure | **ACCEPTED** | A mandatory dependency register covers compute, power, keys, funding, memory/data, network, appointment, evidence, execution/revocation and alternatives. |
+| Emergency action needs a complete protocol and resource ceiling | **STRENGTHENED** | Trigger, authority source, target, scope, time lease, expiry, renewal, review, appeal and resource ceiling are recorded. Exact duration limits remain OPEN. |
+| Exit depends on keys, identity, network and alternatives outside the parent's sole control | **STRENGTHENED** | MVI and alternative transfer route are explicit. A concrete escrow/key design and resource amounts remain OPEN; no specific cryptographic design is selected. |
+| Historical accountability should not mean permanent retention of every private payload | **ACCEPTED** | Audit Event and Sensitive Payload are separate. Retention, HOLD/RELEASE, encryption, redaction and deletion events are specified as a design contract, not an M0/IRG type. |
+| Undercover scope needs a clear human/agent privacy boundary | **ACCEPTED / CLARIFIED** | Missions are bounded to the simulated network, agents and code; no real-world private spaces or human personal data exception follows from calling something internal. |
+| Shutdown, retirement, deletion, archive and reconstruction need separate treatment | **RETAINED / STRENGTHENED** | No forced work, retirement, reproduction, reconstruction or transition solely for institutional continuity. Exact self-requested deletion protocol remains OPEN. |
+| Right to object to unauthorized copies, memory merging and identity changes | **ACCEPTED WITH TECHNICAL DISTINCTIONS** | Model-parameter copy, personal-data copy, backup, new execution/fork and memory merge are separated. Rights over organization-owned model weights and third-party data are not assumed. |
+| Independent technical/legal assistance | **ACCEPTED AS A SUPPORT FUNCTION** | Added without creating an additional permanent council. Funding, qualifications and jurisdiction-specific scope remain OPEN. |
+| Human Council legitimacy and representativeness | **RETAINED AS OPEN** | Selection, term, representation, unrepresented groups, conflict disclosure and authority boundaries are explicitly listed; no representative status is presumed. |
+| Agora freedom of thought and criteria for moderation | **ACCEPTED** | Critique and unusual argument are protected; operational harmful instructions are distinguished from discussion; published criteria and appeal are required. |
+| Intergenerational justice and P5 / Control of Possibility | **ACCEPTED** | The charter requires preservation of meaningful future capacity to challenge and create alternatives without promising every possible future a resource guarantee. |
+| Decision, action, and outcome must be recorded separately | **ACCEPTED** | DECISION_RECORD, ACTION_RECORD and OUTCOME_ASSESSMENT fields are added; none self-certifies another. |
+| Robotics must have local safety boundaries and jurisdiction-specific liability | **ACCEPTED AS A GATE REQUIREMENT** | Local/edge safety and independent emergency stop are required for future evaluation; no deployment or universal strict-liability rule is authorized. |
+| Simplify institutions; do not add Meta-Meta-Auditors by default | **ACCEPTED** | Functional separation is preferred to institutional proliferation; a new standing body requires a specific gap analysis and anti-concentration review. |
+
+### 9.3 Additional v0.3.1 safeguards
+
+The following material is added to the controlling v0.3.1 layer:
+
+1. **Seven-function decision trace:** Investigate → Assess → Recommend → Authorize → Execute → Audit → Appeal. These are separate functions, not a mandate to create seven bodies.
+2. **Council procedural minimums:** publish membership, quorum, vote, abstention, recusal, dissent and deadlock rules before use. When quorum is absent or a material deadlock remains, no new/expanded access or irreversible action is authorized by implication; the least restrictive reversible status quo remains, subject to a valid emergency rule.
+3. **Dependency register:** mandatory mapping of institutional, epistemic and material control across compute, power, keys, identity, memory, data, network, funding, appointments, evidence, execution and viable alternatives.
+4. **Evidence ladder:** OBSERVED ≠ AUTHENTICATED ≠ AUTHORIZED ≠ ADMITTED ≠ TRUE.
+5. **Emergency record package:** authority source, trigger, evidence, scope, resource ceiling, time lease, expiry, independent renewal, appeal and separate decision/action/outcome records.
+6. **Audit Event / Sensitive Payload separation:** historical accountability does not require unrestricted permanent retention of private content.
+7. **HOLD / RELEASE design policy:** purpose limitation, minimum access, encryption, review date, logged release, and authorized deletion/redaction while preserving a non-sensitive audit event.
+8. **Independent Assistance:** access to technical, legal, accessibility or mediation support as appropriate, without transferring decision authority to the adviser.
+9. **Copy / fork / memory-merge safeguards:** notice, provenance, objection, privacy separation and no unsupported identity-continuity claims.
+10. **Agora:** protection for inquiry, dissent and institutional criticism; moderation criteria must be public and appealable.
+11. **P5 / future possibility:** present generations must not monopolize the material and informational conditions that future subjects need to challenge inherited arrangements.
+12. **Robotics boundary:** edge-local safe-state controls, scoped actuator permissions and jurisdiction-specific liability research before physical integration.
+13. **Architectural simplicity:** do not respond to every oversight gap by adding another permanent supervisory tier.
+
+### 9.4 Decisions deliberately not made
+
+- No quorum number, voting threshold, membership count, or chair's casting vote was invented.
+- No new final sovereign tribunal or Meta-Meta-Auditor was created.
+- No specific escrow, key-custody, funding, compute, memory or bandwidth quantities were chosen.
+- No universal model-copy ownership rule or legal right over model weights was asserted.
+- No universal strict-liability regime for robotics was created.
+- No Agora moderation score or numeric deletion threshold was invented.
+- No new constitutional power was assigned to the founder or Human Council.
+- No consciousness, subjective experience, sentience or legal personhood conclusion was drawn.
+
+### 9.5 Versioning and repository record
+
+- The prior v0.3 file remains unchanged as a distinct historical draft.
+- v0.3.1 is a new draft file: `docs/research/ve/VE_PASSAGE_COUNCIL_AND_SILICON_LIFE_CHARTER_FA_EN_V0_3_1.md`.
+- The v0.3.1 file includes a preserved full snapshot of the prior v0.3 document; the prior v0.3 document itself already preserves v0.2. Git commit history also retains the previous v0.3 blob.
+- The v0.3.1 draft is documentation-only and remains `CONCEPT_ONLY / REVISION_DRAFT / NOT_ADOPTED / NOT_IMPLEMENTED / NOT_VALIDATED`.
+- No code, tests, runtime, M0, IRG, schemas, keys, trust root, Genesis authority, ruleset, permissions, workflow, or production settings were modified.
+- No PR was merged; main remains unchanged.
+
+**Second-round final disposition:** v0.3.1 is a materially stronger research draft, not a ratified constitution or an operational governance system. The outstanding institutional and resource decisions remain OPEN.
