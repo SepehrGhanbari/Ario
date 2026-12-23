@@ -601,7 +601,7 @@ def collect_github_discussions(prompt: str, token: str) -> dict[str, Any]:
         ranked_candidates = sorted(
             candidates.values(),
             key=lambda item: (
-                -(_score(str(item.get("title") or "") + "\\n" + str(item.get("body") or ""), terms)
+                -(_score(str(item.get("title") or "") + "\n" + str(item.get("body") or ""), terms)
                   + int(item.get("_ario_retrieval_score", 0))),
                 -int(item.get("comments") or 0),
                 int(item.get("number") or 0),
