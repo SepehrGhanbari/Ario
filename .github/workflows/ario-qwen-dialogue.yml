@@ -88,6 +88,7 @@ jobs:
           test -n "$server"
 
           (
+            unset GITHUB_TOKEN GITHUB_EVENT_PATH
             cd "$work/model"
             export LD_LIBRARY_PATH="$(dirname "$server")"
             exec "$server" \
