@@ -30,6 +30,8 @@ MAX_LOCAL_CONTEXT_CHARS = 4_200
 MAX_REMOTE_CONTEXT_CHARS = 4_200
 MAX_TOTAL_CONTEXT_CHARS = 9_000
 MAX_ITEM_CHARS = 2_300
+MAX_EXPLICIT_RANGE_LINES = 40
+MAX_EXPLICIT_RANGE_CHARS = 3_500
 MAX_COMMENTS_PER_ITEM = 2
 MAX_COMMENT_PAGES = 4
 MAX_SEARCH_RESULTS = 5
@@ -237,6 +239,28 @@ def _decode_text(path: Path, data: bytes) -> str:
             return ""
 
 
+PERSIAN_DIGIT_TRANSLATION = str.maketrans(
+    "۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩",
+    "01234567890123456789",
+)
+LINE_RANGE_RE = re.compile(
+    r"(?:lines?|line\s+range|خط(?:وط)?|سطر(?:ها)?)[\s:：]*(\d+)\s*(?:-|–|—|to|تا)\s*(\d+)",
+    re.IGNORECASE,
+)
+
+
+def _requested_line_range(prompt: str) -> tuple[int, int] | None:
+    """Parse an explicit, bounded line range from an owner request."""
+    normalized = str(prompt or "").translate(PERSIAN_DIGIT_TRANSLATION)
+    match = LINE_RANGE_RE.search(normalized)
+    if not match:
+        return None
+    start, end = int(match.group(1)), int(match.group(2))
+    if start < 1 or end < start:
+        return None
+    return start, end
+
+
 def _line_snippets(text: str, terms: list[str], max_chars: int = 1_500) -> str:
     lines = text.splitlines()
     if not lines:
@@ -282,6 +306,7 @@ def scan_repository(repo_root: str | Path, prompt: str, source_sha: str) -> dict
     """Scan all bounded text/document files in the checked-out default-branch snapshot."""
     root = Path(repo_root).resolve()
     terms = expanded_terms(prompt)
+    requested_range = _requested_line_range(prompt)
     files_seen = 0
     text_scanned = 0
     documents_scanned = 0
@@ -352,17 +377,49 @@ def scan_repository(repo_root: str | Path, prompt: str, source_sha: str) -> dict
             })
 
     candidates.sort(key=lambda row: (-row["score"], row["path"]))
-    selected = candidates[:MAX_FILES_IN_CONTEXT]
+    explicit_candidates = [row for row in candidates if row["explicit_path"]]
+    if requested_range:
+        # A line-range request is valid only when it names an exact repository path.
+        selected = explicit_candidates[:1] if explicit_candidates else []
+    elif explicit_candidates:
+        selected = explicit_candidates[:MAX_FILES_IN_CONTEXT]
+    else:
+        selected = candidates[:MAX_FILES_IN_CONTEXT]
     sections: list[str] = []
     used = 0
     for item in selected:
         if item.get("explicit_path"):
-            numbered = "\n".join(
-                f"L{line_number}: {line}"
-                for line_number, line in enumerate(item["content"].splitlines(), start=1)
-            )
-            snippet = _clip(numbered, 3_200)
-            snippet = "Full explicitly requested file/document content:\n" + snippet
+            source_lines = item["content"].splitlines()
+            if requested_range:
+                start, end = requested_range
+                if end - start + 1 > MAX_EXPLICIT_RANGE_LINES:
+                    snippet = (
+                        f"Requested line range L{start}-L{end} exceeds the maximum "
+                        f"of {MAX_EXPLICIT_RANGE_LINES} lines. Request a smaller range."
+                    )
+                elif start > len(source_lines):
+                    snippet = (
+                        f"Requested line range L{start}-L{end} is outside this source; "
+                        f"the file contains {len(source_lines)} lines."
+                    )
+                else:
+                    actual_end = min(end, len(source_lines))
+                    numbered = "\n".join(
+                        f"L{line_number}: {source_lines[line_number - 1]}"
+                        for line_number in range(start, actual_end + 1)
+                    )
+                    snippet = (
+                        f"Explicit source range requested: L{start}-L{end}. "
+                        f"Returned: L{start}-L{actual_end}.\n"
+                        + _clip(numbered, MAX_EXPLICIT_RANGE_CHARS)
+                    )
+            else:
+                numbered = "\n".join(
+                    f"L{line_number}: {line}"
+                    for line_number, line in enumerate(source_lines, start=1)
+                )
+                snippet = _clip(numbered, 3_200)
+                snippet = "Full explicitly requested file/document content:\n" + snippet
         else:
             snippet = _line_snippets(item["content"], terms, max_chars=1_450)
         section = (
@@ -385,6 +442,11 @@ def scan_repository(repo_root: str | Path, prompt: str, source_sha: str) -> dict
         "git_lfs_pointers": lfs_pointers,
         "bytes_scanned": bytes_scanned,
         "files_matched": len(candidates),
+        "files_selected_for_context": [item["path"] for item in selected],
+        "requested_line_range": list(requested_range) if requested_range else None,
+        "range_source_path": (
+            selected[0]["path"] if requested_range and selected else None
+        ),
     }
     image_section = ""
     if relevant_images:
@@ -734,13 +796,32 @@ def build_repository_context(
     source_sha: str,
 ) -> tuple[str, dict[str, Any]]:
     local = scan_repository(repo_root, prompt, source_sha)
-    remote = collect_github_discussions(prompt, token)
+    if _requested_line_range(prompt):
+        # Keep a one-file line-range reading turn isolated from unrelated issue/PR excerpts.
+        remote = {"text": "", "issues": 0, "pull_requests": 0, "error": None}
+    else:
+        remote = collect_github_discussions(prompt, token)
     inventory = local["inventory"]
+    range_note = ""
+    if inventory["requested_line_range"]:
+        if inventory["range_source_path"]:
+            start_line, end_line = inventory["requested_line_range"]
+            range_note = (
+                f"Explicit line range request L{start_line}-L{end_line} targets "
+                f"{inventory['range_source_path']}.\n"
+            )
+        else:
+            range_note = (
+                "A line range was requested without an exact repository path; "
+                "no line-range excerpt was supplied. Name the exact path.\n"
+            )
     header = (
         "## READ-ONLY ARIO GITHUB RESEARCH RETRIEVAL\n"
         f"Repository snapshot: {REPOSITORY}@{source_sha or 'unknown'} (default-branch checkout).\n"
         "This is query-scoped retrieval, not a claim that every source was exhaustively read.\n"
-        f"Local inventory: {inventory['checkout_files_scanned']} eligible files scanned; "
+        f"Selected source files for this turn: {', '.join(inventory['files_selected_for_context']) or 'none'}.\n"
+        + range_note
+        + f"Local inventory: {inventory['checkout_files_scanned']} eligible files scanned; "
         f"{inventory['text_files_scanned']} text files; "
         f"{inventory['documents_extracted']} office/PDF documents extracted; "
         f"{inventory['image_files_discovered']} image files discovered; "
