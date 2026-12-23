@@ -427,7 +427,7 @@ def _search_api(kind: str, terms: list[str], token: str) -> list[dict[str, Any]]
     for term in terms[:3]:
         alternatives = (term,) + SEMANTIC_EXPANSIONS.get(term, ())
         if len(alternatives) > 1:
-            grouped_terms.append("(" + " OR ".join(alternatives[:5]) + ")")
+            grouped_terms.append("(" + " OR ".join(alternatives[:2]) + ")")
         else:
             grouped_terms.append(term)
     query = f"repo:{REPOSITORY} {qualifier} in:title,body,comments " + " ".join(grouped_terms)
