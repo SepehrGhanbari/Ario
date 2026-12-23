@@ -117,7 +117,7 @@ def test_collect_github_discussions_reads_matching_issue_and_pr(monkeypatch):
 
     calls = []
 
-    def fake_get(path, token, max_bytes=3_000_000):
+    def fake_get(path, token, max_bytes=3_000_000, max_pages=4):
         calls.append(path)
         clean_path = path.split("?", 1)[0]
         if clean_path.endswith("/issues/10"):
