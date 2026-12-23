@@ -10,6 +10,8 @@ def test_query_terms_keep_persian_and_english_concepts():
     assert "causal" in terms
     assert "affect" in terms
     assert "در" not in terms
+    expanded = r.expanded_terms("منیت و هویت در رابطه اجتماعی و علیت احساس")
+    assert {"ego", "selfhood", "identity", "social", "causality", "affect"}.issubset(set(expanded))
 
 
 def test_secret_redaction_covers_private_key_and_github_token():
@@ -117,18 +119,19 @@ def test_collect_github_discussions_reads_matching_issue_and_pr(monkeypatch):
 
     def fake_get(path, token, max_bytes=3_000_000):
         calls.append(path)
-        if path.endswith("/issues/10"):
+        clean_path = path.split("?", 1)[0]
+        if clean_path.endswith("/issues/10"):
             return {"number": 10, "title": "Identity issue", "body": "identity social relation",
                     "state": "open", "updated_at": "2026-12-24"}
-        if path.endswith("/issues/10/comments"):
+        if clean_path.endswith("/issues/10/comments"):
             return [{"user": {"login": "owner"}, "body": "identity and social relation"}]
-        if path.endswith("/pulls/20"):
+        if clean_path.endswith("/pulls/20"):
             return {"number": 20, "title": "Identity PR", "body": "identity social patch",
                     "state": "open", "merged": False, "updated_at": "2026-12-24",
                     "head": {"ref": "feature/identity", "sha": "c" * 40}}
-        if path.endswith("/issues/20/comments") or path.endswith("/pulls/20/reviews") or path.endswith("/pulls/20/comments"):
+        if clean_path.endswith("/issues/20/comments") or clean_path.endswith("/pulls/20/reviews") or clean_path.endswith("/pulls/20/comments"):
             return []
-        if path.endswith("/pulls/20/files"):
+        if clean_path.endswith("/pulls/20/files"):
             return [{"filename": "implementation/identity.py", "additions": 1,
                      "deletions": 0, "patch": "+identity = True"}]
         return []
