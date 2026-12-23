@@ -26,11 +26,11 @@ MAX_PDF_BYTES = 8_000_000
 MAX_TOTAL_BYTES = 90_000_000
 MAX_REPO_FILES = 2_000
 MAX_FILES_IN_CONTEXT = 5
-MAX_LOCAL_CONTEXT_CHARS = 5_200
-MAX_REMOTE_CONTEXT_CHARS = 3_300
+MAX_LOCAL_CONTEXT_CHARS = 4_200
+MAX_REMOTE_CONTEXT_CHARS = 4_200
 MAX_TOTAL_CONTEXT_CHARS = 9_000
-MAX_ITEM_CHARS = 1_400
-MAX_COMMENTS_PER_ITEM = 3
+MAX_ITEM_CHARS = 2_300
+MAX_COMMENTS_PER_ITEM = 2
 MAX_COMMENT_PAGES = 4
 MAX_SEARCH_RESULTS = 5
 
@@ -567,14 +567,6 @@ def _format_pr(number: int, terms: list[str], token: str) -> tuple[str, int]:
         chunks.append("PR description:\n" + _clip(_redact_secrets(body), 850))
     all_comments = issue_comments + reviews + review_comments
     selected = _best_text_rows(all_comments, terms)
-    for row in selected:
-        login = (row.get("user") or {}).get("login", "unknown")
-        permalink = row.get("html_url") or url
-        kind = "Review" if row in reviews else "Comment"
-        chunks.append(
-            f"{kind} by {login} · {permalink}:\n"
-            + _clip(_redact_secrets(str(row.get("body") or "")), 380)
-        )
 
     ranked_files = []
     for row in changed_files:
@@ -599,6 +591,14 @@ def _format_pr(number: int, terms: list[str], token: str) -> tuple[str, int]:
         except Exception:
             # The diff remains available when a file is too large or unreadable.
             continue
+    for row in selected:
+        login = (row.get("user") or {}).get("login", "unknown")
+        permalink = row.get("html_url") or url
+        kind = "Review" if row in reviews else "Comment"
+        chunks.append(
+            f"{kind} by {login} · {permalink}:\n"
+            + _clip(_redact_secrets(str(row.get("body") or "")), 300)
+        )
     attachments = _attachment_links(body + "\n" + "\n".join(
         str(row.get("body") or "") for row in all_comments
     ))
