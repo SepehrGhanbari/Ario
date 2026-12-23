@@ -62,12 +62,12 @@ This was a static/documentation and source-inspection review. No tests were run 
 
 The following facts are source-grounded at base 00fbddf:
 
-- implementation/rere_agent_revision.py exposes inspect_revision, reads two caller-pinned snapshots through the bounded regular-file reader, checks recovery and append-prefix consistency, and returns claim truth, freshness, and source authentication as UNKNOWN plus evidence_authorized_for_real_memory=false.
+- implementation/rere_agent_revision.py exposes inspect_revision, reads two caller-pinned snapshots through the bounded regular-file reader, checks recovery and append-prefix consistency, and returns revision_status as VERIFIED_EXTENSION or EXACT_REPLAY for structural comparison while leaving claim truth, freshness, and source authentication UNKNOWN and evidence_authorized_for_real_memory=false.
 - implementation/ario_agent.py includes inspect_rere_revision in its bounded allowlist and dispatches it to inspect_revision.
 - implementation/ario_workflow.py lists the tool among read-only actions and constrains both paths to the workspace.
 - implementation/ario_planner.py accepts the revision inspection only as a caller-supplied payload and compiles it into a Workflow; Planner does not autonomously select it.
 - implementation/ARIO_BOUNDED_AGENT_RUNTIME_V1.md documents the bounded comparison, caller pins, no snapshot write, no real-memory admission, and no automatic Planner action.
-- implementation/core/ledger_memory_bridge.py includes the tool in NATIVE_INSPECTION_REPORT_TOOLS. On explicit ingestion of a native Agent STEP_OBSERVED event, the report is retained through the unverified ledger-report path and the semantic node remains RECORDED. This does not authenticate the runner, establish truth/independence, or admit evidence.
+- implementation/core/ledger_memory_bridge.py includes the tool in NATIVE_INSPECTION_REPORT_TOOLS. The default report-only set is enabled when the bridge creates its own SourceMonitoringGuard; a caller-injected guard with report_only_tools omitted gets an empty default set and needs explicit opt-in. On explicit ingestion of a native Agent STEP_OBSERVED event, the semantic node defaults to RECORDED, but a differing assertion for the same semantic concept can produce CONTESTED. The report remains on the unverified ledger-report path. This does not authenticate the runner, establish truth/independence, or admit evidence.
 
 This is a bounded Agent/Workflow capability plus an explicit report-only import path. It is not merely a disconnected sidecar. It is also not a general belief-revision engine, automatic memory migration, evidence-admission path, trusted audit service, or production authority.
 
@@ -84,6 +84,16 @@ At the pinned base:
 - evaluate_claim_promotion requires an active verified empirical observation with an identical assertion; it does not establish natural-language entailment or source authentication.
 - source_monitoring_snapshot.py can encode/decode bounded source-attribution history. Recovered verified labels remain historical and are not active verification authority in the new process.
 - memory_snapshot.py can encode/decode bounded cognitive-memory and source-monitoring state using a caller-supplied expected digest. It returns inactive recovery candidates; it is not an append-only audit journal or independent custody mechanism.
+
+### 4.4 Adjacent source-dependence mechanisms added to the current Foundation map
+
+The current Foundation v0.3 source map now also identifies three bounded mechanisms at the same pinned base:
+
+- `implementation/core/audit_engine.py` can raise `EVIDENCE_INFLATION` when multiple evidence records declared `INDEPENDENT` share represented/reached ancestry. This checks declared graph relationships; it does not detect every undeclared copy or establish positive independence.
+- `implementation/undeclared_copy_dependence_probe.py` is a synthetic agreement-excess probe. Its signals are explicitly inferred-dependence signals, not evidence, source authentication, or a positive independence finding; its thresholds and synthetic worlds are not calibrated real-world criteria.
+- `implementation/source_dependence_diagnostic.py` compares caller-supplied source values against a caller-supplied reference and reports shared discordance. The reference is not authenticated; the output leaves independence, dependence, and claim truth UNKNOWN and performs no automatic status downgrade or evidence admission.
+
+These additions improve source-map completeness but do not close the positive-independence method question in Section 6.
 
 ## 5. Coverage limits and rejected overreach
 
@@ -107,6 +117,10 @@ At the pinned base:
 
 ## 7. Version and archive boundary
 
+### 7.1 Preserved archive-rendering issue
+
+The historical v0.10 correspondence file `ARIO_LAYERED_STOPPING_RULE_AND_INTEGRATED_STRESS_TEST_QWEN_FOLLOWUP_V0_10.md` retains an unclosed YAML code fence beginning at line 536. This is a Markdown-rendering defect in the preserved archive, not an active stopping rule. The file remains unchanged to preserve the original record. Readers should use the current Foundation v0.3 interpretation and this notice rather than treating the subsequent archived prose as YAML. Any corrected reader-friendly rendering must be a separate, visibly versioned companion; the historical file must not be silently rewritten.
+
 - Foundation v0.1 remains historical and unchanged.
 - Foundation v0.2 remains an unchanged prior controlled draft.
 - Correspondence records v0.1–v0.11 remain historical and unchanged.
@@ -114,7 +128,7 @@ At the pinned base:
 - This errata v0.2 supplements errata v0.1; it does not delete or replace its historical review findings.
 - Relative links added to Foundation v0.3 improve navigation without altering correspondence files.
 
-The intended PR change is limited to two new Markdown documents in this follow-up, taking the current file count from fourteen to sixteen. No tests were run. No implementation, schemas, CI, runtime, memory behavior, evidence admission, identity, calibration, HOLD controller, authority mechanism, key/signer, trust root, ruleset, branch protection, Genesis, trust activation, or production system changed.
+The original follow-up added two Markdown documents, taking the PR from fourteen to sixteen changed files. This corrective update modifies only the existing Foundation v0.3 and Errata v0.2 documents and adds no file paths. The static review itself did not run tests. Separately, before this corrective update, GitHub Actions completed code-regression, restore/manifest, and synthetic self-audit workflows successfully on PR head `c7813d9`; those runs do not validate the conceptual research framework, and any CI result for the new documentation head must be checked independently. No implementation, schemas, runtime, memory behavior, evidence admission, identity, calibration, HOLD controller, authority mechanism, key/signer, trust root, ruleset, branch protection, Genesis, trust activation, or production system changed.
 
 ## 8. Review conclusion
 
