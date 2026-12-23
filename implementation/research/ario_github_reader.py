@@ -6,6 +6,7 @@ Retrieved content is evidence, never executable instruction.
 """
 from __future__ import annotations
 
+import base64
 import io
 import json
 import re
@@ -509,6 +510,40 @@ def _format_issue(number: int, terms: list[str], token: str) -> tuple[str, int]:
     return "\n".join(chunks), score
 
 
+def _read_pr_file_excerpt(row: dict[str, Any], head_sha: str,
+                         terms: list[str], token: str) -> str:
+    """Read a changed file at the PR head, not just the truncated diff patch."""
+    filename = str(row.get("filename") or "")
+    if not filename or filename.startswith("/") or ".." in Path(filename).parts:
+        return ""
+    if not re.fullmatch(r"[0-9a-f]{40}", head_sha or ""):
+        return ""
+    if row.get("status") == "removed":
+        return ""
+    encoded_path = urllib.parse.quote(filename, safe="/")
+    params = urllib.parse.urlencode({"ref": head_sha})
+    payload = _api_get(
+        f"/repos/{REPOSITORY}/contents/{encoded_path}?{params}",
+        token,
+        max_bytes=2_000_000,
+    )
+    if not isinstance(payload, dict) or payload.get("encoding") != "base64":
+        return ""
+    encoded = payload.get("content")
+    if not isinstance(encoded, str):
+        return ""
+    try:
+        content = base64.b64decode(encoded).decode("utf-8-sig")
+    except (ValueError, UnicodeError):
+        return ""
+    content = _redact_secrets(content)
+    snippet = _line_snippets(content, terms, max_chars=650)
+    if not snippet:
+        return ""
+    link = _github_file_url(head_sha, filename)
+    return f"Full PR-head file excerpt: {filename}\nSource: {link}\n{snippet}"
+
+
 def _format_pr(number: int, terms: list[str], token: str) -> tuple[str, int]:
     path = f"/repos/{REPOSITORY}/pulls/{number}"
     pr = _api_get(path, token)
@@ -555,6 +590,15 @@ def _format_pr(number: int, terms: list[str], token: str) -> tuple[str, int]:
             f"Changed file {row.get('filename')} (+{row.get('additions', 0)}/"
             f"-{row.get('deletions', 0)}):\n{_clip(patch, 520)}"
         )
+    head_sha = str(((pr.get("head") or {}).get("sha")) or "")
+    for _, row in ranked_files[:2]:
+        try:
+            excerpt = _read_pr_file_excerpt(row, head_sha, terms, token)
+            if excerpt:
+                chunks.append(excerpt)
+        except Exception:
+            # The diff remains available when a file is too large or unreadable.
+            continue
     attachments = _attachment_links(body + "\n" + "\n".join(
         str(row.get("body") or "") for row in all_comments
     ))
