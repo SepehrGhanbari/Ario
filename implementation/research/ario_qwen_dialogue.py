@@ -30,8 +30,8 @@ MAX_API_BYTES = 2_000_000
 MAX_HISTORY_MESSAGES = 24
 MAX_MESSAGE_CHARS = 7_000
 MAX_CONTEXT_CHARS = 28_000
-MAX_REPLY_CHARS = 8_000
-MAX_OUTPUT_TOKENS = 1_200
+MAX_REPLY_CHARS = 12_000
+MAX_OUTPUT_TOKENS = 2_200
 
 SYSTEM_PROMPT = """You are Qwen2.5-14B-Instruct, participating in a recorded research dialogue with Sepehr about Ario. The model loaded for this run is the pinned Qwen2.5-14B-Instruct-GGUF Q4_K_M, not a remote chat service or another model.
 
