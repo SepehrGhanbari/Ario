@@ -19,14 +19,15 @@ jobs:
       github.event.issue.pull_request == null &&
       github.event.comment.user.login == 'SepehrGhanbari' &&
       startsWith(github.event.comment.body, '/qwen ')
-    name: pinned-qwen-2-5-14b-dialogue
+    name: pinned-qwen-2-5-14b-repository-dialogue
     runs-on: ubuntu-latest
     timeout-minutes: 180
     permissions:
       contents: read
       issues: write
+      pull-requests: read
     steps:
-      - name: Check out the default-branch workflow source only
+      - name: Check out the default-branch research snapshot
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           ref: ${{ github.sha }}
@@ -37,6 +38,12 @@ jobs:
         uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
         with:
           python-version: '3.13'
+
+      - name: Install pinned PDF text extraction dependency
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m pip install --disable-pip-version-check --no-input pypdf==5.9.0
 
       - name: Download pinned llama.cpp runtime and Qwen 14B weights
         shell: bash
@@ -71,9 +78,9 @@ jobs:
             "$base/qwen2.5-14b-instruct-q4_k_m-00003-of-00003.gguf"
           echo 'c8d37006760a387a35216e070e6664d7da927f10be8eb870fef2e3d4833d9976  qwen2.5-14b-instruct-q4_k_m-00003-of-00003.gguf' | sha256sum -c -
 
-          printf 'All three Qwen2.5-14B Q4_K_M shards and llama.cpp b12644 passed SHA-256 verification.\n' >> "$GITHUB_STEP_SUMMARY"
+          printf 'All three Qwen2.5-14B Q4_K_M shards and llama.cpp b12644 passed SHA-256 verification.\\n' >> "$GITHUB_STEP_SUMMARY"
 
-      - name: Start the pinned local 14B inference server and answer the issue
+      - name: Start the pinned local 14B inference server and answer with repository retrieval
         shell: bash
         env:
           GITHUB_TOKEN: ${{ github.token }}
@@ -124,9 +131,9 @@ jobs:
           fi
 
           cd implementation
-          python -B -m research.ario_qwen_dialogue
+          python -B -m research.ario_qwen_repository_dialogue
 
-      - name: Record model and runtime identity
+      - name: Record model, runtime, and read-only retrieval identity
         if: always()
         shell: bash
         run: |
@@ -138,6 +145,8 @@ jobs:
             echo '- Hugging Face revision: b466e1f8c07172155743e8e1307507d8a4f91fbd'
             echo '- Runtime: llama.cpp b12644; SHA-256 checked'
             echo '- Inference: local loopback endpoint; CPU-only'
+            echo '- Retrieval: read-only default-branch file/document scan plus query-scoped GitHub issue/PR discussions and patches'
+            echo '- Images: references discovered; pixels not interpreted by this text-only model'
           } >> "$GITHUB_STEP_SUMMARY"
           if test -f "$RUNNER_TEMP/ario-qwen-dialogue/server.log"; then
             grep -E 'model buffer size|KV buffer size|load time|prompt eval time|eval time|total time' \
