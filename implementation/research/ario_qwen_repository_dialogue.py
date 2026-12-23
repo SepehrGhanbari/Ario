@@ -31,7 +31,7 @@ def _bounded_history(messages: list[dict[str, str]]) -> list[dict[str, str]]:
         raise ValueError("latest dialogue message must be from the owner")
     latest = messages[-1]
     prior = messages[:-1][-18:]
-    budget = 14_000
+    budget = 7_000
     bounded: list[dict[str, str]] = []
     used = 0
     for row in reversed(prior):
