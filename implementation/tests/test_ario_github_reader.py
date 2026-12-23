@@ -149,6 +149,31 @@ def test_build_repository_context_is_bounded_and_reports_scope(tmp_path: Path, m
     assert len(context) <= r.MAX_TOTAL_CONTEXT_CHARS
 
 
+def test_build_repository_context_skips_remote_discussions_for_line_ranges(tmp_path: Path, monkeypatch):
+    (tmp_path / "docs").mkdir()
+    (tmp_path / "docs" / "identity.md").write_text(
+        "identity is a process\\nselfhood is a separate question\\n",
+        encoding="utf-8",
+    )
+
+    def unexpected_remote_search(prompt, token):
+        raise AssertionError("line-range reading must not add unrelated remote discussions")
+
+    monkeypatch.setattr(r, "collect_github_discussions", unexpected_remote_search)
+    context, stats = r.build_repository_context(
+        "Read docs/identity.md lines 1-2",
+        tmp_path,
+        "test-token",
+        "b" * 40,
+    )
+
+    assert "L1: identity is a process" in context
+    assert "L2: selfhood is a separate question" in context
+    assert "docs/identity.md" in context
+    assert stats["issues_inspected"] == 0
+    assert stats["pull_requests_inspected"] == 0
+
+
 def test_search_api_builds_repo_scoped_issue_and_pr_queries(monkeypatch):
     seen = []
 
