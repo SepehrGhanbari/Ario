@@ -152,7 +152,7 @@ def test_build_repository_context_is_bounded_and_reports_scope(tmp_path: Path, m
 def test_build_repository_context_skips_remote_discussions_for_line_ranges(tmp_path: Path, monkeypatch):
     (tmp_path / "docs").mkdir()
     (tmp_path / "docs" / "identity.md").write_text(
-        "identity is a process\\nselfhood is a separate question\\n",
+        "identity is a process\nselfhood is a separate question\n",
         encoding="utf-8",
     )
 
