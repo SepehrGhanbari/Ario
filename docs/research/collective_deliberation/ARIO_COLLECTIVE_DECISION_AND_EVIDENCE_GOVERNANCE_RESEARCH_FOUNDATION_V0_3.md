@@ -162,7 +162,7 @@ A decision and its later review should be examined on three distinct assessment 
 |---|---|---|
 | A. Current evidence status | What do the evidence available by this review time support, contradict, or leave unresolved about a defined proposition or premise? | SUPPORTED_BY_CURRENT_EVIDENCE / CONTRADICTED_BY_CURRENT_EVIDENCE / UNRESOLVED |
 | B. Ex-ante process reasonableness | Given the information actually available and what was proportionately discoverable at the decision time, was the decision process reasonable? | REASONABLE / UNREASONABLE / UNKNOWN |
-| C. Observed outcome and consequences | What happened after the decision or action, who was affected, and what remains ongoing or unobserved? | DESIRED / UNDESIRED / MIXED / CENSORED / UNKNOWN |
+| C. Observed outcome and consequences | What happened after the decision or action, who was affected, and what remains ongoing or unobserved? | Separate fields: observed events/consequences; objective-relative evaluation; observation status; causal attribution (ATTRIBUTED / NOT_SUPPORTED / CONTESTED / UNKNOWN). |
 
 ### 5.1 Interpretation rules
 
@@ -176,7 +176,7 @@ A decision and its later review should be examined on three distinct assessment 
 
 ### 5.2 Example
 
-A decision is made using all proportionately available information at the time. Months later, a previously unavailable independent observation materially changes the current evidence assessment. The old process may remain REASONABLE, current evidence may become CONTRADICTED_BY_CURRENT_EVIDENCE for the relevant premise, and the observed outcome may be MIXED or UNDESIRED.
+A decision is made using all proportionately available information at the time. Months later, a late-arriving observation materially changes the current evidence assessment; its earlier availability remains unresolved, and its independence remains UNKNOWN unless a named comparator and method support a scoped finding. The old process may remain REASONABLE, current evidence may become CONTRADICTED_BY_CURRENT_EVIDENCE for the relevant premise, and the observed outcome may be MIXED or UNDESIRED.
 
 The three assessments can coexist without contradiction because they answer different questions.
 
@@ -245,8 +245,9 @@ The record should not collapse these times:
 - event occurred;
 - observation was made;
 - source published or generated the item;
-- the earliest time for which evidence supports that the relevant decision-maker actually had access or a technically available access path (record the source and clock basis; this is a factual access-evidence field, not the normative reasonableness verdict);
-- it was received;
+- the earliest evidenced time at which a technically and permissibly available access path existed for the relevant decision-maker (availability event; record the channel, permissions, source, and clock basis);
+- actual receipt or access time (record separately where they differ; do not infer either from technical availability);
+- whether the item was considered in the decision (identify the decision-record evidence; do not infer consideration from access);
 - it was recorded;
 - the decision was made;
 - execution began;
@@ -447,7 +448,7 @@ Estimate EVSI or another appropriate measure for a specified inquiry and complet
 - cost and time uncertainty;
 - uncertainty that the model set omits an important mechanism.
 
-A statistical confidence interval, posterior credible interval, model-conditioned range, scenario envelope, and qualitative range are not interchangeable. Report their methods and scopes separately. Distinguish Monte Carlo simulation error conditional on a fixed model from parameter uncertainty, model uncertainty, value-function uncertainty, cost uncertainty, and uncertainty about omitted mechanisms. A narrow Monte Carlo interval is not a narrow decision-relevant uncertainty bound. Interval dominance requires bounds covering the decision-relevant uncertainty components claimed by the report and sharing a coherent model set, estimand, perspective, affected population, horizon, units, and cost convention. A Monte Carlo-only interval must not be presented as a decision-wide uncertainty bound.
+A statistical confidence interval, posterior credible interval, model-conditioned range, scenario envelope, and qualitative range are not interchangeable. Report their methods and scopes separately. Distinguish Monte Carlo simulation error conditional on a fixed model from parameter uncertainty, model uncertainty, value-function uncertainty, cost uncertainty, and uncertainty about omitted mechanisms. A narrow Monte Carlo interval is not a narrow decision-relevant uncertainty bound. Interval dominance requires bounds covering the decision-relevant uncertainty components claimed by the report and sharing a coherent model set, estimand, perspective, affected population, horizon, units, and cost convention. For a declared value interval [V_L, V_U] and cost interval [C_L, C_U] on that same basis, value strictly dominates cost only when V_L > C_U; cost strictly dominates value only when V_U < C_L. Overlapping or merely touching intervals establish neither ordering. A Monte Carlo-only interval must not be presented as a decision-wide uncertainty bound.
 
 ### 9.4 Layer 4 — robust/adaptive choice under unresolved uncertainty
 
@@ -713,7 +714,7 @@ This foundation synthesizes but does not replace the following PR #572 research 
 | [v0.7 — HOLD uncertainty and post-decision evidence](ARIO_HOLD_UNCERTAINTY_AND_POST_DECISION_EVIDENCE_QWEN_FOLLOWUP_V0_7.md) | Decision-sensitive HOLD, late evidence, retrospective review | Research/design |
 | [v0.8 — Ex-ante reasonableness and current evidence](ARIO_EX_ANTE_REASONABLENESS_AND_CURRENT_EVIDENCE_QWEN_FOLLOWUP_V0_8.md) | Three-axis assessment; information discovery and hindsight controls | Research/design |
 | [v0.9 — Proportionate information gathering and VOI](ARIO_PROPORTIONATE_INFORMATION_GATHERING_AND_VALUE_OF_INFORMATION_QWEN_FOLLOWUP_V0_9.md) | EVPI/EVPPI/EVSI/ENBS; complete action policy; 26 candidate cases | Research/design |
-| [v0.10 — Layered stopping and integrated stress test](ARIO_LAYERED_STOPPING_RULE_AND_INTEGRATED_STRESS_TEST_QWEN_FOLLOWUP_V0_10.md) | Model uncertainty, stopping reason versus sufficiency, fictional Ravan Basin scenario, 30 variations | Research/design; fictional thought experiment |
+| [v0.10 — Layered stopping and integrated stress test](ARIO_LAYERED_STOPPING_RULE_AND_INTEGRATED_STRESS_TEST_QWEN_FOLLOWUP_V0_10.md) | Model uncertainty, stopping reason versus sufficiency, fictional Ravan Basin scenario, 30 variations | Research/design; fictional thought experiment; preserved file has a known unclosed YAML fence (see Errata v0.2 §7.1) |
 | [v0.11 — Decision beyond model confidence](ARIO_DECISION_BEYOND_MODEL_CONFIDENCE_AND_ACCOUNTABLE_ACTION_QWEN_FOLLOWUP_V0_11.md) | Evidence-gap carry-forward, staged-action hazards, deep uncertainty, randomization limits, 30 candidate cases | Research/design |
 
 The version sequence records the development of the discussion. It does not mean every proposal in every earlier document has been accepted. Candidate test lists must not be described as preregistered or executed unless a separately versioned record proves that status.
@@ -804,7 +805,7 @@ The following sources ground selected concepts. They do not validate the propose
 
 ## 20. Review contract and revision policy
 
-This v0.2 foundation is submitted for review by Sepehr and subsequent independent or tool-assisted reviewers. Its controlled amendment and review dispositions are recorded in Section 21 and the companion Review Synthesis and Controlled Errata v0.1.
+This paragraph is retained from the v0.2 baseline: that earlier foundation was submitted for review by Sepehr and subsequent independent or tool-assisted reviewers. For the current v0.3 review layer, Sections 21–22 contain the controlling amendments and the current dispositions are recorded in the companion Review Synthesis and Controlled Errata v0.2; v0.1 remains the prior historical errata record.
 
 Review should focus on:
 - factual correctness of source inspection and implementation-status statements;
@@ -831,25 +832,26 @@ Any material revision should increment the document version or record a clear ch
 
 ---
 
-**End of Research Foundation v0.1 — DRAFT / FOR REVIEW.**
+**End of inherited Research Foundation v0.1 baseline — DRAFT / FOR REVIEW.**
 
 **Status:** DRAFT / FOR REVIEW / RESEARCH_ONLY / NOT_PREREGISTERED / NOT_IMPLEMENTED / NOT_VALIDATED / NO_RUNTIME_CHANGE / TRUST_ACTIVATION=NO_GO / PRODUCTION=NO_GO.
 
 
 ---
 
-## Version 0.2 controlled amendment notice
+## Version 0.2 historical controlled amendment notice (retained)
 
 **Revision date:** 2026-12-24  
 **Supersedes for current interpretation:** Foundation v0.1 at PR head 99118c4e74351b5be85b85752a355d7c4203fdfa  
 **Historical preservation:** Foundation v0.1 and correspondence records v0.1–v0.11 remain unchanged.  
-**Review synthesis:** [Independent Review Synthesis and Controlled Errata v0.1](ARIO_COLLECTIVE_DECISION_AND_EVIDENCE_GOVERNANCE_REVIEW_SYNTHESIS_AND_ERRATA_V0_1.md)
+**Prior review synthesis:** [Review Synthesis and Controlled Errata v0.1](ARIO_COLLECTIVE_DECISION_AND_EVIDENCE_GOVERNANCE_REVIEW_SYNTHESIS_AND_ERRATA_V0_1.md)  
+**Current review synthesis:** [Review Synthesis and Controlled Errata v0.2](ARIO_COLLECTIVE_DECISION_AND_EVIDENCE_GOVERNANCE_REVIEW_SYNTHESIS_AND_ERRATA_V0_2.md)
 
-This revision is a controlled overlay, not a silent rewrite of the correspondence archive. Where the retained v0.1 body and controlled amendments differ, **Sections 21 and 22 control the interpretation of Foundation v0.3; Section 22 controls over Section 21 where they differ**. Earlier wording remains visible only where identified as historical or explicitly superseded, so reviewers can trace what changed and why.
+The v0.2 revision introduced a controlled overlay rather than a silent rewrite of the correspondence archive. For the current v0.3 review layer, **Sections 21 and 22 control interpretation; Section 22 controls over Section 21 where they differ**. Earlier wording is retained for traceability and must not be read as overriding these current amendments.
 
 ### 21.1 Three distinct assessment dimensions; outcome fields are separate
 
-Replace the phrase “three independent axes” in Section 5 with **three distinct assessment dimensions**. The questions are analytically distinct; they are not asserted to be statistically or evidentially independent. Axis A information may be an input to a later Axis-B reconstruction when that information was available at decision time.
+The three dimensions in Section 5 are **distinct assessment dimensions**, not statistically or evidentially independent axes. Axis A information may be an input to a later Axis-B reconstruction when that information was available at decision time.
 
 Axis C must not be represented by one mutually exclusive label. Record four distinct fields:
 
@@ -890,8 +892,9 @@ Keep these time concepts distinct where they apply:
 - event time;
 - observation time;
 - publication or generation time;
-- earliest evidenced access time for the relevant decision-maker, supported by a contemporaneous access record and clock basis; any later reconstruction is marked RECONSTRUCTED, while normative reasonableness/discoverability remains in Axis B;
-- actual receipt time;
+- earliest evidenced time at which a technically and permissibly available access path existed for the relevant decision-maker (availability event; record channel and permissions);
+- actual receipt or access time (separate these where they differ; any later reconstruction is marked RECONSTRUCTED);
+- evidence that the item was considered in the decision (identify the contemporaneous decision record; do not infer consideration from access);
 - recording time;
 - decision time;
 - execution start and completion;
@@ -1014,7 +1017,7 @@ The pinned implementation sources provide bounded primitives; they do not implem
 
 **RERE-01 Agent/Workflow path:** at the pinned base, `implementation/rere_agent_revision.py` provides `inspect_revision` over two caller-supplied LAB-E101 history snapshots and SHA-256 pins using bounded file reads and RERE restore/append functions. Its return explicitly leaves claim truth, freshness, and source authentication UNKNOWN and sets `evidence_authorized_for_real_memory=false`. `ario_agent.py` allowlists and dispatches `inspect_rere_revision`; `ario_workflow.py` includes it among read-only tools; `ario_planner.py` compiles a revision inspection only from caller-supplied inputs. The runtime note documents no snapshot write, no real-memory admission, and no automatic Planner action.
 
-**Explicit report-only bridge:** `core/ledger_memory_bridge.py` includes this tool in `NATIVE_INSPECTION_REPORT_TOOLS`. On explicit import of a native `STEP_OBSERVED` event through `EpistemicLedgerBridge.ingest_agent_ledger`, the report is retained through the unverified ledger-report path and the semantic node stays `RECORDED`. It is not an empirical observation or independent execution evidence. `TASK_FINISHED` reports are counted rather than used to trigger pending intentions. This is report-only retention, not automatic Planner admission or evidence acceptance.
+**Explicit report-only bridge:** `core/ledger_memory_bridge.py` includes this tool in `NATIVE_INSPECTION_REPORT_TOOLS`. The default report-only tool set is enabled when the bridge creates its own `SourceMonitoringGuard`; if a caller injects a custom guard and omits `report_only_tools`, that default set is empty and explicit opt-in is required. On explicit import of a native `STEP_OBSERVED` event through `EpistemicLedgerBridge.ingest_agent_ledger`, the semantic node defaults to `RECORDED`; a differing assertion for the same semantic concept is retained as `CONTESTED`. The report remains on the unverified ledger-report path. It is not an empirical observation or independent execution evidence. `TASK_FINISHED` reports are counted rather than used to trigger pending intentions. This is report-only retention, not automatic Planner admission or evidence acceptance.
 
 **Snapshot/recovery codecs:** `source_monitoring_snapshot.py` and `memory_snapshot.py` provide bounded serialization/recovery paths. Recovered `VERIFIED_EMPIRICAL` history has no active verification authority in the new process. The codecs rely on caller-managed snapshots and pins; they are not an append-only audit journal, trusted clock, independent custody, or anti-rollback service.
 
@@ -1028,7 +1031,7 @@ The source reference for PROV-O is the W3C Recommendation of 30 April 2013: http
 
 The Spiekermann citation is: Kai Spiekermann, “Good reasons for losers: lottery justification and social risk,” Economics & Philosophy 38(1), 108–131 (2022; published online 12 April 2021), DOI 10.1017/S0266267121000043.
 
-The v0.5 journal digest, v0.7 false-HOLD metric, and v0.10 YAML fence are recorded in the separate Review Synthesis and Controlled Errata document. The correspondence files remain unchanged in this revision.
+The v0.5 journal digest, v0.7 false-HOLD metric, and v0.10 YAML fence are recorded in the separate Review Synthesis and Controlled Errata document. The correspondence files remain unchanged in this revision. See the current [Review Synthesis and Controlled Errata v0.2](ARIO_COLLECTIVE_DECISION_AND_EVIDENCE_GOVERNANCE_REVIEW_SYNTHESIS_AND_ERRATA_V0_2.md) for the known v0.10 archive-rendering limitation and its preservation boundary.
 
 ### 21.13 Research questions added or made explicit
 
@@ -1104,14 +1107,17 @@ All SHAs below refer to files at base 00fbddf289f395a41d219377ffc746f971f6d188:
 | implementation/ario_workflow.py | a683dd8fecee349a63cf89e007130877c9e2b8e4 | Listed read-only tool; both paths confined to workspace. |
 | implementation/ario_planner.py | 6cf7d27948a76b535c05142007fbee26e334e3b7 | Caller-supplied revision input compiled into workflow; not autonomously selected. |
 | implementation/ARIO_BOUNDED_AGENT_RUNTIME_V1.md | b9b9556b333d5fb3932aa828a17afbdf09da8380 | No snapshot write, real-memory admission, or automatic Planner action. |
-| implementation/core/ledger_memory_bridge.py | 781e4fbdd505a8877e3529ad88baf5a730915663 | Explicit native report-only import; imported report retained as REPORTED_UNVERIFIED and semantic node RECORDED. |
+| implementation/core/ledger_memory_bridge.py | 781e4fbdd505a8877e3529ad88baf5a730915663 | Explicit native report-only import; default native report-only tools apply when the bridge creates its own guard; custom guards need explicit `report_only_tools` opt-in. Same-concept conflicting assertions can produce CONTESTED rather than RECORDED. |
 | implementation/core/source_monitoring.py | 885b4ad46ae22955730563960c365a0884181820 | Expected hashes are optional; promotion requires active verified empirical observation and identical assertion. |
 | implementation/core/source_monitoring_snapshot.py | 8135477c548b06de8c249c4af4450c23f08675b3 | Bounded history codec; restored verified labels are historical, without active authority. |
 | implementation/core/memory_snapshot.py | 47be3d7427b27f56634dc2ceef94b87a5ed06c78 | Bounded caller-pinned cognitive-memory/source snapshot codec; not an append-only journal. |
 | implementation/research/rere01/assessment_history_v1.py | 726c9c977bc63086c0c71a12ce4289cdfc9e95f6 | Data-only sidecar; no writer or live-memory admission. |
 | implementation/research/rere01/RERE_01_V04_RECOVERABLE_HISTORY.md | e1f81b8ee98ff13f415617b0159a8ba33b843836 | Names base ba4fa6e0… and says CI pending; presence at PR base is not CI success there. |
+| implementation/core/audit_engine.py | 9c69a4b7ed548ae08a2420075bb15ac95f50db8a | EVIDENCE_INFLATION can flag multiple records declared INDEPENDENT that share represented/reached ancestry; this is a declared-lineage check, not a detector of every undeclared copy. |
+| implementation/undeclared_copy_dependence_probe.py | 84e31f0808a15c8eab048b659783914e0dd1bc81 | Bounded synthetic agreement-excess probe; emits inferred-dependence signals, not evidence, source authentication, or positive independence findings. |
+| implementation/source_dependence_diagnostic.py | ed9b302f9bedcd153faea2c4831896e5e6e33eb3 | Caller-reference-conditioned shared-discordance diagnostic; reference is unauthenticated, independence/dependence remain UNKNOWN, and no status downgrade or evidence admission occurs. |
 
-The report-only bridge is an explicit import operation, not an automatic migration. It does not make the Agent output true, authenticate the runner, establish independence, or authorize evidence admission. TASK_FINISHED reports are counted rather than used to trigger pending intentions. The feature is bounded report retention, not production evidence ingestion.
+The RERE comparator may return `revision_status` values `VERIFIED_EXTENSION` or `EXACT_REPLAY`; these describe the structural history comparison only. `claim_truth`, `freshness`, and `source_authentication` remain UNKNOWN, and `evidence_authorized_for_real_memory=false`. The report-only bridge is an explicit import operation, not an automatic migration. It does not make the Agent output true, authenticate the runner, establish independence, or authorize evidence admission. `TASK_FINISHED` reports are counted rather than used to trigger pending intentions. The feature is bounded report retention, not production evidence ingestion. The adjacent source-dependence tools do not close the positive-independence research gap: the synthetic probe can emit false-positive/false-negative signals, while the reference-conditioned diagnostic explicitly leaves reference authentication and source independence UNKNOWN.
 
 ### 22.6 Source and review boundaries
 
@@ -1122,10 +1128,12 @@ VERIFIED_EMPIRICAL remains a narrow canonical tool-exit assertion under an allow
 1. The numerical cumulative HOLD cap and a rights-compatible fallback where no competent authority exists.
 2. Whether an urgent incomplete warning may justify any narrowly bounded protective pause.
 3. The normative standard/burden of proof for proportionate inquiry and discoverability.
-4. Pairwise independence methods when upstream data/model paths are inaccessible.
+4. A defensible positive method for pairwise real-world independence when upstream data/model paths are inaccessible; the current audit/probe/diagnostic mechanisms do not establish it.
 5. Precedence between satisficing and positive marginal VOI.
 6. Appeal adjudication where no independent adjudicator was named in advance.
 7. Model-set incompleteness and correlated errors.
+8. A separate policy/option-set effect assessment alongside EVSI/ENBS, distinguishing discovery of a pre-existing constraint, creation of a new obligation, and an inquiry that itself changes the payoff-generating process.
+9. An operational same-exposure equivalence test for HOLD, including how overlapping intervals are aggregated and how genuinely new evidence or a materially changed hazard affects episode identity without enabling relabeling.
 8. Rights, consent, affected-party representation, and external legal authority.
 
 **Version 0.3 disposition:** DRAFT / FOR REVIEW / REVIEW_CONSOLIDATION / RESEARCH_ONLY / NOT_PREREGISTERED / NOT_IMPLEMENTED / NOT_VALIDATED. No code, tests, schemas, CI workflows, prompts, runtime, memory behavior, evidence-admission path, identity registry, calibration ledger, HOLD controller, authority mechanism, signer, key, trust root, ruleset, branch protection, Genesis, trust activation, or production system is changed. No tests were run.
