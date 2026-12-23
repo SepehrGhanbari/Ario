@@ -54,7 +54,8 @@ EXCLUDED_DIRS = {
     ".ruff_cache", "node_modules", "dist", "build", "site-packages",
 }
 SENSITIVE_PATH_PARTS = {
-    ".secrets", "secrets", "credentials", "private_keys", "private-key",
+    ".secrets", "secrets", "credentials", "credential", "private_keys",
+    "private_key", "private-key", "private keys", ".ssh", ".gnupg", "vault",
 }
 SENSITIVE_EXTENSIONS = {".pem", ".p12", ".pfx", ".key", ".kdbx", ".keystore"}
 PRIVATE_KEY_RE = re.compile(
@@ -466,7 +467,20 @@ def _best_text_rows(rows: list[dict[str, Any]], terms: list[str],
 
 
 def _attachment_links(text: str) -> list[str]:
-    return list(dict.fromkeys(ATTACHMENT_RE.findall(text or "")))
+    safe_links: list[str] = []
+    for raw in ATTACHMENT_RE.findall(text or ""):
+        try:
+            parsed = urllib.parse.urlsplit(raw)
+        except ValueError:
+            continue
+        # Private-user-image URLs can contain expiring signatures in the query.
+        # Keep only a stable reference; do not pass signed tokens into model context.
+        safe_url = urllib.parse.urlunsplit(
+            (parsed.scheme, parsed.netloc, parsed.path, "", "")
+        )
+        if safe_url not in safe_links:
+            safe_links.append(safe_url)
+    return safe_links
 
 
 def _clip(value: str, limit: int) -> str:
