@@ -803,7 +803,7 @@ def build_repository_context(
         if inventory["range_source_path"]:
             start_line, end_line = inventory["requested_line_range"]
             range_note = (
-                f"Explicit line range L{start_line}-L{end_line} supplied from "
+                f"Explicit line range request L{start_line}-L{end_line} targets "
                 f"{inventory['range_source_path']}.\n"
             )
         else:
