@@ -134,6 +134,8 @@ def test_collect_github_discussions_reads_matching_issue_and_pr(monkeypatch):
         if clean_path.endswith("/pulls/20/files"):
             return [{"filename": "implementation/identity.py", "additions": 1,
                      "deletions": 0, "patch": "+identity = True"}]
+        if clean_path.endswith("/contents/implementation/identity.py"):
+            return {"encoding": "base64", "content": "aWRlbnRpdHkgY29udGVudA=="}
         return []
 
     monkeypatch.setattr(r, "_search_api", fake_search)
@@ -142,6 +144,8 @@ def test_collect_github_discussions_reads_matching_issue_and_pr(monkeypatch):
     result = r.collect_github_discussions("identity social relation", "token")
     assert "Issue #10" in result["text"]
     assert "Pull request #20" in result["text"]
+    assert "Full PR-head file excerpt: implementation/identity.py" in result["text"]
+    assert "identity content" in result["text"]
     assert result["issues"] == 1
     assert result["pull_requests"] == 1
     assert any("/pulls/20/files" in item for item in calls)
