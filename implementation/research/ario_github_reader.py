@@ -348,6 +348,7 @@ def scan_repository(repo_root: str | Path, prompt: str, source_sha: str) -> dict
                 "content": content,
                 "url": _github_file_url(source_sha, relative_text),
                 "is_document": suffix in DOCUMENT_EXTENSIONS,
+                "explicit_path": explicit_path,
             })
 
     candidates.sort(key=lambda row: (-row["score"], row["path"]))
@@ -355,7 +356,15 @@ def scan_repository(repo_root: str | Path, prompt: str, source_sha: str) -> dict
     sections: list[str] = []
     used = 0
     for item in selected:
-        snippet = _line_snippets(item["content"], terms, max_chars=1_450)
+        if item.get("explicit_path"):
+            numbered = "\\n".join(
+                f"L{line_number}: {line}"
+                for line_number, line in enumerate(item["content"].splitlines(), start=1)
+            )
+            snippet = _clip(numbered, 3_200)
+            snippet = "Full explicitly requested file/document content:\\n" + snippet
+        else:
+            snippet = _line_snippets(item["content"], terms, max_chars=1_450)
         section = (
             f"### Repository file: {item['path']}\n"
             f"Source: {item['url']}\n"
