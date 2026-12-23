@@ -581,12 +581,33 @@ def collect_github_discussions(prompt: str, token: str) -> dict[str, Any]:
     errors: list[str] = []
 
     for kind in ("issue", "pr"):
-        try:
-            results = _search_api(kind, search_terms, token)
-        except Exception as exc:
-            errors.append(f"{kind} search unavailable: {type(exc).__name__}")
-            continue
-        for item in results[:3]:
+        candidates: dict[int, dict[str, Any]] = {}
+        for term in search_terms[:5]:
+            try:
+                results = _search_api(kind, [term], token)
+            except Exception as exc:
+                errors.append(f"{kind} search for {term!r} unavailable: {type(exc).__name__}")
+                continue
+            for item in results:
+                number = item.get("number")
+                if type(number) is not int:
+                    continue
+                current = candidates.get(number)
+                if current is None:
+                    candidates[number] = item
+                else:
+                    current["_ario_retrieval_score"] = int(current.get("_ario_retrieval_score", 0)) + 1
+
+        ranked_candidates = sorted(
+            candidates.values(),
+            key=lambda item: (
+                -(_score(str(item.get("title") or "") + "\\n" + str(item.get("body") or ""), terms)
+                  + int(item.get("_ario_retrieval_score", 0))),
+                -int(item.get("comments") or 0),
+                int(item.get("number") or 0),
+            ),
+        )
+        for item in ranked_candidates[:3]:
             number = item.get("number")
             if type(number) is not int or (kind, number) in seen:
                 continue
@@ -599,7 +620,7 @@ def collect_github_discussions(prompt: str, token: str) -> dict[str, Any]:
                     section, score = _format_pr(number, terms, token)
                     pr_count += 1
                 if score > 0:
-                    sections.append((score, section))
+                    sections.append((score + int(item.get("_ario_retrieval_score", 0)), section))
             except Exception as exc:
                 errors.append(f"{kind} #{number} unavailable: {type(exc).__name__}")
 
