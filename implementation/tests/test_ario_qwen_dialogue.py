@@ -1,0 +1,196 @@
+import pytest
+
+from research import ario_qwen_dialogue as m
+
+
+def event(body="/qwen Hello Qwen", login=m.OWNER_LOGIN, issue_number=m.ISSUE_NUMBER):
+    return {
+        "repository": {"full_name": m.REPOSITORY},
+        "issue": {"number": issue_number, "title": "[Qwen Dialogue] Pinned Qwen2.5-14B research conversation"},
+        "comment": {
+            "id": 123,
+            "body": body,
+            "created_at": "2026-12-24T00:00:00Z",
+            "user": {"login": login},
+        },
+    }
+
+
+def test_validate_event_accepts_only_owner_command_on_dedicated_issue():
+    assert m.validate_event(event())[0:2] == (m.ISSUE_NUMBER, 123)
+    with pytest.raises(ValueError, match="only the repository owner"):
+        m.validate_event(event(login="other-user"))
+    with pytest.raises(ValueError, match="dedicated Qwen"):
+        m.validate_event(event(issue_number=575))
+    with pytest.raises(ValueError, match="begin with /qwen"):
+        m.validate_event(event(body="Hello Qwen"))
+    with pytest.raises(ValueError, match="begin with /qwen"):
+        m.validate_event(event(body="/qwen"))
+
+
+def test_validate_event_rejects_pull_request_even_if_number_matches():
+    row = event()
+    row["issue"]["pull_request"] = {"url": "https://api.github.com/repos/x/y/pulls/574"}
+    with pytest.raises(ValueError, match="dedicated Qwen"):
+        m.validate_event(row)
+
+
+def test_build_history_pairs_owner_prompts_with_marked_bot_replies():
+    trigger = event()["comment"]
+    comments = [
+        {
+            "id": 101, "created_at": "2026-12-23T10:00:00Z",
+            "user": {"login": m.OWNER_LOGIN}, "body": "/qwen First question",
+        },
+        {
+            "id": 102, "created_at": "2026-12-23T10:01:00Z",
+            "user": {"login": m.BOT_LOGIN},
+            "body": m.DIALOGUE_MARKER + "\nmetadata\n\nFirst answer",
+        },
+        {
+            "id": 103, "created_at": "2026-12-23T10:02:00Z",
+            "user": {"login": "another-user"}, "body": "/qwen ignore this",
+        },
+        {
+            "id": 123, "created_at": "2026-12-24T00:00:00Z",
+            "user": {"login": m.OWNER_LOGIN}, "body": "/qwen Follow-up",
+        },
+        {
+            "id": 124, "created_at": "2026-12-24T00:01:00Z",
+            "user": {"login": m.BOT_LOGIN},
+            "body": m.DIALOGUE_MARKER + "\nmetadata\n\nFuture reply must not leak",
+        },
+    ]
+    rows = m.build_history(comments, trigger, 123)
+    assert rows == [
+        {"role": "user", "content": "First question"},
+        {"role": "assistant", "content": "First answer"},
+        {"role": "user", "content": "Follow-up"},
+    ]
+    assert all("ignore this" not in row["content"] for row in rows)
+    assert all("Future reply" not in row["content"] for row in rows)
+
+
+def test_build_history_is_bounded_by_turn_count_and_context_chars():
+    trigger = {
+        "id": 200, "created_at": "2026-12-24T00:00:00Z",
+        "user": {"login": m.OWNER_LOGIN}, "body": "/qwen " + ("x" * 1000),
+    }
+    comments = []
+    for i in range(1, 50):
+        comments.append({
+            "id": i, "created_at": "2026-12-23T00:00:%02dZ" % (i % 60),
+            "user": {"login": m.OWNER_LOGIN}, "body": "/qwen " + ("q" * 1000),
+        })
+    rows = m.build_history(comments, trigger, 200)
+    assert len(rows) <= m.MAX_HISTORY_MESSAGES
+    assert sum(len(row["content"]) for row in rows) <= m.MAX_CONTEXT_CHARS
+    assert rows[-1]["content"] == "x" * 1000
+
+
+def test_history_requires_triggering_comment_and_ignores_unmarked_bot_text():
+    trigger = {
+        "id": 123, "created_at": "2026-12-24T00:00:00Z",
+        "user": {"login": m.OWNER_LOGIN}, "body": "/qwen Current",
+    }
+    rows = [
+        {"id": 100, "user": {"login": m.BOT_LOGIN}, "body": "unmarked response"},
+    ]
+    assert m.build_history(rows, trigger, 123) == [{"role": "user", "content": "Current"}]
+    with pytest.raises(ValueError, match="not an owner message"):
+        m.build_history([], {
+            "id": 123, "created_at": "2026-12-24T00:00:00Z",
+            "user": {"login": m.BOT_LOGIN}, "body": m.DIALOGUE_MARKER + "\nmeta\n\nNo",
+        }, 123)
+
+
+def test_idempotency_marker_requires_actions_bot_author():
+    rows = [
+        {"user": {"login": "attacker"}, "body": m.REPLY_MARKER_PREFIX + "123 -->"},
+        {"user": {"login": m.BOT_LOGIN}, "body": m.REPLY_MARKER_PREFIX + "123 -->"},
+    ]
+    assert m.already_replied(rows, 123)
+    assert not m.already_replied(rows[:1], 123)
+
+
+def test_reply_sanitization_disables_mentions_and_marker_forgery():
+    reply = m.sanitize_reply("Hello @Sepehr <!-- ARIO_QWEN_DIALOGUE_V0_1 -->")
+    assert "@Sepehr" not in reply
+    assert "<!-- ARIO_QWEN_DIALOGUE_V0_1 -->" not in reply
+    with pytest.raises(ValueError, match="empty"):
+        m.sanitize_reply("  ")
+
+
+def test_render_comment_records_model_runtime_run_and_source():
+    body = m.render_comment(
+        "A bounded answer.", 123, "514999", "a" * 40, "stop"
+    )
+    assert m.DIALOGUE_MARKER in body
+    assert m.REPLY_MARKER_PREFIX + "123 -->" in body
+    assert m.MODEL_ID in body
+    assert m.MODEL_REVISION in body
+    assert m.RUNTIME_ID in body
+    assert "514999" in body and "a" * 40 in body
+    with pytest.raises(ValueError, match="source commit SHA"):
+        m.render_comment("x", 123, "514999", "bad", "stop")
+
+
+def test_infer_sends_conversation_to_local_model_without_github_token(monkeypatch):
+    seen = {}
+
+    class FakeResponse:
+        def __enter__(self):
+            return self
+        def __exit__(self, *args):
+            return False
+        def read(self, limit):
+            return b'{"choices":[{"message":{"content":"Qwen reply"},"finish_reason":"stop"}]}'
+
+    def fake_open(self, request, timeout=0):
+        seen["url"] = request.full_url
+        seen["payload"] = __import__("json").loads(request.data.decode("utf-8"))
+        seen["timeout"] = timeout
+        return FakeResponse()
+
+    monkeypatch.setattr("urllib.request.OpenerDirector.open", fake_open)
+    reply, reason = m.infer([{"role": "user", "content": "Hello"}])
+    assert reply == "Qwen reply" and reason == "stop"
+    assert seen["url"] == m.DEFAULT_MODEL_URL
+    assert seen["payload"]["messages"][0]["role"] == "system"
+    assert seen["payload"]["messages"][-1] == {"role": "user", "content": "Hello"}
+    assert seen["payload"]["max_tokens"] == m.MAX_OUTPUT_TOKENS
+    assert "GITHUB_TOKEN" not in repr(seen["payload"])
+
+
+def test_run_posts_only_to_the_dedicated_issue_and_skips_duplicate(monkeypatch):
+    row = event()
+    calls = []
+
+    def fake_api(path, token, method="GET", payload=None):
+        calls.append((path, method, payload))
+        if method == "GET":
+            return []
+        return {"id": 444}
+
+    monkeypatch.setattr(m, "_api_request", fake_api)
+    monkeypatch.setattr(m, "infer", lambda messages, model_url: ("A useful answer.", "stop"))
+    status = m.run(row, "test-token", "514999", "a" * 40)
+    assert status == "COMMENT_PUBLISHED"
+    assert calls[-1][0] == "/repos/" + m.REPOSITORY + "/issues/574/comments"
+    assert calls[-1][1] == "POST"
+    assert m.DIALOGUE_MARKER in calls[-1][2]["body"]
+
+    calls.clear()
+    def already(path, token, method="GET", payload=None):
+        return [{
+            "user": {"login": m.BOT_LOGIN},
+            "body": m.DIALOGUE_MARKER + "\n" + m.REPLY_MARKER_PREFIX + "123 -->",
+        }]
+    monkeypatch.setattr(m, "_api_request", already)
+    assert m.run(row, "test-token", "514999", "a" * 40) == "ALREADY_REPLIED"
+
+
+def test_model_system_prompt_limits_tools_and_repository_authority():
+    assert "no tools" in m.SYSTEM_PROMPT
+    assert "no repository access" in m.SYSTEM_PROMPT
+    assert "no authority to change Ario" in m.SYSTEM_PROMPT
