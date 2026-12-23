@@ -27,6 +27,13 @@ def test_secret_redaction_covers_private_key_and_github_token():
     assert "REDACTED" in cleaned
 
 
+def test_requested_line_range_parses_english_and_persian_digits():
+    assert r._requested_line_range("Read docs/identity.md lines 11-20") == (11, 20)
+    assert r._requested_line_range("فایل docs/identity.md را خطوط ۱۱ تا ۲۰ بخوان") == (11, 20)
+    assert r._requested_line_range("lines 20-11") is None
+    assert r._requested_line_range("no explicit range") is None
+
+
 def test_line_snippets_include_exact_line_numbers():
     content = "\n".join([
         "line one", "line two", "identity is a concept", "line four",
@@ -62,6 +69,48 @@ def test_scan_repository_reads_code_docs_and_indexes_images(tmp_path: Path):
     full_result = r.scan_repository(tmp_path, "read docs/identity.md", "a" * 40)
     assert "Full explicitly requested file/document content:" in full_result["text"]
     assert "L1: The social relation can shape identity and selfhood." in full_result["text"]
+
+
+def test_scan_repository_honors_explicit_line_range_and_one_file_focus(tmp_path: Path):
+    (tmp_path / "docs").mkdir()
+    target = tmp_path / "docs" / "identity.md"
+    target.write_text(
+        "\\n".join(f"target line {number} identity" for number in range(1, 71)),
+        encoding="utf-8",
+    )
+    (tmp_path / "docs" / "other-identity.md").write_text(
+        "identity " * 500,
+        encoding="utf-8",
+    )
+
+    result = r.scan_repository(
+        tmp_path,
+        "Read docs/identity.md lines 11-20",
+        "a" * 40,
+    )
+
+    assert "Explicit source range requested: L11-L20" in result["text"]
+    assert "L11: target line 11 identity" in result["text"]
+    assert "L20: target line 20 identity" in result["text"]
+    assert "L10:" not in result["text"]
+    assert "L21:" not in result["text"]
+    assert "other-identity.md" not in result["text"]
+    assert result["inventory"]["files_selected_for_context"] == ["docs/identity.md"]
+    assert result["inventory"]["requested_line_range"] == [11, 20]
+
+
+def test_scan_repository_rejects_line_ranges_over_the_limit(tmp_path: Path):
+    (tmp_path / "identity.md").write_text(
+        "\\n".join(f"line {number}" for number in range(1, 100)),
+        encoding="utf-8",
+    )
+    result = r.scan_repository(
+        tmp_path,
+        "Read identity.md lines 1-41",
+        "a" * 40,
+    )
+    assert "exceeds the maximum of 40 lines" in result["text"]
+    assert "L1: line 1" not in result["text"]
 
 
 def test_scan_repository_excludes_sensitive_paths_and_env_files(tmp_path: Path):
