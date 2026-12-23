@@ -59,6 +59,10 @@ def test_scan_repository_reads_code_docs_and_indexes_images(tmp_path: Path):
     assert "pixels not decoded" in result["image_text"]
     assert "blob/" + "a" * 40 in result["text"]
 
+    full_result = r.scan_repository(tmp_path, "read docs/identity.md", "a" * 40)
+    assert "Full explicitly requested file/document content:" in full_result["text"]
+    assert "L1: The social relation can shape identity and selfhood." in full_result["text"]
+
 
 def test_scan_repository_excludes_sensitive_paths_and_env_files(tmp_path: Path):
     (tmp_path / "secrets").mkdir()
