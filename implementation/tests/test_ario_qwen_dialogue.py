@@ -36,7 +36,10 @@ def test_validate_event_rejects_pull_request_even_if_number_matches():
 
 
 def test_build_history_pairs_owner_prompts_with_marked_bot_replies():
-    trigger = event()["comment"]
+    trigger = {
+        "id": 123, "created_at": "2026-12-24T00:00:00Z",
+        "user": {"login": m.OWNER_LOGIN}, "body": "/qwen Follow-up",
+    }
     comments = [
         {
             "id": 101, "created_at": "2026-12-23T10:00:00Z",
