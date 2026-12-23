@@ -1,0 +1,271 @@
+"""Bounded, owner-only dialogue with the repository's pinned Qwen 14B model.
+
+No repository-write, PR, secrets, or trust-management capability. It reads one
+issue's comments, calls a loopback llama.cpp server, and posts one issue reply.
+"""
+from __future__ import annotations
+
+import json
+import os
+import re
+import sys
+import urllib.error
+import urllib.request
+from typing import Any
+
+REPOSITORY = "SepehrGhanbari/Ario"
+ISSUE_NUMBER = 574
+OWNER_LOGIN = "SepehrGhanbari"
+BOT_LOGIN = "github-actions[bot]"
+MODEL_ID = "Qwen/Qwen2.5-14B-Instruct-GGUF"
+MODEL_REVISION = "b466e1f8c07172155743e8e1307507d8a4f91fbd"
+QUANTIZATION = "Q4_K_M"
+RUNTIME_ID = "llama.cpp b12644"
+DIALOGUE_MARKER = "<!-- ARIO_QWEN_DIALOGUE_V0_1 -->"
+REPLY_MARKER_PREFIX = "<!-- ARIO_QWEN_REPLY_TO:"
+API_ROOT = "https://api.github.com"
+DEFAULT_MODEL_URL = "http://127.0.0.1:18080/v1/chat/completions"
+
+MAX_API_BYTES = 2_000_000
+MAX_HISTORY_MESSAGES = 24
+MAX_MESSAGE_CHARS = 7_000
+MAX_CONTEXT_CHARS = 28_000
+MAX_REPLY_CHARS = 8_000
+MAX_OUTPUT_TOKENS = 1_200
+
+SYSTEM_PROMPT = """You are Qwen2.5-14B-Instruct, participating in a recorded research dialogue with Sepehr about Ario. The model loaded for this run is the pinned Qwen2.5-14B-Instruct-GGUF Q4_K_M, not a remote chat service or another model.
+
+Ario is a research project concerned with auditable AI memory, identity, self-model revision, epistemic continuity, and possible forms of cooperation. Useful project distinctions include: UNKNOWN is a valid answer; Memory is not Truth; Self-Model is not Self; Revision is not Erasure. Treat these as context, not as conclusions that cannot be questioned.
+
+Respond directly to the latest user message. Use prior messages only as the conversation history they actually contain. Be willing to disagree, identify assumptions, offer counterexamples, and revise your position. Distinguish observations, inferences, hypotheses, and unknowns. Do not flatter the user or merely repeat their framing.
+
+You have no tools, no repository access, no network access, and no authority to change Ario. Do not claim to have inspected files, run tests, opened PRs, changed code, or remembered anything outside the messages supplied here. Do not provide or request credentials. Do not claim that this dialogue establishes consciousness, identity, or any conclusion beyond the evidence discussed.
+
+Write a useful, natural answer in Markdown. If a technical claim needs evidence not present in the conversation, say what is unknown and what evidence would resolve it. You may ask one focused question when genuinely necessary."""
+
+def _api_request(path: str, token: str, method: str = "GET",
+                 payload: dict[str, Any] | None = None) -> Any:
+    if not token:
+        raise ValueError("GITHUB_TOKEN is unavailable")
+    data = None if payload is None else json.dumps(
+        payload, ensure_ascii=False, separators=(",", ":")
+    ).encode("utf-8")
+    headers = {
+        "Accept": "application/vnd.github+json",
+        "Authorization": "Bearer " + token,
+        "X-GitHub-Api-Version": "2022-11-28",
+        "User-Agent": "Ario-Qwen-Dialogue/0.1",
+    }
+    if data is not None:
+        headers["Content-Type"] = "application/json"
+    request = urllib.request.Request(API_ROOT + path, data=data, headers=headers, method=method)
+    opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+    try:
+        with opener.open(request, timeout=60) as response:
+            raw = response.read(MAX_API_BYTES + 1)
+    except urllib.error.HTTPError as exc:
+        raise RuntimeError("GitHub API returned HTTP " + str(exc.code)) from None
+    if len(raw) > MAX_API_BYTES:
+        raise ValueError("GitHub API response exceeded the configured byte limit")
+    try:
+        return json.loads(raw.decode("utf-8"))
+    except (UnicodeError, json.JSONDecodeError):
+        raise ValueError("GitHub API returned invalid JSON") from None
+
+
+def validate_event(event: dict[str, Any]) -> tuple[int, int, str]:
+    """Return the issue number, triggering comment ID, and user prompt."""
+    if not isinstance(event, dict):
+        raise ValueError("event must be an object")
+    repo = event.get("repository") or {}
+    issue = event.get("issue") or {}
+    comment = event.get("comment") or {}
+    if repo.get("full_name") != REPOSITORY:
+        raise ValueError("wrong repository")
+    if issue.get("number") != ISSUE_NUMBER or issue.get("pull_request"):
+        raise ValueError("not the dedicated Qwen dialogue issue")
+    if not str(issue.get("title", "")).startswith("[Qwen Dialogue]"):
+        raise ValueError("unexpected dialogue issue title")
+    if (comment.get("user") or {}).get("login") != OWNER_LOGIN:
+        raise ValueError("only the repository owner may invoke Qwen")
+    body = comment.get("body")
+    if not isinstance(body, str):
+        raise ValueError("comment body is missing")
+    match = re.match(r"^/qwen\s+([\s\S]+)$", body.strip(), flags=re.IGNORECASE)
+    if not match:
+        raise ValueError("comment must begin with /qwen followed by a message")
+    prompt = match.group(1).strip()
+    if not prompt or len(prompt) > MAX_MESSAGE_CHARS:
+        raise ValueError("prompt is empty or exceeds the configured message limit")
+    comment_id = comment.get("id")
+    if type(comment_id) is not int or comment_id <= 0:
+        raise ValueError("invalid triggering comment ID")
+    return ISSUE_NUMBER, comment_id, prompt
+
+
+def _assistant_text(body: str) -> str:
+    if not body.startswith(DIALOGUE_MARKER):
+        return ""
+    parts = body.split("\n\n", 1)
+    return parts[1].strip() if len(parts) == 2 else ""
+
+
+def _user_text(body: str) -> str:
+    match = re.match(r"^/qwen\s+([\s\S]+)$", body.strip(), flags=re.IGNORECASE)
+    return match.group(1).strip() if match else ""
+
+
+def already_replied(comments: list[dict[str, Any]], comment_id: int) -> bool:
+    marker = REPLY_MARKER_PREFIX + str(comment_id) + " -->"
+    return any(
+        (row.get("user") or {}).get("login") == BOT_LOGIN
+        and marker in str(row.get("body") or "")
+        for row in comments
+    )
+
+
+def build_history(comments: list[dict[str, Any]], triggering_comment: dict[str, Any],
+                  trigger_id: int) -> list[dict[str, str]]:
+    """Reconstruct bounded turns and ignore all unrelated issue comments."""
+    rows = {row.get("id"): row for row in comments if isinstance(row, dict)
+            and type(row.get("id")) is int}
+    if type(triggering_comment.get("id")) is int:
+        rows[triggering_comment["id"]] = triggering_comment
+
+    ordered = sorted(
+        (row for row in rows.values() if row["id"] <= trigger_id),
+        key=lambda row: (str(row.get("created_at") or ""), row["id"]),
+    )
+    messages: list[dict[str, str]] = []
+    for row in ordered:
+        body = row.get("body")
+        if not isinstance(body, str):
+            continue
+        login = (row.get("user") or {}).get("login")
+        if login == BOT_LOGIN:
+            content = _assistant_text(body)
+            if content:
+                messages.append({"role": "assistant", "content": content[:MAX_MESSAGE_CHARS]})
+        elif login == OWNER_LOGIN:
+            content = _user_text(body)
+            if content:
+                messages.append({"role": "user", "content": content[:MAX_MESSAGE_CHARS]})
+
+    if not any(row.get("id") == trigger_id and
+               (row.get("user") or {}).get("login") == OWNER_LOGIN for row in ordered):
+        raise ValueError("triggering owner comment was not found in the bounded history")
+    if not messages or messages[-1]["role"] != "user":
+        raise ValueError("latest dialogue event is not an owner message")
+    messages = messages[-MAX_HISTORY_MESSAGES:]
+    while messages and sum(len(item["content"]) for item in messages) > MAX_CONTEXT_CHARS:
+        if len(messages) > 2:
+            messages.pop(0)
+        else:
+            messages[0]["content"] = messages[0]["content"][-MAX_CONTEXT_CHARS:]
+            break
+    return messages
+
+
+def sanitize_reply(value: str) -> str:
+    if not isinstance(value, str) or not value.strip():
+        raise ValueError("model returned an empty response")
+    value = value.strip().replace("@", "＠")
+    value = value.replace("<!--", "&lt;!--").replace("-->", "--&gt;")
+    if len(value) > MAX_REPLY_CHARS:
+        value = value[:MAX_REPLY_CHARS].rstrip() + "\n\n[Response truncated by the dialogue size limit.]"
+    return value
+
+
+def infer(messages: list[dict[str, str]], model_url: str = DEFAULT_MODEL_URL) -> tuple[str, str]:
+    payload = {
+        "model": "ario-qwen-14b",
+        "messages": [{"role": "system", "content": SYSTEM_PROMPT}] + messages,
+        "temperature": 0.55,
+        "top_p": 0.9,
+        "max_tokens": MAX_OUTPUT_TOKENS,
+        "stream": False,
+    }
+    request = urllib.request.Request(
+        model_url, data=json.dumps(payload, ensure_ascii=False).encode("utf-8"),
+        headers={"Content-Type": "application/json"}, method="POST",
+    )
+    opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+    try:
+        with opener.open(request, timeout=2_400) as response:
+            raw = response.read(1_000_000)
+    except urllib.error.HTTPError as exc:
+        raise RuntimeError("local Qwen inference returned HTTP " + str(exc.code)) from None
+    try:
+        result = json.loads(raw.decode("utf-8"))
+        choice = result["choices"][0]
+        content = choice["message"]["content"]
+        finish_reason = str(choice.get("finish_reason") or "unknown")
+    except (UnicodeError, json.JSONDecodeError, KeyError, IndexError, TypeError):
+        raise ValueError("local Qwen server returned an invalid completion response") from None
+    return sanitize_reply(content), finish_reason
+
+
+def render_comment(reply: str, comment_id: int, run_id: str, source_sha: str,
+                   finish_reason: str) -> str:
+    if not re.fullmatch(r"[0-9a-f]{40}", source_sha):
+        raise ValueError("invalid source commit SHA")
+    if not str(run_id).isdigit():
+        raise ValueError("invalid workflow run ID")
+    status = "output cap reached" if finish_reason == "length" else "normal stop"
+    tick = chr(96)
+    return (
+        DIALOGUE_MARKER + "\n"
+        + REPLY_MARKER_PREFIX + str(comment_id) + " -->\n"
+        + "**Qwen2.5-14B-Instruct · Q4_K_M**\n"
+        + "- Model: " + tick + MODEL_ID + tick + "\n"
+        + "- Model revision: " + tick + MODEL_REVISION + tick + "\n"
+        + "- Runtime: " + tick + RUNTIME_ID + tick + " (pinned archive SHA-256 checked)\n"
+        + "- Workflow run: " + tick + str(run_id) + tick + "\n"
+        + "- Source commit: " + tick + source_sha + tick + "\n"
+        + "- Completion: " + tick + status + tick + "\n\n"
+        + reply
+    )
+
+
+def run(event: dict[str, Any], token: str, run_id: str, source_sha: str,
+        model_url: str = DEFAULT_MODEL_URL) -> str:
+    issue_number, comment_id, _ = validate_event(event)
+    path = (
+        "/repos/" + REPOSITORY + "/issues/" + str(issue_number)
+        + "/comments?per_page=100&sort=created&direction=desc"
+    )
+    comments = _api_request(path, token)
+    if not isinstance(comments, list):
+        raise ValueError("GitHub returned an invalid issue-comment list")
+    if already_replied(comments, comment_id):
+        return "ALREADY_REPLIED"
+    messages = build_history(comments, event["comment"], comment_id)
+    reply, finish_reason = infer(messages, model_url)
+    body = render_comment(reply, comment_id, run_id, source_sha, finish_reason)
+    _api_request(
+        "/repos/" + REPOSITORY + "/issues/" + str(issue_number) + "/comments",
+        token, method="POST", payload={"body": body},
+    )
+    return "COMMENT_PUBLISHED"
+
+
+def main() -> int:
+    try:
+        with open(os.environ["GITHUB_EVENT_PATH"], "r", encoding="utf-8") as stream:
+            event = json.load(stream)
+        status = run(
+            event=event,
+            token=os.environ.get("GITHUB_TOKEN", ""),
+            run_id=os.environ.get("GITHUB_RUN_ID", ""),
+            source_sha=os.environ.get("GITHUB_SHA", ""),
+            model_url=os.environ.get("QWEN_API_URL", DEFAULT_MODEL_URL),
+        )
+        print(json.dumps({"status": status, "model": MODEL_ID, "quantization": QUANTIZATION}))
+        return 0
+    except (OSError, KeyError, ValueError, RuntimeError, urllib.error.URLError) as exc:
+        print("Qwen dialogue failed: " + type(exc).__name__ + ": " + str(exc), file=sys.stderr)
+        return 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
