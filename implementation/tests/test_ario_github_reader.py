@@ -75,7 +75,7 @@ def test_scan_repository_honors_explicit_line_range_and_one_file_focus(tmp_path:
     (tmp_path / "docs").mkdir()
     target = tmp_path / "docs" / "identity.md"
     target.write_text(
-        "\\n".join(f"target line {number} identity" for number in range(1, 71)),
+        "\n".join(f"target line {number} identity" for number in range(1, 71)),
         encoding="utf-8",
     )
     (tmp_path / "docs" / "other-identity.md").write_text(
@@ -101,7 +101,7 @@ def test_scan_repository_honors_explicit_line_range_and_one_file_focus(tmp_path:
 
 def test_scan_repository_rejects_line_ranges_over_the_limit(tmp_path: Path):
     (tmp_path / "identity.md").write_text(
-        "\\n".join(f"line {number}" for number in range(1, 100)),
+        "\n".join(f"line {number}" for number in range(1, 100)),
         encoding="utf-8",
     )
     result = r.scan_repository(
