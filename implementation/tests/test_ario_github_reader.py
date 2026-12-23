@@ -71,10 +71,12 @@ def test_scan_repository_excludes_sensitive_paths_and_env_files(tmp_path: Path):
     assert "do-not-read" not in result["text"]
 
 
-def test_extract_attachment_links_deduplicates():
+def test_extract_attachment_links_deduplicates_and_strips_signed_queries():
     url = "https://github.com/user-attachments/assets/abc_123"
-    found = r._attachment_links(f"![diagram]({url})\n{url}")
-    assert found == [url]
+    private_url = "https://private-user-images.githubusercontent.com/123/image.png?token=example-signature"
+    found = r._attachment_links(f"![diagram]({url})\n{url}\n{private_url}")
+    assert found == [url, "https://private-user-images.githubusercontent.com/123/image.png"]
+    assert "example-signature" not in "\n".join(found)
 
 
 def test_build_repository_context_is_bounded_and_reports_scope(tmp_path: Path, monkeypatch):
