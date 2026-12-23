@@ -796,7 +796,11 @@ def build_repository_context(
     source_sha: str,
 ) -> tuple[str, dict[str, Any]]:
     local = scan_repository(repo_root, prompt, source_sha)
-    remote = collect_github_discussions(prompt, token)
+    if _requested_line_range(prompt):
+        # Keep a one-file line-range reading turn isolated from unrelated issue/PR excerpts.
+        remote = {"text": "", "issues": 0, "pull_requests": 0, "error": None}
+    else:
+        remote = collect_github_discussions(prompt, token)
     inventory = local["inventory"]
     range_note = ""
     if inventory["requested_line_range"]:
