@@ -97,7 +97,7 @@ def test_history_requires_triggering_comment_and_ignores_unmarked_bot_text():
         {"id": 100, "user": {"login": m.BOT_LOGIN}, "body": "unmarked response"},
     ]
     assert m.build_history(rows, trigger, 123) == [{"role": "user", "content": "Current"}]
-    with pytest.raises(ValueError, match="not an owner message"):
+    with pytest.raises(ValueError, match="triggering owner comment"):
         m.build_history([], {
             "id": 123, "created_at": "2026-12-24T00:00:00Z",
             "user": {"login": m.BOT_LOGIN}, "body": m.DIALOGUE_MARKER + "\nmeta\n\nNo",
