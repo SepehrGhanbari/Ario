@@ -576,12 +576,6 @@ def _format_pr(number: int, terms: list[str], token: str) -> tuple[str, int]:
         if score:
             ranked_files.append((score, row))
     ranked_files.sort(key=lambda item: -item[0])
-    for _, row in ranked_files[:3]:
-        patch = _redact_secrets(str(row.get("patch") or ""))
-        chunks.append(
-            f"Changed file {row.get('filename')} (+{row.get('additions', 0)}/"
-            f"-{row.get('deletions', 0)}):\n{_clip(patch, 520)}"
-        )
     head_sha = str(((pr.get("head") or {}).get("sha")) or "")
     for _, row in ranked_files[:2]:
         try:
@@ -591,6 +585,12 @@ def _format_pr(number: int, terms: list[str], token: str) -> tuple[str, int]:
         except Exception:
             # The diff remains available when a file is too large or unreadable.
             continue
+    for _, row in ranked_files[:2]:
+        patch = _redact_secrets(str(row.get("patch") or ""))
+        chunks.append(
+            f"Changed file {row.get('filename')} (+{row.get('additions', 0)}/"
+            f"-{row.get('deletions', 0)}):\n{_clip(patch, 300)}"
+        )
     for row in selected:
         login = (row.get("user") or {}).get("login", "unknown")
         permalink = row.get("html_url") or url
