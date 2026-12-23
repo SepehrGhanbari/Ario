@@ -88,6 +88,34 @@ def normalize_text(value: str) -> str:
     return unicodedata.normalize("NFKC", str(value or "")).casefold()
 
 
+SEMANTIC_EXPANSIONS = {
+    "منیت": ("ego", "egoism", "selfhood", "self"),
+    "هویت": ("identity", "identities", "personal identity"),
+    "رابطه": ("relation", "relationship", "relational"),
+    "اجتماع": ("social", "society", "community"),
+    "اجتماعی": ("social", "society", "community"),
+    "علیت": ("causality", "causal", "cause"),
+    "احساس": ("emotion", "emotions", "affect", "feeling"),
+    "عاطفه": ("affect", "emotion", "affective"),
+    "حافظه": ("memory", "memories", "remembering"),
+    "خود": ("self", "self-model", "selfhood"),
+    "بدن": ("body", "embodiment", "embodied"),
+    "اراده": ("will", "volition", "agency"),
+    "عاملیت": ("agency", "agent", "action"),
+    "آگاهی": ("consciousness", "awareness", "sentience"),
+    "پیوستگی": ("continuity", "persistence"),
+    "شناخت": ("cognition", "cognitive", "knowledge"),
+    "معرفت": ("epistemic", "epistemology", "knowledge"),
+    "اخلاق": ("ethics", "ethical", "moral"),
+    "منبع": ("source", "reference", "literature"),
+    "منابع": ("sources", "references", "literature"),
+    "مقاله": ("paper", "article", "study", "research"),
+    "مقالات": ("papers", "articles", "studies", "research"),
+    "کتاب": ("book", "books", "monograph"),
+    "کتابها": ("books", "monographs"),
+}
+
+
 def query_terms(prompt: str, limit: int = 7) -> list[str]:
     seen: set[str] = set()
     terms: list[str] = []
@@ -98,6 +126,20 @@ def query_terms(prompt: str, limit: int = 7) -> list[str]:
         seen.add(term)
         terms.append(term)
     return terms[:limit]
+
+
+def expanded_terms(prompt: str, limit: int = 28) -> list[str]:
+    """Add bounded bilingual concept equivalents without replacing the owner's wording."""
+    expanded: list[str] = []
+    seen: set[str] = set()
+    for term in query_terms(prompt):
+        for candidate in (term,) + SEMANTIC_EXPANSIONS.get(term, ()):
+            if candidate not in seen:
+                seen.add(candidate)
+                expanded.append(candidate)
+            if len(expanded) >= limit:
+                return expanded
+    return expanded
 
 
 def _score(text: str, terms: list[str]) -> int:
@@ -234,7 +276,7 @@ def _github_file_url(source_sha: str, relative_path: str) -> str:
 def scan_repository(repo_root: str | Path, prompt: str, source_sha: str) -> dict[str, Any]:
     """Scan all bounded text/document files in the checked-out default-branch snapshot."""
     root = Path(repo_root).resolve()
-    terms = query_terms(prompt)
+    terms = expanded_terms(prompt)
     files_seen = 0
     text_scanned = 0
     documents_scanned = 0
@@ -260,7 +302,8 @@ def scan_repository(repo_root: str | Path, prompt: str, source_sha: str) -> dict
         if suffix in IMAGE_EXTENSIONS:
             images.append(relative.as_posix())
             continue
-        if suffix not in TEXT_EXTENSIONS and suffix not in DOCUMENT_EXTENSIONS:
+        special_text_name = path.name.casefold() in {"dockerfile", "makefile", "license", "copying", "authors", "notice"}
+        if suffix not in TEXT_EXTENSIONS and suffix not in DOCUMENT_EXTENSIONS and not special_text_name:
             continue
         try:
             size = path.stat().st_size
@@ -380,7 +423,14 @@ def _search_api(kind: str, terms: list[str], token: str) -> list[dict[str, Any]]
     if not terms:
         return []
     qualifier = "is:issue" if kind == "issue" else "is:pr"
-    query = f"repo:{REPOSITORY} {qualifier} in:title,body,comments " + " ".join(terms[:3])
+    grouped_terms = []
+    for term in terms[:3]:
+        alternatives = (term,) + SEMANTIC_EXPANSIONS.get(term, ())
+        if len(alternatives) > 1:
+            grouped_terms.append("(" + " OR ".join(alternatives[:5]) + ")")
+        else:
+            grouped_terms.append(term)
+    query = f"repo:{REPOSITORY} {qualifier} in:title,body,comments " + " ".join(grouped_terms)
     params = urllib.parse.urlencode({"q": query, "per_page": MAX_SEARCH_RESULTS})
     result = _api_get("/search/issues?" + params, token)
     items = result.get("items", []) if isinstance(result, dict) else []
@@ -520,7 +570,7 @@ def _format_pr(number: int, terms: list[str], token: str) -> tuple[str, int]:
 
 def collect_github_discussions(prompt: str, token: str) -> dict[str, Any]:
     """Search relevant issue and PR records, then read matching discussions and diffs."""
-    terms = query_terms(prompt)
+    terms = expanded_terms(prompt)
     if not token or not terms:
         return {"text": "", "issues": 0, "pull_requests": 0, "error": None}
     sections: list[tuple[int, str]] = []
