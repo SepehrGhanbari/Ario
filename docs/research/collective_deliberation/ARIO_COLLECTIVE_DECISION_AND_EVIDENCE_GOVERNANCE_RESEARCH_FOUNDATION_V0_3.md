@@ -845,7 +845,7 @@ Any material revision should increment the document version or record a clear ch
 **Historical preservation:** Foundation v0.1 and correspondence records v0.1–v0.11 remain unchanged.  
 **Review synthesis:** [Independent Review Synthesis and Controlled Errata v0.1](ARIO_COLLECTIVE_DECISION_AND_EVIDENCE_GOVERNANCE_REVIEW_SYNTHESIS_AND_ERRATA_V0_1.md)
 
-This revision is a controlled overlay, not a silent rewrite of the correspondence archive. Where the retained v0.1 body and the amendment below differ, **Section 21 controls the interpretation of Foundation v0.2**. The earlier wording remains visible so reviewers can trace what changed and why.
+This revision is a controlled overlay, not a silent rewrite of the correspondence archive. Where the retained v0.1 body and controlled amendments differ, **Sections 21 and 22 control the interpretation of Foundation v0.3; Section 22 controls over Section 21 where they differ**. Earlier wording remains visible only where identified as historical or explicitly superseded, so reviewers can trace what changed and why.
 
 ### 21.1 Three distinct assessment dimensions; outcome fields are separate
 
@@ -890,7 +890,7 @@ Keep these time concepts distinct where they apply:
 - event time;
 - observation time;
 - publication or generation time;
-- earliest evidenced time of reasonable accessibility to the relevant decision-maker;
+- earliest evidenced access time for the relevant decision-maker, supported by a contemporaneous access record and clock basis; any later reconstruction is marked RECONSTRUCTED, while normative reasonableness/discoverability remains in Axis B;
 - actual receipt time;
 - recording time;
 - decision time;
@@ -1075,7 +1075,7 @@ Before the cumulative cap, the protocol must distinguish:
 - **Stop the named action:** the action is terminated, not merely the HOLD status.
 - **Transition to a predeclared protective measure:** permitted only if declared before the first HOLD, reviewed, and counted within the same cumulative cap.
 
-At the cumulative cap, no successor measure can extend or restart the pause. The final disposition must state whether the original action is lifted for ordinary authorization review, modified for ordinary authorization review, or stopped. If no competent authority/fallback exists, record an authority gap and ACTION_DISPOSITION_UNKNOWN; expiry does not imply automatic proceeding or an indefinite HOLD. Existing external legal/safety authority is not replaced by this research proposal.
+At the cumulative cap, no successor measure can extend or restart the pause. The final disposition must state whether the HOLD is lifted (with the action resuming only after ordinary authorization review), the action is modified (subject to separate authorization), or the action is stopped. If no competent authority/fallback exists, record an authority gap and ACTION_DISPOSITION_UNKNOWN; expiry does not imply automatic proceeding or an indefinite HOLD. Existing external legal/safety authority is not replaced by this research proposal.
 
 Triage is not HOLD. Triage itself needs an owner, finite time/resource budget, deadline, and terminal output; it cannot restart under new labels to create a de facto indefinite pause. Whether an urgent, high-severity but structurally incomplete warning can justify a narrow protective pause remains unresolved; this section grants no such authority.
 
