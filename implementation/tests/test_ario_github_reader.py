@@ -1,0 +1,143 @@
+from pathlib import Path
+
+from research import ario_github_reader as r
+
+
+def test_query_terms_keep_persian_and_english_concepts():
+    terms = r.query_terms("منیت و هویت در رابطه اجتماعی و causal affect")
+    assert "منیت" in terms
+    assert "هویت" in terms
+    assert "causal" in terms
+    assert "affect" in terms
+    assert "در" not in terms
+
+
+def test_secret_redaction_covers_private_key_and_github_token():
+    source = (
+        "public text\n"
+        "ghp_abcdefghijklmnopqrstuvwxyz0123456789\n"
+        "-----BEGIN PRIVATE KEY-----\nsecret-material\n-----END PRIVATE KEY-----\n"
+    )
+    cleaned = r._redact_secrets(source)
+    assert "ghp_abcdefghijklmnopqrstuvwxyz0123456789" not in cleaned
+    assert "secret-material" not in cleaned
+    assert "REDACTED" in cleaned
+
+
+def test_line_snippets_include_exact_line_numbers():
+    content = "\n".join([
+        "line one", "line two", "identity is a concept", "line four",
+        "causal affect appears here", "line six",
+    ])
+    result = r._line_snippets(content, ["identity", "causal"], 600)
+    assert "L3: identity is a concept" in result
+    assert "L5: causal affect appears here" in result
+
+
+def test_scan_repository_reads_code_docs_and_indexes_images(tmp_path: Path):
+    (tmp_path / "docs").mkdir()
+    (tmp_path / "implementation").mkdir()
+    (tmp_path / "assets").mkdir()
+    (tmp_path / "docs" / "identity.md").write_text(
+        "The social relation can shape identity and selfhood.\nSecond line.\n",
+        encoding="utf-8",
+    )
+    (tmp_path / "implementation" / "causal_affect.py").write_text(
+        "def causal_affect():\n    return 'emotion causality'\n",
+        encoding="utf-8",
+    )
+    (tmp_path / "assets" / "identity-map.png").write_bytes(b"not-real-image")
+    result = r.scan_repository(tmp_path, "identity social relation causal affect", "a" * 40)
+    assert result["inventory"]["text_files_scanned"] == 2
+    assert result["inventory"]["image_files_discovered"] == 1
+    assert "identity.md" in result["text"]
+    assert "causal_affect.py" in result["text"]
+    assert "identity-map.png" in result["image_text"]
+    assert "pixels not decoded" in result["image_text"]
+    assert "blob/" + "a" * 40 in result["text"]
+
+
+def test_scan_repository_excludes_sensitive_paths_and_env_files(tmp_path: Path):
+    (tmp_path / "secrets").mkdir()
+    (tmp_path / "secrets" / "notes.md").write_text("identity secret", encoding="utf-8")
+    (tmp_path / ".env").write_text("TOKEN=do-not-read", encoding="utf-8")
+    (tmp_path / "public.md").write_text("identity public context", encoding="utf-8")
+    result = r.scan_repository(tmp_path, "identity", "a" * 40)
+    assert "public.md" in result["text"]
+    assert "notes.md" not in result["text"]
+    assert "do-not-read" not in result["text"]
+
+
+def test_extract_attachment_links_deduplicates():
+    url = "https://github.com/user-attachments/assets/abc_123"
+    found = r._attachment_links(f"![diagram]({url})\n{url}")
+    assert found == [url]
+
+
+def test_build_repository_context_is_bounded_and_reports_scope(tmp_path: Path, monkeypatch):
+    (tmp_path / "identity.md").write_text("identity and social relation", encoding="utf-8")
+    monkeypatch.setattr(
+        r, "collect_github_discussions",
+        lambda prompt, token: {"text": "### Issue #7: identity\nSource: https://github.com/x/y/issues/7",
+                               "issues": 1, "pull_requests": 0, "error": None},
+    )
+    context, stats = r.build_repository_context(
+        "identity social relation", tmp_path, "test-token", "b" * 40
+    )
+    assert "READ-ONLY ARIO GITHUB RESEARCH RETRIEVAL" in context
+    assert "Issue #7" in context
+    assert "not a claim that every source was exhaustively read" in context
+    assert stats["issues_inspected"] == 1
+    assert len(context) <= r.MAX_TOTAL_CONTEXT_CHARS
+
+
+def test_search_api_builds_repo_scoped_issue_and_pr_queries(monkeypatch):
+    seen = []
+
+    def fake_get(path, token, max_bytes=3_000_000):
+        seen.append(path)
+        return {"items": []}
+
+    monkeypatch.setattr(r, "_api_get", fake_get)
+    assert r._search_api("issue", ["identity", "social"], "token") == []
+    assert r._search_api("pr", ["causal", "affect"], "token") == []
+    assert "search/issues?" in seen[0]
+    assert "search/issues?" in seen[1]
+    assert "is%3Aissue" not in seen[0]
+    assert "is%3Apr" not in seen[1]
+
+
+def test_collect_github_discussions_reads_matching_issue_and_pr(monkeypatch):
+    def fake_search(kind, terms, token):
+        number = 10 if kind == "issue" else 20
+        return [{"number": number, "title": f"{kind} identity social", "body": "identity social relation"}]
+
+    calls = []
+
+    def fake_get(path, token, max_bytes=3_000_000):
+        calls.append(path)
+        if path.endswith("/issues/10"):
+            return {"number": 10, "title": "Identity issue", "body": "identity social relation",
+                    "state": "open", "updated_at": "2026-12-24"}
+        if path.endswith("/issues/10/comments"):
+            return [{"user": {"login": "owner"}, "body": "identity and social relation"}]
+        if path.endswith("/pulls/20"):
+            return {"number": 20, "title": "Identity PR", "body": "identity social patch",
+                    "state": "open", "merged": False, "updated_at": "2026-12-24",
+                    "head": {"ref": "feature/identity", "sha": "c" * 40}}
+        if path.endswith("/issues/20/comments") or path.endswith("/pulls/20/reviews") or path.endswith("/pulls/20/comments"):
+            return []
+        if path.endswith("/pulls/20/files"):
+            return [{"filename": "implementation/identity.py", "additions": 1,
+                     "deletions": 0, "patch": "+identity = True"}]
+        return []
+
+    monkeypatch.setattr(r, "_search_api", fake_search)
+    monkeypatch.setattr(r, "_paginated_list", fake_get)
+    monkeypatch.setattr(r, "_api_get", fake_get)
+    result = r.collect_github_discussions("identity social relation", "token")
+    assert "Issue #10" in result["text"]
+    assert "Pull request #20" in result["text"]
+    assert result["issues"] == 1
+    assert result["pull_requests"] == 1
+    assert any("/pulls/20/files" in item for item in calls)
