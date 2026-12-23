@@ -1121,7 +1121,7 @@ The RERE comparator may return `revision_status` values `VERIFIED_EXTENSION` or 
 
 ### 22.6 Source and review boundaries
 
-VERIFIED_EMPIRICAL remains a narrow canonical tool-exit assertion under an allowlist and optional expected-hash checks. It does not establish an independently trusted runner, semantic truth, or natural-language entailment. Snapshot recovery preserves history but does not restore active verification authority. The RERE-01 v0.4 sidecar note says CI was pending at its own named base; this static inspection does not establish a passing CI result at the PR base. No tests were run.
+VERIFIED_EMPIRICAL remains a narrow canonical tool-exit assertion under an allowlist and optional expected-hash checks. It does not establish an independently trusted runner, semantic truth, or natural-language entailment. Snapshot recovery preserves history but does not restore active verification authority. The RERE-01 v0.4 sidecar note says CI was pending at its own named base; this static inspection does not establish a passing CI result at the PR base. The static document/source review did not itself execute tests; PR-head GitHub Actions are recorded separately and do not validate the research framework.
 
 ### 22.7 Open questions retained
 
@@ -1134,6 +1134,6 @@ VERIFIED_EMPIRICAL remains a narrow canonical tool-exit assertion under an allow
 7. Model-set incompleteness and correlated errors.
 8. A separate policy/option-set effect assessment alongside EVSI/ENBS, distinguishing discovery of a pre-existing constraint, creation of a new obligation, and an inquiry that itself changes the payoff-generating process.
 9. An operational same-exposure equivalence test for HOLD, including how overlapping intervals are aggregated and how genuinely new evidence or a materially changed hazard affects episode identity without enabling relabeling.
-8. Rights, consent, affected-party representation, and external legal authority.
+10. Rights, consent, affected-party representation, and external legal authority.
 
-**Version 0.3 disposition:** DRAFT / FOR REVIEW / REVIEW_CONSOLIDATION / RESEARCH_ONLY / NOT_PREREGISTERED / NOT_IMPLEMENTED / NOT_VALIDATED. No code, tests, schemas, CI workflows, prompts, runtime, memory behavior, evidence-admission path, identity registry, calibration ledger, HOLD controller, authority mechanism, signer, key, trust root, ruleset, branch protection, Genesis, trust activation, or production system is changed. No tests were run.
+**Version 0.3 disposition:** DRAFT / FOR REVIEW / REVIEW_CONSOLIDATION / RESEARCH_ONLY / NOT_PREREGISTERED / NOT_IMPLEMENTED / NOT_VALIDATED. No code, tests, schemas, CI workflows, prompts, runtime, memory behavior, evidence-admission path, identity registry, calibration ledger, HOLD controller, authority mechanism, signer, key, trust root, ruleset, branch protection, Genesis, trust activation, or production system is changed. The static document/source review did not itself execute tests; PR-head GitHub Actions are recorded separately and do not validate the research framework.
