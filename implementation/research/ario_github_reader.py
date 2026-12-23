@@ -571,6 +571,7 @@ def _format_pr(number: int, terms: list[str], token: str) -> tuple[str, int]:
 def collect_github_discussions(prompt: str, token: str) -> dict[str, Any]:
     """Search relevant issue and PR records, then read matching discussions and diffs."""
     terms = expanded_terms(prompt)
+    search_terms = query_terms(prompt)
     if not token or not terms:
         return {"text": "", "issues": 0, "pull_requests": 0, "error": None}
     sections: list[tuple[int, str]] = []
@@ -581,7 +582,7 @@ def collect_github_discussions(prompt: str, token: str) -> dict[str, Any]:
 
     for kind in ("issue", "pr"):
         try:
-            results = _search_api(kind, terms, token)
+            results = _search_api(kind, search_terms, token)
         except Exception as exc:
             errors.append(f"{kind} search unavailable: {type(exc).__name__}")
             continue
