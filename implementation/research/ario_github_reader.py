@@ -357,12 +357,12 @@ def scan_repository(repo_root: str | Path, prompt: str, source_sha: str) -> dict
     used = 0
     for item in selected:
         if item.get("explicit_path"):
-            numbered = "\\n".join(
+            numbered = "\n".join(
                 f"L{line_number}: {line}"
                 for line_number, line in enumerate(item["content"].splitlines(), start=1)
             )
             snippet = _clip(numbered, 3_200)
-            snippet = "Full explicitly requested file/document content:\\n" + snippet
+            snippet = "Full explicitly requested file/document content:\n" + snippet
         else:
             snippet = _line_snippets(item["content"], terms, max_chars=1_450)
         section = (
