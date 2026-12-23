@@ -14,9 +14,9 @@ def test_query_terms_keep_persian_and_english_concepts():
 
 def test_secret_redaction_covers_private_key_and_github_token():
     source = (
-        "public text\n"
-        "ghp_abcdefghijklmnopqrstuvwxyz0123456789\n"
-        "-----BEGIN PRIVATE KEY-----\nsecret-material\n-----END PRIVATE KEY-----\n"
+        "public text\\n"
+        "ghp_abcdefghijklmnopqrstuvwxyz0123456789\\n"
+        "-----BEGIN PRIVATE KEY-----\\nsecret-material\\n-----END PRIVATE KEY-----\\n"
     )
     cleaned = r._redact_secrets(source)
     assert "ghp_abcdefghijklmnopqrstuvwxyz0123456789" not in cleaned
@@ -25,7 +25,7 @@ def test_secret_redaction_covers_private_key_and_github_token():
 
 
 def test_line_snippets_include_exact_line_numbers():
-    content = "\n".join([
+    content = "\\n".join([
         "line one", "line two", "identity is a concept", "line four",
         "causal affect appears here", "line six",
     ])
@@ -39,11 +39,11 @@ def test_scan_repository_reads_code_docs_and_indexes_images(tmp_path: Path):
     (tmp_path / "implementation").mkdir()
     (tmp_path / "assets").mkdir()
     (tmp_path / "docs" / "identity.md").write_text(
-        "The social relation can shape identity and selfhood.\nSecond line.\n",
+        "The social relation can shape identity and selfhood.\\nSecond line.\\n",
         encoding="utf-8",
     )
     (tmp_path / "implementation" / "causal_affect.py").write_text(
-        "def causal_affect():\n    return 'emotion causality'\n",
+        "def causal_affect():\\n    return 'emotion causality'\\n",
         encoding="utf-8",
     )
     (tmp_path / "assets" / "identity-map.png").write_bytes(b"not-real-image")
@@ -70,7 +70,7 @@ def test_scan_repository_excludes_sensitive_paths_and_env_files(tmp_path: Path):
 
 def test_extract_attachment_links_deduplicates():
     url = "https://github.com/user-attachments/assets/abc_123"
-    found = r._attachment_links(f"![diagram]({url})\n{url}")
+    found = r._attachment_links(f"![diagram]({url})\\n{url}")
     assert found == [url]
 
 
@@ -78,7 +78,7 @@ def test_build_repository_context_is_bounded_and_reports_scope(tmp_path: Path, m
     (tmp_path / "identity.md").write_text("identity and social relation", encoding="utf-8")
     monkeypatch.setattr(
         r, "collect_github_discussions",
-        lambda prompt, token: {"text": "### Issue #7: identity\nSource: https://github.com/x/y/issues/7",
+        lambda prompt, token: {"text": "### Issue #7: identity\\nSource: https://github.com/x/y/issues/7",
                                "issues": 1, "pull_requests": 0, "error": None},
     )
     context, stats = r.build_repository_context(
@@ -103,8 +103,8 @@ def test_search_api_builds_repo_scoped_issue_and_pr_queries(monkeypatch):
     assert r._search_api("pr", ["causal", "affect"], "token") == []
     assert "search/issues?" in seen[0]
     assert "search/issues?" in seen[1]
-    assert "is%3Aissue" not in seen[0]
-    assert "is%3Apr" not in seen[1]
+    assert "is%3Aissue" in seen[0]
+    assert "is%3Apr" in seen[1]
 
 
 def test_collect_github_discussions_reads_matching_issue_and_pr(monkeypatch):
