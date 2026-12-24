@@ -214,14 +214,20 @@ def ordered_dialogue_rows(
 
 
 def already_replied(comments: list[dict[str, Any]], comment_id: int) -> bool:
-    return any(
-        (row.get("user") or {}).get("login") == BOT_LOGIN
+    matches = [
+        row for row in comments
+        if (row.get("user") or {}).get("login") == BOT_LOGIN
         and isinstance(row.get("body"), str)
         and row["body"].startswith(DIALOGUE_MARKER)
         and reply_target_comment_id(row["body"]) == comment_id
-        and bool(_assistant_text(row["body"]))
-        for row in comments
-    )
+    ]
+    if len(matches) > 1:
+        raise ValueError("HOLD_DUPLICATE_QWEN_REPLY_FOR_OWNER")
+    if not matches:
+        return False
+    if not _assistant_text(matches[0]["body"]):
+        raise ValueError("HOLD_QWEN_REPLY_CONTENT_MISSING")
+    return True
 
 
 def build_history(comments: list[dict[str, Any]], triggering_comment: dict[str, Any],
