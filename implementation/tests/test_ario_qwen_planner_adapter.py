@@ -179,3 +179,15 @@ def test_qwen_planner_rejects_malformed_or_duplicate_json_members(tmp_path):
     ):
         with __import__("pytest").raises(adapter.QwenPlannerError):
             adapter.prepare_plan("Review planner runtime safety", raw, root)
+
+
+def test_planner_system_prompt_uses_choice_and_deliberation_schema_without_conflicting_shape(tmp_path):
+    root = make_workspace(tmp_path)
+    observation = ario_planner.build_observation(root)
+    prompt = adapter.planner_system_prompt(observation)
+
+    assert "matching the JSON schema below" in prompt
+    assert "deliberation" in prompt
+    assert "reconsideration trigger" in prompt
+    assert "Return ONLY one JSON object with exactly these keys" not in prompt
+    assert '"intent"' in prompt
