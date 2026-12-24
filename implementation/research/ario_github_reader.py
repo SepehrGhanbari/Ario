@@ -9,6 +9,7 @@ from __future__ import annotations
 import base64
 import io
 import json
+import os
 import re
 import unicodedata
 import urllib.error
@@ -482,6 +483,27 @@ def _github_file_url(source_sha: str, relative_path: str) -> str:
     return f"https://github.com/{REPOSITORY}/blob/{ref}/{safe_path}"
 
 
+def _iter_repository_paths(root: Path):
+    """Yield files while pruning excluded/symlink directories before descent."""
+    for current, directories, filenames in os.walk(
+        root, topdown=True, followlinks=False
+    ):
+        current_path = Path(current)
+        kept_directories = []
+        for name in sorted(directories):
+            child = current_path / name
+            if child.is_symlink():
+                # Yield the link so the caller records the inventory exclusion.
+                yield child
+            elif name.casefold() in EXCLUDED_DIRS:
+                continue
+            else:
+                kept_directories.append(name)
+        directories[:] = kept_directories
+        for name in sorted(filenames):
+            yield current_path / name
+
+
 def scan_repository(repo_root: str | Path, prompt: str, source_sha: str) -> dict[str, Any]:
     """Scan all bounded text/document files in the checked-out default-branch snapshot."""
     root = Path(repo_root).resolve()
@@ -502,11 +524,11 @@ def scan_repository(repo_root: str | Path, prompt: str, source_sha: str) -> dict
     bytes_scanned = 0
     candidates: list[dict[str, Any]] = []
 
-    for path in sorted(root.rglob("*")):
-        if not path.is_file() and not path.is_symlink():
-            continue
+    for path in _iter_repository_paths(root):
         if path.is_symlink():
             symlinks_skipped += 1
+            continue
+        if not path.is_file():
             continue
         try:
             relative = path.relative_to(root)
