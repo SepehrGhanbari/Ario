@@ -189,6 +189,7 @@ def _build_ario_memory(events: list[DialogueEvent]):
         source_guard=guard,
     )
 
+    last_owner_attribution_id: str | None = None
     for step, event in enumerate(events, start=1):
         attribution_id = f"qwen-dialogue-{event.role}-{event.comment_id}"
         if event.role == "owner":
@@ -197,10 +198,14 @@ def _build_ario_memory(events: list[DialogueEvent]):
                 attribution_id=attribution_id,
                 created_at=event.created_at or None,
             )
+            last_owner_attribution_id = attribution_id
         else:
+            if last_owner_attribution_id is None:
+                raise DialogueMemoryError("HOLD_QWEN_REPLY_WITHOUT_OWNER_PARENT")
             attribution = guard.create_hypothesis(
                 event.content,
                 attribution_id=attribution_id,
+                parent_attribution_ids=(last_owner_attribution_id,),
                 created_at=event.created_at or None,
             )
         working.ingest(
