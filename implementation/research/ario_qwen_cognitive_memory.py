@@ -96,10 +96,12 @@ def _ordered_comments(
         rows[triggering_comment["id"]] = triggering_comment
     if len(rows) > MAX_DIALOGUE_COMMENTS:
         raise DialogueMemoryError("HOLD_DIALOGUE_LEDGER_COMMENT_LIMIT")
-    return sorted(
-        (row for row in rows.values() if row["id"] <= trigger_id),
-        key=lambda row: (str(row.get("created_at") or ""), row["id"]),
-    )
+    try:
+        return dialogue.ordered_dialogue_rows(
+            list(rows.values()), triggering_comment, trigger_id
+        )
+    except ValueError as exc:
+        raise DialogueMemoryError(str(exc)) from exc
 
 
 def _extract_events(
@@ -109,6 +111,7 @@ def _extract_events(
     events: list[DialogueEvent] = []
     chain = _CHAIN_SEED
     legacy_replies = 0
+    last_owner_comment_id: int | None = None
 
     for row in rows:
         body = row.get("body")
@@ -122,11 +125,18 @@ def _extract_events(
         if login == dialogue.OWNER_LOGIN:
             content = dialogue._user_text(body)
             role = "owner"
+            if content:
+                last_owner_comment_id = comment_id
         elif login == dialogue.BOT_LOGIN:
             content = dialogue._assistant_text(body)
             role = "qwen"
             if not content:
                 continue
+            reply_target = dialogue.reply_target_comment_id(body)
+            if reply_target is None or reply_target != last_owner_comment_id:
+                raise DialogueMemoryError(
+                    f"HOLD_QWEN_REPLY_TARGET_MISMATCH:{comment_id}"
+                )
 
             # New replies bind their exact answer text and the complete prior
             # event prefix. Legacy replies remain readable but unanchored.
