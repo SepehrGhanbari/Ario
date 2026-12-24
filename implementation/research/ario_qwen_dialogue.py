@@ -187,8 +187,10 @@ def ordered_dialogue_rows(
         if (row.get("user") or {}).get("login") != BOT_LOGIN:
             continue
         body = row.get("body")
-        if not isinstance(body, str) or not _assistant_text(body):
+        if not isinstance(body, str) or not body.startswith(DIALOGUE_MARKER):
             continue
+        if not _assistant_text(body):
+            raise ValueError("HOLD_QWEN_REPLY_CONTENT_MISSING")
         target_id = reply_target_comment_id(body)
         if target_id is None:
             raise ValueError("HOLD_QWEN_REPLY_TARGET_MISSING")
@@ -212,10 +214,12 @@ def ordered_dialogue_rows(
 
 
 def already_replied(comments: list[dict[str, Any]], comment_id: int) -> bool:
-    marker = REPLY_MARKER_PREFIX + str(comment_id) + " -->"
     return any(
         (row.get("user") or {}).get("login") == BOT_LOGIN
-        and marker in str(row.get("body") or "")
+        and isinstance(row.get("body"), str)
+        and row["body"].startswith(DIALOGUE_MARKER)
+        and reply_target_comment_id(row["body"]) == comment_id
+        and bool(_assistant_text(row["body"]))
         for row in comments
     )
 
