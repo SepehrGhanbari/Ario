@@ -80,11 +80,11 @@ def infer_with_repository(
         "role": "user",
         "content": (
             latest_prompt
-            + "\\n\\n---\\n\\n"
+            + "\n\n---\n\n"
             + memory_context
-            + "\\n\\n---\\n\\n"
+            + "\n\n---\n\n"
             + context
-            + "\\n\\n---\\nUse the recalled Ario dialogue memory for continuity, "
+            + "\n\n---\nUse the recalled Ario dialogue memory for continuity, "
               "and the retrieved repository chunks as source evidence. Cite exact source links, "
               "preserve source terminology, and state any retrieval or modality gaps."
         ),
