@@ -78,7 +78,7 @@ def test_dialogue_memory_replays_owner_and_qwen_through_ario_memory():
     assert "ARIO COGNITIVE DIALOGUE MEMORY" in context
     assert "EXTERNAL_TESTIMONY" in context
     assert "INTERNAL_HYPOTHESIS" in context
-    assert "Identity" in context
+    assert "I would choose identity" in context
     assert "issuecomment-11" in context
 
 
