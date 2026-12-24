@@ -147,9 +147,10 @@ def _user_text(body: str) -> str:
 
 def reply_target_comment_id(body: str) -> int | None:
     """Read the owner-comment ID bound by the bot's reply marker."""
+    metadata = (body or "").split("\\n\\n", 1)[0]
     match = re.search(
         re.escape(REPLY_MARKER_PREFIX) + r"([1-9][0-9]*) -->",
-        body or "",
+        metadata,
     )
     return int(match.group(1)) if match else None
 
