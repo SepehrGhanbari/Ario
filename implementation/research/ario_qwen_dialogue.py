@@ -10,6 +10,7 @@ import os
 import re
 import sys
 import urllib.error
+import urllib.parse
 import urllib.request
 from typing import Any
 
@@ -29,14 +30,14 @@ DEFAULT_MODEL_URL = "http://127.0.0.1:18080/v1/chat/completions"
 # The memory bridge is populated from the retained issue-comment event ledger.
 CURRENT_COGNITIVE_MEMORY_CONTEXT = ""
 
-MAX_API_BYTES = 2_000_000
+MAX_API_BYTES = 8_000_000
 MAX_DIALOGUE_COMMENT_PAGES = 50
 MAX_DIALOGUE_COMMENTS = 5_000
 MAX_HISTORY_MESSAGES = 24
 MAX_MESSAGE_CHARS = 7_000
 MAX_CONTEXT_CHARS = 28_000
-MAX_REPLY_CHARS = 16_000
-MAX_OUTPUT_TOKENS = 3_200
+MAX_REPLY_CHARS = 14_000
+MAX_OUTPUT_TOKENS = 2_800
 
 SYSTEM_PROMPT = """You are Qwen2.5-14B-Instruct, participating in a recorded research dialogue with Sepehr about Ario. The model loaded for this run is the pinned Qwen2.5-14B-Instruct-GGUF Q4_K_M, not a remote chat service or another model.
 
