@@ -332,16 +332,16 @@ def scan_repository(repo_root: str | Path, prompt: str, source_sha: str) -> dict
         if path.is_symlink():
             symlinks_skipped += 1
             continue
-        repository_paths_seen += 1
-        if repository_paths_seen > MAX_REPO_FILES:
-            scan_truncated = True
-            break
         try:
             relative = path.relative_to(root)
         except ValueError:
             continue
         if any(part.casefold() in EXCLUDED_DIRS for part in relative.parts):
             continue
+        repository_paths_seen += 1
+        if repository_paths_seen > MAX_REPO_FILES:
+            scan_truncated = True
+            break
         if _is_sensitive_path(relative):
             sensitive_files_excluded += 1
             continue
