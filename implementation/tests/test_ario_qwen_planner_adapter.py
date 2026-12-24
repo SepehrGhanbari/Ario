@@ -64,7 +64,7 @@ def context_for(goal, rec=None, *, intent="CONTINUE", kind="ORDINARY"):
     observation = ario_planner.build_observation(goal)
     source = next(
         row for row in observation["planning_context"]
-        if row["path"] == "implementation/ario_planner.py"
+        if row["path"] == "implementation/ario_workflow.py"
     )
     quote = source["content"].splitlines()[0][:100]
     if len(quote) < 8:
@@ -159,11 +159,32 @@ def test_qwen_planner_rejects_unapproved_path_and_never_builds_workflow(tmp_path
         raise AssertionError("unapproved planner path must fail closed")
 
 
+def test_qwen_planner_rejects_evidence_from_outside_selected_pair(tmp_path):
+    root = make_workspace(tmp_path)
+    proposal = context_for(root)
+    source = next(
+        row for row in ario_planner.build_observation(root)["planning_context"]
+        if row["path"] == "implementation/ario_planner.py"
+    )
+    proposal["deliberation"]["decision_context"]["evidence_refs"] = [{
+        "path": source["path"],
+        "quote": source["content"].splitlines()[0],
+    }]
+    with __import__("pytest").raises(
+        adapter.QwenPlannerError, match="EVIDENCE_OUTSIDE_SELECTED_PAIR"
+    ):
+        adapter.prepare_plan(
+            "Review planner runtime safety",
+            json.dumps(proposal, ensure_ascii=False),
+            root,
+        )
+
+
 def test_qwen_planner_rejects_missing_current_source_quote(tmp_path):
     root = make_workspace(tmp_path)
     proposal = context_for(root)
     proposal["deliberation"]["decision_context"]["evidence_refs"] = [{
-        "path": "implementation/ario_planner.py",
+        "path": "implementation/ario_workflow.py",
         "quote": "quote not present in the source context",
     }]
     with __import__("pytest").raises(
@@ -206,3 +227,11 @@ def test_planner_system_prompt_uses_choice_and_deliberation_schema_without_confl
             assert recommendation_schema["properties"]["test_path"]["enum"] == [
                 "implementation/tests/test_workflow_runtime.py"
             ]
+    for choice in schema["anyOf"]:
+        for context_shape in choice["properties"]["deliberation"]["properties"]["decision_context"].get("anyOf", []):
+            evidence_refs = context_shape["properties"].get("evidence_refs")
+            if evidence_refs and "items" in evidence_refs:
+                assert evidence_refs["items"]["properties"]["path"]["enum"] == [
+                    "implementation/ario_workflow.py",
+                    "implementation/tests/test_workflow_runtime.py",
+                ]
