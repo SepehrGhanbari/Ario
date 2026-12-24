@@ -361,3 +361,39 @@ def test_build_history_rejects_marked_reply_without_owner_parent():
 
     with pytest.raises(ValueError, match="HOLD_QWEN_REPLY_TARGET_OWNER_MISSING"):
         m.build_history([trigger, orphan_reply], trigger, trigger["id"])
+
+
+def test_already_replied_requires_valid_nonempty_reply_body():
+    owner_id = 140
+    empty_reply = {
+        "id": 141,
+        "user": {"login": m.BOT_LOGIN},
+        "body": (
+            m.DIALOGUE_MARKER + "\\n"
+            + m.REPLY_MARKER_PREFIX + str(owner_id) + " -->"
+            + "\\n**Qwen metadata only**"
+        ),
+    }
+
+    assert m.already_replied([empty_reply], owner_id) is False
+
+
+def test_build_history_rejects_empty_marked_qwen_reply():
+    owner = {
+        "id": 150,
+        "created_at": "2026-12-24T10:00:00Z",
+        "user": {"login": m.OWNER_LOGIN},
+        "body": "/qwen Current question",
+    }
+    empty_reply = {
+        "id": 151,
+        "created_at": "2026-12-24T10:01:00Z",
+        "user": {"login": m.BOT_LOGIN},
+        "body": (
+            m.DIALOGUE_MARKER + "\\n"
+            + m.REPLY_MARKER_PREFIX + "150 -->"
+            + "\\n**Qwen metadata only**"
+        ),
+    }
+    with pytest.raises(ValueError, match="HOLD_QWEN_REPLY_CONTENT_MISSING"):
+        m.build_history([owner, empty_reply], owner, owner["id"])
