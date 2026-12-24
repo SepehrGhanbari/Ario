@@ -145,6 +145,65 @@ def _user_text(body: str) -> str:
     return match.group(1).strip() if match else ""
 
 
+def reply_target_comment_id(body: str) -> int | None:
+    """Read the owner-comment ID bound by the bot's reply marker."""
+    match = re.search(
+        re.escape(REPLY_MARKER_PREFIX) + r"([1-9][0-9]*) -->",
+        body or "",
+    )
+    return int(match.group(1)) if match else None
+
+
+def ordered_dialogue_rows(
+    comments: list[dict[str, Any]],
+    triggering_comment: dict[str, Any],
+    trigger_id: int,
+) -> list[dict[str, Any]]:
+    """Order owner prompts with their marked Qwen replies, not API posting time.
+
+    A queued Actions reply may be posted after a later owner prompt already
+    exists. Its reply-to marker is the causal ordering key; restricting bot
+    comment IDs to <= trigger_id would silently drop that prior answer.
+    """
+    rows = {
+        row.get("id"): row
+        for row in comments
+        if isinstance(row, dict) and type(row.get("id")) is int
+    }
+    if type(triggering_comment.get("id")) is int:
+        rows[triggering_comment["id"]] = triggering_comment
+
+    owners = {
+        row_id: row
+        for row_id, row in rows.items()
+        if row_id <= trigger_id
+        and (row.get("user") or {}).get("login") == OWNER_LOGIN
+        and isinstance(row.get("body"), str)
+        and _user_text(row["body"])
+    }
+    replies_by_owner: dict[int, list[dict[str, Any]]] = {}
+    for row in rows.values():
+        if (row.get("user") or {}).get("login") != BOT_LOGIN:
+            continue
+        body = row.get("body")
+        if not isinstance(body, str) or not _assistant_text(body):
+            continue
+        target_id = reply_target_comment_id(body)
+        if target_id is None or target_id >= trigger_id or target_id not in owners:
+            continue
+        replies_by_owner.setdefault(target_id, []).append(row)
+
+    ordered: list[dict[str, Any]] = []
+    for owner_id in sorted(owners):
+        ordered.append(owners[owner_id])
+        replies = sorted(
+            replies_by_owner.get(owner_id, []),
+            key=lambda row: (str(row.get("created_at") or ""), row["id"]),
+        )
+        ordered.extend(replies)
+    return ordered
+
+
 def already_replied(comments: list[dict[str, Any]], comment_id: int) -> bool:
     marker = REPLY_MARKER_PREFIX + str(comment_id) + " -->"
     return any(
@@ -157,15 +216,7 @@ def already_replied(comments: list[dict[str, Any]], comment_id: int) -> bool:
 def build_history(comments: list[dict[str, Any]], triggering_comment: dict[str, Any],
                   trigger_id: int) -> list[dict[str, str]]:
     """Reconstruct bounded turns and ignore all unrelated issue comments."""
-    rows = {row.get("id"): row for row in comments if isinstance(row, dict)
-            and type(row.get("id")) is int}
-    if type(triggering_comment.get("id")) is int:
-        rows[triggering_comment["id"]] = triggering_comment
-
-    ordered = sorted(
-        (row for row in rows.values() if row["id"] <= trigger_id),
-        key=lambda row: (str(row.get("created_at") or ""), row["id"]),
-    )
+    ordered = ordered_dialogue_rows(comments, triggering_comment, trigger_id)
     messages: list[dict[str, str]] = []
     for row in ordered:
         body = row.get("body")
