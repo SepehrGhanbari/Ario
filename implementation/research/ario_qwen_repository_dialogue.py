@@ -85,7 +85,7 @@ def _run_ario_planner(goal: str, model_url: str) -> tuple[str, str]:
         "basis_examples": ario_planner._deliberation_basis_examples(observation),
         "cognitive_dialogue_memory": dialogue.CURRENT_COGNITIVE_MEMORY_CONTEXT,
         "limits": {
-            "approved_source_review_pairs": list(ario_planner.SOURCE_REVIEW_PAIRS),
+            "approved_source_review_pairs": list(planner_adapter.PLANNER_ALLOWED_PAIRS),
             "maximum_steps": ario_planner.MAX_STEPS,
             "permitted_action": "read_text",
             "execution": "NOT_REQUESTED",
