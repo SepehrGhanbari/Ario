@@ -1,4 +1,6 @@
 from pathlib import Path
+from io import BytesIO
+import zipfile
 
 from research import ario_github_reader as r
 
@@ -274,3 +276,21 @@ def test_scan_repository_reports_unreadable_or_excluded_inventory_classes(tmp_pa
     assert inventory["unsupported_files_not_extracted"] == 1
     assert inventory["scan_truncated"] is False
     assert "token.md" not in result["text"]
+
+
+def test_odt_document_extracts_paragraph_and_span_text(tmp_path: Path):
+    payload = BytesIO()
+    content_xml = (
+        '<office:document-content '
+        'xmlns:office="urn:oasis:names:tc:opendocument:xmlns:office:1.0" '
+        'xmlns:text="urn:oasis:names:tc:opendocument:xmlns:text:1.0">'
+        '<office:body><office:text><text:p>Ario identity '
+        '<text:span>and cognitive memory</text:span></text:p></office:text></office:body>'
+        '</office:document-content>'
+    )
+    with zipfile.ZipFile(payload, "w", compression=zipfile.ZIP_DEFLATED) as archive:
+        archive.writestr("content.xml", content_xml)
+
+    extracted = r._extract_document(tmp_path / "research.odt", payload.getvalue())
+    assert "Ario identity" in extracted
+    assert "cognitive memory" in extracted
