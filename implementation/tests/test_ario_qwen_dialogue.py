@@ -1,3 +1,5 @@
+from pathlib import Path
+
 import pytest
 
 from research import ario_qwen_dialogue as m
@@ -26,6 +28,29 @@ def test_validate_event_accepts_only_owner_command_on_dedicated_issue():
         m.validate_event(event(body="Hello Qwen"))
     with pytest.raises(ValueError, match="begin with /qwen"):
         m.validate_event(event(body="/qwen"))
+
+
+def test_validate_event_accepts_multiline_command_and_history_uses_only_its_prompt():
+    body = "/qwen\n\nRead only lines 24-32 of the named source."
+    row = event(body=body)
+
+    assert m.validate_event(row)[2] == "Read only lines 24-32 of the named source."
+    assert m._user_text(body) == "Read only lines 24-32 of the named source."
+
+    with pytest.raises(ValueError, match="begin with /qwen"):
+        m.validate_event(event(body="/qwenish this is not a command"))
+
+
+def test_qwen_workflow_routes_multiline_commands_to_early_python_validation():
+    repository_root = Path(__file__).resolve().parents[2]
+    workflow = (
+        repository_root / ".github" / "workflows" / "ario-qwen-dialogue.yml"
+    ).read_text(encoding="utf-8")
+
+    assert "startsWith(github.event.comment.body, '/qwen')" in workflow
+    preflight = workflow.index("Validate the owner command before downloading model weights")
+    model_download = workflow.index("Download pinned llama.cpp runtime and Qwen 14B weights")
+    assert preflight < model_download
 
 
 def test_validate_event_rejects_pull_request_even_if_number_matches():
