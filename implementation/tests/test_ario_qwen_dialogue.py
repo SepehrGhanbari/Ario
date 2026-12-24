@@ -375,7 +375,8 @@ def test_already_replied_requires_valid_nonempty_reply_body():
         ),
     }
 
-    assert m.already_replied([empty_reply], owner_id) is False
+    with pytest.raises(ValueError, match="HOLD_QWEN_REPLY_CONTENT_MISSING"):
+        m.already_replied([empty_reply], owner_id)
 
 
 def test_build_history_rejects_empty_marked_qwen_reply():
