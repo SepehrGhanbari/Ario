@@ -181,7 +181,15 @@ def _is_sensitive_path(path: Path) -> bool:
     ) or path.name.casefold().startswith(".env")
 
 
-def _xml_text(data: bytes, prefix: str, *, include_all_text: bool = False, include_value_tags: bool = False) -> str:
+def _xml_text(
+    data: bytes,
+    prefix: str,
+    *,
+    include_all_text: bool = False,
+    include_value_tags: bool = False,
+    max_uncompressed_bytes: int = MAX_XML_UNCOMPRESSED_BYTES,
+    max_chars: int = MAX_EXTRACTED_DOCUMENT_CHARS,
+) -> str:
     chunks: list[str] = []
     total_uncompressed = 0
     total_chars = 0
@@ -199,7 +207,7 @@ def _xml_text(data: bytes, prefix: str, *, include_all_text: bool = False, inclu
                 if (
                     info.file_size < 0
                     or info.file_size > MAX_XML_MEMBER_BYTES
-                    or total_uncompressed + info.file_size > MAX_XML_UNCOMPRESSED_BYTES
+                    or total_uncompressed + info.file_size > max_uncompressed_bytes
                 ):
                     truncated = True
                     continue
@@ -222,7 +230,7 @@ def _xml_text(data: bytes, prefix: str, *, include_all_text: bool = False, inclu
                         or (include_value_tags and (node.tag.endswith("}v") or node.tag.endswith("}f")))
                     ):
                         continue
-                    remaining = MAX_EXTRACTED_DOCUMENT_CHARS - total_chars
+                    remaining = max_chars - total_chars
                     if remaining <= 0:
                         truncated = True
                         break
@@ -231,7 +239,7 @@ def _xml_text(data: bytes, prefix: str, *, include_all_text: bool = False, inclu
                     if len(value) > remaining:
                         truncated = True
                         break
-                if total_chars >= MAX_EXTRACTED_DOCUMENT_CHARS or total_uncompressed >= MAX_XML_UNCOMPRESSED_BYTES:
+                if total_chars >= max_chars or total_uncompressed >= max_uncompressed_bytes:
                     truncated = True
                     break
     except (zipfile.BadZipFile, OSError):
@@ -271,24 +279,47 @@ def _extract_document(path: Path, data: bytes) -> str:
         except Exception:
             return ""
     if suffix == ".docx":
+        prefixes = (
+            "word/document.xml", "word/header", "word/footer",
+            "word/footnotes.xml", "word/endnotes.xml",
+        )
         extracted = "\n".join(
-            _xml_text(data, prefix)
-            for prefix in (
-                "word/document.xml", "word/header", "word/footer",
-                "word/footnotes.xml", "word/endnotes.xml",
+            _xml_text(
+                data,
+                prefix,
+                max_uncompressed_bytes=MAX_XML_UNCOMPRESSED_BYTES // len(prefixes),
+                max_chars=MAX_EXTRACTED_DOCUMENT_CHARS // len(prefixes),
             )
+            for prefix in prefixes
         )
         return extracted[:MAX_EXTRACTED_DOCUMENT_CHARS]
     if suffix == ".pptx":
+        prefixes = ("ppt/slides/slide", "ppt/notesSlides/notesSlide")
         extracted = "\n".join(
-            _xml_text(data, prefix)
-            for prefix in ("ppt/slides/slide", "ppt/notesSlides/notesSlide")
+            _xml_text(
+                data,
+                prefix,
+                max_uncompressed_bytes=MAX_XML_UNCOMPRESSED_BYTES // len(prefixes),
+                max_chars=MAX_EXTRACTED_DOCUMENT_CHARS // len(prefixes),
+            )
+            for prefix in prefixes
         )
         return extracted[:MAX_EXTRACTED_DOCUMENT_CHARS]
     if suffix == ".xlsx":
         extracted = "\n".join((
-            _xml_text(data, "xl/sharedStrings.xml"),
-            _xml_text(data, "xl/worksheets/", include_value_tags=True),
+            _xml_text(
+                data,
+                "xl/sharedStrings.xml",
+                max_uncompressed_bytes=MAX_XML_UNCOMPRESSED_BYTES // 2,
+                max_chars=MAX_EXTRACTED_DOCUMENT_CHARS // 2,
+            ),
+            _xml_text(
+                data,
+                "xl/worksheets/",
+                include_value_tags=True,
+                max_uncompressed_bytes=MAX_XML_UNCOMPRESSED_BYTES // 2,
+                max_chars=MAX_EXTRACTED_DOCUMENT_CHARS // 2,
+            ),
         ))
         return extracted[:MAX_EXTRACTED_DOCUMENT_CHARS]
     if suffix == ".odt":
