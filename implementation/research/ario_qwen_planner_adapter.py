@@ -258,7 +258,7 @@ def render_plan_report(plan: dict[str, Any]) -> str:
         choice = plan.get("choice_report") or {}
         lines.extend([
             "",
-            "Planner chose to stop or pause. No workflow was constructed.",
+            "Planner explicitly chose STOP. No workflow was constructed.",
             f"Reason: {choice.get('reason', 'UNRESOLVED')}",
         ])
         if choice.get("deliberation"):
