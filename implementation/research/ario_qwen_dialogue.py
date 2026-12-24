@@ -244,20 +244,20 @@ def render_comment(reply: str, comment_id: int, run_id: str, source_sha: str,
     status = "output cap reached" if finish_reason == "length" else "normal stop"
     tick = chr(96)
     metadata = (
-        DIALOGUE_MARKER + "\\n"
-        + REPLY_MARKER_PREFIX + str(comment_id) + " -->\\n"
-        + "**Qwen2.5-14B-Instruct · Q4_K_M**\\n"
-        + "- Model: " + tick + MODEL_ID + tick + "\\n"
-        + "- Model revision: " + tick + MODEL_REVISION + tick + "\\n"
-        + "- Runtime: " + tick + RUNTIME_ID + tick + " (pinned archive SHA-256 checked)\\n"
-        + "- Workflow run: " + tick + str(run_id) + tick + "\\n"
-        + "- Source commit: " + tick + source_sha + tick + "\\n"
+        DIALOGUE_MARKER + "\n"
+        + REPLY_MARKER_PREFIX + str(comment_id) + " -->\n"
+        + "**Qwen2.5-14B-Instruct · Q4_K_M**\n"
+        + "- Model: " + tick + MODEL_ID + tick + "\n"
+        + "- Model revision: " + tick + MODEL_REVISION + tick + "\n"
+        + "- Runtime: " + tick + RUNTIME_ID + tick + " (pinned archive SHA-256 checked)\n"
+        + "- Workflow run: " + tick + str(run_id) + tick + "\n"
+        + "- Source commit: " + tick + source_sha + tick + "\n"
         + "- Completion: " + tick + status + tick
     )
     if memory_checkpoint_sha256 is not None:
         from .ario_qwen_cognitive_memory import render_memory_markers
-        metadata += "\\n" + render_memory_markers(memory_checkpoint_sha256, reply)
-    return metadata + "\\n\\n" + reply
+        metadata += "\n" + render_memory_markers(memory_checkpoint_sha256, reply)
+    return metadata + "\n\n" + reply
 
 
 def run(event: dict[str, Any], token: str, run_id: str, source_sha: str,
