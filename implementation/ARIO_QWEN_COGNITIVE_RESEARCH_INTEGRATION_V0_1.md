@@ -51,6 +51,12 @@ The bridge uses Ario's existing modules:
 - `ConsolidationEngine` for semantic nodes, source-event hashes, and lineage validation;
 - `memory_snapshot.encode_cognitive_memory_snapshot` to encode and validate a combined engine/source-monitoring snapshot.
 
+Two existing modules are deliberately not activated by this dialogue adapter:
+- `EpistemicLedgerBridge` is for agent-execution JSONL records such as `TASK_STARTED` / `STEP_OBSERVED`; GitHub dialogue messages are not tool-execution observations and must not be routed through that contract or mislabeled as empirical execution.
+- `ProspectiveMemoryRegistry` is not used to schedule or trigger future actions from conversational text. Qwen receives no autonomous scheduler or delayed-action authority. A future user-authorized research-intention feature would need its own explicit source-attributed contract and tests.
+
+This integration therefore wires the conversationally relevant working/episodic-to-semantic memory path; it does not claim that the prospective-intention subsystem is active in Qwen chat.
+
 The raw event source is the paginated GitHub comment ledger for Issue #574:
 - owner `/qwen` messages are registered as `EXTERNAL_TESTIMONY`;
 - Qwen replies are registered as `INTERNAL_HYPOTHESIS`;
