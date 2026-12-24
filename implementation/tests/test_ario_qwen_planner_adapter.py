@@ -99,6 +99,9 @@ def test_explicit_plan_command_is_separate_from_normal_chat():
     assert adapter.parse_planner_command("/plan review planner") == "review planner"
     assert adapter.parse_planner_command("/PLANNER inspect workflow safety") == "inspect workflow safety"
     assert adapter.parse_planner_command("Please plan a research agenda.") is None
+    for incomplete in ("/plan", "/planner", "/plan   "):
+        with __import__("pytest").raises(adapter.QwenPlannerError, match="GOAL_EMPTY_OR_MISSING"):
+            adapter.parse_planner_command(incomplete)
 
 
 def test_qwen_planner_uses_ario_deliberation_and_bounded_readonly_workflow(tmp_path):
@@ -191,3 +194,13 @@ def test_planner_system_prompt_uses_choice_and_deliberation_schema_without_confl
     assert "reconsideration trigger" in prompt
     assert "Return ONLY one JSON object with exactly these keys" not in prompt
     assert '"intent"' in prompt
+    schema = json.loads(prompt.split("Required JSON schema (data only; Ario revalidates every field):\\n", 1)[1])
+    for choice in schema["anyOf"]:
+        recommendation_schema = choice["properties"]["recommendation"]
+        if recommendation_schema.get("type") == "object":
+            assert recommendation_schema["properties"]["implementation_path"]["enum"] == [
+                "implementation/ario_workflow.py"
+            ]
+            assert recommendation_schema["properties"]["test_path"]["enum"] == [
+                "implementation/tests/test_workflow_runtime.py"
+            ]
