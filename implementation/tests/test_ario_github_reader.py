@@ -352,7 +352,7 @@ def test_scan_prunes_excluded_directories_before_walking_their_contents(tmp_path
     monkeypatch.setattr(r.os, "walk", tracked_walk)
     result = r.scan_repository(tmp_path, "identity", "e" * 40)
 
-    assert "" in visited
+    assert "." in visited
     assert "docs" in visited
     assert "node_modules" not in visited
     assert result["inventory"]["repository_paths_seen"] == 1
