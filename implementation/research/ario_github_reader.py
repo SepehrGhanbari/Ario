@@ -184,9 +184,13 @@ def _is_sensitive_path(path: Path) -> bool:
 def _xml_text(data: bytes, prefix: str) -> str:
     chunks: list[str] = []
     total_uncompressed = 0
+    total_chars = 0
+    truncated = False
     try:
         with zipfile.ZipFile(io.BytesIO(data)) as archive:
             names = sorted(name for name in archive.namelist() if name.startswith(prefix))
+            if len(names) > MAX_XML_PARTS:
+                truncated = True
             for name in names[:MAX_XML_PARTS]:
                 try:
                     info = archive.getinfo(name)
@@ -197,6 +201,7 @@ def _xml_text(data: bytes, prefix: str) -> str:
                     or info.file_size > MAX_XML_MEMBER_BYTES
                     or total_uncompressed + info.file_size > MAX_XML_UNCOMPRESSED_BYTES
                 ):
+                    truncated = True
                     continue
                 try:
                     raw = archive.read(name)
@@ -207,12 +212,28 @@ def _xml_text(data: bytes, prefix: str) -> str:
                     root = ET.fromstring(raw)
                 except ET.ParseError:
                     continue
-                chunks.extend(node.text or "" for node in root.iter() if node.tag.endswith("}t"))
-                if total_uncompressed >= MAX_XML_UNCOMPRESSED_BYTES:
+                for node in root.iter():
+                    value = node.text or ""
+                    if not value.strip():
+                        continue
+                    remaining = MAX_EXTRACTED_DOCUMENT_CHARS - total_chars
+                    if remaining <= 0:
+                        truncated = True
+                        break
+                    chunks.append(value[:remaining])
+                    total_chars += min(len(value), remaining)
+                    if len(value) > remaining:
+                        truncated = True
+                        break
+                if total_chars >= MAX_EXTRACTED_DOCUMENT_CHARS or total_uncompressed >= MAX_XML_UNCOMPRESSED_BYTES:
+                    truncated = True
                     break
     except (zipfile.BadZipFile, OSError):
         return ""
-    return "\n".join(item for item in chunks if item.strip())
+    result = "\\n".join(item for item in chunks if item.strip())
+    if truncated:
+        result += "\\n[XML_TEXT_EXTRACTION_TRUNCATED: archive member or character safety ceiling reached.]"
+    return result
 
 
 def _extract_document(path: Path, data: bytes) -> str:
@@ -222,17 +243,24 @@ def _extract_document(path: Path, data: bytes) -> str:
             from pypdf import PdfReader
             reader_obj = PdfReader(io.BytesIO(data), strict=False)
             parts: list[str] = []
+            total_chars = 0
             truncated = len(reader_obj.pages) > MAX_DOCUMENT_PAGES
             for page_number, page in enumerate(reader_obj.pages[:MAX_DOCUMENT_PAGES], start=1):
                 text = page.extract_text() or ""
                 if text.strip():
-                    parts.append(f"[PDF page {page_number}]\n{text}")
-                if sum(map(len, parts)) >= MAX_EXTRACTED_DOCUMENT_CHARS:
-                    truncated = True
-                    break
-            result = "\n\n".join(parts)
+                    remaining = MAX_EXTRACTED_DOCUMENT_CHARS - total_chars
+                    if remaining <= 0:
+                        truncated = True
+                        break
+                    clipped = text[:remaining]
+                    parts.append(f"[PDF page {page_number}]\\n{clipped}")
+                    total_chars += len(clipped)
+                    if len(text) > remaining:
+                        truncated = True
+                        break
+            result = "\\n\\n".join(parts)
             if truncated:
-                result += "\n\n[PDF_TEXT_EXTRACTION_TRUNCATED: page or character safety ceiling reached; remaining pages were not supplied.]"
+                result += "\\n\\n[PDF_TEXT_EXTRACTION_TRUNCATED: page or character safety ceiling reached; remaining pages were not supplied.]"
             return result
         except Exception:
             return ""
@@ -241,11 +269,13 @@ def _extract_document(path: Path, data: bytes) -> str:
     if suffix == ".pptx":
         return _xml_text(data, "ppt/slides/slide")
     if suffix == ".xlsx":
-        return _xml_text(data, "xl/sharedStrings.xml") + "\n" + _xml_text(data, "xl/worksheets/")
+        return _xml_text(data, "xl/sharedStrings.xml") + "\\n" + _xml_text(data, "xl/worksheets/")
     if suffix == ".odt":
         return _xml_text(data, "content.xml")
     if suffix == ".epub":
         parts: list[str] = []
+        total_uncompressed = 0
+        total_chars = 0
         truncated = False
         try:
             with zipfile.ZipFile(io.BytesIO(data)) as archive:
@@ -253,26 +283,51 @@ def _extract_document(path: Path, data: bytes) -> str:
                     name for name in archive.namelist()
                     if name.casefold().endswith((".xhtml", ".html", ".htm"))
                 )
-                for name in names[:MAX_XML_PARTS]:
-                    try:
-                        root = ET.fromstring(archive.read(name))
-                    except (KeyError, ET.ParseError):
-                        continue
-                    text = "\n".join(
-                        node.text or "" for node in root.iter() if (node.text or "").strip()
-                    )
-                    if text.strip():
-                        parts.append(f"[EPUB section: {name}]\n{text}")
-                    if sum(map(len, parts)) >= MAX_EXTRACTED_DOCUMENT_CHARS:
-                        truncated = True
-                        break
                 if len(names) > MAX_XML_PARTS:
                     truncated = True
+                for name in names[:MAX_XML_PARTS]:
+                    try:
+                        info = archive.getinfo(name)
+                    except KeyError:
+                        continue
+                    if (
+                        info.file_size < 0
+                        or info.file_size > MAX_XML_MEMBER_BYTES
+                        or total_uncompressed + info.file_size > MAX_XML_UNCOMPRESSED_BYTES
+                    ):
+                        truncated = True
+                        continue
+                    try:
+                        raw = archive.read(name)
+                    except (KeyError, OSError, RuntimeError, zipfile.BadZipFile):
+                        continue
+                    total_uncompressed += len(raw)
+                    try:
+                        root = ET.fromstring(raw)
+                    except ET.ParseError:
+                        continue
+                    extracted = "\\n".join(
+                        node.text or "" for node in root.iter() if (node.text or "").strip()
+                    )
+                    if extracted.strip():
+                        remaining = MAX_EXTRACTED_DOCUMENT_CHARS - total_chars
+                        if remaining <= 0:
+                            truncated = True
+                            break
+                        clipped = extracted[:remaining]
+                        parts.append(f"[EPUB section: {name}]\\n{clipped}")
+                        total_chars += len(clipped)
+                        if len(extracted) > remaining:
+                            truncated = True
+                            break
+                    if total_uncompressed >= MAX_XML_UNCOMPRESSED_BYTES:
+                        truncated = True
+                        break
         except (zipfile.BadZipFile, OSError):
             return ""
-        result = "\n\n".join(parts)
+        result = "\\n\\n".join(parts)
         if truncated:
-            result += "\n\n[EPUB_TEXT_EXTRACTION_TRUNCATED: section or character safety ceiling reached.]"
+            result += "\\n\\n[EPUB_TEXT_EXTRACTION_TRUNCATED: section, archive-member, or character safety ceiling reached.]"
         return result
     return ""
 
