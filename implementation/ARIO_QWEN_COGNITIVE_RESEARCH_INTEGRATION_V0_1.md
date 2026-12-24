@@ -59,11 +59,12 @@ This integration therefore wires the conversationally relevant working/episodic-
 
 The raw event source is the paginated GitHub comment ledger for Issue #574:
 - owner `/qwen` messages are registered as `EXTERNAL_TESTIMONY`;
-- Qwen replies are registered as `INTERNAL_HYPOTHESIS`;
+- Qwen replies are registered as `INTERNAL_HYPOTHESIS` and parent-linked to the owner comment that triggered them;
 - neither class is automatically upgraded to empirical evidence or truth;
 - each event retains its comment ID, timestamp, and exact issue-comment permalink;
-- high-salience dialogue chunks enter the existing consolidation engine through the existing WorkingMemoryBuffer path;
-- relevant historical semantic nodes are recalled through `WorkingMemoryBuffer.recall_from_long_term` and enter the active working buffer as linked hypotheses, not new observations;
+- deterministic, topic-tagged attentional salience controls the existing K=4 working-memory eviction and LTM promotion; this score is not model confidence or claim truth;
+- high-salience dialogue chunks enter the existing consolidation engine through the existing WorkingMemoryBuffer path, while low-salience turns may remain in working memory or decay without LTM promotion;
+- relevant semantic nodes are recalled through `WorkingMemoryBuffer.recall_from_long_term`; still-active chunks are recalled through the existing `WorkingMemoryBuffer.access` path. Both remain linked hypotheses, not new observations;
 - the active memory is assessed with Ario's metacognitive assessment before it is passed to Qwen.
 
 The complete comment history is replayed on each run to reconstruct derived memory. GitHub comments are the durable raw source; the derived cognitive snapshot is validated and hashed during the run but is **not yet separately persisted as a long-lived snapshot artifact**. This avoids relying on a small last-N transcript, but it is not a persistent database deployment. Memory is reconstructed, not an autonomous daemon or a hidden background service.
@@ -111,8 +112,9 @@ The branch adds/extends tests for:
 - exact contiguous line-chunk retrieval across multiple files;
 - explicit bounded file reading and exact line-number reporting;
 - report-only inventory classes and sensitive-path exclusions;
-- source attribution timestamps surviving dialogue reconstruction;
+- source attribution timestamps surviving dialogue reconstruction and Qwen-to-owner parent links;
 - owner/Qwen roles entering Ario memory as distinct epistemic source types;
+- deterministic topic tags, adaptive salience, and distinct LTM/working-memory recall paths;
 - K=4 working memory and semantic-memory recall through Ario's actual APIs;
 - combined snapshot encoding and lineage checks;
 - changed earlier owner messages being detected after a checkpoint exists;
