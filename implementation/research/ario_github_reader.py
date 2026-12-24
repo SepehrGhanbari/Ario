@@ -168,9 +168,19 @@ def _score(text: str, terms: list[str]) -> int:
 
 
 def _redact_secrets(text: str) -> str:
-    value = PRIVATE_KEY_RE.sub("[REDACTED PRIVATE KEY BLOCK]", text)
+    """Remove secret payloads without shifting later source line numbers."""
+    def replace_preserving_lines(match, label: str) -> str:
+        return label + ("\\n" * match.group(0).count("\\n"))
+
+    value = PRIVATE_KEY_RE.sub(
+        lambda match: replace_preserving_lines(match, "[REDACTED PRIVATE KEY BLOCK]"),
+        text,
+    )
     for pattern in SECRET_PATTERNS:
-        value = pattern.sub("[REDACTED TOKEN-LIKE VALUE]", value)
+        value = pattern.sub(
+            lambda match: replace_preserving_lines(match, "[REDACTED TOKEN-LIKE VALUE]"),
+            value,
+        )
     return value
 
 
