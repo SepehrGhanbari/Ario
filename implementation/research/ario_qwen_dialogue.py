@@ -189,8 +189,12 @@ def ordered_dialogue_rows(
         if not isinstance(body, str) or not _assistant_text(body):
             continue
         target_id = reply_target_comment_id(body)
-        if target_id is None or target_id >= trigger_id or target_id not in owners:
+        if target_id is None:
+            raise ValueError("HOLD_QWEN_REPLY_TARGET_MISSING")
+        if target_id >= trigger_id:
             continue
+        if target_id not in owners:
+            raise ValueError("HOLD_QWEN_REPLY_TARGET_OWNER_MISSING")
         replies_by_owner.setdefault(target_id, []).append(row)
 
     ordered: list[dict[str, Any]] = []
