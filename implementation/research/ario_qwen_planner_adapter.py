@@ -32,7 +32,7 @@ class QwenPlannerError(ValueError):
 def parse_planner_command(prompt: str) -> str | None:
     """Return a bounded explicit Planner goal, or None for ordinary conversation."""
     normalized = (prompt or "").strip()
-    if re.match(r"^/(?:plan|planner)(?:\\s|$)", normalized, re.IGNORECASE):
+    if re.match(r"^/(?:plan|planner)(?:\s|$)", normalized, re.IGNORECASE):
         match = PLANNER_COMMAND.match(normalized)
         if match is None:
             raise QwenPlannerError("HOLD_PLANNER_GOAL_EMPTY_OR_MISSING")
