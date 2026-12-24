@@ -73,7 +73,11 @@ def test_build_history_pairs_owner_prompts_with_marked_bot_replies():
         {
             "id": 102, "created_at": "2026-12-23T10:01:00Z",
             "user": {"login": m.BOT_LOGIN},
-            "body": m.DIALOGUE_MARKER + "\nmetadata\n\nFirst answer",
+            "body": (
+                m.DIALOGUE_MARKER + "\n"
+                + m.REPLY_MARKER_PREFIX + "101 -->"
+                + "\nmetadata\n\nFirst answer"
+            ),
         },
         {
             "id": 103, "created_at": "2026-12-23T10:02:00Z",
@@ -86,7 +90,11 @@ def test_build_history_pairs_owner_prompts_with_marked_bot_replies():
         {
             "id": 124, "created_at": "2026-12-24T00:01:00Z",
             "user": {"login": m.BOT_LOGIN},
-            "body": m.DIALOGUE_MARKER + "\nmetadata\n\nFuture reply must not leak",
+            "body": (
+                m.DIALOGUE_MARKER + "\n"
+                + m.REPLY_MARKER_PREFIX + "123 -->"
+                + "\nmetadata\n\nFuture reply must not leak"
+            ),
         },
     ]
     rows = m.build_history(comments, trigger, 123)
@@ -313,9 +321,9 @@ def test_build_history_places_delayed_bot_reply_before_next_owner_turn():
         "created_at": "2026-12-24T10:02:00Z",
         "user": {"login": m.BOT_LOGIN},
         "body": (
-            m.DIALOGUE_MARKER + "\\n"
+            m.DIALOGUE_MARKER + "\n"
             + m.REPLY_MARKER_PREFIX + "101 -->"
-            + "\\nmetadata\\n\\nAnswer to the first question"
+            + "\nmetadata\n\nAnswer to the first question"
         ),
     }
     trigger = second_owner
@@ -339,9 +347,9 @@ def test_build_history_rejects_marked_reply_without_owner_parent():
         "created_at": "2026-12-24T10:02:00Z",
         "user": {"login": m.BOT_LOGIN},
         "body": (
-            m.DIALOGUE_MARKER + "\\n"
+            m.DIALOGUE_MARKER + "\n"
             + m.REPLY_MARKER_PREFIX + "99 -->"
-            + "\\nmetadata\\n\\nOrphan answer"
+            + "\nmetadata\n\nOrphan answer"
         ),
     }
     trigger = {
