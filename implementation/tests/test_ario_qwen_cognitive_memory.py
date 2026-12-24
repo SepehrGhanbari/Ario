@@ -147,3 +147,26 @@ def test_memory_marker_binds_exact_assistant_reply():
     }
     assert memory._reply_digest_from_body(body) == memory._body_digest("A reply.")
     assert memory._checkpoint_from_body(body) == "b" * 64
+
+
+def test_dialogue_salience_separates_attentional_priority_from_truth():
+    low = memory.DialogueEvent(1, "owner", "2026-12-24T10:00:00Z", "hello", "https://example.invalid/1")
+    topical = memory.DialogueEvent(2, "owner", "2026-12-24T10:01:00Z", "Let's discuss identity and memory.", "https://example.invalid/2")
+    explicit = memory.DialogueEvent(3, "qwen", "2026-12-24T10:02:00Z", "Please remember this decision about identity.", "https://example.invalid/3")
+
+    assert memory._dialogue_salience(low, ()) < memory.WorkingMemoryBuffer.DEFAULT_CONSOLIDATION_THRESHOLD
+    assert memory._dialogue_salience(topical, memory._topic_tags(topical.content)) >= memory.WorkingMemoryBuffer.DEFAULT_CONSOLIDATION_THRESHOLD
+    assert memory._dialogue_salience(explicit, memory._topic_tags(explicit.content)) > memory._dialogue_salience(topical, memory._topic_tags(topical.content))
+    assert memory._concept_for(topical).endswith(":topic:identity:topic:memory")
+    assert memory._dialogue_salience(explicit, memory._topic_tags(explicit.content)) <= 1.0
+
+
+def test_low_salience_dialogue_remains_in_working_memory_without_ltm_promotion():
+    events = [
+        memory.DialogueEvent(1, "owner", "2026-12-24T10:00:00Z", "hello", "https://example.invalid/1"),
+    ]
+    engine, _, working = memory._build_ario_memory(events)
+
+    assert len(engine.nodes) == 0
+    assert working.active_count == 1
+    assert working.active_chunks[0].metadata["salience_policy"] == "DETERMINISTIC_CONTENT_ATTENTION_V1"
