@@ -213,7 +213,17 @@ def test_dialogue_memory_reorders_reply_posted_after_next_owner_comment():
     assert state.event_count == 3
     assert state.owner_turns == 2
     assert state.qwen_turns == 1
-    assert context.index("comment 102") < context.index("Why did you choose it?")
+    ordered_rows = memory._ordered_comments(
+        [first_owner, second_owner, delayed_qwen],
+        second_owner,
+        second_owner["id"],
+    )
+    ordered_events, _, _ = memory._extract_events(ordered_rows, second_owner["id"])
+    assert [(event.role, event.comment_id) for event in ordered_events] == [
+        ("owner", 100),
+        ("qwen", 102),
+        ("owner", 101),
+    ]
 
 
 def test_dialogue_memory_fails_closed_on_reply_to_unknown_owner():
