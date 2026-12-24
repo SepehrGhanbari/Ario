@@ -224,3 +224,45 @@ def test_dialogue_memory_fails_closed_on_reply_to_unknown_owner():
     )
     with pytest.raises(memory.DialogueMemoryError):
         memory.dialogue_ledger_checkpoint([owner, orphan], owner, owner["id"])
+
+
+def test_reply_checkpoints_survive_out_of_order_publication():
+    first_owner = owner_comment(200, "First prompt", "2026-12-24T10:00:00Z")
+    second_owner = owner_comment(201, "Second prompt", "2026-12-24T10:01:00Z")
+    third_owner = owner_comment(202, "Third prompt", "2026-12-24T10:04:00Z")
+
+    first_prefix, _ = memory.dialogue_ledger_checkpoint(
+        [first_owner], first_owner, first_owner["id"]
+    )
+    second_prefix, _ = memory.dialogue_ledger_checkpoint(
+        [first_owner, second_owner], second_owner, second_owner["id"]
+    )
+
+    # Qwen's response to the second prompt is published first.
+    second_reply = qwen_comment(
+        203,
+        201,
+        "Second answer",
+        "2026-12-24T10:02:00Z",
+        second_prefix,
+    )
+    # A delayed response to the first prompt is published afterwards.
+    delayed_first_reply = qwen_comment(
+        204,
+        200,
+        "Delayed first answer",
+        "2026-12-24T10:03:00Z",
+        first_prefix,
+    )
+
+    context, state = memory.build_cognitive_dialogue_context(
+        [first_owner, second_owner, second_reply, delayed_first_reply],
+        third_owner,
+        third_owner["id"],
+        "Third prompt",
+    )
+
+    assert state.event_count == 5
+    assert state.owner_turns == 3
+    assert state.qwen_turns == 2
+    assert context.index("Delayed first answer") < context.index("Second prompt")
