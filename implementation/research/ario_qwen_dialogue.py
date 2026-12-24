@@ -25,13 +25,18 @@ DIALOGUE_MARKER = "<!-- ARIO_QWEN_DIALOGUE_V0_1 -->"
 REPLY_MARKER_PREFIX = "<!-- ARIO_QWEN_REPLY_TO:"
 API_ROOT = "https://api.github.com"
 DEFAULT_MODEL_URL = "http://127.0.0.1:18080/v1/chat/completions"
+# One GitHub Actions process handles one serialized issue turn.
+# The memory bridge is populated from the retained issue-comment event ledger.
+CURRENT_COGNITIVE_MEMORY_CONTEXT = ""
 
 MAX_API_BYTES = 2_000_000
+MAX_DIALOGUE_COMMENT_PAGES = 50
+MAX_DIALOGUE_COMMENTS = 5_000
 MAX_HISTORY_MESSAGES = 24
 MAX_MESSAGE_CHARS = 7_000
 MAX_CONTEXT_CHARS = 28_000
-MAX_REPLY_CHARS = 12_000
-MAX_OUTPUT_TOKENS = 2_200
+MAX_REPLY_CHARS = 16_000
+MAX_OUTPUT_TOKENS = 3_200
 
 SYSTEM_PROMPT = """You are Qwen2.5-14B-Instruct, participating in a recorded research dialogue with Sepehr about Ario. The model loaded for this run is the pinned Qwen2.5-14B-Instruct-GGUF Q4_K_M, not a remote chat service or another model.
 
@@ -101,6 +106,30 @@ def validate_event(event: dict[str, Any]) -> tuple[int, int, str]:
     if type(comment_id) is not int or comment_id <= 0:
         raise ValueError("invalid triggering comment ID")
     return ISSUE_NUMBER, comment_id, prompt
+
+
+def fetch_all_dialogue_comments(token: str) -> list[dict[str, Any]]:
+    """Read every page of the dedicated issue's dialogue ledger under a hard bound."""
+    comments: list[dict[str, Any]] = []
+    for page in range(1, MAX_DIALOGUE_COMMENT_PAGES + 1):
+        params = urllib.parse.urlencode({
+            "per_page": 100,
+            "page": page,
+            "sort": "created",
+            "direction": "asc",
+        })
+        rows = _api_request(
+            "/repos/" + REPOSITORY + "/issues/" + str(ISSUE_NUMBER) + "/comments?" + params,
+            token,
+        )
+        if not isinstance(rows, list):
+            raise ValueError("GitHub returned an invalid issue-comment page")
+        comments.extend(row for row in rows if isinstance(row, dict))
+        if len(comments) > MAX_DIALOGUE_COMMENTS:
+            raise ValueError("dialogue comment ledger exceeded its configured limit")
+        if len(rows) < 100:
+            return comments
+    raise ValueError("dialogue comment ledger pagination limit reached")
 
 
 def _assistant_text(body: str) -> str:
@@ -206,42 +235,73 @@ def infer(messages: list[dict[str, str]], model_url: str = DEFAULT_MODEL_URL) ->
 
 
 def render_comment(reply: str, comment_id: int, run_id: str, source_sha: str,
-                   finish_reason: str) -> str:
+                   finish_reason: str,
+                   memory_checkpoint_sha256: str | None = None) -> str:
     if not re.fullmatch(r"[0-9a-f]{40}", source_sha):
         raise ValueError("invalid source commit SHA")
     if not str(run_id).isdigit():
         raise ValueError("invalid workflow run ID")
     status = "output cap reached" if finish_reason == "length" else "normal stop"
     tick = chr(96)
-    return (
-        DIALOGUE_MARKER + "\n"
-        + REPLY_MARKER_PREFIX + str(comment_id) + " -->\n"
-        + "**Qwen2.5-14B-Instruct · Q4_K_M**\n"
-        + "- Model: " + tick + MODEL_ID + tick + "\n"
-        + "- Model revision: " + tick + MODEL_REVISION + tick + "\n"
-        + "- Runtime: " + tick + RUNTIME_ID + tick + " (pinned archive SHA-256 checked)\n"
-        + "- Workflow run: " + tick + str(run_id) + tick + "\n"
-        + "- Source commit: " + tick + source_sha + tick + "\n"
-        + "- Completion: " + tick + status + tick + "\n\n"
-        + reply
+    metadata = (
+        DIALOGUE_MARKER + "\\n"
+        + REPLY_MARKER_PREFIX + str(comment_id) + " -->\\n"
+        + "**Qwen2.5-14B-Instruct · Q4_K_M**\\n"
+        + "- Model: " + tick + MODEL_ID + tick + "\\n"
+        + "- Model revision: " + tick + MODEL_REVISION + tick + "\\n"
+        + "- Runtime: " + tick + RUNTIME_ID + tick + " (pinned archive SHA-256 checked)\\n"
+        + "- Workflow run: " + tick + str(run_id) + tick + "\\n"
+        + "- Source commit: " + tick + source_sha + tick + "\\n"
+        + "- Completion: " + tick + status + tick
     )
+    if memory_checkpoint_sha256 is not None:
+        from .ario_qwen_cognitive_memory import render_memory_markers
+        metadata += "\\n" + render_memory_markers(memory_checkpoint_sha256, reply)
+    return metadata + "\\n\\n" + reply
 
 
 def run(event: dict[str, Any], token: str, run_id: str, source_sha: str,
         model_url: str = DEFAULT_MODEL_URL) -> str:
+    global CURRENT_COGNITIVE_MEMORY_CONTEXT
     issue_number, comment_id, _ = validate_event(event)
-    path = (
-        "/repos/" + REPOSITORY + "/issues/" + str(issue_number)
-        + "/comments?per_page=100&sort=created&direction=desc"
-    )
-    comments = _api_request(path, token)
-    if not isinstance(comments, list):
-        raise ValueError("GitHub returned an invalid issue-comment list")
+    comments = fetch_all_dialogue_comments(token)
     if already_replied(comments, comment_id):
         return "ALREADY_REPLIED"
     messages = build_history(comments, event["comment"], comment_id)
-    reply, finish_reason = infer(messages, model_url)
-    body = render_comment(reply, comment_id, run_id, source_sha, finish_reason)
+
+    # Use Ario's existing source monitor, bounded working memory, and
+    # consolidation engine. Raw GitHub comments are replayable source events;
+    # derived semantic memory is rebuilt and lineage-checked on each run.
+    from .ario_qwen_cognitive_memory import build_cognitive_dialogue_context
+    memory_context, memory_state = build_cognitive_dialogue_context(
+        comments, event["comment"], comment_id, messages[-1]["content"]
+    )
+    print("Qwen Ario cognitive memory: " + json.dumps(
+        {
+            "events": memory_state.event_count,
+            "owner_turns": memory_state.owner_turns,
+            "qwen_turns": memory_state.qwen_turns,
+            "semantic_nodes": memory_state.semantic_nodes,
+            "source_records": memory_state.source_records,
+            "active_working_chunks": memory_state.active_working_chunks,
+            "metacognitive_verdict": memory_state.metacognitive_verdict,
+            "snapshot_sha256": memory_state.snapshot_sha256,
+            "ledger_checkpoint_sha256": memory_state.checkpoint_sha256,
+            "legacy_uncheckpointed_replies": memory_state.legacy_uncheckpointed_replies,
+        },
+        ensure_ascii=False,
+        sort_keys=True,
+    ))
+    CURRENT_COGNITIVE_MEMORY_CONTEXT = memory_context
+    try:
+        reply, finish_reason = infer(messages, model_url)
+    finally:
+        CURRENT_COGNITIVE_MEMORY_CONTEXT = ""
+
+    body = render_comment(
+        reply, comment_id, run_id, source_sha, finish_reason,
+        memory_checkpoint_sha256=memory_state.checkpoint_sha256,
+    )
     _api_request(
         "/repos/" + REPOSITORY + "/issues/" + str(issue_number) + "/comments",
         token, method="POST", payload={"body": body},
