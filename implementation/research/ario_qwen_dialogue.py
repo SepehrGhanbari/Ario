@@ -206,10 +206,21 @@ def sanitize_reply(value: str) -> str:
     return value
 
 
-def infer(messages: list[dict[str, str]], model_url: str = DEFAULT_MODEL_URL) -> tuple[str, str]:
+def infer(
+    messages: list[dict[str, str]],
+    model_url: str = DEFAULT_MODEL_URL,
+    *,
+    system_prompt: str | None = None,
+) -> tuple[str, str]:
+    """Call the pinned local model with an explicit per-call system prompt.
+
+    The default preserves the original dialogue contract. Passing a different
+    prompt does not mutate module-global state between normal dialogue and
+    Planner routes.
+    """
     payload = {
         "model": "ario-qwen-14b",
-        "messages": [{"role": "system", "content": SYSTEM_PROMPT}] + messages,
+        "messages": [{"role": "system", "content": SYSTEM_PROMPT if system_prompt is None else system_prompt}] + messages,
         "temperature": 0.55,
         "top_p": 0.9,
         "max_tokens": MAX_OUTPUT_TOKENS,
