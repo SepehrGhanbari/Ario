@@ -104,14 +104,29 @@ def _ordered_comments(
         raise DialogueMemoryError(str(exc)) from exc
 
 
+def _event_chain_digest(events: list[DialogueEvent]) -> str:
+    chain = _CHAIN_SEED
+    for sequence, event in enumerate(events, start=1):
+        chain = hashlib.sha256(_canonical({
+            "previous": chain,
+            "sequence": sequence,
+            "comment_id": event.comment_id,
+            "role": event.role,
+            "created_at": event.created_at,
+            "content_sha256": _body_digest(event.content),
+        })).hexdigest()
+    return chain
+
+
 def _extract_events(
     rows: list[dict[str, Any]],
     trigger_id: int,
 ) -> tuple[list[DialogueEvent], str, int]:
     events: list[DialogueEvent] = []
-    chain = _CHAIN_SEED
     legacy_replies = 0
     last_owner_comment_id: int | None = None
+    reply_targets: dict[int, int] = {}
+    reply_checkpoints: dict[int, tuple[int, str]] = {}
 
     for row in rows:
         body = row.get("body")
@@ -137,9 +152,9 @@ def _extract_events(
                 raise DialogueMemoryError(
                     f"HOLD_QWEN_REPLY_TARGET_MISMATCH:{comment_id}"
                 )
+            reply_targets[comment_id] = reply_target
 
-            # New replies bind their exact answer text and the complete prior
-            # event prefix. Legacy replies remain readable but unanchored.
+            # Exact answer bytes remain bound independently of the event prefix.
             reply_sha = _reply_digest_from_body(body)
             if reply_sha is not None and reply_sha != _body_digest(content):
                 raise DialogueMemoryError(
@@ -148,10 +163,8 @@ def _extract_events(
             checkpoint = _checkpoint_from_body(body)
             if checkpoint is None:
                 legacy_replies += 1
-            elif checkpoint != chain:
-                raise DialogueMemoryError(
-                    f"HOLD_DIALOGUE_LEDGER_CHECKPOINT_MISMATCH:{comment_id}"
-                )
+            else:
+                reply_checkpoints[comment_id] = (reply_target, checkpoint)
         else:
             continue
 
@@ -169,18 +182,41 @@ def _extract_events(
             ),
         )
         events.append(event)
-        chain = hashlib.sha256(_canonical({
-            "previous": chain,
-            "sequence": len(events),
-            "comment_id": comment_id,
-            "role": role,
-            "created_at": created_at,
-            "content_sha256": _body_digest(content),
-        })).hexdigest()
 
     if not events or events[-1].comment_id != trigger_id or events[-1].role != "owner":
         raise DialogueMemoryError("HOLD_TRIGGERING_OWNER_EVENT_NOT_LAST")
-    return events, chain, legacy_replies
+
+    # Each stored Qwen checkpoint is verified against the event prefix visible
+    # when that reply was created. Late replies to earlier owner prompts may be
+    # inserted before later turns for semantic recall, but cannot rewrite the
+    # historical prefix of a response that predates them.
+    for reply_event in (event for event in events if event.role == "qwen"):
+        checkpoint_record = reply_checkpoints.get(reply_event.comment_id)
+        if checkpoint_record is None:
+            continue
+        target_id, checkpoint = checkpoint_record
+        reply_time = (reply_event.created_at, reply_event.comment_id)
+        prefix = [
+            event for event in events
+            if (
+                event.role == "owner"
+                and event.comment_id <= target_id
+            ) or (
+                event.role == "qwen"
+                and reply_targets.get(event.comment_id, target_id) < target_id
+                and (event.created_at, event.comment_id) < reply_time
+            )
+        ]
+        if not prefix or prefix[-1].comment_id != target_id or prefix[-1].role != "owner":
+            raise DialogueMemoryError(
+                f"HOLD_DIALOGUE_CHECKPOINT_PREFIX_UNRESOLVED:{reply_event.comment_id}"
+            )
+        if _event_chain_digest(prefix) != checkpoint:
+            raise DialogueMemoryError(
+                f"HOLD_DIALOGUE_LEDGER_CHECKPOINT_MISMATCH:{reply_event.comment_id}"
+            )
+
+    return events, _event_chain_digest(events), legacy_replies
 
 
 _TOPIC_TERMS = {
