@@ -195,6 +195,8 @@ def ordered_dialogue_rows(
             continue
         if target_id not in owners:
             raise ValueError("HOLD_QWEN_REPLY_TARGET_OWNER_MISSING")
+        if target_id in replies_by_owner:
+            raise ValueError("HOLD_DUPLICATE_QWEN_REPLY_FOR_OWNER")
         replies_by_owner.setdefault(target_id, []).append(row)
 
     ordered: list[dict[str, Any]] = []
