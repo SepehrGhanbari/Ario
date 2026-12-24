@@ -46,8 +46,8 @@ def make_workspace(tmp_path: Path):
 
 def recommendation():
     return {
-        "implementation_path": "implementation/ario_planner.py",
-        "test_path": "implementation/tests/test_planner_runtime.py",
+        "implementation_path": "implementation/ario_workflow.py",
+        "test_path": "implementation/tests/test_workflow_runtime.py",
         "engineering_question": (
             "Which missing malformed-observation case should be rejected before "
             "the Planner creates deterministic read-only workflow steps?"
@@ -121,8 +121,8 @@ def test_qwen_planner_uses_ario_deliberation_and_bounded_readonly_workflow(tmp_p
     assert 1 <= len(actions) <= ario_planner.MAX_STEPS
     assert all(action["tool"] == "read_text" for action in actions)
     assert {action["path"] for action in actions} == {
-        "implementation/ario_planner.py",
-        "implementation/tests/test_planner_runtime.py",
+        "implementation/ario_workflow.py",
+        "implementation/tests/test_workflow_runtime.py",
     }
     assert not (root / "events.jsonl").exists()
 
