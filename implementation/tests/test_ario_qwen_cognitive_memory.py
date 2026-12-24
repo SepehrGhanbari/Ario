@@ -11,7 +11,7 @@ def owner_comment(comment_id, text, timestamp):
         "id": comment_id,
         "created_at": timestamp,
         "user": {"login": dialogue.OWNER_LOGIN},
-        "body": "/qwen\\n\\n" + text,
+        "body": "/qwen\n\n" + text,
         "html_url": (
             f"https://github.com/{dialogue.REPOSITORY}/issues/"
             f"{dialogue.ISSUE_NUMBER}#issuecomment-{comment_id}"
@@ -97,7 +97,7 @@ def test_dialogue_memory_checkpoint_detects_changed_historical_owner_event():
     )
 
     changed = deepcopy(first_owner)
-    changed["body"] = "/qwen\\n\\nChoose a different topic for our research dialogue."
+    changed["body"] = "/qwen\n\nChoose a different topic for our research dialogue."
 
     with pytest.raises(memory.DialogueMemoryError, match="LEDGER_CHECKPOINT_MISMATCH"):
         memory.dialogue_ledger_checkpoint(
@@ -132,7 +132,7 @@ def test_dialogue_memory_checkpoint_detects_changed_historical_qwen_reply():
 
 def test_memory_marker_binds_exact_assistant_reply():
     marker = memory.render_memory_markers("b" * 64, "A reply.")
-    body = dialogue.DIALOGUE_MARKER + "\\n" + marker + "\\n\\nA reply."
+    body = dialogue.DIALOGUE_MARKER + "\n" + marker + "\n\nA reply."
     event = {
         "id": 40,
         "created_at": "2026-12-24T10:00:00Z",
