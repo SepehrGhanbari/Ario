@@ -10,6 +10,7 @@ import os
 import re
 import sys
 import urllib.error
+import urllib.parse
 import urllib.request
 from typing import Any
 
@@ -25,13 +26,18 @@ DIALOGUE_MARKER = "<!-- ARIO_QWEN_DIALOGUE_V0_1 -->"
 REPLY_MARKER_PREFIX = "<!-- ARIO_QWEN_REPLY_TO:"
 API_ROOT = "https://api.github.com"
 DEFAULT_MODEL_URL = "http://127.0.0.1:18080/v1/chat/completions"
+# One GitHub Actions process handles one serialized issue turn.
+# The memory bridge is populated from the retained issue-comment event ledger.
+CURRENT_COGNITIVE_MEMORY_CONTEXT = ""
 
-MAX_API_BYTES = 2_000_000
+MAX_API_BYTES = 8_000_000
+MAX_DIALOGUE_COMMENT_PAGES = 51
+MAX_DIALOGUE_COMMENTS = 5_000
 MAX_HISTORY_MESSAGES = 24
 MAX_MESSAGE_CHARS = 7_000
 MAX_CONTEXT_CHARS = 28_000
-MAX_REPLY_CHARS = 12_000
-MAX_OUTPUT_TOKENS = 2_200
+MAX_REPLY_CHARS = 14_000
+MAX_OUTPUT_TOKENS = 2_800
 
 SYSTEM_PROMPT = """You are Qwen2.5-14B-Instruct, participating in a recorded research dialogue with Sepehr about Ario. The model loaded for this run is the pinned Qwen2.5-14B-Instruct-GGUF Q4_K_M, not a remote chat service or another model.
 
@@ -103,6 +109,30 @@ def validate_event(event: dict[str, Any]) -> tuple[int, int, str]:
     return ISSUE_NUMBER, comment_id, prompt
 
 
+def fetch_all_dialogue_comments(token: str) -> list[dict[str, Any]]:
+    """Read every page of the dedicated issue's dialogue ledger under a hard bound."""
+    comments: list[dict[str, Any]] = []
+    for page in range(1, MAX_DIALOGUE_COMMENT_PAGES + 1):
+        params = urllib.parse.urlencode({
+            "per_page": 100,
+            "page": page,
+            "sort": "created",
+            "direction": "asc",
+        })
+        rows = _api_request(
+            "/repos/" + REPOSITORY + "/issues/" + str(ISSUE_NUMBER) + "/comments?" + params,
+            token,
+        )
+        if not isinstance(rows, list):
+            raise ValueError("GitHub returned an invalid issue-comment page")
+        comments.extend(row for row in rows if isinstance(row, dict))
+        if len(comments) > MAX_DIALOGUE_COMMENTS:
+            raise ValueError("dialogue comment ledger exceeded its configured limit")
+        if len(rows) < 100:
+            return comments
+    raise ValueError("dialogue comment ledger pagination limit reached")
+
+
 def _assistant_text(body: str) -> str:
     if not body.startswith(DIALOGUE_MARKER):
         return ""
@@ -115,27 +145,103 @@ def _user_text(body: str) -> str:
     return match.group(1).strip() if match else ""
 
 
-def already_replied(comments: list[dict[str, Any]], comment_id: int) -> bool:
-    marker = REPLY_MARKER_PREFIX + str(comment_id) + " -->"
-    return any(
-        (row.get("user") or {}).get("login") == BOT_LOGIN
-        and marker in str(row.get("body") or "")
-        for row in comments
+def reply_target_comment_id(body: str) -> int | None:
+    """Read the owner-comment ID bound by the bot's reply marker."""
+    metadata = (body or "").split("\n\n", 1)[0]
+    match = re.search(
+        re.escape(REPLY_MARKER_PREFIX) + r"([1-9][0-9]*) -->",
+        metadata,
     )
+    return int(match.group(1)) if match else None
+
+
+def ordered_dialogue_rows(
+    comments: list[dict[str, Any]],
+    triggering_comment: dict[str, Any],
+    trigger_id: int,
+) -> list[dict[str, Any]]:
+    """Order owner prompts with their marked Qwen replies, not API posting time.
+
+    A queued Actions reply may be posted after a later owner prompt already
+    exists. Its reply-to marker is the causal ordering key; restricting bot
+    comment IDs to <= trigger_id would silently drop that prior answer.
+    """
+    rows = {
+        row.get("id"): row
+        for row in comments
+        if isinstance(row, dict) and type(row.get("id")) is int
+    }
+    if type(triggering_comment.get("id")) is int:
+        rows[triggering_comment["id"]] = triggering_comment
+
+    owners = {
+        row_id: row
+        for row_id, row in rows.items()
+        if row_id <= trigger_id
+        and (row.get("user") or {}).get("login") == OWNER_LOGIN
+        and isinstance(row.get("body"), str)
+        and _user_text(row["body"])
+    }
+    replies_by_owner: dict[int, list[dict[str, Any]]] = {}
+    for row in rows.values():
+        if (row.get("user") or {}).get("login") != BOT_LOGIN:
+            continue
+        body = row.get("body")
+        if not isinstance(body, str) or not body.startswith(DIALOGUE_MARKER):
+            continue
+        if not _assistant_text(body):
+            raise ValueError("HOLD_QWEN_REPLY_CONTENT_MISSING")
+        target_id = reply_target_comment_id(body)
+        if target_id is None:
+            raise ValueError("HOLD_QWEN_REPLY_TARGET_MISSING")
+        if target_id >= trigger_id:
+            continue
+        if target_id not in owners:
+            raise ValueError("HOLD_QWEN_REPLY_TARGET_OWNER_MISSING")
+        if target_id in replies_by_owner:
+            raise ValueError("HOLD_DUPLICATE_QWEN_REPLY_FOR_OWNER")
+        replies_by_owner.setdefault(target_id, []).append(row)
+
+    ordered: list[dict[str, Any]] = []
+    for owner_id in sorted(owners):
+        ordered.append(owners[owner_id])
+        replies = sorted(
+            replies_by_owner.get(owner_id, []),
+            key=lambda row: (str(row.get("created_at") or ""), row["id"]),
+        )
+        ordered.extend(replies)
+    return ordered
+
+
+def already_replied(comments: list[dict[str, Any]], comment_id: int) -> bool:
+    matches = [
+        row for row in comments
+        if (row.get("user") or {}).get("login") == BOT_LOGIN
+        and isinstance(row.get("body"), str)
+        and row["body"].startswith(DIALOGUE_MARKER)
+        and reply_target_comment_id(row["body"]) == comment_id
+    ]
+    if len(matches) > 1:
+        raise ValueError("HOLD_DUPLICATE_QWEN_REPLY_FOR_OWNER")
+    if not matches:
+        return False
+    if not _assistant_text(matches[0]["body"]):
+        raise ValueError("HOLD_QWEN_REPLY_CONTENT_MISSING")
+    return True
 
 
 def build_history(comments: list[dict[str, Any]], triggering_comment: dict[str, Any],
                   trigger_id: int) -> list[dict[str, str]]:
     """Reconstruct bounded turns and ignore all unrelated issue comments."""
-    rows = {row.get("id"): row for row in comments if isinstance(row, dict)
-            and type(row.get("id")) is int}
-    if type(triggering_comment.get("id")) is int:
-        rows[triggering_comment["id"]] = triggering_comment
-
-    ordered = sorted(
-        (row for row in rows.values() if row["id"] <= trigger_id),
-        key=lambda row: (str(row.get("created_at") or ""), row["id"]),
-    )
+    if (
+        type(triggering_comment.get("id")) is not int
+        or triggering_comment["id"] != trigger_id
+        or (triggering_comment.get("user") or {}).get("login") != OWNER_LOGIN
+        or not isinstance(triggering_comment.get("body"), str)
+        or not _user_text(triggering_comment["body"])
+    ):
+        raise ValueError("triggering owner comment was not found in the bounded history")
+    ordered = ordered_dialogue_rows(comments, triggering_comment, trigger_id)
     messages: list[dict[str, str]] = []
     for row in ordered:
         body = row.get("body")
@@ -176,10 +282,21 @@ def sanitize_reply(value: str) -> str:
     return value
 
 
-def infer(messages: list[dict[str, str]], model_url: str = DEFAULT_MODEL_URL) -> tuple[str, str]:
+def infer(
+    messages: list[dict[str, str]],
+    model_url: str = DEFAULT_MODEL_URL,
+    *,
+    system_prompt: str | None = None,
+) -> tuple[str, str]:
+    """Call the pinned local model with an explicit per-call system prompt.
+
+    The default preserves the original dialogue contract. Passing a different
+    prompt does not mutate module-global state between normal dialogue and
+    Planner routes.
+    """
     payload = {
         "model": "ario-qwen-14b",
-        "messages": [{"role": "system", "content": SYSTEM_PROMPT}] + messages,
+        "messages": [{"role": "system", "content": SYSTEM_PROMPT if system_prompt is None else system_prompt}] + messages,
         "temperature": 0.55,
         "top_p": 0.9,
         "max_tokens": MAX_OUTPUT_TOKENS,
@@ -206,14 +323,15 @@ def infer(messages: list[dict[str, str]], model_url: str = DEFAULT_MODEL_URL) ->
 
 
 def render_comment(reply: str, comment_id: int, run_id: str, source_sha: str,
-                   finish_reason: str) -> str:
+                   finish_reason: str,
+                   memory_checkpoint_sha256: str | None = None) -> str:
     if not re.fullmatch(r"[0-9a-f]{40}", source_sha):
         raise ValueError("invalid source commit SHA")
     if not str(run_id).isdigit():
         raise ValueError("invalid workflow run ID")
     status = "output cap reached" if finish_reason == "length" else "normal stop"
     tick = chr(96)
-    return (
+    metadata = (
         DIALOGUE_MARKER + "\n"
         + REPLY_MARKER_PREFIX + str(comment_id) + " -->\n"
         + "**Qwen2.5-14B-Instruct · Q4_K_M**\n"
@@ -222,26 +340,56 @@ def render_comment(reply: str, comment_id: int, run_id: str, source_sha: str,
         + "- Runtime: " + tick + RUNTIME_ID + tick + " (pinned archive SHA-256 checked)\n"
         + "- Workflow run: " + tick + str(run_id) + tick + "\n"
         + "- Source commit: " + tick + source_sha + tick + "\n"
-        + "- Completion: " + tick + status + tick + "\n\n"
-        + reply
+        + "- Completion: " + tick + status + tick
     )
+    if memory_checkpoint_sha256 is not None:
+        from .ario_qwen_cognitive_memory import render_memory_markers
+        metadata += "\n" + render_memory_markers(memory_checkpoint_sha256, reply)
+    return metadata + "\n\n" + reply
 
 
 def run(event: dict[str, Any], token: str, run_id: str, source_sha: str,
         model_url: str = DEFAULT_MODEL_URL) -> str:
+    global CURRENT_COGNITIVE_MEMORY_CONTEXT
     issue_number, comment_id, _ = validate_event(event)
-    path = (
-        "/repos/" + REPOSITORY + "/issues/" + str(issue_number)
-        + "/comments?per_page=100&sort=created&direction=desc"
-    )
-    comments = _api_request(path, token)
-    if not isinstance(comments, list):
-        raise ValueError("GitHub returned an invalid issue-comment list")
+    comments = fetch_all_dialogue_comments(token)
     if already_replied(comments, comment_id):
         return "ALREADY_REPLIED"
     messages = build_history(comments, event["comment"], comment_id)
-    reply, finish_reason = infer(messages, model_url)
-    body = render_comment(reply, comment_id, run_id, source_sha, finish_reason)
+
+    # Use Ario's existing source monitor, bounded working memory, and
+    # consolidation engine. Raw GitHub comments are replayable source events;
+    # derived semantic memory is rebuilt and lineage-checked on each run.
+    from .ario_qwen_cognitive_memory import build_cognitive_dialogue_context
+    memory_context, memory_state = build_cognitive_dialogue_context(
+        comments, event["comment"], comment_id, messages[-1]["content"]
+    )
+    print("Qwen Ario cognitive memory: " + json.dumps(
+        {
+            "events": memory_state.event_count,
+            "owner_turns": memory_state.owner_turns,
+            "qwen_turns": memory_state.qwen_turns,
+            "semantic_nodes": memory_state.semantic_nodes,
+            "source_records": memory_state.source_records,
+            "active_working_chunks": memory_state.active_working_chunks,
+            "metacognitive_verdict": memory_state.metacognitive_verdict,
+            "snapshot_sha256": memory_state.snapshot_sha256,
+            "ledger_checkpoint_sha256": memory_state.checkpoint_sha256,
+            "legacy_uncheckpointed_replies": memory_state.legacy_uncheckpointed_replies,
+        },
+        ensure_ascii=False,
+        sort_keys=True,
+    ))
+    CURRENT_COGNITIVE_MEMORY_CONTEXT = memory_context
+    try:
+        reply, finish_reason = infer(messages, model_url)
+    finally:
+        CURRENT_COGNITIVE_MEMORY_CONTEXT = ""
+
+    body = render_comment(
+        reply, comment_id, run_id, source_sha, finish_reason,
+        memory_checkpoint_sha256=memory_state.checkpoint_sha256,
+    )
     _api_request(
         "/repos/" + REPOSITORY + "/issues/" + str(issue_number) + "/comments",
         token, method="POST", payload={"body": body},

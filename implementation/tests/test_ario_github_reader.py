@@ -1,4 +1,6 @@
 from pathlib import Path
+from io import BytesIO
+import zipfile
 
 from research import ario_github_reader as r
 
@@ -25,6 +27,7 @@ def test_secret_redaction_covers_private_key_and_github_token():
     assert fake_token not in cleaned
     assert "secret-material" not in cleaned
     assert "REDACTED" in cleaned
+    assert cleaned.count("\n") == source.count("\n")
 
 
 def test_requested_line_range_parses_english_and_persian_digits():
@@ -67,7 +70,7 @@ def test_scan_repository_reads_code_docs_and_indexes_images(tmp_path: Path):
     assert "blob/" + "a" * 40 in result["text"]
 
     full_result = r.scan_repository(tmp_path, "read docs/identity.md", "a" * 40)
-    assert "Full explicitly requested file/document content:" in full_result["text"]
+    assert "Explicit file read: total source lines=2; returned L1-L2." in full_result["text"]
     assert "L1: The social relation can shape identity and selfhood." in full_result["text"]
 
 
@@ -229,3 +232,146 @@ def test_collect_github_discussions_reads_matching_issue_and_pr(monkeypatch):
     assert result["issues"] == 1
     assert result["pull_requests"] == 1
     assert any("/pulls/20/files" in item for item in calls)
+
+
+
+def test_scan_repository_ranks_exact_line_chunks_across_multiple_files(tmp_path: Path):
+    (tmp_path / "docs").mkdir()
+    (tmp_path / "implementation").mkdir()
+    doc_lines = [f"background {i}" for i in range(1, 65)]
+    doc_lines[46] = "Identity is shaped by social relations and shared history."
+    (tmp_path / "docs" / "identity.md").write_text("\n".join(doc_lines), encoding="utf-8")
+
+    code_lines = [f"# implementation detail {i}" for i in range(1, 65)]
+    code_lines[31] = "def causal_relation_identity():"
+    code_lines[32] = "    return 'social identity continuity'"
+    (tmp_path / "implementation" / "identity_engine.py").write_text(
+        "\n".join(code_lines), encoding="utf-8"
+    )
+
+    result = r.scan_repository(
+        tmp_path, "identity social causal relation", "c" * 40
+    )
+
+    assert result["inventory"]["retrieval_mode"] == "ranked_line_chunks"
+    selected = result["inventory"]["files_selected_for_context"]
+    assert "docs/identity.md" in selected
+    assert "implementation/identity_engine.py" in selected
+    ranges = result["inventory"]["line_ranges_selected_for_context"]
+    assert all(item["start_line"] >= 1 and item["end_line"] >= item["start_line"] for item in ranges)
+    assert "Retrieved contiguous source chunk" in result["text"]
+    assert "L47: Identity is shaped by social relations and shared history." in result["text"]
+    assert "L32: def causal_relation_identity():" in result["text"]
+    assert "blob/" + "c" * 40 + "/" in result["text"]
+
+
+def test_scan_repository_reports_unreadable_or_excluded_inventory_classes(tmp_path: Path):
+    (tmp_path / "secrets").mkdir()
+    (tmp_path / "secrets" / "token.md").write_text("private credential material", encoding="utf-8")
+    (tmp_path / "public.md").write_text("public identity research", encoding="utf-8")
+    (tmp_path / "opaque.bin").write_bytes(b"\x00\x01\x02")
+    result = r.scan_repository(tmp_path, "identity", "d" * 40)
+    inventory = result["inventory"]
+    assert inventory["repository_paths_seen"] == 3
+    assert inventory["sensitive_files_excluded"] == 1
+    assert inventory["unsupported_files_not_extracted"] == 1
+    assert inventory["scan_truncated"] is False
+    assert "token.md" not in result["text"]
+
+
+def test_odt_document_extracts_paragraph_and_span_text(tmp_path: Path):
+    payload = BytesIO()
+    content_xml = (
+        '<office:document-content '
+        'xmlns:office="urn:oasis:names:tc:opendocument:xmlns:office:1.0" '
+        'xmlns:text="urn:oasis:names:tc:opendocument:xmlns:text:1.0">'
+        '<office:body><office:text><text:p>Ario identity '
+        '<text:span>and cognitive memory</text:span></text:p></office:text></office:body>'
+        '</office:document-content>'
+    )
+    with zipfile.ZipFile(payload, "w", compression=zipfile.ZIP_DEFLATED) as archive:
+        archive.writestr("content.xml", content_xml)
+
+    extracted = r._extract_document(tmp_path / "research.odt", payload.getvalue())
+    assert "Ario identity" in extracted
+    assert "cognitive memory" in extracted
+
+
+def test_scan_repository_reports_total_byte_budget_incompleteness(tmp_path: Path, monkeypatch):
+    (tmp_path / "a.md").write_text("identity " * 10, encoding="utf-8")
+    (tmp_path / "b.md").write_text("identity " * 10, encoding="utf-8")
+    (tmp_path / "c.md").write_text("identity", encoding="utf-8")
+    monkeypatch.setattr(r, "MAX_TOTAL_BYTES", 100)
+    result = r.scan_repository(tmp_path, "identity", "e" * 40)
+    inventory = result["inventory"]
+    assert inventory["total_byte_budget_skipped"] == 1
+    assert inventory["scan_truncated"] is True
+    assert inventory["bytes_scanned"] <= 100
+
+
+def test_docx_extraction_uses_one_aggregate_office_budget(tmp_path: Path):
+    payload = BytesIO()
+    xml = (
+        '<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">'
+        '<w:body><w:p><w:r><w:t>' + ("identity " * 20_000) +
+        '</w:t></w:r></w:p></w:body></w:document>'
+    )
+    with zipfile.ZipFile(payload, "w", compression=zipfile.ZIP_DEFLATED) as archive:
+        for name in (
+            "word/document.xml",
+            "word/header1.xml",
+            "word/footer1.xml",
+            "word/footnotes.xml",
+            "word/endnotes.xml",
+        ):
+            archive.writestr(name, xml)
+
+    extracted = r._extract_document(tmp_path / "research.docx", payload.getvalue())
+    assert len(extracted) <= r.MAX_EXTRACTED_DOCUMENT_CHARS
+    assert "identity" in extracted
+
+
+def test_scan_prunes_excluded_directories_before_walking_their_contents(tmp_path: Path, monkeypatch):
+    docs = tmp_path / "docs"
+    excluded = tmp_path / "node_modules"
+    docs.mkdir()
+    excluded.mkdir()
+    (docs / "identity.md").write_text("identity and social memory", encoding="utf-8")
+    (excluded / "hidden.md").write_text("identity secret should not be read", encoding="utf-8")
+
+    actual_walk = r.os.walk
+    visited = []
+
+    def tracked_walk(root, topdown=True, followlinks=False):
+        for current, directories, files in actual_walk(
+            root, topdown=topdown, followlinks=followlinks
+        ):
+            visited.append(Path(current).relative_to(tmp_path).as_posix())
+            yield current, directories, files
+
+    monkeypatch.setattr(r.os, "walk", tracked_walk)
+    result = r.scan_repository(tmp_path, "identity", "e" * 40)
+
+    assert "." in visited
+    assert "docs" in visited
+    assert "node_modules" not in visited
+    assert result["inventory"]["repository_paths_seen"] == 1
+    assert result["inventory"]["checkout_files_scanned"] == 1
+    assert "hidden should not be read" not in result["text"]
+
+
+def test_chunk_ranking_work_budget_is_bounded_and_reported(tmp_path: Path, monkeypatch):
+    source = tmp_path / "identity.md"
+    source.write_text(
+        "\n".join(f"identity evidence line {index}" for index in range(150)),
+        encoding="utf-8",
+    )
+    monkeypatch.setattr(r, "MAX_CANDIDATE_CHUNKS_SCANNED", 2)
+
+    result = r.scan_repository(tmp_path, "identity", "f" * 40)
+    inventory = result["inventory"]
+
+    assert inventory["chunk_windows_scanned"] == 2
+    assert inventory["chunk_scan_truncated"] is True
+    assert inventory["scan_truncated"] is True
+    assert len(inventory["line_ranges_selected_for_context"]) <= 2

@@ -298,8 +298,18 @@ def _validate_paths(workflow: dict, root: Path) -> None:
                 _inside(root, diagnostic["path"])
 
 
-def _parse_recommendation(payload: Any, observation: dict) -> dict:
-    """Validate the model's narrow recommendation; never accept model-authored workflow structure."""
+def _parse_recommendation(
+    payload: Any,
+    observation: dict,
+    *,
+    allowed_pairs: tuple[tuple[str, str], ...] | None = None,
+) -> dict:
+    """Validate a narrow recommendation; never accept model-authored workflow structure.
+
+    Existing local Planner callers retain SOURCE_REVIEW_PAIRS by default.
+    External research adapters may pass a smaller, explicit allowlist when a
+    particular pair cannot fit the deterministic MAX_STEPS source-read budget.
+    """
     if not isinstance(payload, dict) or set(payload) != {
         "implementation_path", "test_path", "engineering_question", "rationale"
     }:
@@ -312,7 +322,8 @@ def _parse_recommendation(payload: Any, observation: dict) -> dict:
         raise AgentRequestError("recommendation paths must be strings")
     available = {item.get("path") for item in observation.get("planning_context", [])}
     pair = (implementation_path, test_path)
-    if pair not in SOURCE_REVIEW_PAIRS:
+    valid_pairs = SOURCE_REVIEW_PAIRS if allowed_pairs is None else allowed_pairs
+    if pair not in valid_pairs:
         raise AgentRequestError("recommendation must select one approved implementation/test pair")
     if not set(pair) <= available:
         raise AgentRequestError("recommendation selected files not both present in bounded planning_context")
@@ -419,6 +430,65 @@ def _build_deterministic_workflow(goal: str, recommendation: dict, root: Path) -
         }],
     }
     return workflow
+
+
+def prepare_validated_workflow(
+    goal: str,
+    recommendation_payload: Any,
+    workspace: str | Path,
+    *,
+    observation: dict | None = None,
+    allowed_pairs: tuple[tuple[str, str], ...] | None = None,
+) -> dict:
+    """Build a plan-only deterministic Planner workflow from an external model response.
+
+    This is the same narrow Planner contract used after the local Ollama request:
+    the caller may supply only the four-field recommendation. Paths, actions,
+    IDs, step counts, workflow structure, and execution permissions are always
+    created and validated by Ario. This function never executes the workflow.
+    """
+    root = Path(workspace).resolve()
+    if not root.is_dir():
+        raise AgentRequestError("workspace must be an existing directory")
+    current = build_observation(root)
+    if observation is None:
+        checked_observation = current
+    elif type(observation) is not dict or observation != current:
+        raise AgentRequestError("planning observation changed before validation")
+    else:
+        checked_observation = observation
+    recommendation = _parse_recommendation(
+        recommendation_payload, checked_observation, allowed_pairs=allowed_pairs
+    )
+    workflow = parse_workflow(
+        _build_deterministic_workflow(goal, recommendation, root)
+    )
+    _reject_placeholder_values(workflow)
+    _validate_paths(workflow, root)
+    _validate_plan_quality(workflow, checked_observation)
+    if any(
+        action.get("tool") != "read_text"
+        for stage in workflow["stages"]
+        for action in stage["task"]["actions"]
+    ):
+        raise AgentRequestError("external Planner route only permits deterministic read_text actions")
+    if sum(
+        len(stage["task"]["actions"]) for stage in workflow["stages"]
+    ) > MAX_STEPS:
+        raise AgentRequestError("external Planner route exceeds MAX_STEPS")
+    return {
+        "status": "PLANNER_PLAN_READY",
+        "recommendation": recommendation,
+        "workflow": workflow,
+        "planning_context_paths": [
+            item["path"] for item in checked_observation.get("planning_context", [])
+        ],
+        "max_steps": MAX_STEPS,
+        "execution_requested": False,
+        "execution_started": False,
+        "action_authorization": "NONE",
+        "claim_truth": "UNKNOWN",
+    }
 
 
 def _validate_ollama_response_framing(response) -> int | None:
@@ -1783,11 +1853,9 @@ def request_plan(
             ])
     if recommendation is None:
         raise AgentRequestError("Ollama did not produce a valid recommendation")
-    workflow = parse_workflow(_build_deterministic_workflow(goal, recommendation, root))
-    _reject_placeholder_values(workflow)
-    _validate_paths(workflow, root)
-    _validate_plan_quality(workflow, observation)
-    return workflow
+    return prepare_validated_workflow(
+        goal, recommendation, root, observation=observation
+    )["workflow"]
 
 
 INSPECTION_REQUEST_MAX_BYTES = 16_384

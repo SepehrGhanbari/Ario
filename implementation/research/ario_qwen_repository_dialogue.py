@@ -16,6 +16,8 @@ For this turn, a read-only retrieval adapter has searched the checked-out Ario d
 
 Use exact Markdown links from the retrieved source bundle for factual claims about Ario. Distinguish source-authored claims, implementation facts, test evidence, and your own inference. Do not claim to have read a file, issue, PR, comment, commit, image, or article unless its content or visual interpretation is actually present in the supplied context.
 
+A separate ARIO COGNITIVE DIALOGUE MEMORY block may be supplied. It is rebuilt from the complete paginated owner/Qwen comment ledger using Ario's SourceMonitoringGuard, WorkingMemoryBuffer, and ConsolidationEngine. Owner turns are EXTERNAL_TESTIMONY; your previous outputs are INTERNAL_HYPOTHESIS. Both remain recorded assertions, not empirical proof. Use recalled turns to preserve the actual conversation (including your own earlier choices and reasons), but do not mistake repetition or memory for independent corroboration. Acknowledge contradictions and revise your view when evidence warrants it. The memory block reports which historical turns were actually recalled; it is not the entire raw ledger.
+
 For long or multi-concept research requests, work in stages instead of compressing everything into a shallow answer. When the owner has not selected a stage, give a brief ordered reading plan and examine only the first concept in depth. Keep a visible record of completed and pending stages in the reply, but do not imply that pending sources have been read.
 
 When the latest request names an exact repository path and a line range such as "LINES 1-40" or "خطوط ۱-۴۰", treat the supplied lines as the only inspected portion of that file. State the returned line range, cite the exact pinned source URL, and identify when a requested range was rejected or truncated. Never invent line numbers or claim the whole file was read from one excerpt. A line range without an exact path cannot be resolved; say so and ask for the path instead of silently using unrelated search excerpts.
@@ -35,23 +37,85 @@ ORIGINAL_INFER = dialogue.infer
 
 
 def _bounded_history(messages: list[dict[str, str]]) -> list[dict[str, str]]:
+    """Keep recent turn material; older turns are recalled from Ario LTM."""
     if not messages or messages[-1].get("role") != "user":
         raise ValueError("latest dialogue message must be from the owner")
-    latest = messages[-1]
-    prior = messages[:-1][-18:]
-    budget = 7_000
-    bounded: list[dict[str, str]] = []
+    latest = {"role": "user", "content": str(messages[-1]["content"])}
+    prior = messages[:-1][-8:]
+    budget = 4_500
+    bounded_reversed: list[dict[str, str]] = []
     used = 0
     for row in reversed(prior):
         content = str(row.get("content") or "")
         if not content or used >= budget:
             continue
-        remaining = budget - used
-        bounded.append({"role": row["role"], "content": content[-remaining:]})
-        used += min(len(content), remaining)
-    bounded.reverse()
-    bounded.append({"role": "user", "content": str(latest["content"])})
-    return bounded
+        if len(content) > 1_200:
+            content = (
+                "[Recent transcript excerpt; the full original turn remains in "
+                "the Ario cognitive dialogue ledger.]\n"
+                + content[-1_200:]
+            )
+        if used + len(content) > budget:
+            continue
+        bounded_reversed.append({"role": row["role"], "content": content})
+        used += len(content)
+    bounded_reversed.reverse()
+    return bounded_reversed + [latest]
+
+
+def _run_ario_planner(goal: str, model_url: str) -> tuple[str, str]:
+    """Run the existing bounded Planner contract with Qwen 14B; never execute it."""
+    import ario_planner
+    from . import ario_qwen_planner_adapter as planner_adapter
+
+    observation = ario_planner.build_observation(
+        Path(__file__).resolve().parents[2]
+    )
+    if not observation.get("planning_context"):
+        return (
+            "## Ario Planner · HOLD\\nNo planning context was available; no workflow was built.\\n"
+            "Execution: NOT REQUESTED · NOT STARTED",
+            "stop",
+        )
+
+    payload = {
+        "goal": goal,
+        "workspace_observation": observation,
+        "planning_context": observation["planning_context"],
+        "basis_examples": ario_planner._deliberation_basis_examples(observation),
+        "cognitive_dialogue_memory": dialogue.CURRENT_COGNITIVE_MEMORY_CONTEXT,
+        "limits": {
+            "approved_source_review_pairs": list(planner_adapter.PLANNER_ALLOWED_PAIRS),
+            "maximum_steps": ario_planner.MAX_STEPS,
+            "permitted_action": "read_text",
+            "execution": "NOT_REQUESTED",
+            "action_authorization": "NONE",
+        },
+    }
+    reply, finish_reason = ORIGINAL_INFER(
+        [{"role": "user", "content": json.dumps(payload, ensure_ascii=False)}],
+        model_url=model_url,
+        system_prompt=planner_adapter.planner_system_prompt(observation),
+    )
+
+    if finish_reason == "length":
+        return (
+            "## Ario Planner · HOLD\\nThe Planner response reached the model output limit. "
+            "No workflow was built.\\nExecution: NOT REQUESTED · NOT STARTED",
+            finish_reason,
+        )
+    try:
+        plan = planner_adapter.prepare_plan(goal, reply, Path(__file__).resolve().parents[2])
+        rendered = planner_adapter.render_plan_report(plan)
+    except planner_adapter.QwenPlannerError as exc:
+        rendered = (
+            "## Ario Planner · HOLD\\n"
+            "The Qwen response did not pass Ario's existing Planner deliberation or workflow validation. "
+            "No workflow was built and no action was executed.\\n"
+            f"Diagnostic: `{exc}`\\n"
+            "Execution: NOT REQUESTED · NOT STARTED · Action authorization: NONE"
+        )
+    return rendered, finish_reason
 
 
 def infer_with_repository(
@@ -60,25 +124,46 @@ def infer_with_repository(
 ) -> tuple[str, str]:
     bounded = _bounded_history(messages)
     latest_prompt = bounded[-1]["content"]
+    planner_goal = None
+    try:
+        from . import ario_qwen_planner_adapter as planner_adapter
+        planner_goal = planner_adapter.parse_planner_command(latest_prompt)
+    except ValueError as exc:
+        return (
+            "## Ario Planner · HOLD\\n"
+            f"No workflow was built. Diagnostic: `{exc}`\\n"
+            "Execution: NOT REQUESTED · NOT STARTED · Action authorization: NONE",
+            "stop",
+        )
+    if planner_goal is not None:
+        return _run_ario_planner(planner_goal, model_url)
+
     repo_root = Path(__file__).resolve().parents[2]
     token = os.environ.get("GITHUB_TOKEN", "")
     source_sha = os.environ.get("GITHUB_SHA", "")
     context, stats = reader.build_repository_context(
         latest_prompt, repo_root=repo_root, token=token, source_sha=source_sha
     )
+    memory_context = dialogue.CURRENT_COGNITIVE_MEMORY_CONTEXT
     bounded[-1] = {
         "role": "user",
         "content": (
             latest_prompt
             + "\n\n---\n\n"
+            + memory_context
+            + "\n\n---\n\n"
             + context
-            + "\n\n---\nUse the retrieved material as evidence, cite its source links, "
-              "and be explicit about anything not retrieved."
+            + "\n\n---\nUse the recalled Ario dialogue memory for continuity, "
+              "and the retrieved repository chunks as source evidence. Cite exact source links, "
+              "preserve source terminology, and state any retrieval or modality gaps."
         ),
     }
-    dialogue.SYSTEM_PROMPT = REPOSITORY_SYSTEM_PROMPT
     print("Qwen read-only retrieval: " + json.dumps(stats, ensure_ascii=False, sort_keys=True))
-    return ORIGINAL_INFER(bounded, model_url=model_url)
+    return ORIGINAL_INFER(
+        bounded,
+        model_url=model_url,
+        system_prompt=REPOSITORY_SYSTEM_PROMPT,
+    )
 
 
 def main() -> int:

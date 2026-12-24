@@ -1,0 +1,129 @@
+import json
+from pathlib import Path
+
+import ario_planner
+
+from research import ario_qwen_dialogue as dialogue
+from research import ario_qwen_repository_dialogue as repository_dialogue
+
+
+ROOT = Path(__file__).resolve().parents[2]
+
+
+def _planner_response():
+    observation = ario_planner.build_observation(ROOT)
+    source = next(
+        item for item in observation["planning_context"]
+        if item["path"] == "implementation/ario_workflow.py"
+    )
+    quote = next(line.strip() for line in source["content"].splitlines() if len(line.strip()) >= 8)
+    return json.dumps({
+        "intent": "CONTINUE",
+        "reason": "A bounded read-only workflow review is useful.",
+        "recommendation": {
+            "implementation_path": "implementation/ario_workflow.py",
+            "test_path": "implementation/tests/test_workflow_runtime.py",
+            "engineering_question": (
+                "Which missing branch-condition regression should be added to "
+                "the existing bounded workflow execution contract?"
+            ),
+            "rationale": (
+                "The workflow implementation and its corresponding runtime tests "
+                "are both available in the bounded Planner context."
+            ),
+        },
+        "deliberation": {
+            "kind": "ORDINARY",
+            "basis": None,
+            "replacement_claim": None,
+            "decision_context": {
+                "evidence_state": "SUFFICIENT",
+                "inaction_cost": "LOW",
+                "inaction_rationale": None,
+                "target_reversibility": "NOT_APPLICABLE",
+                "target_impact": "LOW",
+                "evidence_refs": [{
+                    "path": "implementation/ario_workflow.py",
+                    "quote": quote,
+                }],
+                "competing_opinion_ids": [],
+                "conflict_summary": None,
+                "reconsideration_trigger": None,
+            },
+        },
+    }, ensure_ascii=False)
+
+
+def test_explicit_qwen_plan_route_calls_existing_planner_and_keeps_memory(monkeypatch):
+    captured = {}
+    monkeypatch.setattr(repository_dialogue, "ORIGINAL_INFER", lambda messages, model_url, *, system_prompt: (
+        captured.update(messages=messages, model_url=model_url, system_prompt=system_prompt)
+        or (_planner_response(), "stop")
+    ))
+    old_memory = dialogue.CURRENT_COGNITIVE_MEMORY_CONTEXT
+    old_system = dialogue.SYSTEM_PROMPT
+    dialogue.CURRENT_COGNITIVE_MEMORY_CONTEXT = "MEMORY_CONTEXT_SENTINEL"
+    try:
+        reply, reason = repository_dialogue.infer_with_repository(
+            [{"role": "user", "content": "/plan Review the workflow planner"}],
+            model_url="http://127.0.0.1:18080/v1/chat/completions",
+        )
+    finally:
+        dialogue.CURRENT_COGNITIVE_MEMORY_CONTEXT = old_memory
+
+    assert reason == "stop"
+    assert "PLANNER_PLAN_READY" in reply
+    assert "read-only workflow" in reply
+    assert "NOT REQUESTED" in reply
+    assert captured["model_url"] == "http://127.0.0.1:18080/v1/chat/completions"
+    assert "MEMORY_CONTEXT_SENTINEL" in captured["messages"][0]["content"]
+    assert "matching the JSON schema below" in captured["system_prompt"]
+    assert dialogue.SYSTEM_PROMPT == old_system
+
+
+def test_regular_repository_dialogue_uses_per_call_retrieval_prompt(monkeypatch):
+    captured = {}
+    monkeypatch.setattr(
+        repository_dialogue.reader,
+        "build_repository_context",
+        lambda *args, **kwargs: ("READ_ONLY_SOURCE_BUNDLE", {"selected_chunks": 1}),
+    )
+    monkeypatch.setattr(
+        repository_dialogue,
+        "ORIGINAL_INFER",
+        lambda messages, model_url, *, system_prompt: (
+            captured.update(messages=messages, model_url=model_url, system_prompt=system_prompt)
+            or ("A source-grounded answer.", "stop")
+        ),
+    )
+    old_memory = dialogue.CURRENT_COGNITIVE_MEMORY_CONTEXT
+    old_system = dialogue.SYSTEM_PROMPT
+    dialogue.CURRENT_COGNITIVE_MEMORY_CONTEXT = "MEMORY_CONTEXT_SENTINEL"
+    try:
+        reply, reason = repository_dialogue.infer_with_repository(
+            [{"role": "user", "content": "Explain the working memory bound"}]
+        )
+    finally:
+        dialogue.CURRENT_COGNITIVE_MEMORY_CONTEXT = old_memory
+
+    assert (reply, reason) == ("A source-grounded answer.", "stop")
+    assert captured["system_prompt"] == repository_dialogue.REPOSITORY_SYSTEM_PROMPT
+    assert "MEMORY_CONTEXT_SENTINEL" in captured["messages"][-1]["content"]
+    assert "READ_ONLY_SOURCE_BUNDLE" in captured["messages"][-1]["content"]
+    assert dialogue.SYSTEM_PROMPT == old_system
+
+
+def test_planner_output_limit_fails_closed_without_workflow(monkeypatch):
+    monkeypatch.setattr(
+        repository_dialogue,
+        "ORIGINAL_INFER",
+        lambda messages, model_url, *, system_prompt: ("{}", "length"),
+    )
+    reply, reason = repository_dialogue._run_ario_planner(
+        "Review the workflow planner",
+        "http://127.0.0.1:18080/v1/chat/completions",
+    )
+    assert reason == "length"
+    assert "HOLD" in reply
+    assert "No workflow was built" in reply
+    assert "NOT STARTED" in reply

@@ -73,7 +73,11 @@ def test_build_history_pairs_owner_prompts_with_marked_bot_replies():
         {
             "id": 102, "created_at": "2026-12-23T10:01:00Z",
             "user": {"login": m.BOT_LOGIN},
-            "body": m.DIALOGUE_MARKER + "\nmetadata\n\nFirst answer",
+            "body": (
+                m.DIALOGUE_MARKER + "\n"
+                + m.REPLY_MARKER_PREFIX + "101 -->"
+                + "\nmetadata\n\nFirst answer"
+            ),
         },
         {
             "id": 103, "created_at": "2026-12-23T10:02:00Z",
@@ -86,7 +90,11 @@ def test_build_history_pairs_owner_prompts_with_marked_bot_replies():
         {
             "id": 124, "created_at": "2026-12-24T00:01:00Z",
             "user": {"login": m.BOT_LOGIN},
-            "body": m.DIALOGUE_MARKER + "\nmetadata\n\nFuture reply must not leak",
+            "body": (
+                m.DIALOGUE_MARKER + "\n"
+                + m.REPLY_MARKER_PREFIX + "123 -->"
+                + "\nmetadata\n\nFuture reply must not leak"
+            ),
         },
     ]
     rows = m.build_history(comments, trigger, 123)
@@ -132,10 +140,13 @@ def test_history_requires_triggering_comment_and_ignores_unmarked_bot_text():
         }, 123)
 
 
-def test_idempotency_marker_requires_actions_bot_author():
+def test_idempotency_marker_requires_a_valid_actions_bot_reply():
+    valid_reply = m.render_comment(
+        "A previously published answer.", 123, "514999", "a" * 40, "stop"
+    )
     rows = [
-        {"user": {"login": "attacker"}, "body": m.REPLY_MARKER_PREFIX + "123 -->"},
-        {"user": {"login": m.BOT_LOGIN}, "body": m.REPLY_MARKER_PREFIX + "123 -->"},
+        {"user": {"login": "attacker"}, "body": valid_reply},
+        {"user": {"login": m.BOT_LOGIN}, "body": valid_reply},
     ]
     assert m.already_replied(rows, 123)
     assert not m.already_replied(rows[:1], 123)
@@ -212,7 +223,13 @@ def test_run_posts_only_to_the_dedicated_issue_and_skips_duplicate(monkeypatch):
     def already(path, token, method="GET", payload=None):
         return [{
             "user": {"login": m.BOT_LOGIN},
-            "body": m.DIALOGUE_MARKER + "\n" + m.REPLY_MARKER_PREFIX + "123 -->",
+            "body": m.render_comment(
+                "A previously published answer.",
+                123,
+                "514999",
+                "a" * 40,
+                "stop",
+            ),
         }]
     monkeypatch.setattr(m, "_api_request", already)
     assert m.run(row, "test-token", "514999", "a" * 40) == "ALREADY_REPLIED"
@@ -222,3 +239,171 @@ def test_model_system_prompt_limits_tools_and_repository_authority():
     assert "no tools" in m.SYSTEM_PROMPT
     assert "no repository access" in m.SYSTEM_PROMPT
     assert "no authority to change Ario" in m.SYSTEM_PROMPT
+
+
+def test_fetch_all_dialogue_comments_paginates_to_exact_configured_ceiling(monkeypatch):
+    seen = []
+
+    def fake_api(path, token, method="GET", payload=None):
+        seen.append(path)
+        import urllib.parse
+        page = int(urllib.parse.parse_qs(urllib.parse.urlsplit(path).query)["page"][0])
+        if page <= 50:
+            base = (page - 1) * 100
+            return [{"id": base + index + 1, "body": "comment"} for index in range(100)]
+        return []
+
+    monkeypatch.setattr(m, "_api_request", fake_api)
+    comments = m.fetch_all_dialogue_comments("test-token")
+
+    assert len(comments) == m.MAX_DIALOGUE_COMMENTS == 5_000
+    assert len(seen) == 51
+    assert "page=1" in seen[0]
+    assert "page=51" in seen[-1]
+
+
+def test_fetch_all_dialogue_comments_fails_closed_above_comment_ceiling(monkeypatch):
+    calls = 0
+
+    def fake_api(path, token, method="GET", payload=None):
+        nonlocal calls
+        calls += 1
+        import urllib.parse
+        page = int(urllib.parse.parse_qs(urllib.parse.urlsplit(path).query)["page"][0])
+        if page <= 50:
+            base = (page - 1) * 100
+            return [{"id": base + index + 1, "body": "comment"} for index in range(100)]
+        return [{"id": 5_001, "body": "over-limit"}]
+
+    monkeypatch.setattr(m, "_api_request", fake_api)
+    with pytest.raises(ValueError, match="exceeded its configured limit"):
+        m.fetch_all_dialogue_comments("test-token")
+    assert calls == 51
+
+
+def test_infer_uses_per_call_system_prompt_without_mutating_default(monkeypatch):
+    seen = {}
+    class FakeResponse:
+        def __enter__(self):
+            return self
+        def __exit__(self, *args):
+            return False
+        def read(self, limit):
+            return b'{"choices":[{"message":{"content":"Planner response"},"finish_reason":"stop"}]}'
+
+    def fake_open(self, request, timeout=0):
+        seen["payload"] = __import__("json").loads(request.data.decode("utf-8"))
+        return FakeResponse()
+
+    original = m.SYSTEM_PROMPT
+    monkeypatch.setattr("urllib.request.OpenerDirector.open", fake_open)
+
+    reply, reason = m.infer(
+        [{"role": "user", "content": "Plan"}],
+        system_prompt="PER_CALL_PLANNER_SYSTEM",
+    )
+
+    assert reply == "Planner response"
+    assert reason == "stop"
+    assert seen["payload"]["messages"][0] == {
+        "role": "system",
+        "content": "PER_CALL_PLANNER_SYSTEM",
+    }
+    assert m.SYSTEM_PROMPT == original
+
+
+def test_build_history_places_delayed_bot_reply_before_next_owner_turn():
+    first_owner = {
+        "id": 101,
+        "created_at": "2026-12-24T10:00:00Z",
+        "user": {"login": m.OWNER_LOGIN},
+        "body": "/qwen First question",
+    }
+    second_owner = {
+        "id": 102,
+        "created_at": "2026-12-24T10:01:00Z",
+        "user": {"login": m.OWNER_LOGIN},
+        "body": "/qwen Second question",
+    }
+    delayed_reply = {
+        "id": 103,
+        "created_at": "2026-12-24T10:02:00Z",
+        "user": {"login": m.BOT_LOGIN},
+        "body": (
+            m.DIALOGUE_MARKER + "\n"
+            + m.REPLY_MARKER_PREFIX + "101 -->"
+            + "\nmetadata\n\nAnswer to the first question"
+        ),
+    }
+    trigger = second_owner
+
+    history = m.build_history(
+        [first_owner, second_owner, delayed_reply],
+        trigger,
+        second_owner["id"],
+    )
+
+    assert history == [
+        {"role": "user", "content": "First question"},
+        {"role": "assistant", "content": "Answer to the first question"},
+        {"role": "user", "content": "Second question"},
+    ]
+
+
+def test_build_history_rejects_marked_reply_without_owner_parent():
+    orphan_reply = {
+        "id": 103,
+        "created_at": "2026-12-24T10:02:00Z",
+        "user": {"login": m.BOT_LOGIN},
+        "body": (
+            m.DIALOGUE_MARKER + "\n"
+            + m.REPLY_MARKER_PREFIX + "99 -->"
+            + "\nmetadata\n\nOrphan answer"
+        ),
+    }
+    trigger = {
+        "id": 102,
+        "created_at": "2026-12-24T10:01:00Z",
+        "user": {"login": m.OWNER_LOGIN},
+        "body": "/qwen Current question",
+    }
+
+    with pytest.raises(ValueError, match="HOLD_QWEN_REPLY_TARGET_OWNER_MISSING"):
+        m.build_history([trigger, orphan_reply], trigger, trigger["id"])
+
+
+def test_already_replied_requires_valid_nonempty_reply_body():
+    owner_id = 140
+    empty_reply = {
+        "id": 141,
+        "user": {"login": m.BOT_LOGIN},
+        "body": (
+            m.DIALOGUE_MARKER + "\n"
+            + m.REPLY_MARKER_PREFIX + str(owner_id) + " -->"
+            + "\n**Qwen metadata only**"
+        ),
+    }
+
+    with pytest.raises(ValueError, match="HOLD_QWEN_REPLY_CONTENT_MISSING"):
+        m.already_replied([empty_reply], owner_id)
+
+
+def test_build_history_rejects_empty_marked_qwen_reply():
+    owner = {
+        "id": 150,
+        "created_at": "2026-12-24T10:00:00Z",
+        "user": {"login": m.OWNER_LOGIN},
+        "body": "/qwen Current question",
+    }
+    empty_reply = {
+        "id": 151,
+        "created_at": "2026-12-24T10:01:00Z",
+        "user": {"login": m.BOT_LOGIN},
+        "body": (
+            m.DIALOGUE_MARKER + "\n"
+            + m.REPLY_MARKER_PREFIX + "150 -->"
+            + "\n**Qwen metadata only**"
+        ),
+    }
+    with pytest.raises(ValueError, match="HOLD_QWEN_REPLY_CONTENT_MISSING"):
+        m.build_history([owner, empty_reply], owner, owner["id"])
