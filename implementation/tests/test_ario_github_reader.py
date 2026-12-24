@@ -363,7 +363,7 @@ def test_scan_prunes_excluded_directories_before_walking_their_contents(tmp_path
 def test_chunk_ranking_work_budget_is_bounded_and_reported(tmp_path: Path, monkeypatch):
     source = tmp_path / "identity.md"
     source.write_text(
-        "\\n".join(f"identity evidence line {index}" for index in range(150)),
+        "\n".join(f"identity evidence line {index}" for index in range(150)),
         encoding="utf-8",
     )
     monkeypatch.setattr(r, "MAX_CANDIDATE_CHUNKS_SCANNED", 2)
