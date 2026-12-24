@@ -276,8 +276,13 @@ class SourceMonitoringGuard:
         attribution_id: Optional[str] = None,
         parent_attribution_ids: Sequence[str] = (),
         falsification_condition: Optional[str] = None,
+        created_at: Optional[str] = None,
     ) -> SourceAttribution:
-        """Register an internal speculative claim (generated token / planner thought)."""
+        """Register an internal speculative claim (generated token / planner thought).
+
+        Callers replaying an independently retained event stream may supply its
+        original timestamp so deterministic event identity survives reconstruction.
+        """
         attr_id = attribution_id or f"ATTR-HYP-{_sha256_hex(assertion)[:12]}"
         attr = SourceAttribution(
             attribution_id=attr_id,
@@ -286,6 +291,7 @@ class SourceMonitoringGuard:
             veracity_state=VeracityState.UNVERIFIED_HYPOTHESIS,
             provenance=None,
             parent_attribution_ids=tuple(parent_attribution_ids),
+            created_at=created_at or datetime.now(timezone.utc).isoformat(),
             falsification_condition=falsification_condition,
         )
         return self._register(attr)
@@ -296,8 +302,13 @@ class SourceMonitoringGuard:
         assertion: str,
         attribution_id: Optional[str] = None,
         falsification_condition: Optional[str] = None,
+        created_at: Optional[str] = None,
     ) -> SourceAttribution:
-        """Register an unverified claim from an external human or third-party input."""
+        """Register an unverified claim from an external human or third-party input.
+
+        Callers replaying an independently retained event stream may supply its
+        original timestamp so deterministic event identity survives reconstruction.
+        """
         attr_id = attribution_id or f"ATTR-EXT-{_sha256_hex(assertion)[:12]}"
         attr = SourceAttribution(
             attribution_id=attr_id,
@@ -306,6 +317,7 @@ class SourceMonitoringGuard:
             veracity_state=VeracityState.EXTERNAL_ASSERTION,
             provenance=None,
             parent_attribution_ids=(),
+            created_at=created_at or datetime.now(timezone.utc).isoformat(),
             falsification_condition=falsification_condition,
         )
         return self._register(attr)
