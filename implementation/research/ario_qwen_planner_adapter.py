@@ -155,6 +155,13 @@ def prepare_plan(
         )
     except PlannerChoiceEnded as exc:
         stopped = dict(exc.report)
+        if (
+            stopped.get("state") != "STOPPED_BY_AGENT_OUTPUT"
+            or stopped.get("reason") != "AUTHORITATIVE_STOP"
+        ):
+            raise QwenPlannerError(
+                "HOLD_PLANNER_PAUSED_OR_DELIBERATION_UNRESOLVED"
+            ) from exc
         return {
             "status": "PLANNER_STOPPED",
             "goal": goal,
