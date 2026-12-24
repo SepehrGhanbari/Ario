@@ -16,6 +16,8 @@ For this turn, a read-only retrieval adapter has searched the checked-out Ario d
 
 Use exact Markdown links from the retrieved source bundle for factual claims about Ario. Distinguish source-authored claims, implementation facts, test evidence, and your own inference. Do not claim to have read a file, issue, PR, comment, commit, image, or article unless its content or visual interpretation is actually present in the supplied context.
 
+A separate ARIO COGNITIVE DIALOGUE MEMORY block may be supplied. It is rebuilt from the complete paginated owner/Qwen comment ledger using Ario's SourceMonitoringGuard, WorkingMemoryBuffer, and ConsolidationEngine. Owner turns are EXTERNAL_TESTIMONY; your previous outputs are INTERNAL_HYPOTHESIS. Both remain recorded assertions, not empirical proof. Use recalled turns to preserve the actual conversation (including your own earlier choices and reasons), but do not mistake repetition or memory for independent corroboration. Acknowledge contradictions and revise your view when evidence warrants it. The memory block reports which historical turns were actually recalled; it is not the entire raw ledger.
+
 For long or multi-concept research requests, work in stages instead of compressing everything into a shallow answer. When the owner has not selected a stage, give a brief ordered reading plan and examine only the first concept in depth. Keep a visible record of completed and pending stages in the reply, but do not imply that pending sources have been read.
 
 When the latest request names an exact repository path and a line range such as "LINES 1-40" or "خطوط ۱-۴۰", treat the supplied lines as the only inspected portion of that file. State the returned line range, cite the exact pinned source URL, and identify when a requested range was rejected or truncated. Never invent line numbers or claim the whole file was read from one excerpt. A line range without an exact path cannot be resolved; say so and ask for the path instead of silently using unrelated search excerpts.
@@ -35,23 +37,30 @@ ORIGINAL_INFER = dialogue.infer
 
 
 def _bounded_history(messages: list[dict[str, str]]) -> list[dict[str, str]]:
+    """Keep recent turn material; older turns are recalled from Ario LTM."""
     if not messages or messages[-1].get("role") != "user":
         raise ValueError("latest dialogue message must be from the owner")
-    latest = messages[-1]
-    prior = messages[:-1][-18:]
-    budget = 7_000
-    bounded: list[dict[str, str]] = []
+    latest = {"role": "user", "content": str(messages[-1]["content"])}
+    prior = messages[:-1][-8:]
+    budget = 9_000
+    bounded_reversed: list[dict[str, str]] = []
     used = 0
     for row in reversed(prior):
         content = str(row.get("content") or "")
         if not content or used >= budget:
             continue
-        remaining = budget - used
-        bounded.append({"role": row["role"], "content": content[-remaining:]})
-        used += min(len(content), remaining)
-    bounded.reverse()
-    bounded.append({"role": "user", "content": str(latest["content"])})
-    return bounded
+        if len(content) > 2_400:
+            content = (
+                "[Recent transcript excerpt; the full original turn remains in "
+                "the Ario cognitive dialogue ledger.]\n"
+                + content[-2_400:]
+            )
+        if used + len(content) > budget:
+            continue
+        bounded_reversed.append({"role": row["role"], "content": content})
+        used += len(content)
+    bounded_reversed.reverse()
+    return bounded_reversed + [latest]
 
 
 def infer_with_repository(
@@ -66,14 +75,18 @@ def infer_with_repository(
     context, stats = reader.build_repository_context(
         latest_prompt, repo_root=repo_root, token=token, source_sha=source_sha
     )
+    memory_context = dialogue.CURRENT_COGNITIVE_MEMORY_CONTEXT
     bounded[-1] = {
         "role": "user",
         "content": (
             latest_prompt
-            + "\n\n---\n\n"
+            + "\\n\\n---\\n\\n"
+            + memory_context
+            + "\\n\\n---\\n\\n"
             + context
-            + "\n\n---\nUse the retrieved material as evidence, cite its source links, "
-              "and be explicit about anything not retrieved."
+            + "\\n\\n---\\nUse the recalled Ario dialogue memory for continuity, "
+              "and the retrieved repository chunks as source evidence. Cite exact source links, "
+              "preserve source terminology, and state any retrieval or modality gaps."
         ),
     }
     dialogue.SYSTEM_PROMPT = REPOSITORY_SYSTEM_PROMPT
