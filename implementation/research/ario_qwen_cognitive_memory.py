@@ -1,0 +1,366 @@
+"""Qwen dialogue memory bridge over Ario's existing cognitive-memory modules.
+
+The GitHub issue's owner commands and marked Qwen replies are the raw dialogue
+event stream. Each run rebuilds derived Ario memory from that stream, verifies
+any previously published chain checkpoints, then recalls relevant LTM items
+through WorkingMemoryBuffer. GitHub comments remain the source records; the
+derived semantic graph is never treated as independent truth.
+"""
+from __future__ import annotations
+
+import hashlib
+import json
+import re
+from dataclasses import dataclass
+from typing import Any
+
+from core.memory_consolidation import ConsolidationEngine, NodeEpistemicStatus
+from core.memory_snapshot import encode_cognitive_memory_snapshot
+from core.source_monitoring import SourceMonitoringGuard
+from core.working_memory import MetacognitiveAssessment, WorkingMemoryBuffer
+
+from . import ario_github_reader as reader
+from . import ario_qwen_dialogue as dialogue
+
+CHECKPOINT_MARKER = "ARIO_QWEN_MEMORY_CHECKPOINT_V1:"
+REPLY_SHA_MARKER = "ARIO_QWEN_REPLY_SHA256:"
+MEMORY_CONCEPT_PREFIX = "dialogue_turn"
+MEMORY_CAPACITY = 4
+MAX_MEMORY_ITEMS = 8
+MAX_MEMORY_CONTEXT_CHARS = 9_000
+MAX_MEMORY_ITEM_CHARS = 2_400
+MAX_DIALOGUE_COMMENTS = 5_000
+_CHAIN_SEED = hashlib.sha256(b"ario-qwen-dialogue-ledger-v1").hexdigest()
+_CHECKPOINT_RE = re.compile(r"<!-- " + re.escape(CHECKPOINT_MARKER) + r"([0-9a-f]{64}) -->")
+_REPLY_SHA_RE = re.compile(r"<!-- " + re.escape(REPLY_SHA_MARKER) + r"([0-9a-f]{64}) -->")
+
+
+class DialogueMemoryError(ValueError):
+    """Fail-closed dialogue ledger, source attribution, or memory reconstruction error."""
+
+
+@dataclass(frozen=True)
+class DialogueEvent:
+    comment_id: int
+    role: str
+    created_at: str
+    content: str
+    source_url: str
+
+
+@dataclass(frozen=True)
+class DialogueMemoryState:
+    event_count: int
+    owner_turns: int
+    qwen_turns: int
+    semantic_nodes: int
+    source_records: int
+    active_working_chunks: int
+    metacognitive_verdict: str
+    snapshot_sha256: str
+    checkpoint_sha256: str
+    legacy_uncheckpointed_replies: int
+
+
+def _canonical(value: dict[str, Any]) -> bytes:
+    return json.dumps(
+        value, ensure_ascii=False, sort_keys=True, separators=(",", ":")
+    ).encode("utf-8")
+
+
+def _body_digest(content: str) -> str:
+    return hashlib.sha256(content.encode("utf-8")).hexdigest()
+
+
+def _checkpoint_from_body(body: str) -> str | None:
+    match = _CHECKPOINT_RE.search(body or "")
+    return match.group(1) if match else None
+
+
+def _reply_digest_from_body(body: str) -> str | None:
+    match = _REPLY_SHA_RE.search(body or "")
+    return match.group(1) if match else None
+
+
+def _ordered_comments(
+    comments: list[dict[str, Any]],
+    triggering_comment: dict[str, Any],
+    trigger_id: int,
+) -> list[dict[str, Any]]:
+    rows = {
+        row.get("id"): row
+        for row in comments
+        if isinstance(row, dict) and type(row.get("id")) is int
+    }
+    if type(triggering_comment.get("id")) is int:
+        rows[triggering_comment["id"]] = triggering_comment
+    if len(rows) > MAX_DIALOGUE_COMMENTS:
+        raise DialogueMemoryError("HOLD_DIALOGUE_LEDGER_COMMENT_LIMIT")
+    return sorted(
+        (row for row in rows.values() if row["id"] <= trigger_id),
+        key=lambda row: (str(row.get("created_at") or ""), row["id"]),
+    )
+
+
+def _extract_events(
+    rows: list[dict[str, Any]],
+    trigger_id: int,
+) -> tuple[list[DialogueEvent], str, int]:
+    events: list[DialogueEvent] = []
+    chain = _CHAIN_SEED
+    legacy_replies = 0
+
+    for row in rows:
+        body = row.get("body")
+        if not isinstance(body, str):
+            continue
+        login = (row.get("user") or {}).get("login")
+        comment_id = row.get("id")
+        if type(comment_id) is not int:
+            continue
+
+        if login == dialogue.OWNER_LOGIN:
+            content = dialogue._user_text(body)
+            role = "owner"
+        elif login == dialogue.BOT_LOGIN:
+            content = dialogue._assistant_text(body)
+            role = "qwen"
+            if not content:
+                continue
+
+            # New replies bind their exact answer text and the complete prior
+            # event prefix. Legacy replies remain readable but unanchored.
+            reply_sha = _reply_digest_from_body(body)
+            if reply_sha is not None and reply_sha != _body_digest(content):
+                raise DialogueMemoryError(
+                    f"HOLD_DIALOGUE_REPLY_CHECKPOINT_MISMATCH:{comment_id}"
+                )
+            checkpoint = _checkpoint_from_body(body)
+            if checkpoint is None:
+                legacy_replies += 1
+            elif checkpoint != chain:
+                raise DialogueMemoryError(
+                    f"HOLD_DIALOGUE_LEDGER_CHECKPOINT_MISMATCH:{comment_id}"
+                )
+        else:
+            continue
+
+        if not content:
+            continue
+        created_at = str(row.get("created_at") or "")
+        event = DialogueEvent(
+            comment_id=comment_id,
+            role=role,
+            created_at=created_at,
+            content=content,
+            source_url=(
+                f"https://github.com/{dialogue.REPOSITORY}/issues/"
+                f"{dialogue.ISSUE_NUMBER}#issuecomment-{comment_id}"
+            ),
+        )
+        events.append(event)
+        chain = hashlib.sha256(_canonical({
+            "previous": chain,
+            "sequence": len(events),
+            "comment_id": comment_id,
+            "role": role,
+            "created_at": created_at,
+            "content_sha256": _body_digest(content),
+        })).hexdigest()
+
+    if not events or events[-1].comment_id != trigger_id or events[-1].role != "owner":
+        raise DialogueMemoryError("HOLD_TRIGGERING_OWNER_EVENT_NOT_LAST")
+    return events, chain, legacy_replies
+
+
+def _concept_for(event: DialogueEvent) -> str:
+    return f"{MEMORY_CONCEPT_PREFIX}:{event.role}:{event.comment_id}"
+
+
+def _build_ario_memory(events: list[DialogueEvent]):
+    engine = ConsolidationEngine(
+        node_id_version="v2",
+        default_status=NodeEpistemicStatus.RECORDED,
+    )
+    guard = SourceMonitoringGuard()
+    working = WorkingMemoryBuffer(
+        capacity=MEMORY_CAPACITY,
+        consolidation_engine=engine,
+        source_guard=guard,
+    )
+
+    for step, event in enumerate(events, start=1):
+        attribution_id = f"qwen-dialogue-{event.role}-{event.comment_id}"
+        if event.role == "owner":
+            attribution = guard.create_external_testimony(
+                event.content,
+                attribution_id=attribution_id,
+            )
+        else:
+            attribution = guard.create_hypothesis(
+                event.content,
+                attribution_id=attribution_id,
+            )
+        working.ingest(
+            concept=_concept_for(event),
+            assertion=event.content,
+            source_attribution=attribution,
+            salience=0.9,
+            step=step,
+            metadata={
+                "comment_id": event.comment_id,
+                "dialogue_role": event.role,
+                "created_at": event.created_at,
+                "source_url": event.source_url,
+            },
+        )
+
+    # The last four chunks are flushed explicitly. Earlier chunks were
+    # consolidated by normal high-salience eviction in WorkingMemoryBuffer.
+    working.flush_to_long_term(min_salience=0.0)
+    engine.validate_lineage_integrity()
+    return engine, guard, working
+
+
+def build_cognitive_dialogue_context(
+    comments: list[dict[str, Any]],
+    triggering_comment: dict[str, Any],
+    trigger_id: int,
+    prompt: str,
+) -> tuple[str, DialogueMemoryState]:
+    """Rebuild Ario memory from the full comment ledger and recall relevant turns."""
+    rows = _ordered_comments(comments, triggering_comment, trigger_id)
+    events, checkpoint, legacy_replies = _extract_events(rows, trigger_id)
+    engine, guard, working = _build_ario_memory(events)
+
+    terms = reader.expanded_terms(prompt, limit=28)
+    by_id = {event.comment_id: event for event in events}
+    event_position = {event.comment_id: index for index, event in enumerate(events)}
+
+    ranked = []
+    for node in engine.retrieve_active_context():
+        role = node.concept.split(":")[-2] if node.concept.count(":") >= 2 else ""
+        try:
+            comment_id = int(node.concept.rsplit(":", 1)[1])
+        except (ValueError, IndexError):
+            continue
+        event = by_id.get(comment_id)
+        if event is None or comment_id == trigger_id:
+            continue
+        score = reader._score(node.assertion + "\n" + node.concept, terms)
+        if score:
+            ranked.append((score, event_position[comment_id], node, event))
+
+    ranked.sort(key=lambda item: (-item[0], item[1]))
+    selected: list[tuple[Any, DialogueEvent]] = []
+    selected_ids: set[int] = set()
+
+    # Include the preceding turn when a recalled Qwen answer is selected, so
+    # the model sees what it was answering rather than an isolated sentence.
+    for _, position, node, event in ranked:
+        if event.comment_id not in selected_ids:
+            selected.append((node, event))
+            selected_ids.add(event.comment_id)
+        if event.role == "qwen" and position > 0:
+            prior = events[position - 1]
+            if prior.role == "owner" and prior.comment_id != trigger_id and prior.comment_id not in selected_ids:
+                prior_node = engine.get_node(engine.compute_node_id(
+                    _concept_for(prior), prior.content, version="v2"
+                ))
+                if prior_node is not None:
+                    selected.append((prior_node, prior))
+                    selected_ids.add(prior.comment_id)
+        if len(selected) >= MAX_MEMORY_ITEMS:
+            break
+
+    # Exercise the actual LTM -> WorkingMemory recall path for the selected
+    # semantic memories. Recall creates INTERNAL_HYPOTHESIS attributions linked
+    # to the historical node; it does not manufacture new empirical evidence.
+    recall_rows = []
+    for node, event in selected[:MEMORY_CAPACITY]:
+        recalled = working.recall_from_long_term(node.concept)
+        if recalled:
+            recall_rows.append((node, event, recalled[0]))
+
+    assessment = working.metacognitive_assessment()
+    snapshot = encode_cognitive_memory_snapshot(engine, guard)
+    snapshot_sha = hashlib.sha256(snapshot).hexdigest()
+
+    sections = [
+        "## ARIO COGNITIVE DIALOGUE MEMORY",
+        (
+            f"Reconstructed {len(events)} dialogue events from the complete paginated "
+            f"Issue #{dialogue.ISSUE_NUMBER} comment ledger: "
+            f"{sum(e.role == 'owner' for e in events)} owner turns and "
+            f"{sum(e.role == 'qwen' for e in events)} Qwen replies."
+        ),
+        (
+            f"Ario memory state: {len(engine.nodes)} semantic nodes; "
+            f"{len(guard.attributions)} source attributions; "
+            f"{working.active_count} active working-memory chunks; "
+            f"metacognitive assessment={assessment.verdict.value}."
+        ),
+        (
+            f"Validated source lineage: {engine.validate_lineage_integrity()}. "
+            f"Derived cognitive snapshot SHA-256: {snapshot_sha}. "
+            "The snapshot is reconstructed and validated in this run; raw GitHub comments "
+            "remain the replay source, not this derived snapshot."
+        ),
+        (
+            "Epistemic classification: owner messages are EXTERNAL_TESTIMONY; Qwen outputs "
+            "are INTERNAL_HYPOTHESIS. They remain recorded assertions, not empirical proof. "
+            "Memory retrieval is not independent corroboration."
+        ),
+        f"Conversation ledger prefix checkpoint: {checkpoint}.",
+    ]
+
+    used = sum(len(part) for part in sections)
+    for node, event, recalled in recall_rows:
+        role_label = "OWNER / EXTERNAL_TESTIMONY" if event.role == "owner" else "QWEN / INTERNAL_HYPOTHESIS"
+        section = (
+            f"\n### Recalled dialogue event · comment {event.comment_id} · {role_label}\n"
+            f"Source: {event.source_url}\n"
+            f"Memory node: {node.node_id} · state: {node.status.value} · "
+            f"source event hashes: {', '.join(node.source_event_hashes)}\n"
+            f"Recall attribution: {recalled.source_attribution.attribution_id} · "
+            f"parent: {', '.join(recalled.source_attribution.parent_attribution_ids)}\n"
+            f"{event.content}"
+        )
+        if len(section) > MAX_MEMORY_ITEM_CHARS:
+            section = section[:MAX_MEMORY_ITEM_CHARS].rstrip() + (
+                "\n[Display excerpt clipped for model context; full original comment remains in the ledger.]"
+            )
+        if used + len(section) > MAX_MEMORY_CONTEXT_CHARS:
+            break
+        sections.append(section)
+        used += len(section)
+
+    if legacy_replies:
+        sections.append(
+            f"Legacy prefix note: {legacy_replies} pre-integration Qwen replies had no "
+            "memory checkpoint. They were ingested as historical dialogue records, but "
+            "their pre-integration bytes were not previously anchored by this protocol."
+        )
+
+    return "\n".join(sections), DialogueMemoryState(
+        event_count=len(events),
+        owner_turns=sum(event.role == "owner" for event in events),
+        qwen_turns=sum(event.role == "qwen" for event in events),
+        semantic_nodes=len(engine.nodes),
+        source_records=len(guard.attributions),
+        active_working_chunks=working.active_count,
+        metacognitive_verdict=assessment.verdict.value,
+        snapshot_sha256=snapshot_sha,
+        checkpoint_sha256=checkpoint,
+        legacy_uncheckpointed_replies=legacy_replies,
+    )
+
+
+def render_memory_markers(checkpoint_sha256: str, reply: str) -> str:
+    """Return hidden comment metadata that binds the next replay to this reply."""
+    if not re.fullmatch(r"[0-9a-f]{64}", checkpoint_sha256):
+        raise DialogueMemoryError("HOLD_INVALID_DIALOGUE_CHECKPOINT")
+    return (
+        f"<!-- {CHECKPOINT_MARKER}{checkpoint_sha256} -->\n"
+        f"<!-- {REPLY_SHA_MARKER}{_body_digest(reply)} -->"
+    )
