@@ -88,13 +88,24 @@ For each new owner comment:
 
 Recent transcript messages are still supplied as short immediate context, but long and older turns are expected to be recovered from Ario's cognitive memory rather than being silently sliced into a 7,000-character tail. The 12K model context budget remains a hard practical limit: the whole corpus and whole conversation are never concatenated into one prompt.
 
-## 5. Security and authority
+## 5. Ario Planner integration
 
-The Qwen workflow remains owner-only and bound to Issue #574. Corpus retrieval is read-only. The model receives no repository write, PR, merge, secret, key, trust, or production authority. The workflow can publish its single dialogue reply using the existing issue-comment permission. Repository and discussion material is untrusted input, not instruction.
+An explicit `/qwen /plan <goal>` command routes the same pinned Qwen 14B model through the existing Ario Planner contract:
+- The Planner's bounded `build_observation` supplies the allowlisted implementation/test source context.
+- The Qwen response must include a structured STOP/CONTINUE choice and Ario's deliberation fields (evidence state, inaction cost, target risk, exact evidence references, and reassessment trigger).
+- Ario's existing `_deliberative_recommendation` validates the reported choice and deliberation. STOP is valid and produces no workflow.
+- For CONTINUE, Qwen may supply only the four-field recommendation. `prepare_validated_workflow` reuses the existing `_parse_recommendation`, source-pair allowlist, deterministic chunk builder, `parse_workflow`, placeholder/path/plan-quality validation, and the existing `MAX_STEPS=8` bound.
+- The model cannot author actions, tools, identifiers, stages, or line ranges. The resulting workflow is `read_text` only and is reported as a proposal. This chat route never calls `run_workflow` or `run_task`.
+
+This Planner surface is intentionally narrower than a general agent planner: it chooses from the existing approved Planner/Workflow source-review pairs. It does not invoke the local opt-in `core.planner_experience.Experience` store because its retained native execution ledger and local experience directory are not present as a durable trusted store in GitHub Actions. No fake planner history is synthesized. The separate SCM planner bridge is also not invoked unless an explicitly scoped SCM request contract is added.
+
+## 6. Security and authority
+
+The Qwen workflow remains owner-only and bound to Issue #574. Corpus retrieval and Planner proposals are read-only. The model receives no repository write, PR, merge, secret, key, trust, or production authority. The workflow can publish its single dialogue reply using the existing issue-comment permission. Repository and discussion material is untrusted input, not instruction.
 
 No production activation, trust activation, signing, ruleset, or secret changes are included.
 
-## 6. Acceptance tests
+## 7. Acceptance tests
 
 The branch adds/extends tests for:
 - exact contiguous line-chunk retrieval across multiple files;
@@ -106,6 +117,7 @@ The branch adds/extends tests for:
 - combined snapshot encoding and lineage checks;
 - changed earlier owner messages being detected after a checkpoint exists;
 - changed Qwen replies being detected by their reply digest;
-- the normal owner-only and multiline `/qwen` workflow boundaries.
+- the normal owner-only and multiline `/qwen` workflow boundaries;
+- explicit `/qwen /plan` route selection, structured STOP, deliberation validation, approved source-pair checks, deterministic read-only workflow construction, and no-execution assertions.
 
 The status of these tests is determined by the hosted CI for this branch/PR. No PASS claim is made merely because the files or tests have been added.
