@@ -482,6 +482,7 @@ def scan_repository(repo_root: str | Path, prompt: str, source_sha: str) -> dict
     unsupported_files = 0
     sensitive_files_excluded = 0
     oversized_files_skipped = 0
+    total_byte_budget_skipped = 0
     symlinks_skipped = 0
     scan_truncated = False
     text_scanned = 0
@@ -523,8 +524,12 @@ def scan_repository(repo_root: str | Path, prompt: str, source_sha: str) -> dict
         except OSError:
             continue
         limit = MAX_PDF_BYTES if suffix == ".pdf" else MAX_FILE_BYTES
-        if size > limit or size < 0 or bytes_scanned + size > MAX_TOTAL_BYTES:
+        if size > limit or size < 0:
             oversized_files_skipped += 1
+            continue
+        if bytes_scanned + size > MAX_TOTAL_BYTES:
+            total_byte_budget_skipped += 1
+            scan_truncated = True
             continue
         try:
             data = path.read_bytes()
@@ -713,6 +718,7 @@ def scan_repository(repo_root: str | Path, prompt: str, source_sha: str) -> dict
         "unsupported_files_not_extracted": unsupported_files,
         "sensitive_files_excluded": sensitive_files_excluded,
         "oversized_files_skipped": oversized_files_skipped,
+        "total_byte_budget_skipped": total_byte_budget_skipped,
         "symlinks_skipped": symlinks_skipped,
         "scan_truncated": scan_truncated,
         "git_lfs_pointers": lfs_pointers,
