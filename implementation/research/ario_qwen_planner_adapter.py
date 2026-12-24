@@ -31,8 +31,12 @@ class QwenPlannerError(ValueError):
 
 def parse_planner_command(prompt: str) -> str | None:
     """Return a bounded explicit Planner goal, or None for ordinary conversation."""
-    match = PLANNER_COMMAND.match((prompt or "").strip())
-    if not match:
+    normalized = (prompt or "").strip()
+    if re.match(r"^/(?:plan|planner)(?:\\s|$)", normalized, re.IGNORECASE):
+        match = PLANNER_COMMAND.match(normalized)
+        if match is None:
+            raise QwenPlannerError("HOLD_PLANNER_GOAL_EMPTY_OR_MISSING")
+    else:
         return None
     goal = match.group(1).strip()
     if not goal or len(goal) > MAX_GOAL_CHARS:
@@ -253,7 +257,8 @@ def render_plan_report(plan: dict[str, Any]) -> str:
         "",
         f"**Deliberation:** {detail.get('status', 'UNKNOWN')} · "
         f"{detail.get('kind', 'UNKNOWN')}",
-        "The plan is a proposal only. The Planner has not read the proposed files "
-        "through this workflow, run tests, or changed anything.",
+        "Only bounded planning_context excerpts were supplied to Qwen. The proposed "
+        "read_text workflow has not been executed; no complete review steps, tests, "
+        "or modifications have occurred.",
     ])
     return "\n".join(lines)
