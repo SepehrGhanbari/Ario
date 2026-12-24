@@ -358,3 +358,20 @@ def test_scan_prunes_excluded_directories_before_walking_their_contents(tmp_path
     assert result["inventory"]["repository_paths_seen"] == 1
     assert result["inventory"]["checkout_files_scanned"] == 1
     assert "hidden should not be read" not in result["text"]
+
+
+def test_chunk_ranking_work_budget_is_bounded_and_reported(tmp_path: Path, monkeypatch):
+    source = tmp_path / "identity.md"
+    source.write_text(
+        "\\n".join(f"identity evidence line {index}" for index in range(150)),
+        encoding="utf-8",
+    )
+    monkeypatch.setattr(r, "MAX_CANDIDATE_CHUNKS_SCANNED", 2)
+
+    result = r.scan_repository(tmp_path, "identity", "f" * 40)
+    inventory = result["inventory"]
+
+    assert inventory["chunk_windows_scanned"] == 2
+    assert inventory["chunk_scan_truncated"] is True
+    assert inventory["scan_truncated"] is True
+    assert len(inventory["line_ranges_selected_for_context"]) <= 2
