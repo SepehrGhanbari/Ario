@@ -30,6 +30,7 @@ MAX_XML_PARTS = 2_000
 MAX_XML_UNCOMPRESSED_BYTES = 32 * 1024 * 1024
 MAX_XML_MEMBER_BYTES = 4 * 1024 * 1024
 MAX_RETRIEVED_CHUNKS = 8
+MAX_CANDIDATE_CHUNKS_SCANNED = 50_000
 RETRIEVAL_CHUNK_LINES = 32
 RETRIEVAL_CHUNK_OVERLAP = 4
 MAX_TOTAL_BYTES = 90_000_000
@@ -603,7 +604,12 @@ def scan_repository(repo_root: str | Path, prompt: str, source_sha: str) -> dict
     # Search across all eligible checkout content, then return bounded, exact
     # contiguous line chunks from multiple files. This is not a five-file RAG.
     ranked_chunks: list[dict[str, Any]] = []
+    chunk_windows_scanned = 0
+    chunk_scan_truncated = False
     if not requested_range and not explicit_candidates:
+        # Keep only the best two chunks per candidate file while scanning.
+        # A pathological file with millions of short lines cannot materialize
+        # millions of candidate dictionaries in memory.
         for candidate in candidates:
             source_lines = candidate["content"].splitlines()
             if not source_lines:
@@ -611,38 +617,42 @@ def scan_repository(repo_root: str | Path, prompt: str, source_sha: str) -> dict
             path_score = _score(candidate["path"], terms)
             step = max(1, RETRIEVAL_CHUNK_LINES - RETRIEVAL_CHUNK_OVERLAP)
             path_only_added = False
+            best_for_file: list[dict[str, Any]] = []
             for offset in range(0, len(source_lines), step):
+                if chunk_windows_scanned >= MAX_CANDIDATE_CHUNKS_SCANNED:
+                    chunk_scan_truncated = True
+                    break
+                chunk_windows_scanned += 1
                 chunk_lines = source_lines[offset:offset + RETRIEVAL_CHUNK_LINES]
                 if not chunk_lines:
                     continue
                 chunk_text = "\n".join(chunk_lines)
                 content_score = _score(chunk_text, terms)
                 score = content_score + (path_score * 2 if not path_only_added else 0)
-                if score <= 0:
-                    continue
-                ranked_chunks.append({
-                    **candidate,
-                    "chunk_text": chunk_text,
-                    "chunk_start": offset + 1,
-                    "chunk_end": offset + len(chunk_lines),
-                    "score": score,
-                    "is_ranked_chunk": True,
-                })
-                path_only_added = path_only_added or path_score > 0
+                if score > 0:
+                    best_for_file.append({
+                        **candidate,
+                        "chunk_text": chunk_text,
+                        "chunk_start": offset + 1,
+                        "chunk_end": offset + len(chunk_lines),
+                        "score": score,
+                        "is_ranked_chunk": True,
+                    })
+                    best_for_file.sort(
+                        key=lambda row: (-row["score"], row["chunk_start"])
+                    )
+                    if len(best_for_file) > 2:
+                        best_for_file.pop()
+                    path_only_added = path_only_added or path_score > 0
                 if offset + RETRIEVAL_CHUNK_LINES >= len(source_lines):
                     break
+            ranked_chunks.extend(best_for_file)
+            if chunk_scan_truncated:
+                break
         ranked_chunks.sort(
             key=lambda row: (-row["score"], row["path"], row["chunk_start"])
         )
-        selected = []
-        per_file: dict[str, int] = {}
-        for chunk in ranked_chunks:
-            if per_file.get(chunk["path"], 0) >= 2:
-                continue
-            selected.append(chunk)
-            per_file[chunk["path"]] = per_file.get(chunk["path"], 0) + 1
-            if len(selected) >= MAX_RETRIEVED_CHUNKS:
-                break
+        selected = ranked_chunks[:MAX_RETRIEVED_CHUNKS]
     elif requested_range:
         # A line-range request is valid only when it names an exact repository path.
         selected = explicit_candidates[:1] if explicit_candidates else []
@@ -740,8 +750,11 @@ def scan_repository(repo_root: str | Path, prompt: str, source_sha: str) -> dict
         if range_record is not None:
             selected_ranges.append(range_record)
     relevant_images = [path for path in images if _score(path, terms) > 0][:8]
+    scan_truncated = scan_truncated or chunk_scan_truncated
     inventory = {
         "repository_paths_seen": repository_paths_seen,
+        "chunk_windows_scanned": chunk_windows_scanned,
+        "chunk_scan_truncated": chunk_scan_truncated,
         "checkout_files_scanned": files_seen,
         "text_files_scanned": text_scanned,
         "documents_extracted": documents_scanned,
