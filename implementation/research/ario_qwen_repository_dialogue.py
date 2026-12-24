@@ -63,12 +63,85 @@ def _bounded_history(messages: list[dict[str, str]]) -> list[dict[str, str]]:
     return bounded_reversed + [latest]
 
 
+def _run_ario_planner(goal: str, model_url: str) -> tuple[str, str]:
+    """Run the existing bounded Planner contract with Qwen 14B; never execute it."""
+    import ario_planner
+    from . import ario_qwen_planner_adapter as planner_adapter
+
+    observation = ario_planner.build_observation(
+        Path(__file__).resolve().parents[2]
+    )
+    if not observation.get("planning_context"):
+        return (
+            "## Ario Planner · HOLD\\nNo planning context was available; no workflow was built.\\n"
+            "Execution: NOT REQUESTED · NOT STARTED",
+            "stop",
+        )
+
+    payload = {
+        "goal": goal,
+        "workspace_observation": observation,
+        "planning_context": observation["planning_context"],
+        "basis_examples": ario_planner._deliberation_basis_examples(observation),
+        "cognitive_dialogue_memory": dialogue.CURRENT_COGNITIVE_MEMORY_CONTEXT,
+        "limits": {
+            "approved_source_review_pairs": list(ario_planner.SOURCE_REVIEW_PAIRS),
+            "maximum_steps": ario_planner.MAX_STEPS,
+            "permitted_action": "read_text",
+            "execution": "NOT_REQUESTED",
+            "action_authorization": "NONE",
+        },
+    }
+    prior_system_prompt = dialogue.SYSTEM_PROMPT
+    try:
+        dialogue.SYSTEM_PROMPT = planner_adapter.planner_system_prompt(observation)
+        reply, finish_reason = ORIGINAL_INFER(
+            [{"role": "user", "content": json.dumps(payload, ensure_ascii=False)}],
+            model_url=model_url,
+        )
+    finally:
+        dialogue.SYSTEM_PROMPT = prior_system_prompt
+
+    if finish_reason == "length":
+        return (
+            "## Ario Planner · HOLD\\nThe Planner response reached the model output limit. "
+            "No workflow was built.\\nExecution: NOT REQUESTED · NOT STARTED",
+            finish_reason,
+        )
+    try:
+        plan = planner_adapter.prepare_plan(goal, reply, Path(__file__).resolve().parents[2])
+        rendered = planner_adapter.render_plan_report(plan)
+    except planner_adapter.QwenPlannerError as exc:
+        rendered = (
+            "## Ario Planner · HOLD\\n"
+            "The Qwen response did not pass Ario's existing Planner deliberation or workflow validation. "
+            "No workflow was built and no action was executed.\\n"
+            f"Diagnostic: `{exc}`\\n"
+            "Execution: NOT REQUESTED · NOT STARTED · Action authorization: NONE"
+        )
+    return rendered, finish_reason
+
+
 def infer_with_repository(
     messages: list[dict[str, str]],
     model_url: str = dialogue.DEFAULT_MODEL_URL,
 ) -> tuple[str, str]:
     bounded = _bounded_history(messages)
     latest_prompt = bounded[-1]["content"]
+    planner_goal = None
+    try:
+        from . import ario_qwen_planner_adapter as planner_adapter
+        planner_goal = planner_adapter.parse_planner_command(latest_prompt)
+    except ValueError as exc:
+        return (
+            "## Ario Planner · HOLD\\n"
+            f"No workflow was built. Diagnostic: `{exc}`\\n"
+            "Execution: NOT REQUESTED · NOT STARTED · Action authorization: NONE",
+            "stop",
+        )
+    if planner_goal is not None:
+        return _run_ario_planner(planner_goal, model_url)
+
     repo_root = Path(__file__).resolve().parents[2]
     token = os.environ.get("GITHUB_TOKEN", "")
     source_sha = os.environ.get("GITHUB_SHA", "")
