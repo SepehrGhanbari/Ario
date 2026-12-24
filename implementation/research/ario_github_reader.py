@@ -26,15 +26,17 @@ MAX_PDF_BYTES = 8_000_000
 MAX_DOCUMENT_PAGES = 250
 MAX_EXTRACTED_DOCUMENT_CHARS = 300_000
 MAX_XML_PARTS = 2_000
+MAX_XML_UNCOMPRESSED_BYTES = 32 * 1024 * 1024
+MAX_XML_MEMBER_BYTES = 4 * 1024 * 1024
 MAX_RETRIEVED_CHUNKS = 8
 RETRIEVAL_CHUNK_LINES = 32
 RETRIEVAL_CHUNK_OVERLAP = 4
 MAX_TOTAL_BYTES = 90_000_000
 MAX_REPO_FILES = 2_000
 MAX_FILES_IN_CONTEXT = 8
-MAX_LOCAL_CONTEXT_CHARS = 11_000
+MAX_LOCAL_CONTEXT_CHARS = 7_500
 MAX_REMOTE_CONTEXT_CHARS = 4_200
-MAX_TOTAL_CONTEXT_CHARS = 16_500
+MAX_TOTAL_CONTEXT_CHARS = 12_000
 MAX_ITEM_CHARS = 3_000
 MAX_EXPLICIT_RANGE_LINES = 40
 MAX_EXPLICIT_RANGE_CHARS = 4_800
@@ -181,18 +183,36 @@ def _is_sensitive_path(path: Path) -> bool:
 
 def _xml_text(data: bytes, prefix: str) -> str:
     chunks: list[str] = []
+    total_uncompressed = 0
     try:
         with zipfile.ZipFile(io.BytesIO(data)) as archive:
             names = sorted(name for name in archive.namelist() if name.startswith(prefix))
             for name in names[:MAX_XML_PARTS]:
                 try:
-                    root = ET.fromstring(archive.read(name))
-                except (KeyError, ET.ParseError):
+                    info = archive.getinfo(name)
+                except KeyError:
+                    continue
+                if (
+                    info.file_size < 0
+                    or info.file_size > MAX_XML_MEMBER_BYTES
+                    or total_uncompressed + info.file_size > MAX_XML_UNCOMPRESSED_BYTES
+                ):
+                    continue
+                try:
+                    raw = archive.read(name)
+                except (KeyError, OSError, RuntimeError, zipfile.BadZipFile):
+                    continue
+                total_uncompressed += len(raw)
+                try:
+                    root = ET.fromstring(raw)
+                except ET.ParseError:
                     continue
                 chunks.extend(node.text or "" for node in root.iter() if node.tag.endswith("}t"))
+                if total_uncompressed >= MAX_XML_UNCOMPRESSED_BYTES:
+                    break
     except (zipfile.BadZipFile, OSError):
         return ""
-    return "\n".join(item for item in chunks if item.strip())
+    return "\\n".join(item for item in chunks if item.strip())
 
 
 def _extract_document(path: Path, data: bytes) -> str:
