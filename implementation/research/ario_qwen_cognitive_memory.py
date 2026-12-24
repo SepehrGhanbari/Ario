@@ -201,6 +201,7 @@ def _build_ario_memory(events: list[DialogueEvent]):
             attribution = guard.create_hypothesis(
                 event.content,
                 attribution_id=attribution_id,
+                created_at=event.created_at or None,
             )
         working.ingest(
             concept=_concept_for(event),
