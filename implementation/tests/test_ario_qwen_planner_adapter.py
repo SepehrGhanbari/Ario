@@ -166,7 +166,9 @@ def test_qwen_planner_rejects_missing_current_source_quote(tmp_path):
         "path": "implementation/ario_planner.py",
         "quote": "quote not present in the source context",
     }]
-    with __import__("pytest").raises(adapter.QwenPlannerError):
+    with __import__("pytest").raises(
+        adapter.QwenPlannerError, match="PAUSED_OR_DELIBERATION_UNRESOLVED"
+    ):
         adapter.prepare_plan(
             "Review planner runtime safety",
             json.dumps(proposal, ensure_ascii=False),
