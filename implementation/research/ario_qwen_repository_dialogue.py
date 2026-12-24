@@ -42,18 +42,18 @@ def _bounded_history(messages: list[dict[str, str]]) -> list[dict[str, str]]:
         raise ValueError("latest dialogue message must be from the owner")
     latest = {"role": "user", "content": str(messages[-1]["content"])}
     prior = messages[:-1][-8:]
-    budget = 9_000
+    budget = 4_500
     bounded_reversed: list[dict[str, str]] = []
     used = 0
     for row in reversed(prior):
         content = str(row.get("content") or "")
         if not content or used >= budget:
             continue
-        if len(content) > 2_400:
+        if len(content) > 1_200:
             content = (
                 "[Recent transcript excerpt; the full original turn remains in "
                 "the Ario cognitive dialogue ledger.]\n"
-                + content[-2_400:]
+                + content[-1_200:]
             )
         if used + len(content) > budget:
             continue
