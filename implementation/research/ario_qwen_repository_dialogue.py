@@ -92,15 +92,11 @@ def _run_ario_planner(goal: str, model_url: str) -> tuple[str, str]:
             "action_authorization": "NONE",
         },
     }
-    prior_system_prompt = dialogue.SYSTEM_PROMPT
-    try:
-        dialogue.SYSTEM_PROMPT = planner_adapter.planner_system_prompt(observation)
-        reply, finish_reason = ORIGINAL_INFER(
-            [{"role": "user", "content": json.dumps(payload, ensure_ascii=False)}],
-            model_url=model_url,
-        )
-    finally:
-        dialogue.SYSTEM_PROMPT = prior_system_prompt
+    reply, finish_reason = ORIGINAL_INFER(
+        [{"role": "user", "content": json.dumps(payload, ensure_ascii=False)}],
+        model_url=model_url,
+        system_prompt=planner_adapter.planner_system_prompt(observation),
+    )
 
     if finish_reason == "length":
         return (
@@ -162,9 +158,12 @@ def infer_with_repository(
               "preserve source terminology, and state any retrieval or modality gaps."
         ),
     }
-    dialogue.SYSTEM_PROMPT = REPOSITORY_SYSTEM_PROMPT
     print("Qwen read-only retrieval: " + json.dumps(stats, ensure_ascii=False, sort_keys=True))
-    return ORIGINAL_INFER(bounded, model_url=model_url)
+    return ORIGINAL_INFER(
+        bounded,
+        model_url=model_url,
+        system_prompt=REPOSITORY_SYSTEM_PROMPT,
+    )
 
 
 def main() -> int:
