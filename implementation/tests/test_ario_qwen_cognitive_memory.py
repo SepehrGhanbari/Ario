@@ -1,0 +1,143 @@
+from copy import deepcopy
+
+import pytest
+
+from research import ario_qwen_cognitive_memory as memory
+from research import ario_qwen_dialogue as dialogue
+
+
+def owner_comment(comment_id, text, timestamp):
+    return {
+        "id": comment_id,
+        "created_at": timestamp,
+        "user": {"login": dialogue.OWNER_LOGIN},
+        "body": "/qwen\\n\\n" + text,
+        "html_url": (
+            f"https://github.com/{dialogue.REPOSITORY}/issues/"
+            f"{dialogue.ISSUE_NUMBER}#issuecomment-{comment_id}"
+        ),
+    }
+
+
+def qwen_comment(comment_id, text, timestamp, checkpoint):
+    return {
+        "id": comment_id,
+        "created_at": timestamp,
+        "user": {"login": dialogue.BOT_LOGIN},
+        "body": dialogue.render_comment(
+            text,
+            comment_id,
+            "51599999999",
+            "a" * 40,
+            "stop",
+            memory_checkpoint_sha256=checkpoint,
+        ),
+    }
+
+
+def test_dialogue_memory_replays_owner_and_qwen_through_ario_memory():
+    first_owner = owner_comment(
+        10,
+        "خودت با توجه به معماری آریو چه بحثی را اول انتخاب می‌کنی؟",
+        "2026-12-24T10:00:00Z",
+    )
+    checkpoint, legacy = memory.dialogue_ledger_checkpoint(
+        [first_owner], first_owner, first_owner["id"]
+    )
+    assert legacy == 0
+
+    first_qwen = qwen_comment(
+        11,
+        "I would choose identity as the first topic because Ario studies continuity, self-model revision, and social identity.",
+        "2026-12-24T10:01:00Z",
+        checkpoint,
+    )
+    current_owner = owner_comment(
+        12,
+        "خوب الان نظرت نسبت به هویت که اول انتخابش کردی چیه؟",
+        "2026-12-24T10:02:00Z",
+    )
+
+    context, state = memory.build_cognitive_dialogue_context(
+        [first_owner, first_qwen],
+        current_owner,
+        current_owner["id"],
+        current_owner["body"],
+    )
+
+    assert state.event_count == 3
+    assert state.owner_turns == 2
+    assert state.qwen_turns == 1
+    assert state.semantic_nodes == 3
+    assert state.source_records >= 3
+    assert state.active_working_chunks <= memory.MEMORY_CAPACITY
+    assert len(state.snapshot_sha256) == 64
+    assert state.checkpoint_sha256 == memory.dialogue_ledger_checkpoint(
+        [first_owner, first_qwen], current_owner, current_owner["id"]
+    )[0]
+    assert "ARIO COGNITIVE DIALOGUE MEMORY" in context
+    assert "EXTERNAL_TESTIMONY" in context
+    assert "INTERNAL_HYPOTHESIS" in context
+    assert "Identity" in context
+    assert "issuecomment-11" in context
+
+
+def test_dialogue_memory_checkpoint_detects_changed_historical_owner_event():
+    first_owner = owner_comment(
+        20, "Choose a topic for our research dialogue.", "2026-12-24T10:00:00Z"
+    )
+    checkpoint, _ = memory.dialogue_ledger_checkpoint(
+        [first_owner], first_owner, first_owner["id"]
+    )
+    first_qwen = qwen_comment(
+        21, "I choose identity.", "2026-12-24T10:01:00Z", checkpoint
+    )
+    current_owner = owner_comment(
+        22, "Why did you choose that?", "2026-12-24T10:02:00Z"
+    )
+
+    changed = deepcopy(first_owner)
+    changed["body"] = "/qwen\\n\\nChoose a different topic for our research dialogue."
+
+    with pytest.raises(memory.DialogueMemoryError, match="LEDGER_CHECKPOINT_MISMATCH"):
+        memory.dialogue_ledger_checkpoint(
+            [changed, first_qwen], current_owner, current_owner["id"]
+        )
+
+
+def test_dialogue_memory_checkpoint_detects_changed_historical_qwen_reply():
+    first_owner = owner_comment(
+        30, "Choose a topic for our research dialogue.", "2026-12-24T10:00:00Z"
+    )
+    checkpoint, _ = memory.dialogue_ledger_checkpoint(
+        [first_owner], first_owner, first_owner["id"]
+    )
+    first_qwen = qwen_comment(
+        31, "I choose identity.", "2026-12-24T10:01:00Z", checkpoint
+    )
+    current_owner = owner_comment(
+        32, "Why did you choose that?", "2026-12-24T10:02:00Z"
+    )
+
+    changed = deepcopy(first_qwen)
+    changed["body"] = changed["body"].replace(
+        "I choose identity.", "I choose an unrelated topic."
+    )
+
+    with pytest.raises(memory.DialogueMemoryError, match="REPLY_CHECKPOINT_MISMATCH"):
+        memory.dialogue_ledger_checkpoint(
+            [first_owner, changed], current_owner, current_owner["id"]
+        )
+
+
+def test_memory_marker_binds_exact_assistant_reply():
+    marker = memory.render_memory_markers("b" * 64, "A reply.")
+    body = dialogue.DIALOGUE_MARKER + "\\n" + marker + "\\n\\nA reply."
+    event = {
+        "id": 40,
+        "created_at": "2026-12-24T10:00:00Z",
+        "user": {"login": dialogue.BOT_LOGIN},
+        "body": body,
+    }
+    assert memory._reply_digest_from_body(body) == memory._body_digest("A reply.")
+    assert memory._checkpoint_from_body(body) == "b" * 64
