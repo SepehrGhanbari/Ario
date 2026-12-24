@@ -321,7 +321,7 @@ def build_cognitive_dialogue_context(
     ranked_by_comment: dict[int, dict[str, Any]] = {}
 
     def candidate_score(event: DialogueEvent, concept: str) -> int:
-        score = reader._score(event.content + "\\n" + concept, terms)
+        score = reader._score(event.content + "\n" + concept, terms)
         score += 6 * len(set(_topic_tags(event.content)).intersection(query_tags))
         return score
 
