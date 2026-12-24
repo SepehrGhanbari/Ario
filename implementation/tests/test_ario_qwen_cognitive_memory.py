@@ -71,6 +71,12 @@ def test_dialogue_memory_replays_owner_and_qwen_through_ario_memory():
     assert state.semantic_nodes == 3
     assert state.source_records >= 3
     assert state.active_working_chunks <= memory.MEMORY_CAPACITY
+    _, guard, _ = memory._build_ario_memory([
+        memory.DialogueEvent(10, "owner", "2026-12-24T10:00:00Z", "owner prompt", "https://example.invalid/10"),
+        memory.DialogueEvent(11, "qwen", "2026-12-24T10:01:00Z", "Qwen response", "https://example.invalid/11"),
+    ])
+    qwen_source = guard.attributions["qwen-dialogue-qwen-11"]
+    assert qwen_source.parent_attribution_ids == ("qwen-dialogue-owner-10",)
     assert len(state.snapshot_sha256) == 64
     assert state.checkpoint_sha256 == memory.dialogue_ledger_checkpoint(
         [first_owner, first_qwen], current_owner, current_owner["id"]
