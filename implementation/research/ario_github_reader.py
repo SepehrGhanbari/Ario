@@ -564,6 +564,7 @@ def scan_repository(repo_root: str | Path, prompt: str, source_sha: str) -> dict
     used = 0
     selected_ranges: list[dict[str, Any]] = []
     for item in selected:
+        range_record: dict[str, Any] | None = None
         if item.get("is_ranked_chunk"):
             start = item["chunk_start"]
             end = item["chunk_end"]
@@ -580,10 +581,10 @@ def scan_repository(repo_root: str | Path, prompt: str, source_sha: str) -> dict
             source_url = item["url"]
             if not item["is_document"]:
                 source_url += f"#L{start}-L{end}"
-            selected_ranges.append({
+            range_record = {
                 "path": item["path"], "start_line": start, "end_line": end,
                 "extracted_document": bool(item["is_document"]),
-            })
+            }
         elif item.get("explicit_path"):
             source_lines = item["content"].splitlines()
             if requested_range:
@@ -609,10 +610,10 @@ def scan_repository(repo_root: str | Path, prompt: str, source_sha: str) -> dict
                         f"Returned: L{start}-L{actual_end}.\n"
                         + _clip(numbered, MAX_EXPLICIT_RANGE_CHARS)
                     )
-                    selected_ranges.append({
+                    range_record = {
                         "path": item["path"], "start_line": start,
                         "end_line": actual_end, "extracted_document": bool(item["is_document"]),
-                    })
+                    }
             else:
                 actual_end = min(len(source_lines), MAX_EXPLICIT_RANGE_LINES)
                 numbered = "\n".join(
@@ -629,10 +630,10 @@ def scan_repository(repo_root: str | Path, prompt: str, source_sha: str) -> dict
                         f"\nContinue with the next bounded request: "
                         f"lines {actual_end + 1}-{min(actual_end + MAX_EXPLICIT_RANGE_LINES, len(source_lines))}."
                     )
-                selected_ranges.append({
+                range_record = {
                     "path": item["path"], "start_line": 1,
                     "end_line": actual_end, "extracted_document": bool(item["is_document"]),
-                })
+                }
             source_url = item["url"]
         else:
             snippet = _line_snippets(item["content"], terms, max_chars=1_450)
@@ -647,6 +648,8 @@ def scan_repository(repo_root: str | Path, prompt: str, source_sha: str) -> dict
             break
         sections.append(section)
         used += len(section)
+        if range_record is not None:
+            selected_ranges.append(range_record)
     relevant_images = [path for path in images if _score(path, terms) > 0][:8]
     inventory = {
         "repository_paths_seen": repository_paths_seen,
@@ -663,15 +666,21 @@ def scan_repository(repo_root: str | Path, prompt: str, source_sha: str) -> dict
         "git_lfs_pointers": lfs_pointers,
         "bytes_scanned": bytes_scanned,
         "files_matched": len(candidates),
-        "files_selected_for_context": list(dict.fromkeys(item["path"] for item in selected)),
+        "files_selected_for_context": list(dict.fromkeys(
+            item["path"] for item in selected_ranges
+        )),
         "line_ranges_selected_for_context": selected_ranges,
+        "range_target_path": (
+            selected[0]["path"] if requested_range and selected else None
+        ),
         "retrieval_mode": (
             "explicit_line_range" if requested_range else
             "explicit_file" if explicit_candidates else "ranked_line_chunks"
         ),
         "requested_line_range": list(requested_range) if requested_range else None,
         "range_source_path": (
-            selected[0]["path"] if requested_range and selected else None
+            selected_ranges[0]["path"]
+            if requested_range and selected_ranges else None
         ),
     }
     image_section = ""
@@ -1030,16 +1039,22 @@ def build_repository_context(
     inventory = local["inventory"]
     range_note = ""
     if inventory["requested_line_range"]:
+        start_line, end_line = inventory["requested_line_range"]
         if inventory["range_source_path"]:
-            start_line, end_line = inventory["requested_line_range"]
             range_note = (
-                f"Explicit line range request L{start_line}-L{end_line} targets "
-                f"{inventory['range_source_path']}.\n"
+                f"Explicit line range request L{start_line}-L{end_line} returned "
+                f"source lines from {inventory['range_source_path']}.\\n"
+            )
+        elif inventory["range_target_path"]:
+            range_note = (
+                f"Explicit line range request L{start_line}-L{end_line} targeted "
+                f"{inventory['range_target_path']}, but no source lines were supplied "
+                "because the range was invalid or exceeded its bounds.\\n"
             )
         else:
             range_note = (
                 "A line range was requested without an exact repository path; "
-                "no line-range excerpt was supplied. Name the exact path.\n"
+                "no line-range excerpt was supplied. Name the exact path.\\n"
             )
     header = (
         "## READ-ONLY ARIO GITHUB RESEARCH RETRIEVAL\n"
