@@ -222,6 +222,14 @@ def already_replied(comments: list[dict[str, Any]], comment_id: int) -> bool:
 def build_history(comments: list[dict[str, Any]], triggering_comment: dict[str, Any],
                   trigger_id: int) -> list[dict[str, str]]:
     """Reconstruct bounded turns and ignore all unrelated issue comments."""
+    if (
+        type(triggering_comment.get("id")) is not int
+        or triggering_comment["id"] != trigger_id
+        or (triggering_comment.get("user") or {}).get("login") != OWNER_LOGIN
+        or not isinstance(triggering_comment.get("body"), str)
+        or not _user_text(triggering_comment["body"])
+    ):
+        raise ValueError("triggering owner comment was not found in the bounded history")
     ordered = ordered_dialogue_rows(comments, triggering_comment, trigger_id)
     messages: list[dict[str, str]] = []
     for row in ordered:
