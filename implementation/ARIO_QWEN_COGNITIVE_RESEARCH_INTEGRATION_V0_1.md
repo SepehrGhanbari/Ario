@@ -24,8 +24,9 @@ At each dialogue turn, the workflow checks out the default-branch snapshot ident
 The current reader handles the repository's configured UTF-8/UTF-16 text and source extensions, including Markdown/plain text, Python and other source code, JSON/YAML/TOML, XML/HTML/SVG, shell and PowerShell, SQL, notebooks, CSV/TSV, patches, and bibliographic text. It extracts text from PDF (up to 250 pages and a bounded character budget), DOCX, PPTX, XLSX, ODT, and EPUB. RTF is treated as text when decodable.
 
 For ordinary broad questions, retrieval ranks contiguous source chunks across all matched eligible files. Each returned chunk is line-numbered and carries a commit-pinned source URL. The current budgets are:
-- up to 2,000 repository paths examined;
+- up to 2,000 non-excluded repository file paths examined; excluded build, dependency, cache, and virtual-environment directories are pruned before descent, and symlink directories are not followed;
 - up to 90 MB of eligible file bytes read in one scan;
+- up to 50,000 candidate chunk windows scored across the checkout, retaining at most two best chunks per file before global selection; hitting this CPU/work ceiling is reported as a truncated scan;
 - 4 MB per ordinary file and 8 MB per PDF;
 - at most 8 selected source chunks, each at most 32 source lines, with 4-line overlap;
 - up to 7,500 characters of local source chunks, 4,200 characters of selected GitHub discussion context, and 12,000 characters total retrieval context;
@@ -62,6 +63,7 @@ The raw event source is the paginated GitHub comment ledger for Issue #574:
 - Qwen replies are registered as `INTERNAL_HYPOTHESIS` and parent-linked to the owner comment that triggered them;
 - neither class is automatically upgraded to empirical evidence or truth;
 - each event retains its comment ID, timestamp, and exact issue-comment permalink;
+- each Qwen reply is ordered immediately after its triggering owner comment by the explicit reply-to marker, even when a queued Actions job publishes it after a newer owner prompt; orphaned or duplicate reply bindings fail closed;
 - deterministic, topic-tagged attentional salience controls the existing K=4 working-memory eviction and LTM promotion; this score is not model confidence or claim truth;
 - high-salience dialogue chunks enter the existing consolidation engine through the existing WorkingMemoryBuffer path, while low-salience turns may remain in working memory or decay without LTM promotion;
 - relevant semantic nodes are recalled through `WorkingMemoryBuffer.recall_from_long_term`; still-active chunks are recalled through the existing `WorkingMemoryBuffer.access` path. Both remain linked hypotheses, not new observations;
@@ -73,7 +75,7 @@ New Qwen replies carry two hidden markers:
 1. the SHA-256 of the exact reply text;
 2. a hash-chain checkpoint over the preceding dialogue event prefix.
 
-On later runs, an altered anchored prior reply or changed preceding event prefix is rejected. Replies written before this integration are ingested as legacy history but are explicitly counted as **uncheckpointed**; their historical bytes cannot be retroactively authenticated by this feature. A hash checkpoint is an integrity check, not proof of authorship, source authenticity, or truth.
+On later runs, an altered anchored prior reply or changed preceding event prefix is rejected. Each checkpoint is validated against the event prefix visible when that particular reply was created, so a response published late for an older owner turn does not rewrite the historical prefix of a newer response that already existed. Replies written before this integration are ingested as legacy history but are explicitly counted as **uncheckpointed**; their historical bytes cannot be retroactively authenticated by this feature. A hash checkpoint is an integrity check, not proof of authorship, source authenticity, or truth.
 
 ## 4. Turn assembly
 
