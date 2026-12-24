@@ -298,8 +298,18 @@ def _validate_paths(workflow: dict, root: Path) -> None:
                 _inside(root, diagnostic["path"])
 
 
-def _parse_recommendation(payload: Any, observation: dict) -> dict:
-    """Validate the model's narrow recommendation; never accept model-authored workflow structure."""
+def _parse_recommendation(
+    payload: Any,
+    observation: dict,
+    *,
+    allowed_pairs: tuple[tuple[str, str], ...] | None = None,
+) -> dict:
+    """Validate a narrow recommendation; never accept model-authored workflow structure.
+
+    Existing local Planner callers retain SOURCE_REVIEW_PAIRS by default.
+    External research adapters may pass a smaller, explicit allowlist when a
+    particular pair cannot fit the deterministic MAX_STEPS source-read budget.
+    """
     if not isinstance(payload, dict) or set(payload) != {
         "implementation_path", "test_path", "engineering_question", "rationale"
     }:
@@ -312,7 +322,8 @@ def _parse_recommendation(payload: Any, observation: dict) -> dict:
         raise AgentRequestError("recommendation paths must be strings")
     available = {item.get("path") for item in observation.get("planning_context", [])}
     pair = (implementation_path, test_path)
-    if pair not in SOURCE_REVIEW_PAIRS:
+    valid_pairs = SOURCE_REVIEW_PAIRS if allowed_pairs is None else allowed_pairs
+    if pair not in valid_pairs:
         raise AgentRequestError("recommendation must select one approved implementation/test pair")
     if not set(pair) <= available:
         raise AgentRequestError("recommendation selected files not both present in bounded planning_context")
@@ -427,6 +438,7 @@ def prepare_validated_workflow(
     workspace: str | Path,
     *,
     observation: dict | None = None,
+    allowed_pairs: tuple[tuple[str, str], ...] | None = None,
 ) -> dict:
     """Build a plan-only deterministic Planner workflow from an external model response.
 
@@ -445,7 +457,9 @@ def prepare_validated_workflow(
         raise AgentRequestError("planning observation changed before validation")
     else:
         checked_observation = observation
-    recommendation = _parse_recommendation(recommendation_payload, checked_observation)
+    recommendation = _parse_recommendation(
+        recommendation_payload, checked_observation, allowed_pairs=allowed_pairs
+    )
     workflow = parse_workflow(
         _build_deterministic_workflow(goal, recommendation, root)
     )
