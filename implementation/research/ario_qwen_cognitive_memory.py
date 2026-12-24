@@ -143,10 +143,14 @@ def _extract_events(
             if content:
                 last_owner_comment_id = comment_id
         elif login == dialogue.BOT_LOGIN:
+            if not body.startswith(dialogue.DIALOGUE_MARKER):
+                continue
             content = dialogue._assistant_text(body)
             role = "qwen"
             if not content:
-                continue
+                raise DialogueMemoryError(
+                    f"HOLD_QWEN_REPLY_CONTENT_MISSING:{comment_id}"
+                )
             reply_target = dialogue.reply_target_comment_id(body)
             if reply_target is None or reply_target != last_owner_comment_id:
                 raise DialogueMemoryError(
