@@ -222,3 +222,43 @@ def test_model_system_prompt_limits_tools_and_repository_authority():
     assert "no tools" in m.SYSTEM_PROMPT
     assert "no repository access" in m.SYSTEM_PROMPT
     assert "no authority to change Ario" in m.SYSTEM_PROMPT
+
+
+def test_fetch_all_dialogue_comments_paginates_to_exact_configured_ceiling(monkeypatch):
+    seen = []
+
+    def fake_api(path, token, method="GET", payload=None):
+        seen.append(path)
+        import urllib.parse
+        page = int(urllib.parse.parse_qs(urllib.parse.urlsplit(path).query)["page"][0])
+        if page <= 50:
+            base = (page - 1) * 100
+            return [{"id": base + index + 1, "body": "comment"} for index in range(100)]
+        return []
+
+    monkeypatch.setattr(m, "_api_request", fake_api)
+    comments = m.fetch_all_dialogue_comments("test-token")
+
+    assert len(comments) == m.MAX_DIALOGUE_COMMENTS == 5_000
+    assert len(seen) == 51
+    assert "page=1" in seen[0]
+    assert "page=51" in seen[-1]
+
+
+def test_fetch_all_dialogue_comments_fails_closed_above_comment_ceiling(monkeypatch):
+    calls = 0
+
+    def fake_api(path, token, method="GET", payload=None):
+        nonlocal calls
+        calls += 1
+        import urllib.parse
+        page = int(urllib.parse.parse_qs(urllib.parse.urlsplit(path).query)["page"][0])
+        if page <= 50:
+            base = (page - 1) * 100
+            return [{"id": base + index + 1, "body": "comment"} for index in range(100)]
+        return [{"id": 5_001, "body": "over-limit"}]
+
+    monkeypatch.setattr(m, "_api_request", fake_api)
+    with pytest.raises(ValueError, match="exceeded its configured limit"):
+        m.fetch_all_dialogue_comments("test-token")
+    assert calls == 51
