@@ -140,10 +140,13 @@ def test_history_requires_triggering_comment_and_ignores_unmarked_bot_text():
         }, 123)
 
 
-def test_idempotency_marker_requires_actions_bot_author():
+def test_idempotency_marker_requires_a_valid_actions_bot_reply():
+    valid_reply = m.render_comment(
+        "A previously published answer.", 123, "514999", "a" * 40, "stop"
+    )
     rows = [
-        {"user": {"login": "attacker"}, "body": m.REPLY_MARKER_PREFIX + "123 -->"},
-        {"user": {"login": m.BOT_LOGIN}, "body": m.REPLY_MARKER_PREFIX + "123 -->"},
+        {"user": {"login": "attacker"}, "body": valid_reply},
+        {"user": {"login": m.BOT_LOGIN}, "body": valid_reply},
     ]
     assert m.already_replied(rows, 123)
     assert not m.already_replied(rows[:1], 123)
