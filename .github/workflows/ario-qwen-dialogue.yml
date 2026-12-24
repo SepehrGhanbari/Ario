@@ -18,7 +18,7 @@ jobs:
       github.event.issue.number == 574 &&
       github.event.issue.pull_request == null &&
       github.event.comment.user.login == 'SepehrGhanbari' &&
-      startsWith(github.event.comment.body, '/qwen ')
+      startsWith(github.event.comment.body, '/qwen')
     name: pinned-qwen-2-5-14b-repository-dialogue
     runs-on: ubuntu-latest
     timeout-minutes: 180
@@ -38,6 +38,25 @@ jobs:
         uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
         with:
           python-version: '3.13'
+
+      - name: Validate the owner command before downloading model weights
+        shell: bash
+        working-directory: implementation
+        run: |
+          python - <<'PY'
+          import json
+          import os
+
+          from research.ario_qwen_dialogue import validate_event
+
+          with open(os.environ["GITHUB_EVENT_PATH"], "r", encoding="utf-8") as stream:
+              event = json.load(stream)
+          issue_number, comment_id, prompt = validate_event(event)
+          print(
+              f"Accepted owner Qwen command for issue #{issue_number}, "
+              f"comment {comment_id} ({len(prompt)} prompt characters)."
+          )
+          PY
 
       - name: Install pinned PDF text extraction dependency
         shell: bash
