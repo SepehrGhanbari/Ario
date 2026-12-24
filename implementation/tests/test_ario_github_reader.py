@@ -27,7 +27,7 @@ def test_secret_redaction_covers_private_key_and_github_token():
     assert fake_token not in cleaned
     assert "secret-material" not in cleaned
     assert "REDACTED" in cleaned
-    assert cleaned.count("\\n") == source.count("\\n")
+    assert cleaned.count("\n") == source.count("\n")
 
 
 def test_requested_line_range_parses_english_and_persian_digits():
