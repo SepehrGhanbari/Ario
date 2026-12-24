@@ -181,7 +181,7 @@ def _is_sensitive_path(path: Path) -> bool:
     ) or path.name.casefold().startswith(".env")
 
 
-def _xml_text(data: bytes, prefix: str) -> str:
+def _xml_text(data: bytes, prefix: str, *, include_all_text: bool = False, include_value_tags: bool = False) -> str:
     chunks: list[str] = []
     total_uncompressed = 0
     total_chars = 0
@@ -215,6 +215,12 @@ def _xml_text(data: bytes, prefix: str) -> str:
                 for node in root.iter():
                     value = node.text or ""
                     if not value.strip():
+                        continue
+                    if not (
+                        include_all_text
+                        or node.tag.endswith("}t")
+                        or (include_value_tags and (node.tag.endswith("}v") or node.tag.endswith("}f")))
+                    ):
                         continue
                     remaining = MAX_EXTRACTED_DOCUMENT_CHARS - total_chars
                     if remaining <= 0:
@@ -265,13 +271,28 @@ def _extract_document(path: Path, data: bytes) -> str:
         except Exception:
             return ""
     if suffix == ".docx":
-        return _xml_text(data, "word/document.xml")
+        extracted = "\n".join(
+            _xml_text(data, prefix)
+            for prefix in (
+                "word/document.xml", "word/header", "word/footer",
+                "word/footnotes.xml", "word/endnotes.xml",
+            )
+        )
+        return extracted[:MAX_EXTRACTED_DOCUMENT_CHARS]
     if suffix == ".pptx":
-        return _xml_text(data, "ppt/slides/slide")
+        extracted = "\n".join(
+            _xml_text(data, prefix)
+            for prefix in ("ppt/slides/slide", "ppt/notesSlides/notesSlide")
+        )
+        return extracted[:MAX_EXTRACTED_DOCUMENT_CHARS]
     if suffix == ".xlsx":
-        return _xml_text(data, "xl/sharedStrings.xml") + "\n" + _xml_text(data, "xl/worksheets/")
+        extracted = "\n".join((
+            _xml_text(data, "xl/sharedStrings.xml"),
+            _xml_text(data, "xl/worksheets/", include_value_tags=True),
+        ))
+        return extracted[:MAX_EXTRACTED_DOCUMENT_CHARS]
     if suffix == ".odt":
-        return _xml_text(data, "content.xml")
+        return _xml_text(data, "content.xml", include_all_text=True)
     if suffix == ".epub":
         parts: list[str] = []
         total_uncompressed = 0
