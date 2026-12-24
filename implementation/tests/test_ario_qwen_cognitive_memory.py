@@ -222,5 +222,5 @@ def test_dialogue_memory_fails_closed_on_reply_to_unknown_owner():
     orphan = qwen_comment(
         111, 99, "Orphan reply", "2026-12-24T10:01:00Z", checkpoint
     )
-    with pytest.raises(dialogue.DialogueMemoryError if hasattr(dialogue, "DialogueMemoryError") else memory.DialogueMemoryError):
+    with pytest.raises(memory.DialogueMemoryError):
         memory.dialogue_ledger_checkpoint([owner, orphan], owner, owner["id"])
