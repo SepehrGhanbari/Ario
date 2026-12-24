@@ -315,53 +315,98 @@ def build_cognitive_dialogue_context(
     engine, guard, working = _build_ario_memory(events)
 
     terms = reader.expanded_terms(prompt, limit=28)
+    query_tags = set(_topic_tags(prompt))
     by_id = {event.comment_id: event for event in events}
     event_position = {event.comment_id: index for index, event in enumerate(events)}
+    ranked_by_comment: dict[int, dict[str, Any]] = {}
 
-    ranked = []
+    def candidate_score(event: DialogueEvent, concept: str) -> int:
+        score = reader._score(event.content + "\\n" + concept, terms)
+        score += 6 * len(set(_topic_tags(event.content)).intersection(query_tags))
+        return score
+
+    # Recall from consolidated semantic LTM first.
     for node in engine.retrieve_active_context():
-        role = node.concept.split(":")[-2] if node.concept.count(":") >= 2 else ""
-        try:
-            comment_id = int(node.concept.rsplit(":", 1)[1])
-        except (ValueError, IndexError):
+        identity = _event_identity_from_concept(node.concept)
+        if identity is None:
+            continue
+        role, comment_id = identity
+        event = by_id.get(comment_id)
+        if event is None or comment_id == trigger_id or event.role != role:
+            continue
+        score = candidate_score(event, node.concept)
+        if score:
+            ranked_by_comment[comment_id] = {
+                "score": score,
+                "position": event_position[comment_id],
+                "node": node,
+                "chunk": None,
+                "event": event,
+                "source": "LONG_TERM_MEMORY",
+            }
+
+    # Also consider the currently active K=4 buffer, including recent events
+    # whose salience is deliberately below the LTM consolidation threshold.
+    for chunk in working.active_chunks:
+        comment_id = chunk.metadata.get("comment_id")
+        if type(comment_id) is not int or comment_id == trigger_id:
             continue
         event = by_id.get(comment_id)
-        if event is None or comment_id == trigger_id:
+        if event is None or event.role != chunk.metadata.get("dialogue_role"):
             continue
-        score = reader._score(node.assertion + "\n" + node.concept, terms)
-        if score:
-            ranked.append((score, event_position[comment_id], node, event))
+        score = candidate_score(event, chunk.concept)
+        if score and comment_id not in ranked_by_comment:
+            ranked_by_comment[comment_id] = {
+                "score": score,
+                "position": event_position[comment_id],
+                "node": None,
+                "chunk": chunk,
+                "event": event,
+                "source": "WORKING_MEMORY",
+            }
 
-    ranked.sort(key=lambda item: (-item[0], item[1]))
-    selected: list[tuple[Any, DialogueEvent]] = []
+    ranked = sorted(
+        ranked_by_comment.values(),
+        key=lambda item: (-item["score"], -item["position"]),
+    )
+    selected: list[dict[str, Any]] = []
     selected_ids: set[int] = set()
 
-    # Include the preceding turn when a recalled Qwen answer is selected, so
-    # the model sees what it was answering rather than an isolated sentence.
-    for _, position, node, event in ranked:
+    # Pair a recalled Qwen reply with the owner prompt it answered, but only
+    # when that prompt is itself present in Ario's working/semantic memory.
+    for item in ranked:
+        event = item["event"]
         if event.comment_id not in selected_ids:
-            selected.append((node, event))
+            selected.append(item)
             selected_ids.add(event.comment_id)
-        if event.role == "qwen" and position > 0:
-            prior = events[position - 1]
-            if prior.role == "owner" and prior.comment_id != trigger_id and prior.comment_id not in selected_ids:
-                prior_node = engine.get_node(engine.compute_node_id(
-                    _concept_for(prior), prior.content, version="v2"
-                ))
-                if prior_node is not None:
-                    selected.append((prior_node, prior))
-                    selected_ids.add(prior.comment_id)
+        if event.role == "qwen" and item["position"] > 0:
+            prior = events[item["position"] - 1]
+            prior_item = ranked_by_comment.get(prior.comment_id)
+            if (
+                prior.role == "owner"
+                and prior.comment_id != trigger_id
+                and prior_item is not None
+                and prior.comment_id not in selected_ids
+            ):
+                selected.append(prior_item)
+                selected_ids.add(prior.comment_id)
         if len(selected) >= MAX_MEMORY_ITEMS:
             break
 
-    # Exercise the actual LTM -> WorkingMemory recall path for the selected
-    # semantic memories. Recall creates INTERNAL_HYPOTHESIS attributions linked
-    # to the historical node; it does not manufacture new empirical evidence.
+    # Use Ario's real LTM->WM recall for semantic nodes and the standard access
+    # path for chunks that are still in WM. Neither path creates new evidence.
     recall_rows = []
-    for node, event in selected[:MEMORY_CAPACITY]:
-        recalled = working.recall_from_long_term(node.concept)
-        if recalled:
-            recall_rows.append((node, event, recalled[0]))
+    for item in selected[:MEMORY_CAPACITY]:
+        node = item["node"]
+        event = item["event"]
+        if node is not None:
+            recalled = working.recall_from_long_term(node.concept)
+            if recalled:
+                recall_rows.append((node, recalled[0], event, "LONG_TERM_RECALL"))
+        else:
+            recalled = working.access(item["chunk"].chunk_id)
+            if recalled is not None:
+                recall_rows.append((None, recalled, event, "WORKING_MEMORY_ACCESS"))
 
     assessment = working.metacognitive_assessment()
     snapshot = encode_cognitive_memory_snapshot(engine, guard)
@@ -396,14 +441,23 @@ def build_cognitive_dialogue_context(
     ]
 
     used = sum(len(part) for part in sections)
-    for node, event, recalled in recall_rows:
+    for node, recalled, event, recall_path in recall_rows:
         role_label = "OWNER / EXTERNAL_TESTIMONY" if event.role == "owner" else "QWEN / INTERNAL_HYPOTHESIS"
+        if node is not None:
+            node_identity = (
+                f"{node.node_id} · state: {node.status.value} · "
+                f"source event hashes: {', '.join(node.source_event_hashes)}"
+            )
+        else:
+            node_identity = (
+                f"WORKING-{recalled.chunk_id} · state: ACTIVE · "
+                f"raw comment SHA-256: {_body_digest(event.content)}"
+            )
         section = (
             f"\n### Recalled dialogue event · comment {event.comment_id} · {role_label}\n"
             f"Source: {event.source_url}\n"
-            f"Memory node: {node.node_id} · state: {node.status.value} · "
-            f"source event hashes: {', '.join(node.source_event_hashes)}\n"
-            f"Recall attribution: {recalled.source_attribution.attribution_id} · "
+            f"Memory path: {recall_path} · {node_identity}\n"
+            f"Recall/source attribution: {recalled.source_attribution.attribution_id} · "
             f"parent: {', '.join(recalled.source_attribution.parent_attribution_ids)}\n"
             f"{event.content}"
         )
