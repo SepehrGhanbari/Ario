@@ -19,14 +19,14 @@ def owner_comment(comment_id, text, timestamp):
     }
 
 
-def qwen_comment(comment_id, text, timestamp, checkpoint):
+def qwen_comment(comment_id, reply_to_id, text, timestamp, checkpoint):
     return {
         "id": comment_id,
         "created_at": timestamp,
         "user": {"login": dialogue.BOT_LOGIN},
         "body": dialogue.render_comment(
             text,
-            comment_id,
+            reply_to_id,
             "51599999999",
             "a" * 40,
             "stop",
@@ -48,6 +48,7 @@ def test_dialogue_memory_replays_owner_and_qwen_through_ario_memory():
 
     first_qwen = qwen_comment(
         11,
+        10,
         "I would choose identity as the first topic because Ario studies continuity, self-model revision, and social identity.",
         "2026-12-24T10:01:00Z",
         checkpoint,
@@ -100,7 +101,7 @@ def test_dialogue_memory_checkpoint_detects_changed_historical_owner_event():
         [first_owner], first_owner, first_owner["id"]
     )
     first_qwen = qwen_comment(
-        21, "I choose identity.", "2026-12-24T10:01:00Z", checkpoint
+        21, 20, "I choose identity.", "2026-12-24T10:01:00Z", checkpoint
     )
     current_owner = owner_comment(
         22, "Why did you choose that?", "2026-12-24T10:02:00Z"
@@ -123,7 +124,7 @@ def test_dialogue_memory_checkpoint_detects_changed_historical_qwen_reply():
         [first_owner], first_owner, first_owner["id"]
     )
     first_qwen = qwen_comment(
-        31, "I choose identity.", "2026-12-24T10:01:00Z", checkpoint
+        31, 30, "I choose identity.", "2026-12-24T10:01:00Z", checkpoint
     )
     current_owner = owner_comment(
         32, "Why did you choose that?", "2026-12-24T10:02:00Z"
@@ -186,3 +187,40 @@ def test_low_salience_turn_is_recalled_through_working_memory_access():
     assert state.semantic_nodes == 0
     assert "WORKING_MEMORY_ACCESS" in context
     assert "comment 90" in context
+
+
+def test_dialogue_memory_reorders_reply_posted_after_next_owner_comment():
+    first_owner = owner_comment(100, "What topic would you choose?", "2026-12-24T10:00:00Z")
+    second_owner = owner_comment(101, "Why did you choose it?", "2026-12-24T10:01:00Z")
+    first_checkpoint, _ = memory.dialogue_ledger_checkpoint(
+        [first_owner], first_owner, first_owner["id"]
+    )
+    delayed_qwen = qwen_comment(
+        102,
+        100,
+        "I chose identity because it connects to Ario's continuity question.",
+        "2026-12-24T10:02:00Z",
+        first_checkpoint,
+    )
+
+    context, state = memory.build_cognitive_dialogue_context(
+        [first_owner, second_owner, delayed_qwen],
+        second_owner,
+        second_owner["id"],
+        "Why did you choose it?",
+    )
+
+    assert state.event_count == 3
+    assert state.owner_turns == 2
+    assert state.qwen_turns == 1
+    assert context.index("comment 102") < context.index("Why did you choose it?")
+
+
+def test_dialogue_memory_fails_closed_on_reply_to_unknown_owner():
+    owner = owner_comment(110, "Current prompt", "2026-12-24T10:00:00Z")
+    checkpoint, _ = memory.dialogue_ledger_checkpoint([owner], owner, owner["id"])
+    orphan = qwen_comment(
+        111, 99, "Orphan reply", "2026-12-24T10:01:00Z", checkpoint
+    )
+    with pytest.raises(dialogue.DialogueMemoryError if hasattr(dialogue, "DialogueMemoryError") else memory.DialogueMemoryError):
+        memory.dialogue_ledger_checkpoint([owner, orphan], owner, owner["id"])
