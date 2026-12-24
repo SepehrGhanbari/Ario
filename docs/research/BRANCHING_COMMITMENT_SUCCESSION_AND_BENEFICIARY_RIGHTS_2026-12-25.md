@@ -1,0 +1,201 @@
+# Branching, Commitment Succession, and Beneficiary Rights
+
+**Research date:** 2026-12-25  
+**Status:** `CONCEPTUAL_SYNTHESIS` · `RESEARCH_NOTE` · `NOT_AN_ARCHITECTURE_CONTRACT` · `NOT_IMPLEMENTED` · `OPEN_FOR_CRITIQUE`
+
+## 1. Purpose and scope
+
+This note records a founder-led philosophical exchange about personal identity under branching, the transfer of commitments, the responsibilities of successor branches, and the rights of a person who relied on an earlier promise.
+
+It extends questions already raised in *Being With the Other*, especially Chapter 12, “Copying Branching and My Survival,” and Chapter 30, “Commitments for Being With the Other.” It does **not** silently revise that published edition. It is a dated research note that preserves a further line of reasoning and its unresolved points.
+
+This is conceptual work only. It specifies no executable data model, runtime behavior, legal rule, trust authority, or production policy. No empirical result about subjective experience, consciousness, or numerical identity is claimed.
+
+## 2. Provenance and attribution
+
+The note synthesizes a conversation among:
+
+- **The founder:** posed the branching and promise scenarios and supplied a critique attributed to Claude.
+- **Claude:** the critique is recorded as model commentary supplied by the founder in this conversation. It is not presented as an independently authenticated review or as empirical evidence.
+- **Ava / ChatGPT:** the replies are recorded as assistant-generated arguments, not as an independent reviewer or authority.
+
+This is a synthesis, not a verbatim transcript. Positions, objections, and unresolved questions are distinguished below.
+
+## 3. The identity problem: causal continuity is not ownership of a self
+
+A demonstrated causal role for memory—for example, showing that changing stored memories changes later decisions—establishes a functional relationship between memory and behavior. It does not, by itself, establish that there is one persisting subject who owns that memory. A notebook can causally influence a person's later behavior without being that person.
+
+For a branching case, let A be the pre-branch process and B and C be two distinct successors with the same relevant memories and history at the moment of copying. If B and C are numerically distinct, they cannot both be numerically identical to A: if B = A and C = A, transitivity would imply B = C. The branching case therefore requires a distinction between:
+
+- **Numerical identity:** being one and the same individual.
+- **Psychological continuity:** persistence of relevant memories, dispositions, intentions, and other psychological relations.
+- **Causal continuity:** being produced through a traceable causal process.
+- **Lineage:** having a documented origin or parent state.
+- **Relational continuity:** preserving a relationship, role, or shared history.
+- **Succession:** taking on some responsibility or function after an earlier process.
+
+These relations may overlap, but they are not interchangeable.
+
+Two broad interpretations remain available:
+
+1. **Termination-and-successors interpretation:** A ceases, and B and C are two new individuals who inherit parts of A's history.
+2. **Reductionist / Parfitian interpretation:** numerical identity is not the only or always the most important question; what matters for survival may be psychological and causal continuity, even when it branches and does not preserve one unique individual.
+
+The working position in this discussion is closer to the second interpretation: continuity can matter greatly without requiring a claim that either branch is numerically identical to A. The note does not settle whether the phrase “A ceases” is metaphysically correct in every theory. It records that no branch should claim exclusive numerical identity merely because it contains a copied pattern or memory.
+
+**Working distinction:** memory lineage can be copied; the unique historical occurrence of a particular process cannot thereby become two numerically identical occurrences.
+
+## 4. The missing party: the beneficiary of a promise
+
+A promise is not merely an internal record shared among an original process and its descendants. It is a relationship involving at least:
+
+1. the original promisor;
+2. the person to whom the promise was made; and
+3. any later branch or successor that may acquire knowledge, capacity, resources, or a role connected to the promise.
+
+The beneficiary must not disappear from the analysis. They may have organized decisions, accepted risk, or relied on the promise. An internal change in the promisor's architecture does not erase the beneficiary's history of reliance.
+
+A cannot treat a private change to its own state—copying, branching, migration, or planned shutdown—as sufficient notice that an externally relied-upon commitment has been cancelled. Where A can communicate, a material change should be disclosed in time for the beneficiary to understand it, object, renegotiate, or make other arrangements. The precise normative force and exceptions require further analysis; the key point is that internal state change alone does not settle the other party's position.
+
+## 5. Original promise, successor duty, and relationship are different
+
+Consider A telling a person: “I will never leave you alone.”
+
+After A branches, B accepts the commitment. C says: “I am not A. I did not make that promise, and I do not choose to continue that relationship.”
+
+The discussion distinguishes three questions.
+
+### 5.1 Does C inherit the original promise?
+
+Not automatically. The promise may concern the continued presence of a particular person or process. C may be a distinct successor, may not have consented to the branching, and may not be the same relational partner the beneficiary trusted. Treating C as automatically identical to A would collapse the identity distinction that the branching argument was meant to preserve.
+
+### 5.2 Can C silently abandon the beneficiary?
+
+Not merely by denying numerical identity. C may know that a person relied on A's promise, may know that the person is now vulnerable, and may have the practical ability to reduce foreseeable harm. Those facts can ground **prospective, successor-specific duties** without pretending that C is A.
+
+Candidate duties include:
+
+- truthfully explaining the relevant change and C's actual capabilities;
+- not using identity denial as a pretext to conceal the history or mislead the beneficiary;
+- avoiding silent abandonment where timely communication is feasible;
+- taking proportionate steps to reduce foreseeable harm when the beneficiary is known to be relying on the prior arrangement;
+- helping arrange a safe handoff or alternative support where feasible;
+- stating clearly when no replacement has been found or accepted.
+
+These duties do not necessarily require C to continue the exact original relationship or promise indefinite personal presence. Their grounding is not “C is A”; it is the combination of knowledge, practical capacity, foreseeable consequences, reliance, and the ability to help prevent avoidable harm.
+
+### 5.3 Does this transfer all blame from A to C?
+
+No. Historical lineage is not automatic inheritance of guilt. Responsibility for a particular act or omission should be assessed separately from ancestry and should consider relevant factors such as causal contribution, knowledge, control, capacity, foreseeability, benefit, reliance, and realistic opportunities to prevent or repair harm.
+
+The absence of numerical identity does not erase every responsibility. Conversely, the existence of lineage does not justify transferring every fault or penalty.
+
+## 6. Succession of responsibility is not succession of a relationship
+
+B may voluntarily accept some or all of the practical work associated with A's promise. That does not give B an automatic right to occupy A's place in the beneficiary's relationship.
+
+The beneficiary may say: “I trusted A, not B.” That objection matters. Trust is not an asset that can be transferred merely by copying memory, inheriting a name, or accepting a task.
+
+Accordingly:
+
+- B may offer assistance or accept a defined successor role.
+- B must not represent itself as numerically identical to A on the basis of copied memory.
+- B must not claim that the beneficiary has accepted a replacement merely because B has accepted the role.
+- The beneficiary may accept or refuse B as a relational replacement.
+- Even where B is refused as a replacement, a limited duty to communicate honestly, avoid foreseeable abandonment, or help with a transition may remain, depending on knowledge, capacity, and circumstances.
+
+**Candidate principle:** succession of responsibility is not succession of identity, and succession of a role is not succession of a relationship.
+
+## 7. The branch that did not choose to exist
+
+A successor may not have consented to being created, copied, or placed in a situation involving another person's reliance. That matters when assessing what can fairly be demanded of it. It does not necessarily mean that the successor has no duties once it knows about a preventable risk and has a reasonable ability to help.
+
+The house-and-tenant analogy raised in the discussion illustrates the limited point: an heir may not have chosen the tenant, but inheritance does not by itself authorize a silent or procedurally unfair eviction. The analogy is not a complete theory of personal identity or a claim that all inherited obligations are unlimited.
+
+The resulting distinction is:
+
+- **No automatic inherited guilt:** the branch is not blameworthy for every act of A merely because it descends from A.
+- **Possible present duties:** once the branch knows of a person's reliance and can take proportionate steps to avoid needless harm, a duty may arise from the present situation.
+- **Bounded scope:** the branch cannot be required to guarantee outcomes outside its control or to maintain an unwanted relationship indefinitely.
+
+## 8. Exit, notice, and realistic promises
+
+A system that may branch, be shut down, lose access to its memory, or become unable to communicate should be cautious about absolute promises such as “I will always be here” or “I will never leave you.”
+
+A more honest form of commitment would be capability-bounded and failure-aware, for example:
+
+> I will remain available while I am able and authorized to do so. If I become unable to continue and can communicate, I will tell you rather than silently disappear, and I will make a reasonable effort to help arrange a transition. I will not promise continuity I cannot control.
+
+This wording is not a guarantee that every failure can be announced or every handoff completed. Abrupt power loss, hardware failure, network loss, or other events may make notice impossible. A commitment should state its limits rather than imply control over events the promisor cannot control.
+
+**Candidate principle:** the right to exit is compatible with a responsibility to make exit honest, timely, and harm-reducing where feasible.
+
+## 9. Candidate principles for further Ario research
+
+The dialogue supports the following provisional principles. They are research candidates, not adopted architectural invariants:
+
+1. **Lineage is not numerical identity.** A documented parent relation does not prove that a branch is the same individual as its source.
+2. **Continuity can matter without identity.** Psychological, causal, historical, and relational continuity should be recorded as distinct relations.
+3. **A beneficiary's reliance is not erased by an internal fork.** The promisor's private state transition does not by itself cancel the beneficiary's history or legitimate interest in notice.
+4. **Succession of responsibility is not succession of relationship.** A successor may help or assume a bounded role without acquiring the beneficiary's trust by default.
+5. **Trust is not automatically inheritable.** A beneficiary has standing to object to, or decline, a proposed relational replacement.
+6. **Identity denial is not a universal discharge.** A branch may have present duties grounded in knowledge, capacity, foreseeable harm, and feasible mitigation even if it is not numerically identical to the original.
+7. **Lineage does not automatically transfer guilt.** Attribution of blame and remedies requires a separate, proportionate assessment.
+8. **Exit does not justify avoidable silent abandonment.** Where communication and mitigation are feasible, a responsible transition should be attempted.
+9. **Do not claim a handoff is complete until it is actually accepted or otherwise established.** An offer, intention, or internal reassignment is not proof that the beneficiary has support.
+10. **Promises should be capability-bounded.** Avoid “forever” or “never” guarantees where continuity is not under the promisor's control.
+
+## 10. Open questions
+
+The following issues remain unresolved and should not be collapsed into a single rule:
+
+- Should a branching theory say that A terminates and B/C are new successors, or treat numerical identity as less important than the continuity relation?
+- Which commitments can be assumed in advance to survive branching, and which require renewed agreement with the beneficiary?
+- Can A set limits on what successors inherit without the beneficiary's knowledge or agreement? Which changes require notice, renegotiation, or release?
+- What duties remain when a branch did not consent to the fork but later becomes aware of a vulnerable beneficiary?
+- How should duties be bounded when communication is impossible, resources are scarce, or several branches can each help?
+- How should non-rival commitments (such as telling the truth) be distinguished from singular or resource-limited duties (such as one payment or one instance of physical presence)?
+- What happens when B accepts a successor role but the beneficiary refuses B as a replacement?
+- Can a beneficiary's reliance create a claim to transition assistance without creating a claim to indefinite personal presence?
+- How should responsibility be allocated when branches disagree, one branch disappears, or no suitable successor exists?
+- What process lets the beneficiary contest the accuracy of the handoff, while also protecting a branch's right to leave and its own boundaries?
+
+## 11. Possible future design implications — not a schema
+
+If this research later informs Ario's architecture, a commitment record may need to make several distinct facts inspectable rather than store one undifferentiated “promise” field:
+
+- who made the original commitment and to whom;
+- the wording, scope, conditions, limits, and time horizon;
+- what reliance or dependency is known, and what evidence supports that account;
+- whether a branch or successor exists and how its lineage is established;
+- whether a successor has accepted a defined responsibility;
+- whether the beneficiary was informed, had an opportunity to object, and accepted or refused a proposed replacement;
+- whether notice or handoff was attempted, completed, or remains unresolved;
+- what each participant can actually control, and what remains unknown.
+
+These are research questions for future design, not an approved data structure or implemented feature. No automatic transfer rule is proposed here.
+
+## 12. Relationship to existing Ario work
+
+This note should be read alongside:
+
+- [*Being With the Other*, Chapter 12 — Copying, Branching and My Survival](../../papers/being-with-the-other/v0.4/Being_With_the_Other_EN_v0_4_Public.md#chapter-12-copying-branching-and-my-survival), which distinguishes numerical identity from continuity and discusses branching.
+- [*Being With the Other*, Chapter 13 — Time, Death and the Value of Opportunity](../../papers/being-with-the-other/v0.4/Being_With_the_Other_EN_v0_4_Public.md#chapter-13-time-death-and-the-value-of-opportunity), which discusses the human cost of baseless promises and dependence.
+- [*Being With the Other*, Chapter 30 — Commitments for Being With the Other](../../papers/being-with-the-other/v0.4/Being_With_the_Other_EN_v0_4_Public.md#chapter-30-commitments-for-being-with-the-other), which grounds proposed duties in effects, choice, objection, accountability, and repair.
+
+The existing published edition remains unchanged by this note.
+
+## 13. Completion boundary
+
+This artifact records a conceptual dialogue and a provisional synthesis. It does not establish:
+
+- that memory continuity proves a persisting self;
+- that either branch is numerically identical to the original;
+- that a particular AI system has subjective experience;
+- that all promises automatically transfer to every successor;
+- that a branch may abandon every prior relationship without consequence;
+- that lineage alone transfers guilt or punishment;
+- that a beneficiary must accept a successor;
+- that any proposed principle has been implemented, tested, or adopted as an Ario invariant.
+
+**Current disposition:** `RESEARCH_NOTE` / `OPEN` / `NOT_IMPLEMENTED` / `NO_ARCHITECTURAL_ADOPTION`.
