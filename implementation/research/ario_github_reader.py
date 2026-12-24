@@ -1043,18 +1043,18 @@ def build_repository_context(
         if inventory["range_source_path"]:
             range_note = (
                 f"Explicit line range request L{start_line}-L{end_line} returned "
-                f"source lines from {inventory['range_source_path']}.\\n"
+                f"source lines from {inventory['range_source_path']}.\n"
             )
         elif inventory["range_target_path"]:
             range_note = (
                 f"Explicit line range request L{start_line}-L{end_line} targeted "
                 f"{inventory['range_target_path']}, but no source lines were supplied "
-                "because the range was invalid or exceeded its bounds.\\n"
+                "because the range was invalid or exceeded its bounds.\n"
             )
         else:
             range_note = (
                 "A line range was requested without an exact repository path; "
-                "no line-range excerpt was supplied. Name the exact path.\\n"
+                "no line-range excerpt was supplied. Name the exact path.\n"
             )
     header = (
         "## READ-ONLY ARIO GITHUB RESEARCH RETRIEVAL\n"
