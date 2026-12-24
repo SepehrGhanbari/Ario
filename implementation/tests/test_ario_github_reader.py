@@ -229,3 +229,48 @@ def test_collect_github_discussions_reads_matching_issue_and_pr(monkeypatch):
     assert result["issues"] == 1
     assert result["pull_requests"] == 1
     assert any("/pulls/20/files" in item for item in calls)
+
+
+
+def test_scan_repository_ranks_exact_line_chunks_across_multiple_files(tmp_path: Path):
+    (tmp_path / "docs").mkdir()
+    (tmp_path / "implementation").mkdir()
+    doc_lines = [f"background {i}" for i in range(1, 65)]
+    doc_lines[46] = "Identity is shaped by social relations and shared history."
+    (tmp_path / "docs" / "identity.md").write_text("\\n".join(doc_lines), encoding="utf-8")
+
+    code_lines = [f"# implementation detail {i}" for i in range(1, 65)]
+    code_lines[31] = "def causal_relation_identity():"
+    code_lines[32] = "    return 'social identity continuity'"
+    (tmp_path / "implementation" / "identity_engine.py").write_text(
+        "\\n".join(code_lines), encoding="utf-8"
+    )
+
+    result = r.scan_repository(
+        tmp_path, "identity social causal relation", "c" * 40
+    )
+
+    assert result["inventory"]["retrieval_mode"] == "ranked_line_chunks"
+    selected = result["inventory"]["files_selected_for_context"]
+    assert "docs/identity.md" in selected
+    assert "implementation/identity_engine.py" in selected
+    ranges = result["inventory"]["line_ranges_selected_for_context"]
+    assert all(item["start_line"] >= 1 and item["end_line"] >= item["start_line"] for item in ranges)
+    assert "Retrieved contiguous source chunk" in result["text"]
+    assert "L47: Identity is shaped by social relations and shared history." in result["text"]
+    assert "L32: def causal_relation_identity():" in result["text"]
+    assert "blob/" + "c" * 40 + "/" in result["text"]
+
+
+def test_scan_repository_reports_unreadable_or_excluded_inventory_classes(tmp_path: Path):
+    (tmp_path / "secrets").mkdir()
+    (tmp_path / "secrets" / "token.md").write_text("private credential material", encoding="utf-8")
+    (tmp_path / "public.md").write_text("public identity research", encoding="utf-8")
+    (tmp_path / "opaque.bin").write_bytes(b"\\x00\\x01\\x02")
+    result = r.scan_repository(tmp_path, "identity", "d" * 40)
+    inventory = result["inventory"]
+    assert inventory["repository_paths_seen"] == 3
+    assert inventory["sensitive_files_excluded"] == 1
+    assert inventory["unsupported_files_not_extracted"] == 1
+    assert inventory["scan_truncated"] is False
+    assert "token.md" not in result["text"]
