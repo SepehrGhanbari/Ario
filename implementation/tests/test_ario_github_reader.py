@@ -329,3 +329,32 @@ def test_docx_extraction_uses_one_aggregate_office_budget(tmp_path: Path):
     extracted = r._extract_document(tmp_path / "research.docx", payload.getvalue())
     assert len(extracted) <= r.MAX_EXTRACTED_DOCUMENT_CHARS
     assert "identity" in extracted
+
+
+def test_scan_prunes_excluded_directories_before_walking_their_contents(tmp_path: Path, monkeypatch):
+    docs = tmp_path / "docs"
+    excluded = tmp_path / "node_modules"
+    docs.mkdir()
+    excluded.mkdir()
+    (docs / "identity.md").write_text("identity and social memory", encoding="utf-8")
+    (excluded / "hidden.md").write_text("identity secret should not be read", encoding="utf-8")
+
+    actual_walk = r.os.walk
+    visited = []
+
+    def tracked_walk(root, topdown=True, followlinks=False):
+        for current, directories, files in actual_walk(
+            root, topdown=topdown, followlinks=followlinks
+        ):
+            visited.append(Path(current).relative_to(tmp_path).as_posix())
+            yield current, directories, files
+
+    monkeypatch.setattr(r.os, "walk", tracked_walk)
+    result = r.scan_repository(tmp_path, "identity", "e" * 40)
+
+    assert "" in visited
+    assert "docs" in visited
+    assert "node_modules" not in visited
+    assert result["inventory"]["repository_paths_seen"] == 1
+    assert result["inventory"]["checkout_files_scanned"] == 1
+    assert "hidden should not be read" not in result["text"]
