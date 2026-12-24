@@ -237,13 +237,13 @@ def test_scan_repository_ranks_exact_line_chunks_across_multiple_files(tmp_path:
     (tmp_path / "implementation").mkdir()
     doc_lines = [f"background {i}" for i in range(1, 65)]
     doc_lines[46] = "Identity is shaped by social relations and shared history."
-    (tmp_path / "docs" / "identity.md").write_text("\\n".join(doc_lines), encoding="utf-8")
+    (tmp_path / "docs" / "identity.md").write_text("\n".join(doc_lines), encoding="utf-8")
 
     code_lines = [f"# implementation detail {i}" for i in range(1, 65)]
     code_lines[31] = "def causal_relation_identity():"
     code_lines[32] = "    return 'social identity continuity'"
     (tmp_path / "implementation" / "identity_engine.py").write_text(
-        "\\n".join(code_lines), encoding="utf-8"
+        "\n".join(code_lines), encoding="utf-8"
     )
 
     result = r.scan_repository(
@@ -266,7 +266,7 @@ def test_scan_repository_reports_unreadable_or_excluded_inventory_classes(tmp_pa
     (tmp_path / "secrets").mkdir()
     (tmp_path / "secrets" / "token.md").write_text("private credential material", encoding="utf-8")
     (tmp_path / "public.md").write_text("public identity research", encoding="utf-8")
-    (tmp_path / "opaque.bin").write_bytes(b"\\x00\\x01\\x02")
+    (tmp_path / "opaque.bin").write_bytes(b"\x00\x01\x02")
     result = r.scan_repository(tmp_path, "identity", "d" * 40)
     inventory = result["inventory"]
     assert inventory["repository_paths_seen"] == 3
