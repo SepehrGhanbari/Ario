@@ -20,6 +20,9 @@ from bounded_json import loads_bounded
 PLANNER_COMMAND = re.compile(r"^/(?:plan|planner)\s+([\s\S]+)$", re.IGNORECASE)
 MAX_GOAL_CHARS = ario_planner.MAX_GOAL_CHARS
 MAX_PLANNER_RESPONSE_BYTES = 64_000
+PLANNER_ALLOWED_PAIRS = (
+    ("implementation/ario_workflow.py", "implementation/tests/test_workflow_runtime.py"),
+)
 
 
 class QwenPlannerError(ValueError):
@@ -42,6 +45,17 @@ def planner_system_prompt(observation: dict[str, Any]) -> str:
     schema = ario_planner._deliberation_output_schema(
         observation, prior_claim=None
     )
+    for choice in schema["anyOf"]:
+        recommendation = choice["properties"]["recommendation"]
+        if recommendation.get("type") == "object":
+            recommendation["properties"]["implementation_path"] = {
+                "type": "string",
+                "enum": sorted({pair[0] for pair in PLANNER_ALLOWED_PAIRS}),
+            }
+            recommendation["properties"]["test_path"] = {
+                "type": "string",
+                "enum": sorted({pair[1] for pair in PLANNER_ALLOWED_PAIRS}),
+            }
     base_prompt = ario_planner.SYSTEM_PROMPT.split(
         "Return ONLY one JSON object with exactly these keys:", 1
     )[0].rstrip()
@@ -54,7 +68,8 @@ def planner_system_prompt(observation: dict[str, Any]) -> str:
           "The only permitted plan is the existing bounded read-only source review. "
           "You may choose STOP; a STOP is a valid completed Planner choice and must "
           "not be retried. If continuing, select one approved implementation/test "
-          "pair whose two exact paths are both present in planning_context. "
+          "pair whose two exact paths are both present in planning_context and in "
+          "the allowed_source_review_pairs supplied with the request. "
           "Ario, not you, constructs stage IDs, task IDs, step IDs, tools, line ranges, "
           "and the workflow. Your recommendation is not an execution request. "
           "Deliberation kind must be ORDINARY, DISSENT, INITIATIVE, or NO_USEFUL_WORK; "
@@ -157,6 +172,7 @@ def prepare_plan(
             recommendation,
             root,
             observation=observation,
+            allowed_pairs=PLANNER_ALLOWED_PAIRS,
         )
     except (AgentRequestError, KeyError, TypeError, ValueError, OSError) as exc:
         raise QwenPlannerError("HOLD_PLANNER_WORKFLOW_VALIDATION_FAILED") from exc
