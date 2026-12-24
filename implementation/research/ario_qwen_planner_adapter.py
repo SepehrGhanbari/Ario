@@ -49,8 +49,10 @@ def planner_system_prompt(observation: dict[str, Any]) -> str:
     schema = ario_planner._deliberation_output_schema(
         observation, prior_claim=None
     )
+    allowed_paths = sorted({path for pair in PLANNER_ALLOWED_PAIRS for path in pair})
     for choice in schema["anyOf"]:
-        recommendation = choice["properties"]["recommendation"]
+        properties = choice["properties"]
+        recommendation = properties["recommendation"]
         if recommendation.get("type") == "object":
             recommendation["properties"]["implementation_path"] = {
                 "type": "string",
@@ -60,6 +62,15 @@ def planner_system_prompt(observation: dict[str, Any]) -> str:
                 "type": "string",
                 "enum": sorted({pair[1] for pair in PLANNER_ALLOWED_PAIRS}),
             }
+        deliberation = properties["deliberation"]["properties"]
+        basis = deliberation["basis"]
+        if basis.get("type") == "object" and "path" in basis.get("properties", {}):
+            basis["properties"]["path"]["enum"] = allowed_paths
+        decision_context = deliberation["decision_context"]
+        for context_shape in decision_context.get("anyOf", []):
+            evidence_refs = context_shape["properties"].get("evidence_refs")
+            if evidence_refs and "items" in evidence_refs:
+                evidence_refs["items"]["properties"]["path"]["enum"] = allowed_paths
     base_prompt = ario_planner.SYSTEM_PROMPT.split(
         "Return ONLY one JSON object with exactly these keys:", 1
     )[0].rstrip()
@@ -177,6 +188,25 @@ def prepare_plan(
 
     if type(recommendation) is not dict:
         raise QwenPlannerError("HOLD_PLANNER_RECOMMENDATION_NOT_OBJECT")
+
+    allowed_paths = {path for pair in PLANNER_ALLOWED_PAIRS for path in pair}
+    deliberation = report.get("deliberation")
+    if type(deliberation) is not dict:
+        raise QwenPlannerError("HOLD_PLANNER_DELIBERATION_REPORT_MISSING")
+    decision_context = deliberation.get("decision_context")
+    if type(decision_context) is not dict:
+        raise QwenPlannerError("HOLD_PLANNER_DECISION_CONTEXT_MISSING")
+    evidence_refs = decision_context.get("evidence_refs")
+    if type(evidence_refs) is not list or any(
+        type(item) is not dict or item.get("path") not in allowed_paths
+        for item in evidence_refs
+    ):
+        raise QwenPlannerError("HOLD_PLANNER_EVIDENCE_OUTSIDE_SELECTED_PAIR")
+    basis = deliberation.get("basis")
+    if basis is not None and (
+        type(basis) is not dict or basis.get("path") not in allowed_paths
+    ):
+        raise QwenPlannerError("HOLD_PLANNER_BASIS_OUTSIDE_SELECTED_PAIR")
     try:
         prepared = ario_planner.prepare_validated_workflow(
             goal,
