@@ -265,4 +265,16 @@ def test_reply_checkpoints_survive_out_of_order_publication():
     assert state.event_count == 5
     assert state.owner_turns == 3
     assert state.qwen_turns == 2
-    assert context.index("Delayed first answer") < context.index("Second prompt")
+    ordered_rows = memory._ordered_comments(
+        [first_owner, second_owner, second_reply, delayed_first_reply],
+        third_owner,
+        third_owner["id"],
+    )
+    ordered_events, _, _ = memory._extract_events(ordered_rows, third_owner["id"])
+    assert [(event.role, event.comment_id) for event in ordered_events] == [
+        ("owner", 200),
+        ("qwen", 204),
+        ("owner", 201),
+        ("qwen", 203),
+        ("owner", 202),
+    ]
