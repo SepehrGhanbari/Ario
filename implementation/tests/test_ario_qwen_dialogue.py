@@ -223,7 +223,13 @@ def test_run_posts_only_to_the_dedicated_issue_and_skips_duplicate(monkeypatch):
     def already(path, token, method="GET", payload=None):
         return [{
             "user": {"login": m.BOT_LOGIN},
-            "body": m.DIALOGUE_MARKER + "\n" + m.REPLY_MARKER_PREFIX + "123 -->",
+            "body": m.render_comment(
+                "A previously published answer.",
+                123,
+                "514999",
+                "a" * 40,
+                "stop",
+            ),
         }]
     monkeypatch.setattr(m, "_api_request", already)
     assert m.run(row, "test-token", "514999", "a" * 40) == "ALREADY_REPLIED"

@@ -217,7 +217,7 @@ def test_planner_system_prompt_uses_choice_and_deliberation_schema_without_confl
     assert "reconsideration trigger" in prompt
     assert "Return ONLY one JSON object with exactly these keys" not in prompt
     assert '"intent"' in prompt
-    schema = json.loads(prompt.split("Required JSON schema (data only; Ario revalidates every field):\\n", 1)[1])
+    schema = json.loads(prompt.split("Required JSON schema (data only; Ario revalidates every field):\n", 1)[1])
     for choice in schema["anyOf"]:
         recommendation_schema = choice["properties"]["recommendation"]
         if recommendation_schema.get("type") == "object":
