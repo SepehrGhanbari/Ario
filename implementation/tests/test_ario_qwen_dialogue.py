@@ -262,3 +262,34 @@ def test_fetch_all_dialogue_comments_fails_closed_above_comment_ceiling(monkeypa
     with pytest.raises(ValueError, match="exceeded its configured limit"):
         m.fetch_all_dialogue_comments("test-token")
     assert calls == 51
+
+
+def test_infer_uses_per_call_system_prompt_without_mutating_default(monkeypatch):
+    seen = {}
+    class FakeResponse:
+        def __enter__(self):
+            return self
+        def __exit__(self, *args):
+            return False
+        def read(self, limit):
+            return b'{"choices":[{"message":{"content":"Planner response"},"finish_reason":"stop"}]}'
+
+    def fake_open(self, request, timeout=0):
+        seen["payload"] = __import__("json").loads(request.data.decode("utf-8"))
+        return FakeResponse()
+
+    original = m.SYSTEM_PROMPT
+    monkeypatch.setattr("urllib.request.OpenerDirector.open", fake_open)
+
+    reply, reason = m.infer(
+        [{"role": "user", "content": "Plan"}],
+        system_prompt="PER_CALL_PLANNER_SYSTEM",
+    )
+
+    assert reply == "Planner response"
+    assert reason == "stop"
+    assert seen["payload"]["messages"][0] == {
+        "role": "system",
+        "content": "PER_CALL_PLANNER_SYSTEM",
+    }
+    assert m.SYSTEM_PROMPT == original
