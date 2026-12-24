@@ -25,6 +25,7 @@ MAX_FILE_BYTES = 4_000_000
 MAX_PDF_BYTES = 8_000_000
 MAX_DOCUMENT_PAGES = 250
 MAX_EXTRACTED_DOCUMENT_CHARS = 300_000
+MAX_XML_PARTS = 2_000
 MAX_RETRIEVED_CHUNKS = 8
 RETRIEVAL_CHUNK_LINES = 32
 RETRIEVAL_CHUNK_OVERLAP = 4
@@ -46,12 +47,12 @@ TEXT_EXTENSIONS = {
     ".tsx", ".mjs", ".cjs", ".json", ".yaml", ".yml", ".toml", ".ini",
     ".cfg", ".conf", ".xml", ".html", ".htm", ".css", ".scss", ".sh",
     ".bash", ".ps1", ".bat", ".cmd", ".sql", ".ipynb", ".tex", ".bib",
-    ".csv", ".tsv", ".log", ".diff", ".patch", ".c", ".h", ".cc", ".cpp",
+    ".csv", ".tsv", ".log", ".diff", ".patch", ".rtf", ".c", ".h", ".cc", ".cpp",
     ".hpp", ".go", ".rs", ".java", ".kt", ".swift", ".rb", ".php",
     ".vue", ".svelte", ".proto", ".graphql", ".gql", ".tf", ".dockerfile",
     ".makefile", ".svg", ".editorconfig", ".gitignore", ".gitattributes",
 }
-DOCUMENT_EXTENSIONS = {".pdf", ".docx", ".pptx", ".xlsx"}
+DOCUMENT_EXTENSIONS = {".pdf", ".docx", ".pptx", ".xlsx", ".odt", ".epub"}
 IMAGE_EXTENSIONS = {
     ".png", ".jpg", ".jpeg", ".webp", ".gif", ".bmp", ".tif", ".tiff",
     ".avif", ".heic", ".ico",
@@ -183,7 +184,7 @@ def _xml_text(data: bytes, prefix: str) -> str:
     try:
         with zipfile.ZipFile(io.BytesIO(data)) as archive:
             names = sorted(name for name in archive.namelist() if name.startswith(prefix))
-            for name in names[:80]:
+            for name in names[:MAX_XML_PARTS]:
                 try:
                     root = ET.fromstring(archive.read(name))
                 except (KeyError, ET.ParseError):
@@ -199,15 +200,20 @@ def _extract_document(path: Path, data: bytes) -> str:
     if suffix == ".pdf":
         try:
             from pypdf import PdfReader
-            reader = PdfReader(io.BytesIO(data), strict=False)
+            reader_obj = PdfReader(io.BytesIO(data), strict=False)
             parts: list[str] = []
-            for page_number, page in enumerate(reader.pages[:MAX_DOCUMENT_PAGES], start=1):
+            truncated = len(reader_obj.pages) > MAX_DOCUMENT_PAGES
+            for page_number, page in enumerate(reader_obj.pages[:MAX_DOCUMENT_PAGES], start=1):
                 text = page.extract_text() or ""
                 if text.strip():
-                    parts.append(f"[PDF page {page_number}]\n{text}")
+                    parts.append(f"[PDF page {page_number}]\\n{text}")
                 if sum(map(len, parts)) >= MAX_EXTRACTED_DOCUMENT_CHARS:
+                    truncated = True
                     break
-            return "\n\n".join(parts)
+            result = "\\n\\n".join(parts)
+            if truncated:
+                result += "\\n\\n[PDF_TEXT_EXTRACTION_TRUNCATED: page or character safety ceiling reached; remaining pages were not supplied.]"
+            return result
         except Exception:
             return ""
     if suffix == ".docx":
@@ -215,7 +221,39 @@ def _extract_document(path: Path, data: bytes) -> str:
     if suffix == ".pptx":
         return _xml_text(data, "ppt/slides/slide")
     if suffix == ".xlsx":
-        return _xml_text(data, "xl/sharedStrings.xml") + "\n" + _xml_text(data, "xl/worksheets/")
+        return _xml_text(data, "xl/sharedStrings.xml") + "\\n" + _xml_text(data, "xl/worksheets/")
+    if suffix == ".odt":
+        return _xml_text(data, "content.xml")
+    if suffix == ".epub":
+        parts: list[str] = []
+        truncated = False
+        try:
+            with zipfile.ZipFile(io.BytesIO(data)) as archive:
+                names = sorted(
+                    name for name in archive.namelist()
+                    if name.casefold().endswith((".xhtml", ".html", ".htm"))
+                )
+                for name in names[:MAX_XML_PARTS]:
+                    try:
+                        root = ET.fromstring(archive.read(name))
+                    except (KeyError, ET.ParseError):
+                        continue
+                    text = "\\n".join(
+                        node.text or "" for node in root.iter() if (node.text or "").strip()
+                    )
+                    if text.strip():
+                        parts.append(f"[EPUB section: {name}]\\n{text}")
+                    if sum(map(len, parts)) >= MAX_EXTRACTED_DOCUMENT_CHARS:
+                        truncated = True
+                        break
+                if len(names) > MAX_XML_PARTS:
+                    truncated = True
+        except (zipfile.BadZipFile, OSError):
+            return ""
+        result = "\\n\\n".join(parts)
+        if truncated:
+            result += "\\n\\n[EPUB_TEXT_EXTRACTION_TRUNCATED: section or character safety ceiling reached.]"
+        return result
     return ""
 
 
@@ -501,15 +539,24 @@ def scan_repository(repo_root: str | Path, prompt: str, source_sha: str) -> dict
                         "end_line": actual_end, "extracted_document": bool(item["is_document"]),
                     })
             else:
-                numbered = "\n".join(
-                    f"L{line_number}: {line}"
-                    for line_number, line in enumerate(source_lines, start=1)
+                actual_end = min(len(source_lines), MAX_EXPLICIT_RANGE_LINES)
+                numbered = "\\n".join(
+                    f"L{line_number}: {source_lines[line_number - 1]}"
+                    for line_number in range(1, actual_end + 1)
                 )
-                snippet = _clip(numbered, 3_200)
-                snippet = "Full explicitly requested file/document content:\n" + snippet
+                snippet = (
+                    f"Explicit file read: total source lines={len(source_lines)}; "
+                    f"returned L1-L{actual_end}.\\n"
+                    + _clip(numbered, MAX_EXPLICIT_RANGE_CHARS)
+                )
+                if actual_end < len(source_lines):
+                    snippet += (
+                        f"\\nContinue with the next bounded request: "
+                        f"lines {actual_end + 1}-{min(actual_end + MAX_EXPLICIT_RANGE_LINES, len(source_lines))}."
+                    )
                 selected_ranges.append({
                     "path": item["path"], "start_line": 1,
-                    "end_line": len(source_lines), "extracted_document": bool(item["is_document"]),
+                    "end_line": actual_end, "extracted_document": bool(item["is_document"]),
                 })
             source_url = item["url"]
         else:
