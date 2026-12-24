@@ -173,8 +173,67 @@ def _extract_events(
     return events, chain, legacy_replies
 
 
+_TOPIC_TERMS = {
+    "identity": ("identity", "identities", "هویت", "ایدنتیتی"),
+    "selfhood": ("selfhood", "self-model", "منیت", "خودشناسی"),
+    "relationship": ("relationship", "relationships", "relation", "رابطه"),
+    "society": ("society", "social", "community", "جامعه", "اجتماع", "اجتماعی"),
+    "memory": ("memory", "memories", "حافظه", "یادآوری"),
+    "planner": ("planner", "planning", "پلنر", "برنامه‌ریزی"),
+    "source_monitoring": ("source monitoring", "source_monitoring", "منشأ", "منبع"),
+    "epistemic": ("epistemic", "epistemology", "معرفت", "معرفت‌شناسی"),
+    "agency": ("agency", "agent", "عاملیت", "اراده"),
+    "emotion": ("emotion", "affect", "feeling", "احساس", "عاطفه"),
+    "cognition": ("cognition", "cognitive", "شناخت", "شناختی"),
+    "topic_selection": ("choose", "chosen", "choosing", "topic", "موضوع", "انتخاب"),
+}
+_IMPORTANCE_TERMS = (
+    "remember", "important", "decision", "decided", "choose", "chosen",
+    "اصل", "تصمیم", "انتخاب", "یادت", "ثبت", "حفظ",
+)
+
+
+def _topic_tags(content: str) -> tuple[str, ...]:
+    normalized = reader.normalize_text(content)
+    return tuple(
+        tag for tag, aliases in _TOPIC_TERMS.items()
+        if any(reader.normalize_text(alias) in normalized for alias in aliases)
+    )
+
+
+def _dialogue_salience(event: DialogueEvent, tags: tuple[str, ...]) -> float:
+    """Deterministic attentional policy; not a truth score or model confidence."""
+    normalized = reader.normalize_text(event.content)
+    explicit_importance = any(
+        reader.normalize_text(term) in normalized for term in _IMPORTANCE_TERMS
+    )
+    if explicit_importance:
+        return 0.92
+    if tags:
+        return 0.82 if event.role == "owner" else 0.78
+    if len(event.content) >= 600:
+        return 0.70
+    if len(event.content) >= 180:
+        return 0.66
+    return 0.42
+
+
 def _concept_for(event: DialogueEvent) -> str:
-    return f"{MEMORY_CONCEPT_PREFIX}:{event.role}:{event.comment_id}"
+    tags = _topic_tags(event.content)
+    suffix = "".join(f":topic:{tag}" for tag in tags)
+    return f"{MEMORY_CONCEPT_PREFIX}:{event.role}:{event.comment_id}{suffix}"
+
+
+def _event_identity_from_concept(concept: str) -> tuple[str, int] | None:
+    parts = concept.split(":")
+    if len(parts) < 3 or parts[0] != MEMORY_CONCEPT_PREFIX:
+        return None
+    if parts[1] not in {"owner", "qwen"}:
+        return None
+    try:
+        return parts[1], int(parts[2])
+    except ValueError:
+        return None
 
 
 def _build_ario_memory(events: list[DialogueEvent]):
@@ -208,23 +267,27 @@ def _build_ario_memory(events: list[DialogueEvent]):
                 parent_attribution_ids=(last_owner_attribution_id,),
                 created_at=event.created_at or None,
             )
+        tags = _topic_tags(event.content)
         working.ingest(
             concept=_concept_for(event),
             assertion=event.content,
             source_attribution=attribution,
-            salience=0.9,
+            salience=_dialogue_salience(event, tags),
             step=step,
             metadata={
                 "comment_id": event.comment_id,
                 "dialogue_role": event.role,
                 "created_at": event.created_at,
                 "source_url": event.source_url,
+                "topic_tags": tags,
+                "salience_policy": "DETERMINISTIC_CONTENT_ATTENTION_V1",
             },
         )
 
-    # The last four chunks are flushed explicitly. Earlier chunks were
-    # consolidated by normal high-salience eviction in WorkingMemoryBuffer.
-    working.flush_to_long_term(min_salience=0.0)
+    # The existing K=4 eviction and threshold remain authoritative. Only chunks
+    # that meet Ario's normal consolidation threshold are explicitly flushed;
+    # low-salience turns remain in the raw GitHub transcript and may decay out.
+    working.flush_to_long_term(min_salience=working.consolidation_threshold)
     engine.validate_lineage_integrity()
     return engine, guard, working
 
