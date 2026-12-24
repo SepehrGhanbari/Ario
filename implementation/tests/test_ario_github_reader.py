@@ -67,7 +67,7 @@ def test_scan_repository_reads_code_docs_and_indexes_images(tmp_path: Path):
     assert "blob/" + "a" * 40 in result["text"]
 
     full_result = r.scan_repository(tmp_path, "read docs/identity.md", "a" * 40)
-    assert "Full explicitly requested file/document content:" in full_result["text"]
+    assert "Explicit file read: total source lines=2; returned L1-L2." in full_result["text"]
     assert "L1: The social relation can shape identity and selfhood." in full_result["text"]
 
 
