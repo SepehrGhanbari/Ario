@@ -294,3 +294,37 @@ def test_odt_document_extracts_paragraph_and_span_text(tmp_path: Path):
     extracted = r._extract_document(tmp_path / "research.odt", payload.getvalue())
     assert "Ario identity" in extracted
     assert "cognitive memory" in extracted
+
+
+def test_scan_repository_reports_total_byte_budget_incompleteness(tmp_path: Path, monkeypatch):
+    (tmp_path / "a.md").write_text("identity " * 10, encoding="utf-8")
+    (tmp_path / "b.md").write_text("identity " * 10, encoding="utf-8")
+    (tmp_path / "c.md").write_text("identity", encoding="utf-8")
+    monkeypatch.setattr(r, "MAX_TOTAL_BYTES", 100)
+    result = r.scan_repository(tmp_path, "identity", "e" * 40)
+    inventory = result["inventory"]
+    assert inventory["total_byte_budget_skipped"] == 1
+    assert inventory["scan_truncated"] is True
+    assert inventory["bytes_scanned"] <= 100
+
+
+def test_docx_extraction_uses_one_aggregate_office_budget(tmp_path: Path):
+    payload = BytesIO()
+    xml = (
+        '<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">'
+        '<w:body><w:p><w:r><w:t>' + ("identity " * 20_000) +
+        '</w:t></w:r></w:p></w:body></w:document>'
+    )
+    with zipfile.ZipFile(payload, "w", compression=zipfile.ZIP_DEFLATED) as archive:
+        for name in (
+            "word/document.xml",
+            "word/header1.xml",
+            "word/footer1.xml",
+            "word/footnotes.xml",
+            "word/endnotes.xml",
+        ):
+            archive.writestr(name, xml)
+
+    extracted = r._extract_document(tmp_path / "research.docx", payload.getvalue())
+    assert len(extracted) <= r.MAX_EXTRACTED_DOCUMENT_CHARS
+    assert "identity" in extracted
