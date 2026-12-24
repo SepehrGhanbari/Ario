@@ -76,7 +76,10 @@ def test_dialogue_memory_replays_owner_and_qwen_through_ario_memory():
         memory.DialogueEvent(11, "qwen", "2026-12-24T10:01:00Z", "Qwen response", "https://example.invalid/11"),
     ])
     qwen_source = guard.attributions["qwen-dialogue-qwen-11"]
+    owner_source = guard.attributions["qwen-dialogue-owner-10"]
     assert qwen_source.parent_attribution_ids == ("qwen-dialogue-owner-10",)
+    assert owner_source.created_at == "2026-12-24T10:00:00Z"
+    assert qwen_source.created_at == "2026-12-24T10:01:00Z"
     assert len(state.snapshot_sha256) == 64
     assert state.checkpoint_sha256 == memory.dialogue_ledger_checkpoint(
         [first_owner, first_qwen], current_owner, current_owner["id"]
@@ -86,6 +89,7 @@ def test_dialogue_memory_replays_owner_and_qwen_through_ario_memory():
     assert "INTERNAL_HYPOTHESIS" in context
     assert "I would choose identity" in context
     assert "issuecomment-11" in context
+    assert "LONG_TERM_RECALL" in context
 
 
 def test_dialogue_memory_checkpoint_detects_changed_historical_owner_event():
@@ -170,3 +174,15 @@ def test_low_salience_dialogue_remains_in_working_memory_without_ltm_promotion()
     assert len(engine.nodes) == 0
     assert working.active_count == 1
     assert working.active_chunks[0].metadata["salience_policy"] == "DETERMINISTIC_CONTENT_ATTENTION_V1"
+
+
+def test_low_salience_turn_is_recalled_through_working_memory_access():
+    first = owner_comment(90, "hello", "2026-12-24T10:00:00Z")
+    trigger = owner_comment(91, "hello", "2026-12-24T10:01:00Z")
+    context, state = memory.build_cognitive_dialogue_context(
+        [first], trigger, trigger["id"], "hello"
+    )
+
+    assert state.semantic_nodes == 0
+    assert "WORKING_MEMORY_ACCESS" in context
+    assert "comment 90" in context
