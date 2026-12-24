@@ -195,6 +195,7 @@ def _build_ario_memory(events: list[DialogueEvent]):
             attribution = guard.create_external_testimony(
                 event.content,
                 attribution_id=attribution_id,
+                created_at=event.created_at or None,
             )
         else:
             attribution = guard.create_hypothesis(
@@ -220,6 +221,17 @@ def _build_ario_memory(events: list[DialogueEvent]):
     working.flush_to_long_term(min_salience=0.0)
     engine.validate_lineage_integrity()
     return engine, guard, working
+
+
+def dialogue_ledger_checkpoint(
+    comments: list[dict[str, Any]],
+    triggering_comment: dict[str, Any],
+    trigger_id: int,
+) -> tuple[str, int]:
+    """Validate prior checkpoints and return the current append-only event-prefix digest."""
+    rows = _ordered_comments(comments, triggering_comment, trigger_id)
+    _, checkpoint, legacy_replies = _extract_events(rows, trigger_id)
+    return checkpoint, legacy_replies
 
 
 def build_cognitive_dialogue_context(
