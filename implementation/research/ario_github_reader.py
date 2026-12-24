@@ -230,9 +230,9 @@ def _xml_text(data: bytes, prefix: str) -> str:
                     break
     except (zipfile.BadZipFile, OSError):
         return ""
-    result = "\\n".join(item for item in chunks if item.strip())
+    result = "\n".join(item for item in chunks if item.strip())
     if truncated:
-        result += "\\n[XML_TEXT_EXTRACTION_TRUNCATED: archive member or character safety ceiling reached.]"
+        result += "\n[XML_TEXT_EXTRACTION_TRUNCATED: archive member or character safety ceiling reached.]"
     return result
 
 
@@ -253,14 +253,14 @@ def _extract_document(path: Path, data: bytes) -> str:
                         truncated = True
                         break
                     clipped = text[:remaining]
-                    parts.append(f"[PDF page {page_number}]\\n{clipped}")
+                    parts.append(f"[PDF page {page_number}]\n{clipped}")
                     total_chars += len(clipped)
                     if len(text) > remaining:
                         truncated = True
                         break
-            result = "\\n\\n".join(parts)
+            result = "\n\n".join(parts)
             if truncated:
-                result += "\\n\\n[PDF_TEXT_EXTRACTION_TRUNCATED: page or character safety ceiling reached; remaining pages were not supplied.]"
+                result += "\n\n[PDF_TEXT_EXTRACTION_TRUNCATED: page or character safety ceiling reached; remaining pages were not supplied.]"
             return result
         except Exception:
             return ""
@@ -269,7 +269,7 @@ def _extract_document(path: Path, data: bytes) -> str:
     if suffix == ".pptx":
         return _xml_text(data, "ppt/slides/slide")
     if suffix == ".xlsx":
-        return _xml_text(data, "xl/sharedStrings.xml") + "\\n" + _xml_text(data, "xl/worksheets/")
+        return _xml_text(data, "xl/sharedStrings.xml") + "\n" + _xml_text(data, "xl/worksheets/")
     if suffix == ".odt":
         return _xml_text(data, "content.xml")
     if suffix == ".epub":
@@ -306,7 +306,7 @@ def _extract_document(path: Path, data: bytes) -> str:
                         root = ET.fromstring(raw)
                     except ET.ParseError:
                         continue
-                    extracted = "\\n".join(
+                    extracted = "\n".join(
                         node.text or "" for node in root.iter() if (node.text or "").strip()
                     )
                     if extracted.strip():
@@ -315,7 +315,7 @@ def _extract_document(path: Path, data: bytes) -> str:
                             truncated = True
                             break
                         clipped = extracted[:remaining]
-                        parts.append(f"[EPUB section: {name}]\\n{clipped}")
+                        parts.append(f"[EPUB section: {name}]\n{clipped}")
                         total_chars += len(clipped)
                         if len(extracted) > remaining:
                             truncated = True
@@ -325,9 +325,9 @@ def _extract_document(path: Path, data: bytes) -> str:
                         break
         except (zipfile.BadZipFile, OSError):
             return ""
-        result = "\\n\\n".join(parts)
+        result = "\n\n".join(parts)
         if truncated:
-            result += "\\n\\n[EPUB_TEXT_EXTRACTION_TRUNCATED: section, archive-member, or character safety ceiling reached.]"
+            result += "\n\n[EPUB_TEXT_EXTRACTION_TRUNCATED: section, archive-member, or character safety ceiling reached.]"
         return result
     return ""
 
