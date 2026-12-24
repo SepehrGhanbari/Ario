@@ -293,3 +293,63 @@ def test_infer_uses_per_call_system_prompt_without_mutating_default(monkeypatch)
         "content": "PER_CALL_PLANNER_SYSTEM",
     }
     assert m.SYSTEM_PROMPT == original
+
+
+def test_build_history_places_delayed_bot_reply_before_next_owner_turn():
+    first_owner = {
+        "id": 101,
+        "created_at": "2026-12-24T10:00:00Z",
+        "user": {"login": m.OWNER_LOGIN},
+        "body": "/qwen First question",
+    }
+    second_owner = {
+        "id": 102,
+        "created_at": "2026-12-24T10:01:00Z",
+        "user": {"login": m.OWNER_LOGIN},
+        "body": "/qwen Second question",
+    }
+    delayed_reply = {
+        "id": 103,
+        "created_at": "2026-12-24T10:02:00Z",
+        "user": {"login": m.BOT_LOGIN},
+        "body": (
+            m.DIALOGUE_MARKER + "\\n"
+            + m.REPLY_MARKER_PREFIX + "101 -->"
+            + "\\nmetadata\\n\\nAnswer to the first question"
+        ),
+    }
+    trigger = second_owner
+
+    history = m.build_history(
+        [first_owner, second_owner, delayed_reply],
+        trigger,
+        second_owner["id"],
+    )
+
+    assert history == [
+        {"role": "user", "content": "First question"},
+        {"role": "assistant", "content": "Answer to the first question"},
+        {"role": "user", "content": "Second question"},
+    ]
+
+
+def test_build_history_rejects_marked_reply_without_owner_parent():
+    orphan_reply = {
+        "id": 103,
+        "created_at": "2026-12-24T10:02:00Z",
+        "user": {"login": m.BOT_LOGIN},
+        "body": (
+            m.DIALOGUE_MARKER + "\\n"
+            + m.REPLY_MARKER_PREFIX + "99 -->"
+            + "\\nmetadata\\n\\nOrphan answer"
+        ),
+    }
+    trigger = {
+        "id": 102,
+        "created_at": "2026-12-24T10:01:00Z",
+        "user": {"login": m.OWNER_LOGIN},
+        "body": "/qwen Current question",
+    }
+
+    with pytest.raises(ValueError, match="HOLD_QWEN_REPLY_TARGET_OWNER_MISSING"):
+        m.build_history([trigger, orphan_reply], trigger, trigger["id"])
