@@ -246,7 +246,7 @@ def test_fast_memory_ablation_on_and_off_differ_only_by_explicit_records(monkeyp
     assert "RECORDED_NOT_VERIFIED" in repository_dialogue.FAST_MEMORY_ABLATION_SYSTEM_PROMPT
     assert "## منابع حافظه و ادعاهای صریح" in repository_dialogue.FAST_MEMORY_ABLATION_SYSTEM_PROMPT
     assert "[evidence: «verbatim contiguous excerpt copied from that same record»]" in repository_dialogue.FAST_MEMORY_ABLATION_SYSTEM_PROMPT
-    assert "NEVER ATTACH A QUOTE" not in repository_dialogue.FAST_MEMORY_ABLATION_SYSTEM_PROMPT
+    assert "never attach a quote from one record to another record's ID" in repository_dialogue.FAST_MEMORY_ABLATION_SYSTEM_PROMPT
     assert all(item["model_url"] == "http://127.0.0.1:18080/v1/chat/completions" for item in captured)
     assert captured[0]["messages"][0]["content"].startswith(task)
     assert captured[1]["messages"][0]["content"] == task
