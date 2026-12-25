@@ -320,3 +320,57 @@ It further summarized the recurring design tension as the attempt to reconcile *
 
 **Attribution and status:** assistant-generated interpretation · `INTERIM` · `NOT_FOUNDER_VERIFIED_AS_COMPLETE` · `NOT_AN_ADOPTED_PRINCIPLE` · `OPEN_TO_REVISION`.
 
+## 16. Nested worlds, mind preservation, and layer-relative reality
+
+This section records a further founder-supplied thought experiment about indefinite continuation, preservation of mind, recursively nested simulated worlds, and the status of reality inside each layer. It preserves the idea as a research hypothesis and aspiration, not as a technically established plan.
+
+### 16.1 The original proposal: preserve and continue
+
+The founder describes an idea present from the early stages of the project: because biological life ends, one might attempt near the end of life to use future technology to preserve or “freeze” the mind in a form separable from the body, then continue existence inside a constructed world. Within that world, the participant might create another world, and continue recursively, so that a succession of worlds could be experienced from within.
+
+The founder's stated value is not merely a short replay or a comforting image. It is continued being—expressed in the phrase “being is better than non-being”—and the possibility of living through further worlds rather than treating death as the inevitable end of all experience.
+
+This note does not claim that mind-preservation independent of the body is currently possible, that a preserved brain or information pattern could be restored as the same experiencer, or that any proposed technology can guarantee such continuation. The distinction between preserving biological structure, preserving information, reconstructing behavior, and continuing a subject remains open. The proposed use of future technology is an aspiration and a speculative premise.
+
+### 16.2 Nested worlds and the time ratio
+
+The proposed structure may contain worlds within worlds. The founder considers the possibility that a duration experienced as an entire lifetime in one world could correspond to a very short interval in the world above it. An illustrative calculation raised in the conversation was that eighty external years compressed into one minute would require a ratio of roughly 42 million to one. This is arithmetic for that illustrative assumption, not evidence that a mind or simulation can operate at that speed.
+
+Nested worlds do not automatically create independent computational resources. If every layer runs on a shared underlying substrate, processing, memory, energy, and communication capacity must be allocated across layers. More layers may therefore require trade-offs in speed, fidelity, detail, or the number of processes maintained at once. A possible optimization is to compute only what is currently observed or causally relevant, but that raises a substantive question: are unobserved people and places fully maintained, or only represented when needed? This remains a design and ontology question, not a resolved implementation choice.
+
+### 16.3 The reality of each layer from within
+
+The founder's central clarification is that deliberate forgetting is what allows each layer to be lived as its own reality. A participant who enters a layer without access to the memory that it is constructed does not experience it merely as an object being watched from above. Its ordinary events, relationships, risks, joys, losses, and decisions are the participant's lived world at that level.
+
+The assistant's response distinguishes **layer-relative lived reality** from **ultimate ontological status**. An experience can be real as an experience for the person undergoing it without proving that the layer is the highest or substrate-independent reality. Not knowing the higher layer does not make the lower layer's experienced life a rehearsal or a disposable fiction.
+
+If inhabitants of a layer are genuine centers of experience, their suffering, affection, consent, and interests must be treated as morally significant within that layer. The creator or operator cannot dismiss harms as “only simulated” merely because the environment is nested. A participant's deliberate forgetting also does not erase the responsibility of whoever designed, initiated, or controls the conditions of that layer.
+
+Each layer's participant may be unable to determine whether it is the first, second, or a deeper world. Under that uncertainty, the prudent in-layer stance is to treat the people and commitments encountered there as real, rather than withholding care until the hierarchy is known. The possibility of a higher layer does not justify neglect at the current one.
+
+### 16.4 Identity, authorship, and moral permission
+
+The conversation leaves open several possible positions for a person who discovers—or merely hypothesizes—that nested worlds exist:
+
+- the original idea-maker who designed a world and later entered it after forgetting;
+- a participant who lives inside a world created by someone else for that creator's own purposes;
+- a reconstructed or successor person whose memories and appearance are connected to someone from an earlier layer;
+- a person whose apparent authorship or role is itself part of a deeper world's construction.
+
+No position is established merely by resemblance, memory, narrative role, or the apparent presence of an idea in one's mind. In particular, the founder's authorship of a present-day research concept and the hypothetical authorship of a simulated world are distinct claims and should not be conflated.
+
+The question “Did I have the right to create it, and do I have that right now?” cannot be answered by intention or authorship alone. A desire to recover a lost world or create a loving environment does not by itself confer unlimited authority over beings who may experience it. Relevant questions include whether entry was informed and voluntary, whether inhabitants can refuse or leave, whether they are told material truths when those truths affect their choices, whether harms are prevented or repaired, and whether the creator's power is accountable. These questions remain conditional on the nature of the inhabitants and the capabilities of the environment; they are not a declaration that such worlds currently exist.
+
+### 16.5 Open questions
+
+- What physical, biological, informational, and causal conditions would have to be preserved for any credible form of mind restoration or continuation?
+- What would count as evidence of continuity of a subject, rather than restoration of structure, memory, or behavior?
+- How could a world provide a much longer experienced duration without exceeding finite compute, energy, storage, and maintenance resources?
+- Are inhabitants and environments fully instantiated between observations, or is any form of selective/lazy computation compatible with the intended account of their independent lives?
+- What safeguards ensure that deliberate forgetting is bounded, authorized, reversible, and not imposed on a participant who later objects?
+- If a world contains experiencing inhabitants, what rights, disclosure duties, and routes of refusal or exit must constrain its creator?
+- Can the original creator also be a participant in a world whose deeper origin they cannot know, and what follows for authorship and responsibility?
+- Does indefinite continuation preserve what the founder values, or can a continuing process change so much that the relation between its origin and distant future requires a different account?
+
+**Status:** speculative philosophical research · founder-supplied concept with assistant analysis · `NOT_CURRENTLY_FEASIBLE_AS_STATED` · `NOT_IMPLEMENTED` · `NO_CLAIM_OF_MIND_TRANSFER` · `NO_CLAIM_THAT_OUR_WORLD_IS_SIMULATED` · open to revision.
+
