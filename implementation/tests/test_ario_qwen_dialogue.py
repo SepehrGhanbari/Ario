@@ -240,9 +240,9 @@ def test_run_publishes_a_non_dialogue_hold_when_memory_provenance_fails(monkeypa
     from research import ario_qwen_cognitive_memory as cognitive_memory
 
     prompt = (
-        "[ARIO_FAST_MEMORY_ABLATION_ON]\\n"
+        "[ARIO_FAST_MEMORY_ABLATION_ON]\n"
         "[QWEN comment_id=8012038533 epistemic_status=RECORDED_NOT_VERIFIED "
-        "source=https://example.invalid/8012038533]\\n"
+        "source=https://example.invalid/8012038533]\n"
         "A historical unverified Qwen record."
     )
     row = event(body="/qwen " + prompt)
