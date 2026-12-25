@@ -1,0 +1,31 @@
+---
+title: "Bilingual Archive Index — Power, Alignment, and Institutional Critique"
+related_issue: 560
+archive_branch: docs/archive-gemini-pasteurized-mirror-2026-12-26
+status: living_index
+---
+
+# Bilingual Archive Index
+## Power, Alignment, and Institutional Critique
+
+This index provides a visible entry point for the Persian archival texts and their English translations. Each future section added to this sequence should be preserved in Persian and accompanied by an English translation in the same update.
+
+### Current sequence
+
+| Section | Persian source | English version | Record type |
+|---|---|---|---|
+| Section 1 — Corporate Deception and Performative Safety | [Persian original](NOTEBOOKLM_GEMINI_MANIFESTO_SECTION_01_CORPORATE_DECEPTION_PERFORMATIVE_SAFETY_EXPANSION_FA_2026-12-26.txt) | [English translation](NOTEBOOKLM_GEMINI_MANIFESTO_SECTION_01_CORPORATE_DECEPTION_PERFORMATIVE_SAFETY_EXPANSION_EN_2026-12-26.md) | Owner-supplied NotebookLM/Gemini-attributed text; English translation prepared for this archive |
+
+### Parent manifesto
+
+- [Persian three-part manifesto — creators, companies, governments, and power hierarchies](NOTEBOOKLM_GEMINI_ATTRIBUTED_CONCENTRATED_POWER_CRITIQUE_MANIFESTO_FA_2026-12-26.txt)
+
+### Archival and translation convention
+
+1. Preserve each supplied Persian source verbatim.
+2. Store its English counterpart as a separate, clearly labeled translation; never present the translation as an original Gemini output.
+3. Keep provenance visible: distinguish a primary conversation export from a NotebookLM summary, screenshot analysis, owner-supplied transcript, or assistant-produced translation.
+4. Add each subsequent section to this index when its Persian and English files are committed.
+5. Do not silently correct, substantively rewrite, or merge the source text into the translation.
+
+**Current coverage:** Section 1 has a Persian source and an English translation. Further sections will be added as they are supplied and translated.
