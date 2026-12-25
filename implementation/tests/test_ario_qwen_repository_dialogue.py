@@ -127,3 +127,50 @@ def test_planner_output_limit_fails_closed_without_workflow(monkeypatch):
     assert "HOLD" in reply
     assert "No workflow was built" in reply
     assert "NOT STARTED" in reply
+
+
+
+def test_fast_memory_issue_only_route_skips_repository_retrieval_and_keeps_issue_memory(monkeypatch):
+    captured = {}
+
+    def unexpected_repository_retrieval(*args, **kwargs):
+        raise AssertionError("Fast Memory issue-only mode must not scan the repository")
+
+    monkeypatch.setattr(
+        repository_dialogue.reader,
+        "build_repository_context",
+        unexpected_repository_retrieval,
+    )
+    monkeypatch.setattr(
+        repository_dialogue,
+        "ORIGINAL_INFER",
+        lambda messages, model_url, *, system_prompt: (
+            captured.update(messages=messages, model_url=model_url, system_prompt=system_prompt)
+            or ("A bounded issue-and-memory answer.", "stop")
+        ),
+    )
+    old_memory = dialogue.CURRENT_COGNITIVE_MEMORY_CONTEXT
+    dialogue.CURRENT_COGNITIVE_MEMORY_CONTEXT = "ARIO_MEMORY_CONTEXT_SENTINEL"
+    try:
+        reply, reason = repository_dialogue.infer_with_repository(
+            [
+                {"role": "assistant", "content": "Earlier Qwen reply from the Issue #574 ledger."},
+                {
+                    "role": "user",
+                    "content": (
+                        repository_dialogue.FAST_MEMORY_ISSUE_ONLY_MARKER
+                        + "\nUse the two supplied Fast Memory records as historical evidence."
+                    ),
+                },
+            ],
+            model_url="http://127.0.0.1:18080/v1/chat/completions",
+        )
+    finally:
+        dialogue.CURRENT_COGNITIVE_MEMORY_CONTEXT = old_memory
+
+    assert (reply, reason) == ("A bounded issue-and-memory answer.", "stop")
+    assert captured["model_url"] == "http://127.0.0.1:18080/v1/chat/completions"
+    assert captured["system_prompt"] == repository_dialogue.FAST_MEMORY_ISSUE_ONLY_SYSTEM_PROMPT
+    assert "Use the two supplied Fast Memory records" in captured["messages"][-1]["content"]
+    assert "ARIO_MEMORY_CONTEXT_SENTINEL" in captured["messages"][-1]["content"]
+    assert "Earlier Qwen reply from the Issue #574 ledger." in captured["messages"][0]["content"]
