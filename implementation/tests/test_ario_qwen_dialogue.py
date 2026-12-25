@@ -143,7 +143,7 @@ def test_build_history_rejects_invalid_invalidation_targets():
     invalidation = {
         "id": 103, "created_at": "2026-12-23T10:02:00Z",
         "user": {"login": m.OWNER_LOGIN},
-        "body": m.INVALID_REPLY_MARKER_PREFIX + "999 -->",
+        "body": m.INVALID_REPLY_MARKER_PREFIX + "90 -->",
     }
     trigger = {
         "id": 104, "created_at": "2026-12-23T10:03:00Z",
