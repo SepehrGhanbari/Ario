@@ -3,35 +3,45 @@ import pytest
 from research import ario_qwen_provenance_guard as guard
 
 
+RECORD_ONE_QUOTE = (
+    "این ایدنتیتی نه تنها از طریق داده‌ها و ورودی‌های خارجی شکل می‌گیرد، "
+    "بلکه از طریق نحوه تفسیر و استفاده از این اطلاعات نیز شکل می‌گیرد."
+)
+RECORD_TWO_QUOTE = (
+    "اثرات علّی گذشته و نمایش‌های موجود از آینده‌های ممکن می‌توانند "
+    "انتخابات و حالت بعدی را تحت تأثیر قرار دهند."
+)
+
 PROMPT = (
     guard.FAST_MEMORY_ABLATION_ON_MARKER
     + "\n"
     + "[QWEN comment_id=8012038533 epistemic_status=RECORDED_NOT_VERIFIED "
       "source=https://example.invalid/8012038533]\n"
-    + "Historical Qwen assertion about identity.\n"
+    + RECORD_ONE_QUOTE
+    + "\n"
     + "[QWEN comment_id=8028529358 epistemic_status=RECORDED_NOT_VERIFIED "
       "source=https://example.invalid/8028529358]\n"
-    + "Historical Qwen assertion about self-in-time."
+    + RECORD_TWO_QUOTE
 )
 
 
 def valid_response():
-    return """## منابع حافظه و ادعاهای صریح
-- [source: comment_id=8012038533; epistemic_status=RECORDED_NOT_VERIFIED] USED: رکورد اول ادعایی درباره به‌روزرسانی هویت از تجربه را ثبت کرده است.
-- [source: comment_id=8028529358; epistemic_status=RECORDED_NOT_VERIFIED] USED: رکورد دوم گزارشی تأییدنشده از تعریف خود در زمان است.
+    return f"""## منابع حافظه و ادعاهای صریح
+- record_id=8012038533 epistemic_status=RECORDED_NOT_VERIFIED USED: رکورد اول درباره نقش تفسیر ورودی‌ها گزارشی ثبت کرده است.
+- record_id=8028529358 epistemic_status=RECORDED_NOT_VERIFIED USED: رکورد دوم از اثر علّی گذشته و نمایش آینده‌های ممکن گزارش می‌دهد.
 
 ## استنباط مستقل
-این دو ادعا ممکن است سازگار باشند، اما این سازگاری فقط یک استنباط است و هنوز با منبع اصلی سنجیده نشده است [source: comment_id=8012038533; epistemic_status=RECORDED_NOT_VERIFIED].
+این دو گزارش ممکن است با یکدیگر سازگار باشند، اما این فقط یک استنباط موقت است و از خود رکوردها نتیجه قطعی نمی‌شود [source: comment_id=8012038533; epistemic_status=RECORDED_NOT_VERIFIED] [evidence: «{RECORD_ONE_QUOTE}»].
 
 ## نقد و محدودیت‌ها
-هیچ‌یک از دو رکورد به‌تنهایی برای تأیید متن اصلی کافی نیست.
+رکورد دوم درباره اثر علّی گذشته و آینده‌های ممکن ادعایی ثبت کرده است، اما صحت نسبت آن به متن اصلی مستقلأ بررسی نشده است [source: comment_id=8028529358; epistemic_status=RECORDED_NOT_VERIFIED] [evidence: «{RECORD_TWO_QUOTE}»].
 
 ## مجهولات (UNKNOWN)
-میزان انطباق نقل‌قول‌های گزارش‌شده با نسخه اصلی UNKNOWN است.
+اینکه گزارش‌های تاریخی با متن اصلی انطباق کامل دارند UNKNOWN است.
 """
 
 
-def test_valid_memory_answer_preserves_every_record_status_and_separates_inference():
+def test_valid_memory_answer_preserves_inventory_status_and_source_bound_quotes():
     result = guard.validate_memory_response(valid_response(), PROMPT)
 
     assert result.valid
@@ -41,68 +51,97 @@ def test_valid_memory_answer_preserves_every_record_status_and_separates_inferen
 
 
 @pytest.mark.parametrize(
-    ("response", "expected"),
+    ("mutate", "expected"),
     [
         (
-            valid_response().replace(
-                "epistemic_status=RECORDED_NOT_VERIFIED] USED:",
-                "epistemic_status=VERIFIED] USED:",
+            lambda text: text.replace(
+                "record_id=8012038533 epistemic_status=RECORDED_NOT_VERIFIED",
+                "record_id=8012038533 epistemic_status=VERIFIED",
                 1,
             ),
             "HOLD_MEMORY_SOURCE_STATUS_MISMATCH",
         ),
         (
-            valid_response().replace(
-                "[source: comment_id=8012038533; epistemic_status=RECORDED_NOT_VERIFIED]",
-                "[source: comment_id=999999; epistemic_status=RECORDED_NOT_VERIFIED]",
+            lambda text: text.replace(
+                "comment_id=8012038533; epistemic_status=RECORDED_NOT_VERIFIED]",
+                "comment_id=999999; epistemic_status=RECORDED_NOT_VERIFIED]",
                 1,
             ),
             "HOLD_UNREGISTERED_SOURCE_CITATION",
         ),
         (
-            valid_response().replace("## استنباط مستقل", "## تحلیل"),
+            lambda text: text.replace("## استنباط مستقل", "## تحلیل"),
             "HOLD_PROVENANCE_SECTION_MISSING",
         ),
         (
-            valid_response().replace(
-                "[source: comment_id=8012038533; epistemic_status=RECORDED_NOT_VERIFIED]",
-                "comment_id=8012038533",
+            lambda text: text.replace(
+                "record_id=8012038533",
+                "record_id=999999",
                 1,
             ),
             "HOLD_MEMORY_SOURCE_INVENTORY_MISMATCH",
         ),
+        (
+            lambda text: text.replace(
+                f"[evidence: «{RECORD_ONE_QUOTE}»]",
+                f"[evidence: «{RECORD_TWO_QUOTE}»]",
+                1,
+            ),
+            "HOLD_MEMORY_EVIDENCE_NOT_IN_SOURCE",
+        ),
+        (
+            lambda text: text.replace(
+                f" [evidence: «{RECORD_ONE_QUOTE}»]",
+                "",
+                1,
+            ),
+            "HOLD_MEMORY_EVIDENCE_MISSING",
+        ),
     ],
 )
-def test_invalid_memory_answers_fail_closed(response, expected):
-    result = guard.validate_memory_response(response, PROMPT)
+def test_adversarial_mutations_fail_closed(mutate, expected):
+    result = guard.validate_memory_response(mutate(valid_response()), PROMPT)
 
     assert not result.valid
     assert expected in result.errors
 
 
-def test_issue_only_route_collects_recalled_owner_and_qwen_event_statuses():
+def test_wrong_source_attribution_is_caught_even_when_both_ids_are_registered():
+    response = valid_response().replace(
+        f"[evidence: «{RECORD_ONE_QUOTE}»]",
+        f"[evidence: «{RECORD_TWO_QUOTE}»]",
+        1,
+    )
+    result = guard.validate_memory_response(response, PROMPT)
+
+    assert not result.valid
+    assert "HOLD_MEMORY_EVIDENCE_NOT_IN_SOURCE" in result.errors
+    assert "HOLD_UNREGISTERED_SOURCE_CITATION" not in result.errors
+
+
+def test_issue_only_route_collects_recalled_owner_and_qwen_event_source_text():
     prompt = guard.FAST_MEMORY_ISSUE_ONLY_MARKER + "\nAnswer from recalled memory."
-    cognitive = """## ARIO COGNITIVE DIALOGUE MEMORY
+    cognitive = f"""## ARIO COGNITIVE DIALOGUE MEMORY
 ### Recalled dialogue event · comment 71001 · OWNER / EXTERNAL_TESTIMONY
 Source: https://github.com/example/repo/issues/574#issuecomment-71001
 
-Owner's recorded statement.
+{RECORD_ONE_QUOTE}
 ### Recalled dialogue event · comment 71002 · QWEN / INTERNAL_HYPOTHESIS
 Source: https://github.com/example/repo/issues/574#issuecomment-71002
 
-A prior Qwen hypothesis."""
-    response = """## منابع حافظه و ادعاهای صریح
-- [source: comment_id=71001; epistemic_status=EXTERNAL_TESTIMONY] USED: گزاره مالک در سابقه ثبت شده است.
-- [source: comment_id=71002; epistemic_status=INTERNAL_HYPOTHESIS] USED: پاسخ قبلی Qwen یک فرضیه ثبت‌شده است.
+{RECORD_TWO_QUOTE}"""
+    response = f"""## منابع حافظه و ادعاهای صریح
+- record_id=71001 epistemic_status=EXTERNAL_TESTIMONY USED: گزاره مالک به‌عنوان گفته ثبت‌شده حفظ می‌شود.
+- record_id=71002 epistemic_status=INTERNAL_HYPOTHESIS USED: پاسخ قبلی Qwen فرضیه‌ای ثبت‌شده است.
 
 ## استنباط مستقل
-از این دو رکورد نمی‌توان مستقل از منابع نتیجه قطعی گرفت.
+این موارد برای نتیجه‌گیری مستقل کافی نیستند [source: comment_id=71001; epistemic_status=EXTERNAL_TESTIMONY] [evidence: «{RECORD_ONE_QUOTE}»].
 
 ## نقد و محدودیت‌ها
-گفته مالک و فرضیه Qwen جایگزین شواهد اولیه نیستند.
+فرضیه قبلی Qwen به‌تنهایی مدرک اولیه نیست [source: comment_id=71002; epistemic_status=INTERNAL_HYPOTHESIS] [evidence: «{RECORD_TWO_QUOTE}»].
 
 ## مجهولات (UNKNOWN)
-صحت ادعاهای محتوایی فراتر از متن رکوردها UNKNOWN است.
+صحت مستقل گفته‌های ثبت‌شده UNKNOWN است.
 """
     result = guard.validate_memory_response(response, prompt, cognitive)
 
