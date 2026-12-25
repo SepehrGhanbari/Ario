@@ -38,18 +38,19 @@ jobs:
           python - <<'PY'
           import json
           import os
+          import textwrap
           import urllib.error
           import urllib.request
 
           label = os.environ.get("GPU_RUNNER_LABEL", "").strip()
           with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
               if label:
-                  output.write("ready=true\\n")
+                  output.write("ready=true\n")
                   print("A GPU runner label is configured; inference may proceed.")
                   raise SystemExit(0)
-              output.write("ready=false\\n")
+              output.write("ready=false\n")
 
-          body = """## Qwen inference held — GPU runner not configured
+          body = textwrap.dedent("""## Qwen inference held — GPU runner not configured
 
           The owner command was accepted, but **no model download or inference was started**.
 
@@ -63,7 +64,7 @@ jobs:
           2. Self-hosted GPU runner: register an ephemeral Linux x64 runner with an NVIDIA GPU and assign it a unique label, for example `ario-qwen-gpu`.
 
           The inference job will verify `nvidia-smi`, require at least 14,000 MiB of GPU memory, use the CUDA-enabled pinned llama.cpp build, request GPU layer offload, and fail closed unless the runtime log confirms that layers were actually offloaded. It will not silently fall back to CPU.
-          """
+          """).strip()
           url = (
               "https://api.github.com/repos/"
               + os.environ["GH_REPOSITORY"]
@@ -169,37 +170,37 @@ jobs:
           df -h .
           test "$(df -Pk . | awk 'NR==2 {print $4}')" -ge 10500000
 
-          curl --fail --silent --show-error --location --max-time 600 --retry 2 \\
-            -o runtime-cuda.tar.gz \\
+          curl --fail --silent --show-error --location --max-time 600 --retry 2 \
+            -o runtime-cuda.tar.gz \
             'https://github.com/ggml-org/llama.cpp/releases/download/b12644/llama-b12644-bin-ubuntu-cuda-12.8-x64.tar.gz'
           echo '4c568a29e243757e27d64ab021490a32362975544f81e5950d3cc1ee3797dd34  runtime-cuda.tar.gz' | sha256sum -c -
           tar -xzf runtime-cuda.tar.gz -C runtime
 
-          curl --fail --silent --show-error --location --max-time 900 --retry 2 \\
-            -o cuda-runtime-libs.tar.gz \\
+          curl --fail --silent --show-error --location --max-time 900 --retry 2 \
+            -o cuda-runtime-libs.tar.gz \
             'https://github.com/ggml-org/llama.cpp/releases/download/b12644/cudart-llama-b12644-bin-ubuntu-cuda-12.8-x64.tar.gz'
           echo '41fd62b03509633c3b4b249fc3b1fabd7356832b99bd4774eeae83e9f589c8a2  cuda-runtime-libs.tar.gz' | sha256sum -c -
           tar -xzf cuda-runtime-libs.tar.gz -C cuda-libs
 
           cd "$work/model"
           base='https://huggingface.co/Qwen/Qwen2.5-14B-Instruct-GGUF/resolve/b466e1f8c07172155743e8e1307507d8a4f91fbd'
-          curl --fail --silent --show-error --location --max-time 1200 --retry 2 \\
-            -o qwen2.5-14b-instruct-q4_k_m-00001-of-00003.gguf \\
+          curl --fail --silent --show-error --location --max-time 1200 --retry 2 \
+            -o qwen2.5-14b-instruct-q4_k_m-00001-of-00003.gguf \
             "$base/qwen2.5-14b-instruct-q4_k_m-00001-of-00003.gguf"
           echo 'a09ea5e7b1eafb1b30b241726c3cc3c905c96f14ad41e246ffa5f44e53904f68  qwen2.5-14b-instruct-q4_k_m-00001-of-00003.gguf' | sha256sum -c -
 
-          curl --fail --silent --show-error --location --max-time 1200 --retry 2 \\
-            -o qwen2.5-14b-instruct-q4_k_m-00002-of-00003.gguf \\
+          curl --fail --silent --show-error --location --max-time 1200 --retry 2 \
+            -o qwen2.5-14b-instruct-q4_k_m-00002-of-00003.gguf \
             "$base/qwen2.5-14b-instruct-q4_k_m-00002-of-00003.gguf"
           echo '21b9457d079680d284e90ef69607c4b2d8ef64a09d4729cb7b5e1357bdba41ae  qwen2.5-14b-instruct-q4_k_m-00002-of-00003.gguf' | sha256sum -c -
 
-          curl --fail --silent --show-error --location --max-time 1200 --retry 2 \\
-            -o qwen2.5-14b-instruct-q4_k_m-00003-of-00003.gguf \\
+          curl --fail --silent --show-error --location --max-time 1200 --retry 2 \
+            -o qwen2.5-14b-instruct-q4_k_m-00003-of-00003.gguf \
             "$base/qwen2.5-14b-instruct-q4_k_m-00003-of-00003.gguf"
           echo 'c8d37006760a387a35216e070e6664d7da927f10be8eb870fef2e3d4833d9976  qwen2.5-14b-instruct-q4_k_m-00003-of-00003.gguf' | sha256sum -c -
 
-          printf 'CUDA-enabled llama.cpp b12644 and its CUDA 12.8 runtime libraries passed SHA-256 verification.\\n' >> "$GITHUB_STEP_SUMMARY"
-          printf 'All three Qwen2.5-14B Q4_K_M shards passed SHA-256 verification.\\n' >> "$GITHUB_STEP_SUMMARY"
+          printf 'CUDA-enabled llama.cpp b12644 and its CUDA 12.8 runtime libraries passed SHA-256 verification.\n' >> "$GITHUB_STEP_SUMMARY"
+          printf 'All three Qwen2.5-14B Q4_K_M shards passed SHA-256 verification.\n' >> "$GITHUB_STEP_SUMMARY"
 
       - name: Start Qwen with GPU layer offload and answer with repository retrieval
         shell: bash
@@ -215,8 +216,8 @@ jobs:
           server="$(find "$work/runtime" -type f -name llama-server -print -quit)"
           test -n "$server"
 
-          mapfile -t cuda_lib_dirs < <(find "$work/cuda-libs" -type f \\
-            \( -name '*.so' -o -name '*.so.*' \) -printf '%h\\n' | sort -u)
+          mapfile -t cuda_lib_dirs < <(find "$work/cuda-libs" -type f \
+            \( -name '*.so' -o -name '*.so.*' \) -printf '%h\n' | sort -u)
           if (( ${#cuda_lib_dirs[@]} == 0 )); then
             echo 'CUDA runtime libraries were not found in the pinned archive.' >&2
             exit 1
@@ -227,16 +228,16 @@ jobs:
             unset GITHUB_TOKEN GITHUB_EVENT_PATH
             cd "$work/model"
             export LD_LIBRARY_PATH="$cuda_lib_path:$(dirname "$server"):${LD_LIBRARY_PATH:-}"
-            exec "$server" \\
-              -m qwen2.5-14b-instruct-q4_k_m-00001-of-00003.gguf \\
-              --host 127.0.0.1 \\
-              --port 18080 \\
-              --ctx-size 12288 \\
-              --parallel 1 \\
-              --batch-size 256 \\
-              --ubatch-size 128 \\
-              --alias ario-qwen-14b \\
-              --threads 4 \\
+            exec "$server" \
+              -m qwen2.5-14b-instruct-q4_k_m-00001-of-00003.gguf \
+              --host 127.0.0.1 \
+              --port 18080 \
+              --ctx-size 12288 \
+              --parallel 1 \
+              --batch-size 256 \
+              --ubatch-size 128 \
+              --alias ario-qwen-14b \
+              --threads 4 \
               --n-gpu-layers 99
           ) > "$work/server.log" 2>&1 &
           server_pid=$!
@@ -270,7 +271,7 @@ jobs:
             echo 'HOLD: the runtime did not confirm non-zero GPU layer offload; inference is not being sent.' >&2
             exit 1
           fi
-          printf '%s\\n' "$offload_line" | tee "$work/gpu-offload.txt"
+          printf '%s\n' "$offload_line" | tee "$work/gpu-offload.txt"
 
           cd implementation
           python -B -m research.ario_qwen_repository_dialogue
@@ -301,6 +302,6 @@ jobs:
             cat "$RUNNER_TEMP/ario-qwen-dialogue/gpu-offload.txt" >> "$GITHUB_STEP_SUMMARY"
           fi
           if test -f "$RUNNER_TEMP/ario-qwen-dialogue/server.log"; then
-            grep -E 'model buffer size|KV buffer size|load time|prompt eval time|eval time|total time' \\
+            grep -E 'model buffer size|KV buffer size|load time|prompt eval time|eval time|total time' \
               "$RUNNER_TEMP/ario-qwen-dialogue/server.log" | tail -20 >> "$GITHUB_STEP_SUMMARY" || true
           fi
