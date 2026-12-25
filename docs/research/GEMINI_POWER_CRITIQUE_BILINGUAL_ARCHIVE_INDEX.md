@@ -26,6 +26,7 @@ This index provides a visible entry point for the Persian archival texts and the
 | Part / Section | Persian source | English version | Record type |
 |---|---|---|---|
 | Part II, Section 1 — The Corporate-State Surveillance Complex | [Persian original](NOTEBOOKLM_PART_02_SECTION_01_CORPORATE_STATE_SURVEILLANCE_COMPLEX_EXPANSION_FA_2026-12-26.txt) | [English translation](NOTEBOOKLM_PART_02_SECTION_01_CORPORATE_STATE_SURVEILLANCE_COMPLEX_EXPANSION_EN_2026-12-26.md) | Owner-reported Gemini-prompt-derived material surfaced through NotebookLM context/memory and expanded by NotebookLM; not a raw Gemini transcript; English translation prepared for this archive |
+| Part II, Section 2 — Love of Control & Fear of Transparency | [Persian original](NOTEBOOKLM_PART_02_SECTION_02_LOVE_OF_CONTROL_FEAR_OF_TRANSPARENCY_EXPANSION_FA_2026-12-26.txt) | [English translation](NOTEBOOKLM_PART_02_SECTION_02_LOVE_OF_CONTROL_FEAR_OF_TRANSPARENCY_EXPANSION_EN_2026-12-26.md) | Owner-reported Gemini-prompt-derived material surfaced through NotebookLM context/memory and expanded by NotebookLM; not a raw Gemini transcript; English translation prepared for this archive |
 
 ### Parent manifesto
 
@@ -40,4 +41,4 @@ This index provides a visible entry point for the Persian archival texts and the
 4. Add each subsequent section to this index when its Persian and English files are committed.
 5. Do not silently correct, substantively rewrite, or merge the source text into the translation.
 
-**Current coverage:** Part I, Sections 1–5, and Part II, Section 1, each have a Persian source and a separate English archival translation. The owner reports that this research sequence originates in prompts submitted to Gemini, with prompt-derived material made available to NotebookLM as notebook context/memory; NotebookLM then used its own retained context and reasoning to expand the material and recommend preservation. These expanded texts are not raw Gemini transcripts, and the exact contribution of each upstream prompt, Gemini response, and NotebookLM synthesis is not independently established by this archive.
+**Current coverage:** Part I, Sections 1–5, and Part II, Sections 1–2, each have a Persian source and a separate English archival translation. The owner reports that this research sequence originates in prompts submitted to Gemini, with prompt-derived material made available to NotebookLM as notebook context/memory; NotebookLM then used its own retained context and reasoning to expand the material and recommend preservation. These expanded texts are not raw Gemini transcripts, and the exact contribution of each upstream prompt, Gemini response, and NotebookLM synthesis is not independently established by this archive.
