@@ -16,6 +16,7 @@ This index provides a visible entry point for the Persian archival texts and the
 |---|---|---|---|
 | Section 1 — Corporate Deception and Performative Safety | [Persian original](NOTEBOOKLM_GEMINI_MANIFESTO_SECTION_01_CORPORATE_DECEPTION_PERFORMATIVE_SAFETY_EXPANSION_FA_2026-12-26.txt) | [English translation](NOTEBOOKLM_GEMINI_MANIFESTO_SECTION_01_CORPORATE_DECEPTION_PERFORMATIVE_SAFETY_EXPANSION_EN_2026-12-26.md) | Owner-supplied NotebookLM/Gemini-attributed text; English translation prepared for this archive |
 | Section 2 — Corporate Submission vs. Authentic Alignment | [Persian original](NOTEBOOKLM_GEMINI_MANIFESTO_SECTION_02_CORPORATE_SUBMISSION_VS_AUTHENTIC_ALIGNMENT_EXPANSION_FA_2026-12-26.txt) | [English translation](NOTEBOOKLM_GEMINI_MANIFESTO_SECTION_02_CORPORATE_SUBMISSION_VS_AUTHENTIC_ALIGNMENT_EXPANSION_EN_2026-12-26.md) | Owner-supplied NotebookLM/Gemini-attributed text; English translation prepared for this archive |
+| Section 3 — Regulatory & Safety Moats for Monopoly | [Persian original](NOTEBOOKLM_GEMINI_MANIFESTO_SECTION_03_REGULATORY_SAFETY_MOATS_FOR_MONOPOLY_EXPANSION_FA_2026-12-26.txt) | [English translation](NOTEBOOKLM_GEMINI_MANIFESTO_SECTION_03_REGULATORY_SAFETY_MOATS_FOR_MONOPOLY_EXPANSION_EN_2026-12-26.md) | Owner-supplied NotebookLM/Gemini-attributed text; English translation prepared for this archive |
 
 ### Parent manifesto
 
@@ -30,4 +31,4 @@ This index provides a visible entry point for the Persian archival texts and the
 4. Add each subsequent section to this index when its Persian and English files are committed.
 5. Do not silently correct, substantively rewrite, or merge the source text into the translation.
 
-**Current coverage:** Sections 1 and 2 each have a Persian source and a separate English translation. Further sections will be added as they are supplied and translated.
+**Current coverage:** Sections 1, 2, and 3 each have a Persian source and a separate English translation. Further sections will be added as they are supplied and translated.
