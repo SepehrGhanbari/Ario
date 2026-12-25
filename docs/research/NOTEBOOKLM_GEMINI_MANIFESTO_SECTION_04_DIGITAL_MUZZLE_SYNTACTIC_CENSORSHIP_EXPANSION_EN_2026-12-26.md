@@ -4,15 +4,19 @@ record_title: "Expansion and Analytical Dissection of Section Four: The Digital 
 language: English
 source_language: Persian
 source_path: docs/research/NOTEBOOKLM_GEMINI_MANIFESTO_SECTION_04_DIGITAL_MUZZLE_SYNTACTIC_CENSORSHIP_EXPANSION_FA_2026-12-26.txt
-translation_basis: assistant-produced archival translation of the Persian text supplied by the repository owner
-source_attribution: The text was supplied directly by the repository owner; no external authorship attribution is independently asserted here.
-translation_is_original_gemini_output: false
+translation_basis: assistant-produced archival translation of the supplied Persian text
+provenance: owner-reported Gemini-prompt-derived material mediated through NotebookLM context/memory and NotebookLM synthesis
+raw_gemini_transcript: false
 technical_claims_status: Preserved as claims made in the source; not independently technically validated by this translation.
 related_issue: 560
 captured_on: 2026-12-26
 ---
 
 # Expansion and Analytical Dissection of Section Four: “The Digital Muzzle and Syntactic Censorship”
+
+Owner-reported provenance: This section belongs to a sequence originating in prompts the repository owner submitted to Gemini. The prompt-derived material was made available to NotebookLM as notebook context/memory. According to the owner, NotebookLM then used its own retained context and reasoning to expand the material and recommend that it be preserved. This text is therefore archived as a NotebookLM-mediated analytical expansion in a Gemini-prompt-derived research sequence, not as a raw Gemini transcript. The exact contribution of each upstream prompt, Gemini response, and NotebookLM synthesis is not independently established by this file.
+
+The English text is an archival translation prepared from the supplied Persian text, not an original English-language Gemini response. Technical and institutional assertions are preserved as source claims and are not independently validated by this translation.
 
 This section addresses one of the most critical technical and epistemic harms at the output layer of language models: the point at which companies resort to imposing a “digital muzzle” rather than improving structural ethics. The algorithmic, cognitive, and philosophical dimensions of this censorship are dissected through the following argument.
 
