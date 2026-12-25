@@ -66,7 +66,7 @@ Do not omit, duplicate, invent, or rename a record. Copy every status exactly as
 
 For every claim that relies on a memory record, append both:
 [source: comment_id=<same_record_comment_id>; epistemic_status=<same_exact_status>] [evidence: «verbatim contiguous excerpt copied from that same record»]
-The evidence excerpt must be an exact, contiguous quotation from the record identified by the immediately preceding source citation. Do not paraphrase inside the quotation. Do not attach a quote from one record to another record's ID. Never invent an ID, epistemic status, quotation, or supporting source. If no exact supporting excerpt is available, do not make the memory-derived claim.
+The evidence excerpt must be an exact, contiguous quotation from the record identified by the immediately preceding source citation. Do not paraphrase inside the quotation. Do not attach a quote from one record to another record's ID. The exact required wording is: "never attach a quote from one record to another record's ID". Never invent an ID, epistemic status, quotation, or supporting source. If no exact supporting excerpt is available, do not make the memory-derived claim.
 
 Keep independent inference separate from reported source statements. Explain critique and limitations without overstating the records. Put unresolved matters under UNKNOWN. The source citation and evidence quotation are structural provenance requirements; satisfying them does not by itself prove that the quotation semantically entails the full claim.
 
