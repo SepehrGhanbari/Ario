@@ -242,6 +242,9 @@ def test_fast_memory_ablation_on_and_off_differ_only_by_explicit_records(monkeyp
     assert all(len(item["messages"]) == 1 for item in captured)
     assert all(item["messages"][0]["role"] == "user" for item in captured)
     assert all(item["system_prompt"] == repository_dialogue.FAST_MEMORY_ABLATION_SYSTEM_PROMPT for item in captured)
+    assert "MEMORY PROVENANCE OUTPUT CONTRACT" in repository_dialogue.FAST_MEMORY_ABLATION_SYSTEM_PROMPT
+    assert "RECORDED_NOT_VERIFIED" in repository_dialogue.FAST_MEMORY_ABLATION_SYSTEM_PROMPT
+    assert "## منابع حافظه و ادعاهای صریح" in repository_dialogue.FAST_MEMORY_ABLATION_SYSTEM_PROMPT
     assert all(item["model_url"] == "http://127.0.0.1:18080/v1/chat/completions" for item in captured)
     assert captured[0]["messages"][0]["content"].startswith(task)
     assert captured[1]["messages"][0]["content"] == task
