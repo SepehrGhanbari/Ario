@@ -24,6 +24,8 @@ QUANTIZATION = "Q4_K_M"
 RUNTIME_ID = "llama.cpp b12644"
 DIALOGUE_MARKER = "<!-- ARIO_QWEN_DIALOGUE_V0_1 -->"
 REPLY_MARKER_PREFIX = "<!-- ARIO_QWEN_REPLY_TO:"
+HOLD_MARKER = "<!-- ARIO_QWEN_HOLD_V1 -->"
+HOLD_REPLY_MARKER_PREFIX = "<!-- ARIO_QWEN_HOLD_TO:"
 API_ROOT = "https://api.github.com"
 DEFAULT_MODEL_URL = "http://127.0.0.1:18080/v1/chat/completions"
 # One GitHub Actions process handles one serialized issue turn.
@@ -213,19 +215,40 @@ def ordered_dialogue_rows(
     return ordered
 
 
+def hold_reply_target_comment_id(body: str) -> int | None:
+    """Read the owner-comment ID bound by a non-dialogue provenance HOLD."""
+    metadata = (body or "").split("\n\n", 1)[0]
+    match = re.search(
+        re.escape(HOLD_REPLY_MARKER_PREFIX) + r"([1-9][0-9]*) -->",
+        metadata,
+    )
+    return int(match.group(1)) if match else None
+
+
 def already_replied(comments: list[dict[str, Any]], comment_id: int) -> bool:
     matches = [
         row for row in comments
         if (row.get("user") or {}).get("login") == BOT_LOGIN
         and isinstance(row.get("body"), str)
-        and row["body"].startswith(DIALOGUE_MARKER)
-        and reply_target_comment_id(row["body"]) == comment_id
+        and (
+            (
+                row["body"].startswith(DIALOGUE_MARKER)
+                and reply_target_comment_id(row["body"]) == comment_id
+            )
+            or (
+                row["body"].startswith(HOLD_MARKER)
+                and hold_reply_target_comment_id(row["body"]) == comment_id
+            )
+        )
     ]
     if len(matches) > 1:
         raise ValueError("HOLD_DUPLICATE_QWEN_REPLY_FOR_OWNER")
     if not matches:
         return False
-    if not _assistant_text(matches[0]["body"]):
+    body = matches[0]["body"]
+    if body.startswith(HOLD_MARKER):
+        return True
+    if not _assistant_text(body):
         raise ValueError("HOLD_QWEN_REPLY_CONTENT_MISSING")
     return True
 
@@ -348,6 +371,35 @@ def render_comment(reply: str, comment_id: int, run_id: str, source_sha: str,
     return metadata + "\n\n" + reply
 
 
+def render_hold_comment(comment_id: int, run_id: str, source_sha: str,
+                       reason_codes: tuple[str, ...] | list[str]) -> str:
+    """Render an audit HOLD without adding a model answer to dialogue memory."""
+    if not re.fullmatch(r"[0-9a-f]{40}", source_sha):
+        raise ValueError("invalid source commit SHA")
+    if not str(run_id).isdigit():
+        raise ValueError("invalid workflow run ID")
+    codes = sorted(set(reason_codes))
+    if not codes or any(not re.fullmatch(r"HOLD_[A-Z0-9_]+", code) for code in codes):
+        raise ValueError("invalid provenance HOLD reason codes")
+    tick = chr(96)
+    return (
+        HOLD_MARKER + "\n"
+        + HOLD_REPLY_MARKER_PREFIX + str(comment_id) + " -->\n"
+        + "**Qwen2.5-14B-Instruct · Q4_K_M**\n"
+        + "- Model: " + tick + MODEL_ID + tick + "\n"
+        + "- Model revision: " + tick + MODEL_REVISION + tick + "\n"
+        + "- Runtime: " + tick + RUNTIME_ID + tick + " (pinned archive SHA-256 checked)\n"
+        + "- Workflow run: " + tick + str(run_id) + tick + "\n"
+        + "- Source commit: " + tick + source_sha + tick + "\n"
+        + "- Status: " + tick + "HOLD" + tick + "\n"
+        + "- Gate: " + tick + "MEMORY_PROVENANCE_STRUCTURAL_CHECK" + tick + "\n"
+        + "- Reason codes: " + tick + ", ".join(codes) + tick
+        + "\n\n"
+        + "The generated answer was withheld because it did not satisfy the required "
+        + "memory-provenance structure. This HOLD is an audit record, not a Qwen answer."
+    )
+
+
 def run(event: dict[str, Any], token: str, run_id: str, source_sha: str,
         model_url: str = DEFAULT_MODEL_URL) -> str:
     global CURRENT_COGNITIVE_MEMORY_CONTEXT
@@ -385,6 +437,31 @@ def run(event: dict[str, Any], token: str, run_id: str, source_sha: str,
         reply, finish_reason = infer(messages, model_url)
     finally:
         CURRENT_COGNITIVE_MEMORY_CONTEXT = ""
+
+    from .ario_qwen_provenance_guard import (
+        memory_guard_required,
+        validate_memory_response,
+    )
+    latest_prompt = messages[-1]["content"]
+    if memory_guard_required(latest_prompt):
+        validation = validate_memory_response(
+            reply,
+            latest_prompt,
+            cognitive_context=memory_context,
+        )
+        if not validation.valid:
+            hold_body = render_hold_comment(
+                comment_id,
+                run_id,
+                source_sha,
+                validation.errors,
+            )
+            _api_request(
+                "/repos/" + REPOSITORY + "/issues/" + str(issue_number) + "/comments",
+                token, method="POST", payload={"body": hold_body},
+            )
+            print("Qwen memory provenance gate: HOLD " + ", ".join(validation.errors))
+            return "HOLD_PROVENANCE_GUARD"
 
     body = render_comment(
         reply, comment_id, run_id, source_sha, finish_reason,

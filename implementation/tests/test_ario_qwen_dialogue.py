@@ -235,6 +235,68 @@ def test_run_posts_only_to_the_dedicated_issue_and_skips_duplicate(monkeypatch):
     assert m.run(row, "test-token", "514999", "a" * 40) == "ALREADY_REPLIED"
 
 
+def test_run_publishes_a_non_dialogue_hold_when_memory_provenance_fails(monkeypatch):
+    from types import SimpleNamespace
+    from research import ario_qwen_cognitive_memory as cognitive_memory
+
+    prompt = (
+        "[ARIO_FAST_MEMORY_ABLATION_ON]\n"
+        "[QWEN comment_id=8012038533 epistemic_status=RECORDED_NOT_VERIFIED "
+        "source=https://example.invalid/8012038533]\n"
+        "A historical unverified Qwen record."
+    )
+    row = event(body="/qwen " + prompt)
+    posted = []
+
+    memory_state = SimpleNamespace(
+        event_count=1,
+        owner_turns=1,
+        qwen_turns=0,
+        semantic_nodes=1,
+        source_records=1,
+        active_working_chunks=1,
+        metacognitive_verdict="UNKNOWN",
+        snapshot_sha256="b" * 64,
+        checkpoint_sha256="c" * 64,
+        legacy_uncheckpointed_replies=0,
+    )
+    monkeypatch.setattr(
+        cognitive_memory,
+        "build_cognitive_dialogue_context",
+        lambda *args: ("NOT_INJECTED_IN_ABLATION_ON", memory_state),
+    )
+
+    def fake_api(path, token, method="GET", payload=None):
+        if method == "GET":
+            return []
+        posted.append(payload["body"])
+        return {"id": 445}
+
+    monkeypatch.setattr(m, "_api_request", fake_api)
+    monkeypatch.setattr(m, "infer", lambda messages, model_url: (
+        "A prose answer without the required source inventory.", "stop"
+    ))
+
+    status = m.run(row, "test-token", "515100", "d" * 40)
+
+    assert status == "HOLD_PROVENANCE_GUARD"
+    assert len(posted) == 1
+    hold = posted[0]
+    assert hold.startswith(m.HOLD_MARKER)
+    assert m.HOLD_REPLY_MARKER_PREFIX + "123 -->" in hold
+    assert "- Status: `HOLD`" in hold
+    assert "HOLD_PROVENANCE_SECTION_MISSING" in hold
+    assert m.DIALOGUE_MARKER not in hold
+    assert "A prose answer without the required source inventory" not in hold
+
+    hold_row = {"user": {"login": m.BOT_LOGIN}, "body": hold}
+    owner_comment = row["comment"]
+    assert m.already_replied([hold_row], 123)
+    assert m.build_history([owner_comment, hold_row], owner_comment, 123) == [
+        {"role": "user", "content": prompt}
+    ]
+
+
 def test_model_system_prompt_limits_tools_and_repository_authority():
     assert "no tools" in m.SYSTEM_PROMPT
     assert "no repository access" in m.SYSTEM_PROMPT
