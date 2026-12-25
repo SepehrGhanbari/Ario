@@ -290,8 +290,9 @@ def test_run_publishes_a_non_dialogue_hold_when_memory_provenance_fails(monkeypa
     assert "A prose answer without the required source inventory" not in hold
 
     hold_row = {"user": {"login": m.BOT_LOGIN}, "body": hold}
+    owner_comment = row["comment"]
     assert m.already_replied([hold_row], 123)
-    assert m.build_history([row, hold_row], row, 123) == [
+    assert m.build_history([owner_comment, hold_row], owner_comment, 123) == [
         {"role": "user", "content": prompt}
     ]
 
