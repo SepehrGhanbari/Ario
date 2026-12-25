@@ -238,7 +238,8 @@ jobs:
               --ubatch-size 128 \
               --alias ario-qwen-14b \
               --threads 4 \
-              --n-gpu-layers 99
+              --n-gpu-layers 99 \
+              --verbose
           ) > "$work/server.log" 2>&1 &
           server_pid=$!
           trap 'kill "$server_pid" 2>/dev/null || true' EXIT
