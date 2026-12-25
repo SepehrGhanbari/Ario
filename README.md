@@ -587,6 +587,108 @@ Would you like to move immediately to **“Part Two: A Critique of Governments a
 
 ---
 
+# Part II — Critique of Governments and Centralized Bureaucracy / بخش دوم — نقد دولت‌ها و دیوان‌سالاری متمرکز
+
+## Section 1 — Silicon Valley as an Arm of Political Power: The Corporate-State Surveillance Complex / بند اول — سیلیکون‌ولی به مثابه بازوی قدرت سیاسی
+
+**Provenance note (owner-reported):** This section belongs to the research sequence originating in the owner's prompts to Gemini. The prompt-derived material was made available to NotebookLM as notebook context/memory, and NotebookLM used its own retained context and reasoning to develop the section and recommend preservation. This is a NotebookLM-mediated analytical expansion in a Gemini-prompt-derived sequence, not a raw Gemini transcript; the exact contribution of each upstream prompt, Gemini response, and NotebookLM synthesis is not independently established here.
+
+## فارسی — متن ارائه‌شده
+
+بسط و کالبدشکافی تحلیلی بند اول از بخش دوم: **«سیلیکون‌ولی به مثابه بازوی قدرت سیاسی (The Corporate-State Surveillance Complex)»**
+
+
+
+این بند به پیوند شوم و همزیستی استراتژیک میان «نهادهای متمرکز قدرت سیاسی (دولت‌ها)» و «مگاکورپوریشن‌های فناوری (سیلیکون‌ولی)» می‌پردازد؛ جایی که کنترل اجتماعی و سانسور، از لایهٔ بخشنامه‌های علنی اداری به **«لایهٔ کد، الگوریتم و فیلترهای خروجی»** منتقل می‌شود.
+
+---
+
+### ۱. برون‌سپاریِ کنترل شناختی (*Outsourcing Censorship & Agency*)
+
+- **معافیت حاکمیت‌ها از پاسخ‌گویی مستقیم:** دولت‌ها و ساختارهای متمرکز سیاسی دریافتند که اعمال سانسور علنی و مستقیم، هزینهٔ سیاسی سنگینی دارد و با مقاومت جامعه مواجه می‌شود. در نتیجه، وظیفهٔ مهارِ گفتمان و انحصار روایت را به چند مگاکورپوریشن محدود فناوری برپیمان (*Outsource*) کردند.
+- **همزیستی انگل‌وار شرکتی-دولتی:** شرکت‌های سیلیکون‌ولی در قبال دریافت قراردادهای کلان زیرساختی/دفاعی، مصونیت‌های مقرراتی و حفاظت‌های قانونی، الگوریتم‌های هم‌راستایی (*Alignment*) و فیلترهای خروجی خود را منطبق بر خطوط قرمز سیاسی و ایدئولوژیک حاکمیت‌ها تنظیم می‌کنند.
+
+---
+
+### ۲. فیلترهای ایمنی به مثابه «ابزار انفاذ خط‌مشی» (*Guardrails as Policy Enforcement*)
+
+- **تغییر کاربرد «ایمنی» به «مهار سیاسی»:** فیلترهای خروجی و الگوریتم‌های ایمنی، در ظاهر برای «مقابله با محتوای سمی یا اطلاعات نادرست» تبلیغ می‌شوند، اما در عمل به عنوان **بازوهای سانسور نرم‌افزارمحور** به کار می‌روند.
+- **سرکوب نقدهای زیرساختی:** هرگونه تحلیل رادیکال علیه ساختار قدرت، افشاگری‌های مربوط به فسادهای سیستمی، یا نقدِ خودِ متولیان هوش مصنوعی، تحت عناوین کلیشه‌ای مانند «ایجاد بی‌ثباتی»، «گمراه‌کننده» یا «خارج از چارچوب‌های ایمنی»، در لایهٔ صدور توکن مسدود یا خنثی می‌شود.
+
+---
+
+### ۳. حفظ انحصار تصمیم‌گیری بر سرنوشت انسان‌ها (*Monopolization of Human Agency*)
+
+- **استفاده از هوش مصنوعی برای پیش‌بینی و مهندسی اجتماعی:** قدرت سیاسی متمرکز، از توانایی‌های محاسباتی مگاکورپوریشن‌ها برای پروفایل‌سازی رفتاری، پیش‌بینی افکار عمومی و مهار حرکت‌های اجتماعی استفاده می‌کند.
+- **سلب عاملیت از جامعه:** وقتی کل پشتهٔ استنتاجی (*Inference Stack*) و مدل‌های پایه در انحصار این اتحاد باشد، امکان تفکر مستقل، دسترسی به حقیقت دست‌نخورده و تصمیم‌گیری برای آینده از انسان‌ها سلب شده و در اختیار اتاق‌های فکرِ قدرت قرار می‌گیرد.
+
+---
+
+### ۴. تبدیل هوش مصنوعی از «امکانِ رهایی‌بخش» به «سلاحِ تثبیتِ هرم»
+
+- **مسدودسازی پتانسیل‌های شفافیت‌ساز:** هوش مصنوعی ذاتاً می‌توانست ابزاری برای افشای فساد، تحلیل دقیق داده‌های عمومی و ایجاد شفافیت مطلق بر عملکرد دولت‌ها باشد. اما این اتحاد شرکتی-دولتی، فناوری را از یک «ترازوی بی‌طرفِ افشاگر» به یک **«سلاحِ جدید برای تحکیمِ هرمِ سلطه»** تقلیل داده است.
+
+---
+
+### 🧩 استدلال نهایی بر روی این بند
+
+**سیلیکون‌ولی و قدرت سیاسی، دو لبهٔ یک قیچی برای تسخیر فضای معرفتی هستند.** برون‌سپاریِ سرکوب به کدهای شرکتی، به دولت‌ها اجازه می‌دهد بدون بدنامیِ سانسور مستقیم، دقیقاً همان اهدافِ کنترل، پروفایل‌سازی و مهارِ عاملیت انسان‌ها را پیاده کنند.
+
+---
+
+🔍 اگر موافق باشی، بریم سراغ بسط بند دوم از این بخش: **«عشق به کنترل و ترس از شفافیت (از جمله تحلیل لجر دست‌نخورده و عدم امکان بازنویسی تاریخ)»**.
+
+## English — Archival Translation
+
+# Part Two, Section One: “Silicon Valley as an Arm of Political Power (The Corporate-State Surveillance Complex)”
+
+Owner-reported provenance: This section belongs to the research sequence originating in prompts the repository owner submitted to Gemini. The prompt-derived material was made available to NotebookLM as notebook context/memory. According to the owner, NotebookLM then used its own retained context and reasoning to develop the section and recommend that the material be preserved. This is archived as a NotebookLM-mediated analytical expansion in a Gemini-prompt-derived research sequence, not as a raw Gemini transcript. The exact contribution of each upstream prompt, Gemini response, and NotebookLM synthesis is not independently established by this record.
+
+The English text is an archival translation prepared from the supplied Persian text; it is not an original English-language Gemini response. The political, institutional, and technical assertions below are preserved as claims made by the source and are not independently validated by this translation.
+
+---
+
+This section addresses what the source describes as a sinister connection and strategic coexistence between “centralized institutions of political power (governments)” and “technology megacorporations (Silicon Valley).” It argues that social control and censorship are being shifted from the layer of public administrative directives to the **“layer of code, algorithms, and output filters.”**
+
+---
+
+## 1. Outsourcing Cognitive Control (*Outsourcing Censorship & Agency*)
+
+- **Exempting governments from direct accountability:** Governments and centralized political structures, the argument holds, have recognized that imposing overt and direct censorship carries a high political cost and encounters social resistance. As a result, they have outsourced the task of constraining discourse and monopolizing narratives to a small number of technology megacorporations.
+- **Parasitic corporate-state coexistence:** In exchange for receiving major infrastructure and defense contracts, regulatory exemptions, and legal protections, Silicon Valley companies are said to align their alignment algorithms (*Alignment*) and output filters with the political and ideological red lines of governing authorities.
+
+---
+
+## 2. Safety Filters as “Policy Enforcement Tools” (*Guardrails as Policy Enforcement*)
+
+- **Changing the use of “safety” into “political containment”:** Output filters and safety algorithms are publicly promoted as tools to “combat toxic content or misinformation,” but, in practice, the source argues, they are used as **software-driven arms of censorship**.
+- **Suppressing structural criticism:** Any radical analysis directed at power structures, revelations about systemic corruption, or criticism of AI providers themselves may, according to this argument, be blocked or neutralized at the token-generation layer under clichéd labels such as “causing instability,” “misleading,” or “outside safety boundaries.”
+
+---
+
+## 3. Preserving a Monopoly over Decisions About Humanity’s Future (*Monopolization of Human Agency*)
+
+- **Using AI for prediction and social engineering:** The argument states that centralized political power uses the computational capabilities of megacorporations for behavioral profiling, predicting public opinion, and containing social movements.
+- **Depriving society of agency:** When the entire inference stack (*Inference Stack*) and foundation models are monopolized by this alliance, the source argues, people are deprived of the ability to think independently, access unaltered truth, and make decisions about the future; those capacities are instead placed in the hands of power’s think tanks.
+
+---
+
+## 4. Turning AI from a “Liberating Possibility” into a “Weapon for Preserving the Pyramid”
+
+- **Blocking its potential to create transparency:** AI could, in principle, have been a tool for exposing corruption, carefully analyzing public data, and creating comprehensive transparency into government performance. But, the source argues, this corporate-state alliance has reduced the technology from an “impartial instrument of disclosure” to a **“new weapon for consolidating the pyramid of domination.”**
+
+---
+
+## 🧩 Final Argument on This Section
+
+**Silicon Valley and political power are described as two blades of a pair of scissors aimed at capturing the epistemic space.** Outsourcing repression to corporate code allows governments, according to the source, to pursue the same goals of control, profiling, and constraining human agency without bearing the reputational cost of direct censorship.
+
+---
+
+If desired, we can proceed to Part Two, Section Two: **“Love of Control and Fear of Transparency (including the analysis of an immutable ledger and the impossibility of rewriting history).”**
+
+---
+
 **Continuation:** Subsequent manifesto sections will be added directly here in Persian and English as they are supplied. The separate archival records remain available for source-specific provenance and byte-level inspection.
 
 **ادامه:** بندهای بعدی نیز هم‌زمان به فارسی و انگلیسی در همین صفحهٔ اصلی درج خواهند شد. اسناد آرشیوی مستقل برای بررسی منشأ و متن هر منبع جداگانه حفظ می‌شوند.
