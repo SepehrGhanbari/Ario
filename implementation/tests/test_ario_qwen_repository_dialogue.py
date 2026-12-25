@@ -174,3 +174,80 @@ def test_fast_memory_issue_only_route_skips_repository_retrieval_and_keeps_issue
     assert "Use the two supplied Fast Memory records" in captured["messages"][-1]["content"]
     assert "ARIO_MEMORY_CONTEXT_SENTINEL" in captured["messages"][-1]["content"]
     assert "Earlier Qwen reply from the Issue #574 ledger." in captured["messages"][0]["content"]
+
+
+
+def test_fast_memory_ablation_on_and_off_differ_only_by_explicit_records(monkeypatch):
+    captured = []
+
+    def unexpected_repository_retrieval(*args, **kwargs):
+        raise AssertionError("Ablation arms must not scan the repository")
+
+    monkeypatch.setattr(
+        repository_dialogue.reader,
+        "build_repository_context",
+        unexpected_repository_retrieval,
+    )
+
+    def fake_infer(messages, model_url, *, system_prompt):
+        captured.append({
+            "messages": messages,
+            "model_url": model_url,
+            "system_prompt": system_prompt,
+        })
+        return ("Controlled ablation response.", "stop")
+
+    monkeypatch.setattr(repository_dialogue, "ORIGINAL_INFER", fake_infer)
+    old_memory = dialogue.CURRENT_COGNITIVE_MEMORY_CONTEXT
+    dialogue.CURRENT_COGNITIVE_MEMORY_CONTEXT = "MUST_NOT_REACH_EITHER_ARM"
+    task = (
+        "Answer in Persian. Assess identity and the self-in-time account. "
+        "Separate explicit source statements, inference, critique, and unknowns."
+    )
+    memory_records = (
+        "\n\n----- BEGIN EXPLICIT FAST MEMORY RECORDS -----\n"
+        "[QWEN comment_id=8012038533 epistemic_status=RECORDED_NOT_VERIFIED]\n"
+        "Identity may be updated through past experience and interpretation of inputs.\n"
+        "[QWEN comment_id=8028529358 epistemic_status=RECORDED_NOT_VERIFIED]\n"
+        "The self-in-time account describes past causal influence and possible futures."
+        "\n----- END EXPLICIT FAST MEMORY RECORDS -----"
+    )
+    try:
+        on_reply, on_reason = repository_dialogue.infer_with_repository(
+            [
+                {"role": "assistant", "content": "A prior turn that must be discarded."},
+                {
+                    "role": "user",
+                    "content": repository_dialogue.FAST_MEMORY_ABLATION_ON_MARKER + "\n" + task + memory_records,
+                },
+            ],
+            model_url="http://127.0.0.1:18080/v1/chat/completions",
+        )
+        off_reply, off_reason = repository_dialogue.infer_with_repository(
+            [
+                {"role": "assistant", "content": "A different prior turn that must also be discarded."},
+                {
+                    "role": "user",
+                    "content": repository_dialogue.FAST_MEMORY_ABLATION_OFF_MARKER + "\n" + task,
+                },
+            ],
+            model_url="http://127.0.0.1:18080/v1/chat/completions",
+        )
+    finally:
+        dialogue.CURRENT_COGNITIVE_MEMORY_CONTEXT = old_memory
+
+    assert (on_reply, on_reason) == ("Controlled ablation response.", "stop")
+    assert (off_reply, off_reason) == ("Controlled ablation response.", "stop")
+    assert len(captured) == 2
+    assert all(len(item["messages"]) == 1 for item in captured)
+    assert all(item["messages"][0]["role"] == "user" for item in captured)
+    assert all(item["system_prompt"] == repository_dialogue.FAST_MEMORY_ABLATION_SYSTEM_PROMPT for item in captured)
+    assert all(item["model_url"] == "http://127.0.0.1:18080/v1/chat/completions" for item in captured)
+    assert captured[0]["messages"][0]["content"].startswith(task)
+    assert captured[1]["messages"][0]["content"] == task
+    assert "8012038533" in captured[0]["messages"][0]["content"]
+    assert "8028529358" in captured[0]["messages"][0]["content"]
+    assert "8012038533" not in captured[1]["messages"][0]["content"]
+    assert "8028529358" not in captured[1]["messages"][0]["content"]
+    assert all("MUST_NOT_REACH_EITHER_ARM" not in item["messages"][0]["content"] for item in captured)
+    assert all("prior turn" not in item["messages"][0]["content"] for item in captured)
