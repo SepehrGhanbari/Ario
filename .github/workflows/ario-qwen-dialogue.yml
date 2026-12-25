@@ -160,7 +160,7 @@ jobs:
           set -euo pipefail
           python -m pip install --disable-pip-version-check --no-input pypdf==5.9.0
 
-      - name: Download CUDA-enabled llama.cpp runtime and pinned Qwen 14B weights
+      - name: Download pinned llama.cpp runtime and Qwen 14B weights (CUDA-enabled)
         shell: bash
         run: |
           set -euo pipefail
@@ -202,7 +202,7 @@ jobs:
           printf 'CUDA-enabled llama.cpp b12644 and its CUDA 12.8 runtime libraries passed SHA-256 verification.\n' >> "$GITHUB_STEP_SUMMARY"
           printf 'All three Qwen2.5-14B Q4_K_M shards passed SHA-256 verification.\n' >> "$GITHUB_STEP_SUMMARY"
 
-      - name: Start Qwen with GPU layer offload and answer with repository retrieval
+      - name: Start the pinned local 14B inference server and answer with repository retrieval (GPU)
         shell: bash
         env:
           GITHUB_TOKEN: ${{ github.token }}
