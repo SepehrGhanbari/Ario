@@ -217,7 +217,7 @@ def ordered_dialogue_rows(
 
 def hold_reply_target_comment_id(body: str) -> int | None:
     """Read the owner-comment ID bound by a non-dialogue provenance HOLD."""
-    metadata = (body or "").split("\\n\\n", 1)[0]
+    metadata = (body or "").split("\n\n", 1)[0]
     match = re.search(
         re.escape(HOLD_REPLY_MARKER_PREFIX) + r"([1-9][0-9]*) -->",
         metadata,
@@ -383,18 +383,18 @@ def render_hold_comment(comment_id: int, run_id: str, source_sha: str,
         raise ValueError("invalid provenance HOLD reason codes")
     tick = chr(96)
     return (
-        HOLD_MARKER + "\\n"
-        + HOLD_REPLY_MARKER_PREFIX + str(comment_id) + " -->\\n"
-        + "**Qwen2.5-14B-Instruct · Q4_K_M**\\n"
-        + "- Model: " + tick + MODEL_ID + tick + "\\n"
-        + "- Model revision: " + tick + MODEL_REVISION + tick + "\\n"
-        + "- Runtime: " + tick + RUNTIME_ID + tick + " (pinned archive SHA-256 checked)\\n"
-        + "- Workflow run: " + tick + str(run_id) + tick + "\\n"
-        + "- Source commit: " + tick + source_sha + tick + "\\n"
-        + "- Status: " + tick + "HOLD" + tick + "\\n"
-        + "- Gate: " + tick + "MEMORY_PROVENANCE_STRUCTURAL_CHECK" + tick + "\\n"
+        HOLD_MARKER + "\n"
+        + HOLD_REPLY_MARKER_PREFIX + str(comment_id) + " -->\n"
+        + "**Qwen2.5-14B-Instruct · Q4_K_M**\n"
+        + "- Model: " + tick + MODEL_ID + tick + "\n"
+        + "- Model revision: " + tick + MODEL_REVISION + tick + "\n"
+        + "- Runtime: " + tick + RUNTIME_ID + tick + " (pinned archive SHA-256 checked)\n"
+        + "- Workflow run: " + tick + str(run_id) + tick + "\n"
+        + "- Source commit: " + tick + source_sha + tick + "\n"
+        + "- Status: " + tick + "HOLD" + tick + "\n"
+        + "- Gate: " + tick + "MEMORY_PROVENANCE_STRUCTURAL_CHECK" + tick + "\n"
         + "- Reason codes: " + tick + ", ".join(codes) + tick
-        + "\\n\\n"
+        + "\n\n"
         + "The generated answer was withheld because it did not satisfy the required "
         + "memory-provenance structure. This HOLD is an audit record, not a Qwen answer."
     )
