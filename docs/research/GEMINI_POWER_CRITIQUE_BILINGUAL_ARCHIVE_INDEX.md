@@ -20,6 +20,7 @@ This index provides a visible entry point for the Persian archival texts and the
 ### Parent manifesto
 
 - [Persian three-part manifesto — creators, companies, governments, and power hierarchies](NOTEBOOKLM_GEMINI_ATTRIBUTED_CONCENTRATED_POWER_CRITIQUE_MANIFESTO_FA_2026-12-26.txt)
+- [English archival translation — three-part manifesto](NOTEBOOKLM_GEMINI_ATTRIBUTED_CONCENTRATED_POWER_CRITIQUE_MANIFESTO_EN_2026-12-26.md)
 
 ### Archival and translation convention
 
