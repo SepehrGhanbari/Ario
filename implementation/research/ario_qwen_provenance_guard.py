@@ -21,25 +21,25 @@ _REQUIRED_HEADINGS = (
     "مجهولات (UNKNOWN)",
 )
 _EXPLICIT_SOURCE_RE = re.compile(
-    r"(?m)^\\[QWEN comment_id=([1-9][0-9]*) "
-    r"epistemic_status=([A-Z][A-Z0-9_]*)[^\\]]*\\]"
+    r"(?m)^\[QWEN comment_id=([1-9][0-9]*) "
+    r"epistemic_status=([A-Z][A-Z0-9_]*)[^\]]*\]"
 )
 _RECALLED_EVENT_RE = re.compile(
     r"(?m)^### Recalled dialogue event · comment ([1-9][0-9]*) · "
-    r"(OWNER / EXTERNAL_TESTIMONY|QWEN / INTERNAL_HYPOTHESIS)\\s*$"
+    r"(OWNER / EXTERNAL_TESTIMONY|QWEN / INTERNAL_HYPOTHESIS)\s*$"
 )
 _CITATION_RE = re.compile(
-    r"\\[source: comment_id=([1-9][0-9]*); "
-    r"epistemic_status=([A-Z][A-Z0-9_]*)\\]"
+    r"\[source: comment_id=([1-9][0-9]*); "
+    r"epistemic_status=([A-Z][A-Z0-9_]*)\]"
 )
-_EVIDENCE_TRAIL_RE = re.compile(r"^\\s*\\[evidence:\\s*«([^»\\n]{8,})»\\]")
-_EVIDENCE_ANY_RE = re.compile(r"\\[evidence:\\s*«([^»\\n]{8,})»\\]")
+_EVIDENCE_TRAIL_RE = re.compile(r"^\s*\[evidence:\s*«([^»\n]{8,})»\]")
+_EVIDENCE_ANY_RE = re.compile(r"\[evidence:\s*«([^»\n]{8,})»\]")
 _SOURCE_ENTRY_RE = re.compile(
-    r"(?m)^\\s*[-*]\\s+record_id=([1-9][0-9]*) "
+    r"(?m)^\s*[-*]\s+record_id=([1-9][0-9]*) "
     r"epistemic_status=([A-Z][A-Z0-9_]*) "
-    r"(USED|NOT_USED):\\s*([^\\n]+)\\s*$"
+    r"(USED|NOT_USED):\s*([^\n]+)\s*$"
 )
-_RAW_COMMENT_ID_RE = re.compile(r"comment_id\\s*=\\s*([1-9][0-9]*)")
+_RAW_COMMENT_ID_RE = re.compile(r"comment_id\s*=\s*([1-9][0-9]*)")
 
 
 @dataclass(frozen=True)
@@ -105,7 +105,7 @@ def _collect_sources(
             end = recalled_matches[index + 1].start() if index + 1 < len(recalled_matches) else len(cognitive_context)
             section = cognitive_context[match.end():end].strip()
             if section.startswith("Source:"):
-                parts = section.split("\\n\\n", 1)
+                parts = section.split("\n\n", 1)
                 source_text = parts[1].strip() if len(parts) == 2 else ""
             else:
                 source_text = section
@@ -135,7 +135,7 @@ def validate_memory_response(
         errors.append("HOLD_PROVENANCE_RESPONSE_EMPTY")
         return ProvenanceValidation(False, tuple(dict.fromkeys(errors)), sources)
 
-    heading_matches = list(re.finditer(r"(?m)^##\\s+(.+?)\\s*$", response))
+    heading_matches = list(re.finditer(r"(?m)^##\s+(.+?)\s*$", response))
     section_positions: dict[str, list[tuple[int, int]]] = {
         heading: [] for heading in _REQUIRED_HEADINGS
     }
