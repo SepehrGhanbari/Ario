@@ -107,6 +107,52 @@ def test_build_history_pairs_owner_prompts_with_marked_bot_replies():
     assert all("Future reply" not in row["content"] for row in rows)
 
 
+def test_build_history_excludes_owner_invalidated_qwen_reply_without_erasing_it():
+    first_owner = {
+        "id": 101, "created_at": "2026-12-23T10:00:00Z",
+        "user": {"login": m.OWNER_LOGIN}, "body": "/qwen First question",
+    }
+    old_reply = {
+        "id": 102, "created_at": "2026-12-23T10:01:00Z",
+        "user": {"login": m.BOT_LOGIN},
+        "body": m.render_comment("A partial old answer.", 101, "515999", "a" * 40, "stop"),
+    }
+    invalidation = {
+        "id": 103, "created_at": "2026-12-23T10:02:00Z",
+        "user": {"login": m.OWNER_LOGIN},
+        "body": m.INVALID_REPLY_MARKER_PREFIX + "102 -->\\nRetained but excluded from valid dialogue.",
+    }
+    trigger = {
+        "id": 104, "created_at": "2026-12-23T10:03:00Z",
+        "user": {"login": m.OWNER_LOGIN}, "body": "/qwen Follow-up",
+    }
+
+    history = m.build_history([first_owner, old_reply, invalidation, trigger], trigger, 104)
+
+    assert history == [
+        {"role": "user", "content": "First question"},
+        {"role": "user", "content": "Follow-up"},
+    ]
+    assert "A partial old answer." in old_reply["body"]
+    assert m.invalidated_qwen_reply_ids(
+        [first_owner, old_reply, invalidation, trigger], 104
+    ) == {102}
+
+
+def test_build_history_rejects_invalid_invalidation_targets():
+    invalidation = {
+        "id": 103, "created_at": "2026-12-23T10:02:00Z",
+        "user": {"login": m.OWNER_LOGIN},
+        "body": m.INVALID_REPLY_MARKER_PREFIX + "90 -->",
+    }
+    trigger = {
+        "id": 104, "created_at": "2026-12-23T10:03:00Z",
+        "user": {"login": m.OWNER_LOGIN}, "body": "/qwen Follow-up",
+    }
+    with pytest.raises(ValueError, match="HOLD_QWEN_INVALIDATION_TARGET_NOT_FOUND"):
+        m.build_history([invalidation, trigger], trigger, 104)
+
+
 def test_build_history_is_bounded_by_turn_count_and_context_chars():
     trigger = {
         "id": 200, "created_at": "2026-12-24T00:00:00Z",
@@ -160,6 +206,23 @@ def test_reply_sanitization_disables_mentions_and_marker_forgery():
         m.sanitize_reply("  ")
 
 
+def test_generated_completion_gate_fails_closed_on_capped_unknown_and_unclosed_outputs():
+    assert m.validate_generated_completion("A complete answer.", "stop") == ()
+    assert m.validate_generated_completion("UNKNOWN", "stop") == ()
+    assert m.validate_generated_completion("| A | B |\n|---|---|\n| 1 | 2 |", "stop") == ()
+    assert m.validate_generated_completion("A complete code sample.\\n\\n```py\\nprint(1)\\n```", "stop") == ()
+    assert m.validate_generated_completion("A response.", "length") == (
+        "HOLD_QWEN_OUTPUT_TOKEN_LIMIT_REACHED",
+    )
+    assert m.validate_generated_completion("A response.", "unknown") == (
+        "HOLD_QWEN_FINISH_REASON_UNRECOGNIZED",
+    )
+    partial = "در اسناد آریو، هویت در ارتباط با خودیت و همچنgstancel"
+    assert m.validate_generated_completion(partial, "stop") == (
+        "HOLD_QWEN_OUTPUT_TERMINAL_CLOSURE_MISSING",
+    )
+
+
 def test_render_comment_records_model_runtime_run_and_source():
     body = m.render_comment(
         "A bounded answer.", 123, "514999", "a" * 40, "stop"
@@ -170,6 +233,8 @@ def test_render_comment_records_model_runtime_run_and_source():
     assert m.MODEL_REVISION in body
     assert m.RUNTIME_ID in body
     assert "514999" in body and "a" * 40 in body
+    assert "- Finish reason: `stop`" in body
+    assert "- Completion integrity: `PASS`" in body
     with pytest.raises(ValueError, match="source commit SHA"):
         m.render_comment("x", 123, "514999", "bad", "stop")
 
@@ -233,6 +298,52 @@ def test_run_posts_only_to_the_dedicated_issue_and_skips_duplicate(monkeypatch):
         }]
     monkeypatch.setattr(m, "_api_request", already)
     assert m.run(row, "test-token", "514999", "a" * 40) == "ALREADY_REPLIED"
+
+
+def test_run_withholds_unclosed_model_output_before_memory_provenance(monkeypatch):
+    from types import SimpleNamespace
+    from research import ario_qwen_cognitive_memory as cognitive_memory
+
+    row = event()
+    posted = []
+    state = SimpleNamespace(
+        event_count=1, owner_turns=1, qwen_turns=0, semantic_nodes=1,
+        source_records=0, active_working_chunks=1, metacognitive_verdict="UNKNOWN",
+        snapshot_sha256="b" * 64, checkpoint_sha256="c" * 64,
+        legacy_uncheckpointed_replies=0,
+    )
+    monkeypatch.setattr(
+        cognitive_memory,
+        "build_cognitive_dialogue_context",
+        lambda *args: ("", state),
+    )
+
+    def fake_api(path, token, method="GET", payload=None):
+        if method == "GET":
+            return []
+        posted.append(payload["body"])
+        return {"id": 446}
+
+    monkeypatch.setattr(m, "_api_request", fake_api)
+    monkeypatch.setattr(
+        m, "infer",
+        lambda messages, model_url: (
+            "در اینجا پاسخ تا میانه واژه همچنgstancel",
+            "stop",
+        ),
+    )
+
+    status = m.run(row, "test-token", "515101", "e" * 40)
+
+    assert status == "HOLD_OUTPUT_COMPLETION"
+    assert len(posted) == 1
+    assert posted[0].startswith(m.HOLD_MARKER)
+    assert m.HOLD_REPLY_MARKER_PREFIX + "123 -->" in posted[0]
+    assert "- Status: `HOLD`" in posted[0]
+    assert "OUTPUT_COMPLETION_INTEGRITY" in posted[0]
+    assert "HOLD_QWEN_OUTPUT_TERMINAL_CLOSURE_MISSING" in posted[0]
+    assert "همچن" not in posted[0]
+    assert m.DIALOGUE_MARKER not in posted[0]
 
 
 def test_run_publishes_a_non_dialogue_hold_when_memory_provenance_fails(monkeypatch):

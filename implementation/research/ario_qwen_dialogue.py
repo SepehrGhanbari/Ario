@@ -26,6 +26,8 @@ DIALOGUE_MARKER = "<!-- ARIO_QWEN_DIALOGUE_V0_1 -->"
 REPLY_MARKER_PREFIX = "<!-- ARIO_QWEN_REPLY_TO:"
 HOLD_MARKER = "<!-- ARIO_QWEN_HOLD_V1 -->"
 HOLD_REPLY_MARKER_PREFIX = "<!-- ARIO_QWEN_HOLD_TO:"
+INVALID_REPLY_MARKER_PREFIX = "<!-- ARIO_QWEN_INVALID_REPLY_V1:"
+_INVALID_REPLY_MARKER_RE = re.compile(re.escape(INVALID_REPLY_MARKER_PREFIX) + r"([1-9][0-9]*) -->")
 API_ROOT = "https://api.github.com"
 DEFAULT_MODEL_URL = "http://127.0.0.1:18080/v1/chat/completions"
 # One GitHub Actions process handles one serialized issue turn.
@@ -176,6 +178,7 @@ def ordered_dialogue_rows(
     if type(triggering_comment.get("id")) is int:
         rows[triggering_comment["id"]] = triggering_comment
 
+    invalidated_replies = invalidated_qwen_reply_ids(list(rows.values()), trigger_id)
     owners = {
         row_id: row
         for row_id, row in rows.items()
@@ -185,7 +188,9 @@ def ordered_dialogue_rows(
         and _user_text(row["body"])
     }
     replies_by_owner: dict[int, list[dict[str, Any]]] = {}
-    for row in rows.values():
+    for row_id, row in rows.items():
+        if row_id in invalidated_replies:
+            continue
         if (row.get("user") or {}).get("login") != BOT_LOGIN:
             continue
         body = row.get("body")
@@ -223,6 +228,41 @@ def hold_reply_target_comment_id(body: str) -> int | None:
         metadata,
     )
     return int(match.group(1)) if match else None
+
+
+def invalidated_qwen_reply_ids(comments: list[dict[str, Any]], trigger_id: int) -> set[int]:
+    """Return Qwen reply IDs invalidated by earlier owner-authored ledger notes.
+
+    Invalidation is append-only: the original GitHub comment remains intact,
+    but is excluded from subsequent dialogue history and cognitive memory.
+    """
+    rows = {
+        row.get("id"): row
+        for row in comments
+        if isinstance(row, dict) and type(row.get("id")) is int
+    }
+    qwen_reply_ids = {
+        row_id
+        for row_id, row in rows.items()
+        if (row.get("user") or {}).get("login") == BOT_LOGIN
+        and isinstance(row.get("body"), str)
+        and row["body"].startswith(DIALOGUE_MARKER)
+    }
+    invalidated: set[int] = set()
+    for row_id, row in rows.items():
+        if row_id >= trigger_id or (row.get("user") or {}).get("login") != OWNER_LOGIN:
+            continue
+        body = row.get("body")
+        if not isinstance(body, str):
+            continue
+        for match in _INVALID_REPLY_MARKER_RE.finditer(body):
+            target_id = int(match.group(1))
+            if target_id >= row_id:
+                raise ValueError("HOLD_QWEN_INVALIDATION_TARGET_NOT_PRIOR")
+            if target_id not in qwen_reply_ids:
+                raise ValueError("HOLD_QWEN_INVALIDATION_TARGET_NOT_FOUND")
+            invalidated.add(target_id)
+    return invalidated
 
 
 def already_replied(comments: list[dict[str, Any]], comment_id: int) -> bool:
@@ -305,6 +345,53 @@ def sanitize_reply(value: str) -> str:
     return value
 
 
+def _has_terminal_closure(reply: str) -> bool:
+    """Conservatively reject prose that visibly stops without closing."""
+    value = reply.rstrip()
+    if not value or value.count("```") % 2:
+        return False
+    if value.endswith("```"):
+        return True
+    # A completed Markdown table is a valid structural ending without prose punctuation.
+    lines = value.splitlines()
+    if (
+        len(lines) >= 2
+        and lines[-1].lstrip().startswith("|")
+        and lines[-1].rstrip().endswith("|")
+        and any(re.fullmatch(r"\s*\|?[-:| ]+\|?\s*", line) for line in lines)
+    ):
+        return True
+    # Compact epistemic / workflow outcomes are complete without a trailing period.
+    if re.search(r"(?:^|\s)(?:UNKNOWN|NO_GO|HOLD|PASS|FAIL|NONE|NOT STARTED|NOT REQUESTED)$", value, re.IGNORECASE):
+        return True
+    closers = "\"'”’»)]}"
+    while value and value[-1] in closers:
+        value = value[:-1].rstrip()
+    return bool(value and value[-1] in ".!?؟؛…")
+
+
+def validate_generated_completion(reply: str, finish_reason: str) -> tuple[str, ...]:
+    """Fail closed on capped, unknown, or visibly unclosed model output.
+
+    Terminal punctuation is a lightweight integrity signal, not proof of
+    semantic completeness. Structured Markdown endings and compact Ario
+    epistemic/workflow labels are accepted explicitly.
+    """
+    errors: list[str] = []
+    if finish_reason == "length":
+        errors.append("HOLD_QWEN_OUTPUT_TOKEN_LIMIT_REACHED")
+    elif finish_reason != "stop":
+        errors.append("HOLD_QWEN_FINISH_REASON_UNRECOGNIZED")
+    if not isinstance(reply, str) or not reply.strip():
+        errors.append("HOLD_QWEN_OUTPUT_EMPTY")
+    else:
+        if "[Response truncated by the dialogue size limit.]" in reply:
+            errors.append("HOLD_QWEN_OUTPUT_LOCAL_CHAR_LIMIT_REACHED")
+        if not _has_terminal_closure(reply):
+            errors.append("HOLD_QWEN_OUTPUT_TERMINAL_CLOSURE_MISSING")
+    return tuple(errors)
+
+
 def infer(
     messages: list[dict[str, str]],
     model_url: str = DEFAULT_MODEL_URL,
@@ -340,6 +427,16 @@ def infer(
         choice = result["choices"][0]
         content = choice["message"]["content"]
         finish_reason = str(choice.get("finish_reason") or "unknown")
+        usage = result.get("usage")
+        usage = usage if isinstance(usage, dict) else {}
+        telemetry = {
+            "finish_reason": finish_reason,
+            "prompt_tokens": usage.get("prompt_tokens"),
+            "completion_tokens": usage.get("completion_tokens"),
+            "total_tokens": usage.get("total_tokens"),
+            "response_chars": len(content) if isinstance(content, str) else None,
+        }
+        print("Qwen completion telemetry: " + json.dumps(telemetry, sort_keys=True))
     except (UnicodeError, json.JSONDecodeError, KeyError, IndexError, TypeError):
         raise ValueError("local Qwen server returned an invalid completion response") from None
     return sanitize_reply(content), finish_reason
@@ -363,7 +460,9 @@ def render_comment(reply: str, comment_id: int, run_id: str, source_sha: str,
         + "- Runtime: " + tick + RUNTIME_ID + tick + " (pinned archive SHA-256 checked)\n"
         + "- Workflow run: " + tick + str(run_id) + tick + "\n"
         + "- Source commit: " + tick + source_sha + tick + "\n"
-        + "- Completion: " + tick + status + tick
+        + "- Completion: " + tick + status + tick + "\n"
+        + "- Finish reason: " + tick + finish_reason + tick + "\n"
+        + "- Completion integrity: " + tick + "PASS" + tick
     )
     if memory_checkpoint_sha256 is not None:
         from .ario_qwen_cognitive_memory import render_memory_markers
@@ -372,7 +471,8 @@ def render_comment(reply: str, comment_id: int, run_id: str, source_sha: str,
 
 
 def render_hold_comment(comment_id: int, run_id: str, source_sha: str,
-                       reason_codes: tuple[str, ...] | list[str]) -> str:
+                       reason_codes: tuple[str, ...] | list[str], *,
+                       gate_name: str = "MEMORY_PROVENANCE_STRUCTURAL_CHECK") -> str:
     """Render an audit HOLD without adding a model answer to dialogue memory."""
     if not re.fullmatch(r"[0-9a-f]{40}", source_sha):
         raise ValueError("invalid source commit SHA")
@@ -380,7 +480,16 @@ def render_hold_comment(comment_id: int, run_id: str, source_sha: str,
         raise ValueError("invalid workflow run ID")
     codes = sorted(set(reason_codes))
     if not codes or any(not re.fullmatch(r"HOLD_[A-Z0-9_]+", code) for code in codes):
-        raise ValueError("invalid provenance HOLD reason codes")
+        raise ValueError("invalid HOLD reason codes")
+    if gate_name not in {"MEMORY_PROVENANCE_STRUCTURAL_CHECK", "OUTPUT_COMPLETION_INTEGRITY"}:
+        raise ValueError("invalid HOLD gate name")
+    explanation = (
+        "The generated answer was withheld because it did not satisfy the required "
+        "memory-provenance structure. This HOLD is an audit record, not a Qwen answer."
+        if gate_name == "MEMORY_PROVENANCE_STRUCTURAL_CHECK"
+        else "The generated answer was withheld because the model completion did not "
+        "satisfy the output-integrity checks. This HOLD is an audit record, not a Qwen answer."
+    )
     tick = chr(96)
     return (
         HOLD_MARKER + "\n"
@@ -392,11 +501,10 @@ def render_hold_comment(comment_id: int, run_id: str, source_sha: str,
         + "- Workflow run: " + tick + str(run_id) + tick + "\n"
         + "- Source commit: " + tick + source_sha + tick + "\n"
         + "- Status: " + tick + "HOLD" + tick + "\n"
-        + "- Gate: " + tick + "MEMORY_PROVENANCE_STRUCTURAL_CHECK" + tick + "\n"
+        + "- Gate: " + tick + gate_name + tick + "\n"
         + "- Reason codes: " + tick + ", ".join(codes) + tick
         + "\n\n"
-        + "The generated answer was withheld because it did not satisfy the required "
-        + "memory-provenance structure. This HOLD is an audit record, not a Qwen answer."
+        + explanation
     )
 
 
@@ -437,6 +545,22 @@ def run(event: dict[str, Any], token: str, run_id: str, source_sha: str,
         reply, finish_reason = infer(messages, model_url)
     finally:
         CURRENT_COGNITIVE_MEMORY_CONTEXT = ""
+
+    completion_errors = validate_generated_completion(reply, finish_reason)
+    if completion_errors:
+        hold_body = render_hold_comment(
+            comment_id,
+            run_id,
+            source_sha,
+            completion_errors,
+            gate_name="OUTPUT_COMPLETION_INTEGRITY",
+        )
+        _api_request(
+            "/repos/" + REPOSITORY + "/issues/" + str(issue_number) + "/comments",
+            token, method="POST", payload={"body": hold_body},
+        )
+        print("Qwen output completion gate: HOLD " + ", ".join(completion_errors))
+        return "HOLD_OUTPUT_COMPLETION"
 
     from .ario_qwen_provenance_guard import (
         memory_guard_required,

@@ -35,6 +35,39 @@ def qwen_comment(comment_id, reply_to_id, text, timestamp, checkpoint):
     }
 
 
+def test_invalidated_historical_qwen_reply_is_excluded_from_memory_reconstruction():
+    first_owner = owner_comment(
+        100, "First question", "2026-12-24T10:00:00Z"
+    )
+    checkpoint, _ = memory.dialogue_ledger_checkpoint(
+        [first_owner], first_owner, first_owner["id"]
+    )
+    historical_reply = qwen_comment(
+        101, 100, "A partial historical answer.", "2026-12-24T10:01:00Z", checkpoint
+    )
+    invalidation = {
+        "id": 102,
+        "created_at": "2026-12-24T10:02:00Z",
+        "user": {"login": dialogue.OWNER_LOGIN},
+        "body": dialogue.INVALID_REPLY_MARKER_PREFIX + "101 -->\nRetained but excluded.",
+    }
+    trigger = owner_comment(
+        103, "Follow-up question", "2026-12-24T10:03:00Z"
+    )
+
+    rows = memory._ordered_comments(
+        [first_owner, historical_reply, invalidation], trigger, trigger["id"]
+    )
+    events, _, _ = memory._extract_events(rows, trigger["id"])
+
+    assert [(event.role, event.comment_id) for event in events] == [
+        ("owner", 100),
+        ("owner", 103),
+    ]
+    assert all("partial historical answer" not in event.content for event in events)
+    assert "partial historical answer" in historical_reply["body"]
+
+
 def test_dialogue_memory_replays_owner_and_qwen_through_ario_memory():
     first_owner = owner_comment(
         10,
