@@ -374,3 +374,53 @@ The question “Did I have the right to create it, and do I have that right now?
 
 **Status:** speculative philosophical research · founder-supplied concept with assistant analysis · `NOT_CURRENTLY_FEASIBLE_AS_STATED` · `NOT_IMPLEMENTED` · `NO_CLAIM_OF_MIND_TRANSFER` · `NO_CLAIM_THAT_OUR_WORLD_IS_SIMULATED` · open to revision.
 
+## 17. Scientific evidence snapshot (as of 2026-12-25)
+
+This section records selected public research developments relevant to the long-term aspiration described above. It distinguishes demonstrated component capabilities from the much stronger integrated goal of preserving and continuing a particular person's mind. The examples are a dated evidence snapshot, not a comprehensive systematic review.
+
+### 17.1 Whole-brain wiring maps are advancing
+
+On 2026-09-03, Google Research reported a proofread map of the male *Drosophila melanogaster* central nervous system containing more than 166,000 neurons and approximately 125 million synaptic connections. This is a major connectomics milestone: large-scale neural wiring can be reconstructed and annotated with substantial computational and human-expert effort.
+
+The result is an anatomical connectivity map of an insect nervous system. It is not a complete record of the fly's changing neural activity, molecular state, lifetime learning history, or autobiographical memory. Nor is it a human connectome, a whole-person emulation, or a demonstration that a mapped brain can be reconstructed as a living organism. A connectome is an important layer of evidence, not a complete specification of a mind.
+
+Source: [Google Research, “A connectomics milestone: Mapping the complete male fruit fly brain” (2026-09-03)](https://research.google/blog/a-connectomics-milestone-mapping-the-complete-male-fruit-fly-brain/).
+
+### 17.2 Vitrification has produced short-term functional recovery in adult mouse hippocampal tissue
+
+A paper published in *PNAS* on 2026-03-10 reported short-term recovery of adult murine hippocampal function after vitrification and rewarming. The experiments included brain slices and whole-brain in-situ preparations; the reported measurements found preserved structural integrity, metabolic responsiveness, neuronal excitability, and synaptic transmission and plasticity in the hippocampus.
+
+This is a meaningful experimental result: some neural tissue can resume measurable function after a vitrification protocol. It is not evidence that a whole animal was revived, that the entire brain resumed integrated operation, or that the animal's memories, personality, learned history, or first-person continuity were preserved and recovered. The paper itself emphasizes the short post-rewarming observation window, the limitations of tissue dimensions and heat transfer, and the fact that the model does not directly establish translation to large organs or human cryopreservation.
+
+Source: [German et al., “Functional recovery of the adult murine hippocampus after cryopreservation by vitrification,” *PNAS* (published 2026-03-10), DOI: 10.1073/pnas.2516848123](https://doi.org/10.1073/pnas.2516848123); [PubMed record](https://pubmed.ncbi.nlm.nih.gov/41774797/).
+
+### 17.3 Brain emulation still faces a major data-acquisition gap
+
+The *State of Brain Emulation Report 2025* organizes the problem around three capabilities: recording neural activity, reconstructing neural wiring, and digitally modelling brains from those data. Its assessment states that, at the report's publication, neuroscience had not achieved whole-brain recording at single-neuron resolution (defined in the report as at least 95% of neurons and brain volume) in any organism. It describes partial achievements in small organisms while noting constraints in coverage, temporal resolution, recording duration, and behavior.
+
+This is an external field assessment rather than a universal standards body or a definitive consensus statement. Its value here is to make a distinction explicit: progress in reconstructing wiring does not, by itself, solve the separate problem of recording the relevant dynamics of a living brain.
+
+Source: [State of Brain Emulation Report 2025 — Executive Materials](https://brainemulation.mxschons.com/assets/State-of-Brain-Emulation-Report-2025.pdf); [report overview and key findings](https://brainemulation.mxschons.com/press).
+
+### 17.4 The preservation-to-restoration gap remains unresolved
+
+A 2024 review of structural brain preservation notes that no published human procedure had demonstrated reliable preservation of the whole connectome with traceability intact. It also emphasizes that the structural correlates required to retain psychological properties are not yet fully known, including unresolved questions about the physical basis and recoverability of memory information. Proposed routes from preserved structure to restored function, including advanced reconstruction or whole-brain emulation, remain speculative.
+
+This is a review of the field, not proof that future preservation or restoration is impossible. It does show why “preserving brain structure,” “preserving the information required for personal memories,” “restoring integrated cognition,” and “continuing the same subject” must remain separate claims.
+
+Source: [“Structural brain preservation: a potential bridge to future medical technologies,” *Frontiers in Medical Technology* (2024)](https://doi.org/10.3389/fmedt.2024.1400615).
+
+### 17.5 Evidence-based status distinction
+
+The evidence supports the following calibrated description as of this note's date:
+
+- **Active research with demonstrated component results:** connectome reconstruction at insect scale; increasingly capable neural recording and computational modelling; and short-term functional recovery of vitrified adult mouse hippocampal tissue.
+- **Not demonstrated:** reliable preservation and restoration of a human brain's complete relevant structure and dynamics; recovery of a person's autobiographical memories and psychological capacities from a preserved brain; transfer of a particular mind to a non-biological substrate; or evidence that such a process would preserve the same first-person subject.
+- **Not demonstrated as an integrated capability:** indefinite personal continuation in a constructed world, recursively nested worlds at extreme experienced-time ratios, or guaranteed recovery of both pre-entry and in-world memories after deliberate forgetting.
+
+The founder's goal is therefore connected to real and advancing research domains, rather than being disconnected from science. However, the integrated capability remains far beyond what these component results establish. It is important neither to dismiss the research trajectory as mere fantasy nor to present component breakthroughs as if the full destination had already been reached.
+
+**Status:** ACTIVE_RESEARCH_COMPONENTS · INTEGRATED_MIND_PRESERVATION_NOT_DEMONSTRATED · PERSONAL_CONTINUATION_NOT_DEMONSTRATED · NO_CURRENT_CAPABILITY_CLAIM · RESEARCH_ONLY.
+
+This snapshot does not change the note's conceptual status, adopt an architecture, authorize implementation, or alter any Ario production, identity, trust, or runtime boundary.
+
