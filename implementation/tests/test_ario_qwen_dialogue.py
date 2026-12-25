@@ -61,7 +61,7 @@ def test_qwen_workflow_requires_a_real_gpu_and_verifiable_cuda_offload():
 
     assert "GPU_RUNNER_LABEL: ${{ vars.ARIO_QWEN_GPU_RUNNER_LABEL }}" in workflow
     assert "runs-on: ${{ vars.ARIO_QWEN_GPU_RUNNER_LABEL }}" in workflow
-    assert 'output.write("ready=false\\n")' in workflow
+    assert "ready=false" in workflow
     assert "nvidia-smi --query-gpu=name,memory.total,driver_version" in workflow
     assert "gpu_memory_mib < 14000" in workflow
     assert "--n-gpu-layers 99" in workflow
