@@ -487,6 +487,41 @@ def verify_receipt_chain(database_path: str | Path) -> dict[str, Any]:
                     "failed_sequence": row["receipt_seq"],
                     "reason": "PREVIOUS_HASH_MISMATCH",
                 }
+            if row["quarantine_id"] is not None:
+                stored = connection.execute(
+                    "SELECT * FROM quarantine_records WHERE quarantine_id = ?",
+                    (row["quarantine_id"],),
+                ).fetchone()
+                if stored is None:
+                    return {
+                        "valid": False,
+                        "receipts_checked": expected_seq - 1,
+                        "failed_sequence": row["receipt_seq"],
+                        "reason": "QUARANTINE_RECORD_MISSING",
+                    }
+                if (
+                    _sha256(stored["message_bytes"]) != row["raw_message_sha256"]
+                    or _sha256(stored["grant_bytes"]) != row["raw_grant_sha256"]
+                ):
+                    return {
+                        "valid": False,
+                        "receipts_checked": expected_seq - 1,
+                        "failed_sequence": row["receipt_seq"],
+                        "reason": "QUARANTINE_PAYLOAD_HASH_MISMATCH",
+                    }
+                if (
+                    stored["message_id"] != row["message_id"]
+                    or stored["message_digest"] != row["message_digest"]
+                    or stored["payload_digest"] != row["payload_digest"]
+                    or stored["quarantine_id"] != row["quarantine_id"]
+                    or stored["storage_status"] != "QUARANTINED_UNTRUSTED"
+                ):
+                    return {
+                        "valid": False,
+                        "receipts_checked": expected_seq - 1,
+                        "failed_sequence": row["receipt_seq"],
+                        "reason": "QUARANTINE_RECORD_METADATA_MISMATCH",
+                    }
             expected_hash = hashlib.sha256(_canonical_json(body)).hexdigest()
             if row["receipt_hash"] != expected_hash:
                 return {
@@ -497,6 +532,22 @@ def verify_receipt_chain(database_path: str | Path) -> dict[str, Any]:
                 }
             previous_hash = row["receipt_hash"]
             expected_seq += 1
+        orphan = connection.execute(
+            """
+            SELECT q.quarantine_id
+            FROM quarantine_records AS q
+            LEFT JOIN quarantine_receipts AS r
+              ON r.quarantine_id = q.quarantine_id
+            WHERE r.receipt_id IS NULL
+            LIMIT 1
+            """
+        ).fetchone()
+        if orphan is not None:
+            return {
+                "valid": False,
+                "receipts_checked": len(rows),
+                "reason": "QUARANTINE_RECORD_WITHOUT_RECEIPT",
+            }
         return {
             "valid": True,
             "receipts_checked": len(rows),
