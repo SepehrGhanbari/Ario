@@ -124,3 +124,69 @@ PRODUCTION = NOT_AUTHORIZED
 **Closeout conclusion:** the bounded synthetic process handoff has current-head Linux regression evidence on Python 3.13 and Python 3.14, and the Windows job reports no failures from this subprocess test module. The repository-wide Windows advisory still fails on 12 tests outside this PR's changed paths. The repository self-audit suite passes 213 tests, with the evidence limitations stated above.
 
 This report does not authorize Node 03/Ping onboarding. Any assessment of Node 03 is a separate future decision and may be considered only after this report is reviewed. PR #598 remains Draft and unmerged.
+
+
+## 8. Review and acceptance record
+
+**Review date:** 2026-12-27  
+**Review scope:** report accuracy, implementation-to-claim consistency, test boundaries, and exact-head CI readback.  
+**Disposition:** `ACCEPTED_WITH_LIMITATIONS_FOR_RESEARCH_CLOSEOUT`.
+
+This is an assistant-side technical review of the repository artifacts and connector-observed GitHub Actions records. It is not an independent third-party audit, a GitHub maintainer approval, or an owner authorization to merge or expand capability.
+
+### 8.1 Report-to-evidence consistency
+
+The report's core counts and failure attribution were checked against the job logs and changed-file list. The 12 Windows failures match the listed `tests/test_source_review_protocol.py` cases: ten physical-line-limit failures, one allowlist expectation mismatch, and one invalid Ollama recommendation. The relevant Planner/Workflow files and source-review test file are absent from PR #598's changed-file list. The Windows failure remains real and unresolved; the overall Implementation Regression workflow remains failed because the advisory job is visible and is not configured to continue on error.
+
+The repository self-audit log confirms 213 passed. The Restore Security run confirms all 10 matrix jobs passed. The M0 and Python 3.14 logs confirm 3,836 passed, 10 skipped, 2 xfailed, 2 warnings, and 625 subtests passed in each run.
+
+### 8.2 Re-run on the report commit
+
+The documentation-only report commit `2dd0b3a076884cdf8aaff4c15c7c03dc46a47dc5` triggered a fresh CI cycle. The final run records for that head were:
+
+- [Implementation Regression — run 52006950898](https://github.com/SepehrGhanbari/Ario/actions/runs/52006950898): M0 success; Python 3.14 success; Windows differential advisory failure with the same 12 source-review failures. Overall workflow conclusion: `failure`.
+- [Published TXT Restore Security — run 52006950908](https://github.com/SepehrGhanbari/Ario/actions/runs/52006950908): all 10 matrix jobs success.
+- [Ario Repo Self Audit Research — run 52006950989](https://github.com/SepehrGhanbari/Ario/actions/runs/52006950989): 213 passed; success.
+
+Thus, the substantive experiment evidence remains unchanged after the documentation-only commit, and the report is present at the tested PR head. The overall regression workflow is still not green.
+
+### 8.3 Implementation-to-claim review
+
+The test worker and subprocess suite were inspected against the report's claims:
+
+- Sender and receiver are separate Python processes, with distinct PIDs checked by the harness.
+- The sender's stdout is connected directly to the receiver's stdin through one anonymous OS pipe; the parent does not relay the payload.
+- The receiver decodes and passes the exact inner envelope and grant bytes to the existing local quarantine adapter.
+- Accepted fixtures are confined to the receiver's temporary SQLite quarantine and retain the unauthenticated / not-admitted state boundary.
+- The suite exercises both logical directions, wrong-recipient and out-of-grant cases, process-restart duplicate/collision cases, malformed frames, traversal rejection, and timeout cleanup.
+
+One coverage qualification is recorded: the worker implements rejection of symlinked path components, but the subprocess suite has a traversal-negative test and does **not** include a dedicated symlink-component negative test. Therefore symlink rejection is present in the inspected helper code but is not independently test-demonstrated by this subprocess suite. The check is also subject to same-account filesystem race conditions; it is not a security sandbox. No claim of race-free filesystem confinement is accepted.
+
+### 8.4 Acceptance limits
+
+The report is accepted as an accurate research closeout for the **same-host synthetic process experiment only**, subject to the limitations above.
+
+Acceptance does not mean:
+- all PR workflows are green;
+- the Windows advisory failure has been repaired;
+- the self-audit is an external audit;
+- peer identity, export grant, or source authenticity has been established;
+- the process helper is safe as a production transport or a hardened sandbox;
+- two separate Ario installations or physical machines have communicated;
+- any real memory has been exchanged or admitted.
+
+The next independent gate remains a separate decision. Node 03/Ping is still excluded from this report and this experiment. No network, peer authentication, trust activation, real-memory exchange, active-memory import, production deployment, PR readiness transition, or merge is authorized by this acceptance.
+
+```text
+REPORT_REVIEW = ACCEPTED_WITH_LIMITATIONS_FOR_RESEARCH_CLOSEOUT
+REPORT_HEAD = 2dd0b3a076884cdf8aaff4c15c7c03dc46a47dc5
+M0_ON_REPORT_HEAD = PASS
+PYTHON_314_ON_REPORT_HEAD = PASS
+WINDOWS_ADVISORY_ON_REPORT_HEAD = FAIL / SAME_12_SOURCE_REVIEW_FAILURES
+SELF_AUDIT_ON_REPORT_HEAD = PASS / 213
+RESTORE_SECURITY_ON_REPORT_HEAD = PASS / 10_OF_10
+SYMLINK_NEGATIVE_TEST = NOT_PRESENT_IN_SUBPROCESS_SUITE
+NODE_03_PING = EXCLUDED
+TRUST_ACTIVATION = NOT_AUTHORIZED
+MERGE = NOT_AUTHORIZED
+```
