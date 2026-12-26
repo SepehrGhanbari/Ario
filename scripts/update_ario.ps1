@@ -25,7 +25,7 @@ try {
     }
 
     $topLevel = Invoke-GitCapture -GitArguments @('rev-parse', '--show-toplevel')
-    $expectedRoot = [System.IO.Path]::GetFullPath($repoRoot).TrimEnd('\', '/')
+    $expectedRoot = [System.IO.Path]::GetFullPath($repoRoot).TrimEnd([char[]]@(92, 47))
     $actualRoot = [System.IO.Path]::GetFullPath($topLevel).TrimEnd('\', '/')
     if (-not [string]::Equals($expectedRoot, $actualRoot, [System.StringComparison]::OrdinalIgnoreCase)) {
         throw 'The updater script is not running from the root of its own Git checkout.'
@@ -75,7 +75,7 @@ try {
     if ($finalStatus) {
         Write-Host 'Working-tree status after update:'
         Write-Host $finalStatus
-        throw 'The working tree is not clean after the update; inspect the cockout before continuing.'
+        throw 'The working tree is not clean after the update; inspect the checkout before continuing.'
     }
     Write-Host 'Working tree: clean'
     exit 0
