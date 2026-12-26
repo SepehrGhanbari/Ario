@@ -10,7 +10,6 @@ import hashlib
 import json
 import sqlite3
 
-import pytest
 
 from node_exchange_quarantine import (
     get_quarantine_record,
