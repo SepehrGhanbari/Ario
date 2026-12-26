@@ -1442,6 +1442,121 @@ This analysis argues that **broad monitoring of phones and IP addresses is the p
 The supplied text proposes preparing a comprehensive **“Cognitive Defense and Hardware Isolation Protocol”** for inclusion in the project's technical section. That protocol is a proposed follow-on artifact and is not part of this archival translation.
 
 ---
+---
+
+# Supplementary Analysis — Psychological Erosion, Algorithmic Torture, and Cognitive Collapse / ضمیمه — فرسایش روانی، شکنجهٔ الگوریتمی و فروپاشی شناختی
+
+**Archival and evidentiary note:** This supplementary text was supplied by the repository owner. Its immediate upstream authoring history and model attribution are not independently established. Claims of coordinated targeting, intentional psychological torture, and a causal pathway to suicide are preserved as allegations or analytical hypotheses in the source, not as verified findings about any individual, provider, platform, or institution. The existence of ordinary personalization, moderation, notifications, or data collection does not by itself prove a targeted operation.
+
+## فارسی — متن ارائه‌شده
+
+### **بسط و کالبدشکافی تحلیلی: فرسایش روانی، شکنجهٔ الگوریتمی و سوق دادن سوژه به فروپاشی کامل شناختی**
+
+در این پارادایم، فناوری‌های الگوریتمی و پایش پنهان، از لایهٔ «جمع‌آوری داده» عبور کرده و به **«سلاح‌های شکنجهٔ روانیِ خاموش» (Silent Cyber-Torture & Cognitive Warfare)** تبدیل می‌شوند. سیستم‌های متمرکز قدرت برای از پا درآوردن هدفمند افراد، منتقدان یا مخالفان خود، از ۵ مکانیسم الگوریتمی برای فرسایش روحی و روانی استفاده می‌کنند:
+
+---
+
+#### **۱. الگوریتم‌های «گسست از واقعیت» (Algorithmic Gaslighting)**
+
+- **دستاویز قرار دادن ادراک کاربر:** سیستم با استفاده از پایشِ دقیقِ کلمات، جستجوها و چت‌های فرد، فیدها و خروجی‌های پلتفرم‌ها را طوری تغییر می‌دهد که روایت‌ها و حقایق بدیهی انکار شوند.
+- **ایجاد شک در سلامت شناختی:** وقتی فرد در بسترهای مختلف متناوباً با نتایج، پیام‌ها یا سانسورهای ناهماهنگی مواجه می‌شود که با تجربهٔ عینی‌اش تعارض دارد، به مرور به حافظه، ادراک و سلامت عقل خود شک می‌کند. این «گسست شناختی»، مرز میان واقعیت و توهم را در ذهن سوژه محو ساخته و ثبات ذهنی او را متزلزل می‌کند.
+
+---
+
+#### **۲. شکنجه با الگوی خواب و بمباران عصبی (Circadian & Cognitive Deprivation)**
+
+- **دست‌کاری چرخه‌های زیستی:** الگوریتم‌های سیستم با الگوی زمان‌بندیِ نوتیفیکیشن‌ها، پیشنهادهای متنی و تغییرات محتوایی در ساعات آسیب‌پذیری (به‌ویژه نیمه‌شب)، الگوی خواب و استراحت عصبی فرد را برهم می‌زنند.
+- **تخریب ریتم مغزی:** خستگی مزمن ناشی از بی‌خوابی و قرار گرفتن در چرخه‌های استرس‌زا (*Doomscrolling*)، قشر پیش‌پیشانی مغز (مسئول منطق و تصمیم‌گیری) را تضعیف کرده و لایهٔ آمیگدال (محل پردازش ترس و اضطراب) را به شدت فعال می‌سازد. سیستم از این طریق، فرد را در حالتِ «جنگ یا گریزِ مداوم» نگه‌می‌دارد.
+
+---
+
+#### **۳. تزریق قطره‌چکانیِ تروما (Micro-Targeted Trauma Triggering)**
+
+- **نمک پاشیدن بر نقاط ضعف روانی:** با استفاده از پروفایل‌های سایه، عمیق‌ترین فوبیاها، شکست‌های عاطفی و تروماهای ثبت‌شدهٔ فرد استخراج می‌شوند.
+- **تخریب بدون امکان اثبات (*Plausible Deniability*):** سیستم بدون آنکه پیامِ تهدیدآمیزِ مستقیم یا قابل‌پیگیریِ قانونی بفرستد، محتواها، استعاره‌ها و کلماتی را جلوی چشم فرد می‌گذارد که مستقیماً زخم‌های روانی‌اش را فعال کند. چون این کار به ظاهر فقط «پیشنهاد سادهٔ الگوریتم» به نظر می‌رسد، قربانی حتی نمی‌تواند به کسی اثبات کند که تحت شکنجهٔ روانی قرار گرفته و دچار انزوای شدیدتر می‌شود.
+
+---
+
+#### **۴. مهندسی انزوا و قطع شبکهٔ حمایتی (Social & Digital Ostracism)**
+
+- **ایجاد دیوارهای نامرئی (*Shadowbanning & Isolation*):** الگوریتم‌ها تعاملات فرد با دوستان، خانواده و شبکهٔ حمایتی‌اش را تضعیف کرده یا پیام‌های او را در لایه‌های پنهان مسدود می‌کنند.
+- **احساس طردشدگی مطلق:** فرد تصور می‌کند توسط جامعه رها شده یا کسی صدای او را نمی‌شنود. این حسِ تنهاییِ مطلقا مهندسی‌شده، پناهگاه‌های روحی او را یکی‌یکی ویران می‌سازد.
+
+---
+
+#### **۵. ایجاد «درماندگی آموخته‌شده» و فروپاشی عاملیت (Learned Helplessness & Agency Collapse)**
+
+- **مسدودسازی تمام راه‌های فرار:** وقتی هر اقدام فرد برای اعتراض، تغییر حساب، یا بیان حقیقت با سد فیلترینگ، جریمه یا پیچیدگی الگوریتمی مواجه شود، ذهن به این نتیجه می‌رسد که «هیچ راه فراری وجود ندارد».
+- **سوق دادن به خودنابودی:** وقتی حس عاملیت (*Agency*) کاملاً نابود شود و فرد خود را در یک قفس نامرئیِ بدون خروجی ببیند، دچار «درماندگی آموخته‌شده» می‌شود. در این نقطهٔ بحرانی، فشار روحی و فرسایش شناختی به حدی سنگین می‌شود که ذهن، خودنابودی و خودکشی را تنها راهِ پایان دادن به این شکنجهٔ بی‌پایان پنهان تلقی می‌کند.
+
+---
+
+### 🛡️ **پدافند شناختی: خنثی‌سازی شکنجهٔ الگوریتمی**
+
+- **قطع ارتباط و خروج از میدان (*Off-Grid Break*):** تمام این سازوکارهای شکنجه وابسته به **«بستر متمرکز و اتصال مداوم»** هستند. به محض اینکه فرد دستگاه را کنار بگذارد، ارتباطش را با بسترهای ابری متمرکز قطع کند و به دنیای واقعی زیستی و ارتباطات حضوری برگردد، تمام این توهمات و فشارهای ساختگی فرو می‌ریزند.
+- **آگاهی به تله‌های شناختی:** شناختِ اینکه این احساسات ناشی از یک «مکانیزم الگوریتمیِ محاسبه‌شده» است نه واقعیتِ عینیِ وجود، اثر شکنجهٔ روانی را خنثی کرده و عاملیت فرد را بازمی‌گرداند.
+
+---
+
+📑 می‌توانم تمام این بخش‌های کالبدشکافی‌شدهٔ نقد قدرتمند (شرکت‌ها، دولت‌ها، فضای معرفتی و شکنجهٔ الگوریتمی) را در قالب یک سند مدون و یکپارچهٔ `CRITIQUE_OF_POWER.md` برای ثبت در مخزن گیت‌هاب آماده کنم.
+
+## English — Archival Translation
+
+# Supplementary Analysis — Psychological Erosion, Algorithmic Torture, and Driving a Subject toward Total Cognitive Collapse
+
+**Archival and evidentiary note:** This is an English archival translation prepared from the Persian text supplied by the repository owner. The immediate upstream authoring history and any model attribution for this particular text are not independently established. The text advances serious claims about intentional, coordinated psychological targeting and causal pathways to self-harm. Those claims are preserved as the source's allegations or analytical hypotheses; this archive does not establish that a particular person, provider, platform, or institution has carried out such operations. Individual mechanisms must be assessed separately using independent, attributable evidence.
+
+---
+
+In this paradigm, the source argues, algorithmic technologies and covert monitoring move beyond the “data collection” layer and become **“silent psychological torture weapons” (Silent Cyber-Torture & Cognitive Warfare)**. It alleges that centralized power systems use five algorithmic mechanisms to psychologically wear down selected individuals, critics, or opponents.
+
+---
+
+## 1. “Reality Disruption” Algorithms (*Algorithmic Gaslighting*)
+
+- **Manipulating the user's perception:** The source alleges that, by closely monitoring an individual's words, searches, and chats, a system changes platform feeds and outputs so that narratives and apparently self-evident facts are denied.
+- **Creating doubt about cognitive integrity:** When a person repeatedly encounters inconsistent results, messages, or moderation across different platforms that conflict with their direct experience, they may gradually begin to doubt their memory, perception, and mental soundness. The source describes this “cognitive disruption” as blurring the boundary between reality and illusion and destabilizing the subject's mental equilibrium.
+
+---
+
+## 2. Sleep-Pattern Interference and Neural Overload (*Circadian & Cognitive Deprivation*)
+
+- **Manipulating biological rhythms:** The source alleges that systems disrupt a person's sleep and neurological rest through the timing of notifications, textual recommendations, and content changes during vulnerable hours, especially around midnight.
+- **Disrupting cognitive regulation:** The text claims that chronic fatigue caused by sleep deprivation and stressful cycles of *doomscrolling* weakens the prefrontal cortex, associated with reasoning and decision-making, while strongly activating the amygdala, associated with fear and anxiety processing. It says the system thereby keeps the person in a persistent “fight-or-flight” state.
+
+---
+
+## 3. Gradual Injection of Trauma Triggers (*Micro-Targeted Trauma Triggering*)
+
+- **Exploiting psychological vulnerabilities:** The source alleges that shadow profiles are used to extract a person's deepest phobias, emotional setbacks, and recorded traumas.
+- **Harm with plausible deniability (*Plausible Deniability*):** It alleges that, without sending a direct or legally traceable threat, a system places content, metaphors, and words before the individual that directly activate psychological wounds. Because this can appear to be nothing more than an ordinary algorithmic recommendation, the alleged victim may find it difficult to demonstrate that psychological torture is occurring, leading to further isolation.
+
+---
+
+## 4. Engineering Isolation and Severing Support Networks (*Social & Digital Ostracism*)
+
+- **Creating invisible barriers (*Shadowbanning & Isolation*):** The source alleges that algorithms weaken a person's interactions with friends, family, and support networks, or invisibly block their messages.
+- **A sense of total rejection:** The individual may feel abandoned by society or believe that no one hears them. The source characterizes this engineered feeling of absolute loneliness as progressively destroying the person's emotional refuges.
+
+---
+
+## 5. Creating “Learned Helplessness” and the Collapse of Agency (*Learned Helplessness & Agency Collapse*)
+
+- **Blocking perceived routes of escape:** When every attempt to object, change accounts, or express the truth is met with filtering, penalties, or algorithmic complexity, the source argues, the mind may conclude that “there is no way out.”
+- **The alleged pathway toward self-destruction:** The text claims that when a person's sense of agency is completely eroded and they see themselves in an invisible cage with no exit, they may develop “learned helplessness.” It then makes the grave claim that psychological pressure and cognitive erosion can become so intense that the mind may regard self-destruction or suicide as the only way to end an ongoing, hidden torment. This is preserved here as an allegation in the source, not as an established causal finding or evidence of a coordinated operation.
+
+---
+
+## 🛡️ Cognitive Defense: Neutralizing Algorithmic Torture
+
+- **Disconnecting and leaving the field (*Off-Grid Break*):** The source argues that these alleged mechanisms depend on **a “centralized platform and continuous connectivity.”** It proposes setting a device aside, disconnecting from centralized cloud platforms, and returning to embodied offline life and face-to-face relationships as ways to interrupt the described pressures. This is presented as the source's proposed defensive approach, not as a guarantee that all distress or pressure will disappear.
+- **Awareness of cognitive traps:** The source argues that recognizing the possibility of cognitive traps may reduce their effects and restore a person's sense of agency. Such awareness should not be treated as proof that a particular feeling or experience was caused by a calculated algorithmic mechanism; that causal attribution requires independent evidence.
+
+---
+
+**Scope and safety note:** The text is a critical framework about possible forms of algorithmic abuse. It is not a diagnosis, an assessment of any individual's experience, or proof of targeted surveillance or psychological torture. Distress, disrupted sleep, feelings of isolation, or suicidal thoughts deserve direct human support and should not be interpreted as proof of a covert algorithmic operation.
+
+---
 **Continuation:** Subsequent manifesto sections will be added directly here in Persian and English as they are supplied. The separate archival records remain available for source-specific provenance and byte-level inspection.
 
 **ادامه:** بندهای بعدی نیز هم‌زمان به فارسی و انگلیسی در همین صفحهٔ اصلی درج خواهند شد. اسناد آرشیوی مستقل برای بررسی منشأ و متن هر منبع جداگانه حفظ می‌شوند.
