@@ -26,7 +26,7 @@ try {
 
     $topLevel = Invoke-GitCapture -GitArguments @('rev-parse', '--show-toplevel')
     $expectedRoot = [System.IO.Path]::GetFullPath($repoRoot).TrimEnd([char[]]@(92, 47))
-    $actualRoot = [System.IO.Path]::GetFullPath($topLevel).TrimEnd('\', '/')
+    $actualRoot = [System.IO.Path]::GetFullPath($topLevel).TrimEnd([char[]]@(92, 47))
     if (-not [string]::Equals($expectedRoot, $actualRoot, [System.StringComparison]::OrdinalIgnoreCase)) {
         throw 'The updater script is not running from the root of its own Git checkout.'
     }
