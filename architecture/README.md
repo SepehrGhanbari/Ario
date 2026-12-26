@@ -783,3 +783,8 @@ This proposal supplements the existing architecture. It does not activate Genesi
 - [Node Exchange Contract v0.1](./NODE_EXCHANGE_CONTRACT_V0.1.md) — a schema-level proposal for NodeDescriptor, ExportGrant, ExchangeEnvelope, ImportReceipt, duplicate/replay/conflict handling, and the authentication boundary.
 
 **Status:** `RESEARCH_ONLY / DESIGN_ONLY / SCHEMA_PROPOSAL / NOT_IMPLEMENTED / NO_NETWORK / NO_REAL_KEYS / NO_SIGNING / NO_TRUST_ACTIVATION / NO_PRODUCTION`.
+
+
+- [Offline Node Exchange Validator v0.1](../implementation/NODE_EXCHANGE_VALIDATOR_V0_1.md) — a synthetic-only, in-memory validator for the proposed envelope and exact-record grant. It does not authenticate, persist, or communicate with another node.
+
+**Status:** `RESEARCH_ONLY / SYNTHETIC_ONLY / OFFLINE_ONLY / NOT_AUTHENTICATED / NOT_PERSISTED / NO_NETWORK / NO_KEYS / NO_SIGNING / NO_TRUST_ACTIVATION / NO_PRODUCTION`.
