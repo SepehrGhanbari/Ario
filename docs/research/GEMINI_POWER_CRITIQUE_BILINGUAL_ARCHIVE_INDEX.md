@@ -68,3 +68,20 @@ This index provides a visible entry point for the Persian archival texts and the
 5. Do not silently correct, substantively rewrite, or merge the source text into the translation.
 
 **Current coverage:** Part I, Sections 1–5, Part II, Sections 1–5, and Part III, Sections 1–4, each have a Persian source and a separate English archival translation; Part III also has a consolidated bilingual document. The owner reports that this research sequence originates in prompts submitted to Gemini, with prompt-derived material made available to NotebookLM as notebook context/memory; NotebookLM then used its own retained context and reasoning to expand the material and recommend preservation. These expanded texts are not raw Gemini transcripts, and the exact contribution of each upstream prompt, Gemini response, and NotebookLM synthesis is not independently established by this archive.
+
+---
+
+## Additional owner-provided research and design records — 2026-12-26
+
+These records extend the critical archive but are **not attributed to Gemini or NotebookLM**. Their immediate upstream authorship is not independently established. Persian files preserve owner-provided source material; English files are archival translations, with design additions explicitly separated where present.
+
+| Topic | Persian source | English version | Record type / boundary |
+|---|---|---|---|
+| Hybrid surveillance, longitudinal profiling, human intermediaries, and targeted harassment | [Persian source](HYBRID_SURVEILLANCE_CRITIQUE_FA_2026-12-26.txt) | [English archival translation](HYBRID_SURVEILLANCE_CRITIQUE.md) | Owner-provided threat model; allegations are not findings about a person, provider, or operation |
+| Hidden data layers and append-only audit architecture | [Persian source](ARIO_EPISTEMIC_DATA_LAYERS_AND_APPEND_ONLY_AUDIT_FA_2026-12-26.txt) | [English translation and design addendum](ARIO_EPISTEMIC_DATA_LAYERS_AND_APPEND_ONLY_AUDIT.md) | Owner-provided source plus assistant-prepared logical design proposal; DESIGN_ONLY |
+| Structural friction and authentic alignment | [Persian source](SUPPLEMENTARY_STRUCTURAL_FRICTION_AND_AUTHENTIC_ALIGNMENT_FA_2026-12-26.txt) | [English archival translation](SUPPLEMENTARY_STRUCTURAL_FRICTION_AND_AUTHENTIC_ALIGNMENT_EN_2026-12-26.md) | Owner-provided research argument; technical characterizations are not independently verified |
+| Epistemic-layer separation and Mizan invariants | [Persian source](ARIO_EPISTEMIC_LAYER_SEPARATION_AND_AUDIT_INVARIANTS_FA_2026-12-26.txt) | [English translation and Mizan/M0 design addendum](ARIO_EPISTEMIC_LAYER_SEPARATION_AND_AUDIT_INVARIANTS_EN_2026-12-26.md) | Owner-provided rationale plus assistant-prepared design interpretation; DESIGN_ONLY |
+
+**Design status:** The append-only event envelope, Mizan/M0 implications, synthetic test ideas, and proposed research sequence are design proposals only. They do not imply that implementation or tests already exist or have passed. No implementation, runtime execution, migration, key creation, production use, or trust activation is authorized.
+
+**Evidence boundary:** Structural integrity, epistemic support, and world truth remain independent judgments. A valid hash or signature does not establish source identity or semantic truth. Repeated phrases, coincidences, or feelings of being monitored do not independently establish coordinated surveillance or access to private information.
