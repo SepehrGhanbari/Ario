@@ -18,7 +18,7 @@ The seven tests cover:
 
 1. Node 01 Desktop → Node 02 Laptop: accepted synthetic fixture is stored only in the receiver's local quarantine.
 2. Node 02 Laptop → Node 01 Desktop: the same boundary works in the reverse direction.
-3. Wrong receiver: Node 03 cannot receive a grant addressed to Node 02.
+3. Wrong receiver: an unrelated synthetic receiver label cannot receive a grant addressed to Node 02. Node 03 / Ping is not instantiated or used as a test participant.
 4. Exact-record scope: a grant for one fixture cannot authorize a second record ID.
 5. Local-state separation: no shared global database or active-memory/ledger table is introduced.
 6. Durable duplicate: a repeated delivery becomes \`DUPLICATE\` and does not create another quarantine row.
