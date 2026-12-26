@@ -1,7 +1,7 @@
 # Ario Node Exchange Contract v0.1
 
 **Date:** 2026-12-26  
-**Status:** `RESEARCH_ONLY / DESIGN_ONLY / SCHEMA_PROPOSAL / OFFLINE_VALIDATOR_EXISTS_SYNTHETIC_ONLY / NO_NETWORK / NO_REAL_KEYS / NO_SIGNING / NO_TRUST_ACTIVATION / NO_PRODUCTION`  
+**Status:** `RESEARCH_ONLY / DESIGN_ONLY / SCHEMA_PROPOSAL / OFFLINE_VALIDATOR_EXISTS_SYNTHETIC_ONLY / LOCAL_SYNTHETIC_QUARANTINE_EXISTS / NO_NETWORK / NO_REAL_KEYS / NO_SIGNING / NO_TRUST_ACTIVATION / NO_ACTIVE_MEMORY_IMPORT / NO_PRODUCTION`  
 **Depends on:** [Federated Node Architecture v0.1](./FEDERATED_NODE_ARCHITECTURE_V0.1.md) and [Existing Implementation Contract Map v0.1](./FEDERATED_NODE_EXISTING_CONTRACT_MAP_V0.1.md)
 
 > This remains a proposed wire/data contract, not an executable JSON Schema, network protocol, authentication scheme, cryptographic design, or authorization to exchange real memory. A separate synthetic-only offline validator now exists; it validates caller-supplied fixture bytes without storage or transport. It must not be used on an untrusted network. No keys, signatures, endpoints, or network listeners are created by either document.
@@ -315,9 +315,19 @@ Its local test suite covers:
 11. duplicate message IDs, including a message whose metadata changes while its record payload remains identical;
 12. timezone, grant expiry, authentication-field, and per-grant content-size limits.
 
-A successful validator result means only that the particular synthetic bytes passed those local structural and policy checks. It does not demonstrate authenticated federation, a durable quarantine, security against a hostile network, or production readiness.
+A successful validator result means only that the particular synthetic bytes passed those local structural and policy checks. It does not demonstrate authenticated federation, security against a hostile network, or production readiness.
 
-Before a local quarantine-storage adapter is considered, review the test results and the unresolved contract semantics. Such an adapter must be a separate change and must keep the same synthetic-only boundary until reviewed.
+A separate local persistence adapter now exists in the research branch:
+
+- [Local quarantine contract and limits](../implementation/NODE_EXCHANGE_QUARANTINE_V0_1.md)
+- [SQLite quarantine adapter](../implementation/node_exchange_quarantine.py)
+- [Quarantine persistence tests](../implementation/tests/test_node_exchange_quarantine.py)
+
+The adapter stores only packages accepted by the synthetic-only validator. It commits the bytes and a durable decision receipt in one local SQLite transaction; duplicate detection survives process restarts, and a changed full-envelope digest for an existing message ID is held. Rejected payload bytes are not retained. The receipt and quarantine tables reject ordinary SQL updates/deletes and receipts are hash-linked.
+
+This is a local file-backed experiment, not a network inbox or authenticated custody system. Hash chaining and SQL triggers are not signed or tamper-proof. The adapter does not import anything into active memory, the event graph, or the ledger. Its stored items remain NOT_ADMITTED / NOT_RETRIEVED / NOT_USED. The original validator receipt still says NOT_STORED; the wrapper's receipt separately reports local quarantine storage.
+
+The next review must assess both suites and the database behavior before any transport work. Node 01/02 exchange remains unexecuted; Node 03/Ping remains a later independent onboarding stage.
 
 ## 12. Deferred decisions
 
@@ -340,13 +350,14 @@ These decisions must not be made implicitly by coding convenience.
 - ExportGrant: **PROPOSED ONLY**
 - ExchangeEnvelope: **PROPOSED ONLY**
 - ImportReceipt: **PROPOSED ONLY**
-- Durable replay/inbox: **NOT IMPLEMENTED**
+- Durable local synthetic quarantine/replay index: **IMPLEMENTED IN RESEARCH BRANCH ONLY; NO NETWORK INBOX**
 - Network transport: **NOT IMPLEMENTED**
 - Peer authentication: **NOT IMPLEMENTED**
 - Node 01 / Node 02 exchange: **NOT EXECUTED**
 - Node 03 / Ping exchange: **NOT EXECUTED**
 - Offline synthetic validator: **IMPLEMENTED IN RESEARCH BRANCH ONLY; NO NETWORK / NO STORAGE**
-- Validator unit tests: **31 LOCAL TESTS PASSED; CI VALIDATION PENDING**
+- Local synthetic SQLite quarantine and durable receipts: **IMPLEMENTED IN RESEARCH BRANCH ONLY; NO AUTHENTICATION / NO ACTIVE-MEMORY IMPORT**
+- Validator and quarantine persistence tests: **RESEARCH BRANCH TESTS; CHECK CURRENT CI RUNS FOR OBSERVED RESULTS**
 - Real or synthetic keys created: **NONE**
 - Signing / Genesis / trust activation: **NONE**
 - Production authorization: **NONE**
