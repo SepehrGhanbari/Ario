@@ -5,8 +5,6 @@ import hashlib
 import json
 from copy import deepcopy
 
-import pytest
-
 from node_exchange_validator import validate_offline_exchange
 
 NOW = "2026-12-26T20:00:00Z"
