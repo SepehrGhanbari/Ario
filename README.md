@@ -22,6 +22,7 @@
 | GitHub public release | [Research corpus 2026.12.09](https://github.com/SepehrGhanbari/Ario/releases/tag/research-corpus-2026.12.09) |
 | Hugging Face · Dataset Viewer | [Ario-Research-Corpus](https://huggingface.co/datasets/SepehrGhanbari/Ario-Research-Corpus) |
 | Software source archive (separate DOI) | [10.5281/zenodo.25024457](https://doi.org/10.5281/zenodo.25024457) |
+| Local Windows + Qwen research setup | [Windows + Ollama/Qwen guide](./docs/WINDOWS_LOCAL_QWEN_SETUP_2026-12-26.md) |
 | Comprehensive research dossiers · 6 December | [English PDF](./website/downloads/Ario_Comprehensive_Research_Dossier_EN_2026-12-06.pdf) · [PDF فارسی](./website/downloads/Ario_Comprehensive_Research_Dossier_FA_2026-12-06.pdf) |
 | Philosophical book · 13-language edition | [Being With the Other — v7.1](https://doi.org/10.5281/zenodo.24343618) |
 | Ethics preprint | [Creation Without Sovereignty](https://doi.org/10.5281/zenodo.24136175) |
@@ -74,6 +75,12 @@ Observation & evidence provenance
 | Collective cognition and ethical coexistence / شناخت جمعی و اخلاق | [Epistemic Commons](https://github.com/SepehrGhanbari/Ario/issues/218), [Future Historian #510](https://github.com/SepehrGhanbari/Ario/pull/510), synthetic interchange; no consensus-as-truth rule. |
 | Decision, permission, bounded effect / تصمیم و کنش محدود | [#508](https://github.com/SepehrGhanbari/Ario/pull/508) offline integration of synthetic choice, scoped permit and conditional destination; no production grant. |
 | Composition / یکپارچه‌سازی | [#513](https://github.com/SepehrGhanbari/Ario/pull/513) open draft central consolidation; live acceptance and compatibility remain separate. |
+
+## Local Windows + Qwen deployment / اجرای محلی ویندوز و Qwen
+
+The public `main` branch supports a local Ollama-backed Ario Planner workflow for Qwen models, with plan-only as the default and an explicitly invoked bounded read-only source review. Its resulting execution ledger can also be inspected through Ario's cognitive-memory bridge.
+
+The linked [Windows Local Qwen Setup guide](./docs/WINDOWS_LOCAL_QWEN_SETUP_2026-12-26.md) gives exact PowerShell steps and records the current deployment boundary: the experimental local conversational-memory adapter is not yet a self-contained chat package because its compatible original controller and conversation archive are not included in the public package. The GitHub Actions dialogue on [Issue #574](https://github.com/SepehrGhanbari/Ario/issues/574) is a separate hosted Qwen 14B workflow, not the local Windows Qwen 7B path.
 
 ## Recent research findings and open questions / یافته‌ها و پرسش‌های تازه
 
