@@ -444,9 +444,11 @@ As of this document's date:
 - Genesis / trust activation: **NOT ACTIVATED**
 - Node 01 / Node 02 network exchange: **NOT EXECUTED**
 - Node 03 / Ping deployment: **NOT EXECUTED**
+- Offline synthetic exchange validator: **IMPLEMENTED IN THIS RESEARCH BRANCH; NO NETWORK / NO STORAGE**
+- Validator tests: **31 LOCAL TESTS PASSED; CI VALIDATION PENDING**
 - Production authorization: **NONE**
 
-A companion **[read-only existing implementation contract map](./FEDERATED_NODE_EXISTING_CONTRACT_MAP_V0.1.md)** has now been prepared against the pinned `main` source baseline. It identifies the existing memory, ledger, provenance, snapshot, and AEC components, and records which federation capabilities are absent from the inspected paths. The initial schema-level [Node Exchange Contract v0.1](./NODE_EXCHANGE_CONTRACT_V0.1.md) now proposes NodeDescriptor, ExportGrant, ExchangeEnvelope, ImportReceipt, and duplicate/replay/conflict boundaries against those inspected interfaces. It is still a proposal, not a frozen wire contract. The next gate is design review of its payload minimization, receipt semantics, and negative controls before any test-only adapter is implemented. Implementation must not assume an existing gateway, treat a full local snapshot as a selective export, or build a parallel memory system before those gaps are reviewed.
+A companion **[read-only existing implementation contract map](./FEDERATED_NODE_EXISTING_CONTRACT_MAP_V0.1.md)** has been prepared against the pinned `main` source baseline. The schema-level [Node Exchange Contract v0.1](./NODE_EXCHANGE_CONTRACT_V0.1.md) defines the proposed envelope and grant boundaries. A separate [synthetic-only offline validator](../implementation/NODE_EXCHANGE_VALIDATOR_V0_1.md) is now implemented in this research branch, with 31 local tests passing. It validates caller-supplied fixture bytes only; its receipt explicitly says `NOT_APPLICABLE_OFFLINE`, `NOT_STORED`, `source_authentication=UNKNOWN`, and `truth_authority=NONE`. No network, persistence, peer authentication, keys, or signatures were added. The next gate is the repository CI result and review of the validator's negative controls. Only then should a separate synthetic local-quarantine adapter be considered. Implementation must not assume an existing gateway, treat a full local snapshot as a selective export, or build a parallel memory system before those gaps are reviewed.
 
 ---
 
