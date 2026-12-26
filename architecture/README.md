@@ -778,3 +778,8 @@ This proposal supplements the existing architecture. It does not activate Genesi
 - [Existing Implementation Contract Map v0.1](./FEDERATED_NODE_EXISTING_CONTRACT_MAP_V0.1.md) — read-only map of current local memory, execution ledger, snapshot, source-monitoring, and AEC interchange components, with their exact federation limitations.
 
 **Status:** `READ_ONLY_SOURCE_INSPECTION / RESEARCH_ONLY / DESIGN_ONLY / NO_RUNTIME_CHANGE / NO_NETWORK_EXCHANGE / NO_REAL_KEYS / NO_SIGNING / NO_TRUST_ACTIVATION / NO_PRODUCTION`.
+
+
+- [Node Exchange Contract v0.1](./NODE_EXCHANGE_CONTRACT_V0.1.md) — a schema-level proposal for NodeDescriptor, ExportGrant, ExchangeEnvelope, ImportReceipt, duplicate/replay/conflict handling, and the authentication boundary.
+
+**Status:** `RESEARCH_ONLY / DESIGN_ONLY / SCHEMA_PROPOSAL / NOT_IMPLEMENTED / NO_NETWORK / NO_REAL_KEYS / NO_SIGNING / NO_TRUST_ACTIVATION / NO_PRODUCTION`.
