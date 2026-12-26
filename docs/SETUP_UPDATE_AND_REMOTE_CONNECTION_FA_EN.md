@@ -182,29 +182,68 @@ Set-Service -Name sshd -StartupType Automatic
 Get-Service sshd
 ```
 
-5. In Windows Defender Firewall, restrict the `OpenSSH-Server-In-TCP` inbound rule to the VPN peer address or smallest necessary private VPN subnet. Do not expose SSH or Ollama to arbitrary public networks and do not create public router port-forwards.
-6. Prefer SSH public-key authentication and a least-privilege account. Verify the host-key fingerprint through a trusted channel. Never place passwords, private keys, or VPN profiles in Git.
-
-See Microsoft's [OpenSSH for Windows 10/11 instructions](https://learn.microsoft.com/en-us/windows-server/administration/openssh/openssh_install_firstuse).
-
-### Remote client
-
-1. Connect to the same private VPN and verify SSH is installed (`ssh -V`).
-2. Test login, replacing placeholders:
+5. Restrict the OpenSSH firewall rule to the VPN peer. In an elevated PowerShell window, inspect the rule first, then replace the placeholder with the exact remote VPN address (or the smallest required CIDR):
 
 ```powershell
-ssh <windows-user>@<HOST_VPN_IP>
+Get-NetFirewallRule -Name OpenSSH-Server-In-TCP
+Set-NetFirewallRule -Name OpenSSH-Server-In-TCP -RemoteAddress "<VPN_PEER_IP_OR_CIDR>"
 ```
 
-After verifying the host, type `exit`.
-
-3. In a dedicated terminal, start the local forward and leave it running:
+Do not expose SSH or Ollama to arbitrary public networks and do not create public router port-forwards.
+6. Verify the host-key fingerprint through a trusted channel. On the host, for example:
 
 ```powershell
-ssh -N -L 11435:127.0.0.1:11434 <windows-user>@<HOST_VPN_IP>
+ssh-keygen -lf "$env:ProgramData\ssh\ssh_host_ed25519_key.pub"
 ```
 
-4. In a second terminal, check the local port:
+Compare that fingerprint with the one displayed on the client at first connection. Do not accept an unexpected or unverified host key.
+
+See Microsoft's [OpenSSH for Windows 10/11 installation instructions](https://learn.microsoft.com/en-us/windows-server/administration/openssh/openssh_install_firstuse).
+
+### SSH key setup and remote client
+
+Create a dedicated client key on the remote computer. The private key stays on that client; only the `.pub` line is copied to the Windows host:
+
+```powershell
+ssh-keygen -t ed25519 -a 64 -f "$env:USERPROFILE\.ssh\ario_ed25519"
+Get-Content "$env:USERPROFILE\.ssh\ario_ed25519.pub"
+```
+
+Use a passphrase for the private key. Transfer the single public-key line to the host through a trusted channel. Never upload or send `ario_ed25519` (the private key).
+
+On the Windows host, open PowerShell as the target account and paste the public-key line into `$publicKey`. For a **standard, non-administrator account**, use:
+
+```powershell
+$publicKey = "ssh-ed25519 AAAA... replace-with-the-complete-public-key-line ..."
+$sshDir = Join-Path $env:USERPROFILE ".ssh"
+New-Item -ItemType Directory -Force -Path $sshDir | Out-Null
+Add-Content -Path (Join-Path $sshDir "authorized_keys") -Value $publicKey
+```
+
+If the Windows login belongs to the local **Administrators** group, Windows OpenSSH uses `%ProgramData%\ssh\administrators_authorized_keys` instead. Run this in an elevated PowerShell window:
+
+```powershell
+$publicKey = "ssh-ed25519 AAAA... replace-with-the-complete-public-key-line ..."
+$keyFile = Join-Path $env:ProgramData "ssh\administrators_authorized_keys"
+Add-Content -Path $keyFile -Value $publicKey
+icacls.exe "$keyFile" /inheritance:r /grant "Administrators:F" /grant "SYSTEM:F"
+```
+
+The administrator key file must be accessible only to the built-in Administrators group and SYSTEM. See Microsoft's [Windows OpenSSH key-based authentication guide](https://learn.microsoft.com/en-us/windows-server/administration/openssh/openssh_keymanagement) for both account types and permission details.
+
+On the remote client, connect using the dedicated key and verify the host fingerprint before proceeding:
+
+```powershell
+ssh -i "$env:USERPROFILE\.ssh\ario_ed25519" <windows-user>@<HOST_VPN_IP>
+```
+
+After verifying the host, type `exit`. Then, in a dedicated terminal, start the local forward and leave it running:
+
+```powershell
+ssh -i "$env:USERPROFILE\.ssh\ario_ed25519" -N -L 11435:127.0.0.1:11434 <windows-user>@<HOST_VPN_IP>
+```
+
+In a second terminal, check the local port:
 
 ```powershell
 Test-NetConnection 127.0.0.1 -Port 11435
@@ -261,5 +300,6 @@ ssh -N -L 11435:127.0.0.1:11434 <windows-user>@<HOST_VPN_IP>
 - [Ollama quickstart](https://docs.ollama.com/quickstart)
 - [Ollama network configuration FAQ](https://docs.ollama.com/faq)
 - [Microsoft OpenSSH on Windows](https://learn.microsoft.com/en-us/windows-server/administration/openssh/openssh_install_firstuse)
+- [Microsoft Windows OpenSSH key-based authentication](https://learn.microsoft.com/en-us/windows-server/administration/openssh/openssh_keymanagement)
 - [Detailed Windows local Qwen walkthrough](./WINDOWS_LOCAL_QWEN_SETUP_2026-12-26.md)
 - [Ario local Ollama Planner contract](../implementation/ARIO_LOCAL_OLLAMA_PLANNER_V1.md)
