@@ -835,6 +835,28 @@ Only implemented and tested capabilities should be described as implemented.
 
 ---
 
+# 32. Offline Node Exchange Validator (Research Only)
+
+The federated-node research branch contains a narrowly scoped offline validator:
+
+- [Offline Node Exchange Validator v0.1](./NODE_EXCHANGE_VALIDATOR_V0_1.md)
+- [Validator module](./node_exchange_validator.py)
+- [Synthetic negative-control tests](./tests/test_node_exchange_validator.py)
+
+The validator accepts only caller-supplied UTF-8 JSON bytes and synthetic fixtures. It checks exact-record export-grant fields, origin/destination agreement, expiry/revocation labels, message structure, bounded content, references, and payload digest consistency. It maps memory declarations to local `RECORDED`, and execution reports to `REPORTED_UNVERIFIED`, without inheriting sender-declared authority.
+
+It returns an in-memory validation receipt only. It does not store a quarantined record, access Ario's memory or ledger, persist replay state, authenticate the peer or grant, send/receive network messages, create keys, sign, or activate trust.
+
+The test suite can be run from this directory:
+
+```powershell
+python -m pytest -q tests/test_node_exchange_validator.py
+```
+
+This is a research-only validation slice, not a deployable node service.
+
+---
+
 # Closing Principle
 
 The implementation layer exists to answer a simple question:
