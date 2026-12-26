@@ -1,0 +1,46 @@
+{
+  "mode": "candidate",
+  "checks": [
+    {
+      "name": "fresh_revision_wire",
+      "fresh_bound_outcome": true,
+      "scope": [
+        "REVISION_REBOUND_VALIDATED_OUTCOMES"
+      ],
+      "transport_calls": 2,
+      "original_failure_preserved": true
+    },
+    {
+      "name": "restart_same_conditions_block",
+      "blocking": 1,
+      "native_calls": 0
+    },
+    {
+      "name": "changed_conditions_existing_gate",
+      "status": "COMPLETED",
+      "repair_verified": "UNKNOWN"
+    },
+    {
+      "name": "missing_native_prefix",
+      "exit": 2,
+      "native_calls": 0,
+      "diagnostic": "{\"error\": \"INCOMPLETE_OR_INVALID_RETAINED_HISTORY\", \"status\": \"UNKNOWN\"}"
+    },
+    {
+      "name": "STOP_unchanged",
+      "native_calls": 0
+    },
+    {
+      "name": "valid_empty_history",
+      "status": "COMPLETED"
+    },
+    {
+      "name": "unknown_conditions_not_authorized",
+      "native_calls": 0
+    }
+  ],
+  "mock_transport_calls": 9,
+  "model_calls": 0,
+  "actual_network_calls": 0,
+  "status": "PASS"
+}

@@ -1,0 +1,605 @@
+{
+  "scope": "SYNTHETIC_COUNTEREXAMPLE_AND_ACCEPTANCE_ORACLE_NOT_SCM_EXECUTION",
+  "source": {
+    "scm": "https://github.com/SepehrGhanbari/Ario/blob/02ce37b/research/issue208-finite-scm-v0.15/unknown_variable_v29.py",
+    "blob": "3674f80049c0abff8ab3a5b81d85f91f5c7a3530",
+    "rere": "https://github.com/SepehrGhanbari/Ario/blob/24b10075c108ad1323ab59bb356b66a529989201/implementation/research/rere01/revision_comparator_v0_2.py"
+  },
+  "row_contract": "arms=[context, assigned X, observed Y, matched sham Y]. Passive records [X,Y]. All labels and intervention isolation supplied by author, not discovered or independently authenticated.",
+  "fixture_oracle_source": [
+    "function contrast(rows){const z=rows.filter(r=>r[0]===0),o=rows.filter(r=>r[0]===1);if(!z.length||!o.length)return null;return o.reduce((s,r)=>s+r[1],0)/o.length-z.reduce((s,r)=>s+r[1],0)/z.length}",
+    "function assess(f){const train=contrast(f.training),hold=contrast(f.holdout);let result, effects=null;if(train===null||hold===null||train===0||Math.sign(train)!==Math.sign(hold))result=\"PREDICTIVE_PATTERN_NOT_REPLICATED\";else if(f.binding!==\"ISOLATED\")result=\"UNKNOWN_INTERVENTION_SCOPE\";else if(f.arms.length!==4||new Set(f.arms.map(r=>r[0]+\":\"+r[1])).size!==4)result=\"UNKNOWN_INCOMPLETE\";else{effects=[0,1].map(u=>{const a=f.arms.find(r=>r[0]===u&&r[1]===0),b=f.arms.find(r=>r[0]===u&&r[1]===1);return {context:u,delta:b[2]-a[2],sham_delta:b[3]-a[3]}});if(effects.some(e=>e.sham_delta!==0))result=\"UNKNOWN_SHAM_CHANGE\";else if(effects.every(e=>e.delta===0))result=\"NO_EFFECT_ON_TESTED_SUPPORT\";else if(effects[0].delta===effects[1].delta)result=\"DIRECTIONAL_EFFECT_IN_FIXTURE\";else result=\"CONTEXT_CONDITIONAL_EFFECT_IN_FIXTURE\"}return {training_contrast:train,holdout_contrast:hold,effects,status:result,real_causality:\"UNKNOWN\",action_authorized:false}}"
+  ],
+  "fixtures": [
+    {
+      "id": "direct",
+      "description": "X affects Y in the authored world",
+      "training": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          1
+        ]
+      ],
+      "holdout": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          1
+        ]
+      ],
+      "arms": [
+        [
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          1,
+          1,
+          0
+        ],
+        [
+          1,
+          0,
+          0,
+          1
+        ],
+        [
+          1,
+          1,
+          1,
+          1
+        ]
+      ],
+      "binding": "ISOLATED",
+      "expected": "DIRECTIONAL_EFFECT_IN_FIXTURE"
+    },
+    {
+      "id": "common_cause",
+      "description": "U produces both X and Y; X itself has no effect",
+      "training": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          1
+        ]
+      ],
+      "holdout": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          1
+        ]
+      ],
+      "arms": [
+        [
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          1,
+          0,
+          0
+        ],
+        [
+          1,
+          0,
+          1,
+          1
+        ],
+        [
+          1,
+          1,
+          1,
+          1
+        ]
+      ],
+      "binding": "ISOLATED",
+      "expected": "NO_EFFECT_ON_TESTED_SUPPORT"
+    },
+    {
+      "id": "reverse",
+      "description": "Y produces X in passive records; intervention on X leaves Y unchanged",
+      "training": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          1
+        ]
+      ],
+      "holdout": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          1
+        ]
+      ],
+      "arms": [
+        [
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          1,
+          0,
+          0
+        ],
+        [
+          1,
+          0,
+          1,
+          1
+        ],
+        [
+          1,
+          1,
+          1,
+          1
+        ]
+      ],
+      "binding": "ISOLATED",
+      "expected": "NO_EFFECT_ON_TESTED_SUPPORT"
+    },
+    {
+      "id": "coincidence",
+      "description": "Training coincidence disappears on new records",
+      "training": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          1
+        ]
+      ],
+      "holdout": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          1
+        ],
+        [
+          1,
+          0
+        ],
+        [
+          1,
+          1
+        ]
+      ],
+      "arms": [
+        [
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          1,
+          0,
+          0
+        ],
+        [
+          1,
+          0,
+          1,
+          1
+        ],
+        [
+          1,
+          1,
+          1,
+          1
+        ]
+      ],
+      "binding": "ISOLATED",
+      "expected": "PREDICTIVE_PATTERN_NOT_REPLICATED"
+    },
+    {
+      "id": "context_specific",
+      "description": "X affects Y only in context U=1",
+      "training": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          0
+        ],
+        [
+          1,
+          1
+        ]
+      ],
+      "holdout": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          0
+        ],
+        [
+          1,
+          1
+        ]
+      ],
+      "arms": [
+        [
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          1,
+          0,
+          0
+        ],
+        [
+          1,
+          0,
+          0,
+          0
+        ],
+        [
+          1,
+          1,
+          1,
+          0
+        ]
+      ],
+      "binding": "ISOLATED",
+      "expected": "CONTEXT_CONDITIONAL_EFFECT_IN_FIXTURE"
+    },
+    {
+      "id": "coupled_change",
+      "description": "Changing X also changes an unisolated upstream condition",
+      "training": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          1
+        ]
+      ],
+      "holdout": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          1
+        ]
+      ],
+      "arms": [
+        [
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          1,
+          1,
+          0
+        ],
+        [
+          1,
+          0,
+          0,
+          1
+        ],
+        [
+          1,
+          1,
+          1,
+          1
+        ]
+      ],
+      "binding": "COUPLED_OR_UNKNOWN",
+      "expected": "UNKNOWN_INTERVENTION_SCOPE"
+    },
+    {
+      "id": "incomplete",
+      "description": "One intervention cell absent",
+      "training": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          1
+        ]
+      ],
+      "holdout": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          1
+        ]
+      ],
+      "arms": [
+        [
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          1,
+          1,
+          0
+        ],
+        [
+          1,
+          0,
+          0,
+          1
+        ]
+      ],
+      "binding": "ISOLATED",
+      "expected": "UNKNOWN_INCOMPLETE"
+    },
+    {
+      "id": "sham",
+      "description": "Sham also changes output, isolation claim insufficient",
+      "training": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          1
+        ]
+      ],
+      "holdout": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          1
+        ]
+      ],
+      "arms": [
+        [
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          1,
+          1,
+          1
+        ],
+        [
+          1,
+          0,
+          0,
+          0
+        ],
+        [
+          1,
+          1,
+          1,
+          1
+        ]
+      ],
+      "binding": "ISOLATED",
+      "expected": "UNKNOWN_SHAM_CHANGE"
+    }
+  ],
+  "results": [
+    {
+      "id": "direct",
+      "training_contrast": 1,
+      "holdout_contrast": 1,
+      "effects": [
+        {
+          "context": 0,
+          "delta": 1,
+          "sham_delta": 0
+        },
+        {
+          "context": 1,
+          "delta": 1,
+          "sham_delta": 0
+        }
+      ],
+      "status": "DIRECTIONAL_EFFECT_IN_FIXTURE",
+      "real_causality": "UNKNOWN",
+      "action_authorized": false,
+      "expected": "DIRECTIONAL_EFFECT_IN_FIXTURE",
+      "pass": true
+    },
+    {
+      "id": "common_cause",
+      "training_contrast": 1,
+      "holdout_contrast": 1,
+      "effects": [
+        {
+          "context": 0,
+          "delta": 0,
+          "sham_delta": 0
+        },
+        {
+          "context": 1,
+          "delta": 0,
+          "sham_delta": 0
+        }
+      ],
+      "status": "NO_EFFECT_ON_TESTED_SUPPORT",
+      "real_causality": "UNKNOWN",
+      "action_authorized": false,
+      "expected": "NO_EFFECT_ON_TESTED_SUPPORT",
+      "pass": true
+    },
+    {
+      "id": "reverse",
+      "training_contrast": 1,
+      "holdout_contrast": 1,
+      "effects": [
+        {
+          "context": 0,
+          "delta": 0,
+          "sham_delta": 0
+        },
+        {
+          "context": 1,
+          "delta": 0,
+          "sham_delta": 0
+        }
+      ],
+      "status": "NO_EFFECT_ON_TESTED_SUPPORT",
+      "real_causality": "UNKNOWN",
+      "action_authorized": false,
+      "expected": "NO_EFFECT_ON_TESTED_SUPPORT",
+      "pass": true
+    },
+    {
+      "id": "coincidence",
+      "training_contrast": 1,
+      "holdout_contrast": 0,
+      "effects": null,
+      "status": "PREDICTIVE_PATTERN_NOT_REPLICATED",
+      "real_causality": "UNKNOWN",
+      "action_authorized": false,
+      "expected": "PREDICTIVE_PATTERN_NOT_REPLICATED",
+      "pass": true
+    },
+    {
+      "id": "context_specific",
+      "training_contrast": 0.5,
+      "holdout_contrast": 0.5,
+      "effects": [
+        {
+          "context": 0,
+          "delta": 0,
+          "sham_delta": 0
+        },
+        {
+          "context": 1,
+          "delta": 1,
+          "sham_delta": 0
+        }
+      ],
+      "status": "CONTEXT_CONDITIONAL_EFFECT_IN_FIXTURE",
+      "real_causality": "UNKNOWN",
+      "action_authorized": false,
+      "expected": "CONTEXT_CONDITIONAL_EFFECT_IN_FIXTURE",
+      "pass": true
+    },
+    {
+      "id": "coupled_change",
+      "training_contrast": 1,
+      "holdout_contrast": 1,
+      "effects": null,
+      "status": "UNKNOWN_INTERVENTION_SCOPE",
+      "real_causality": "UNKNOWN",
+      "action_authorized": false,
+      "expected": "UNKNOWN_INTERVENTION_SCOPE",
+      "pass": true
+    },
+    {
+      "id": "incomplete",
+      "training_contrast": 1,
+      "holdout_contrast": 1,
+      "effects": null,
+      "status": "UNKNOWN_INCOMPLETE",
+      "real_causality": "UNKNOWN",
+      "action_authorized": false,
+      "expected": "UNKNOWN_INCOMPLETE",
+      "pass": true
+    },
+    {
+      "id": "sham",
+      "training_contrast": 1,
+      "holdout_contrast": 1,
+      "effects": [
+        {
+          "context": 0,
+          "delta": 1,
+          "sham_delta": 1
+        },
+        {
+          "context": 1,
+          "delta": 1,
+          "sham_delta": 1
+        }
+      ],
+      "status": "UNKNOWN_SHAM_CHANGE",
+      "real_causality": "UNKNOWN",
+      "action_authorized": false,
+      "expected": "UNKNOWN_SHAM_CHANGE",
+      "pass": true
+    }
+  ],
+  "actual_model_calls": 0,
+  "native_scm_tests_run": 0,
+  "live_writes": 0,
+  "limits": [
+    "Authored deterministic tables; no real interventions, no independent evidence, no statistical confidence claim.",
+    "Common cause and reverse direction have identical supplied tables; no distinction between them from tested data.",
+    "Passive training and holdout records for direct/common/reverse/coupled are identical; no observational-only decision can distinguish those worlds.",
+    "Null effect only on supplied support, not proof of universal absence.",
+    "Known context and isolation declared, not independently verified.",
+    "No general causality detector or new runtime engine."
+  ]
+}

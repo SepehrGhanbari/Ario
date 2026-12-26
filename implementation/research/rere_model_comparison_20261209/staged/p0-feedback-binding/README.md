@@ -1,0 +1,10 @@
+# Native failure feedback binding — isolated local candidate
+
+2026-12-10. See #513 results. Local exact preimage SHA256 8ad32febf0fcdfb5f37e28dab1e346dc536e1342d9aa8c3bf916a46d90d12fe1; postimage 7a75fdd9c9b47ab274a8472401526e09403ee2f1ff7493884f826fbcb8f04d7f. Local candidate differs from public #466 base; do not blindly apply or merge this staged patch. Original 475-file inventory compared: only core/planner_experience.py changed. Historical original records remain on disk; feedback_discrepancies is reconstructed in memory on reload; both relevant fields preserved, not an independently attested source or proof of causality. Reuses bound native observations and existing _failed_review_feedback mapping. No schema change or live promotion.
+
+Artifacts exact SHA256:
+- feedback-binding.patch: 12bb4fc614c1d193b9a39aada04c83d5b2cf4b2aa0dd690ccaf3f70526ae326b
+- test_feedback_scope.py: 7d4110b43589f3fb6a1f1b02e01340d14ef2d698d412a9c9b1d4268139ea4d30
+- test_feedback_binding_regression.py: 32be5b4be181734ae047efcd8dd9f752357717ecbdef6c828d3d026b228aaa66
+
+Red probe: wrong path, line, failure class in rehashed synthetic retained report passed old recall, contradicted unchanged native ledger. Original test failed as intended. Candidate: red probe + four new cases passed; actual wire checked with mocked model. Initial broad run 25 passed, 5 failed, 1 skipped; three WinError3 path-length failures disappeared using short temp paths. Comparison of MCI and retained-experience suites on base and candidate: both 14 passed, 2 failed, 1 skipped. Existing failures: outcome_scope expectation and missing native prefix (fail-closed). SCM checkout absent skip. No new observed regression in these checks. First red setup PermissionError was corrected using dedicated basetemp. No model calls, original session unchanged. Keep limitations, no claim of fully passing suite. Separate view not yet exposed to UI or model. Next reconcile exact public source and local controller; do not repeat passed tests absent changed inputs.

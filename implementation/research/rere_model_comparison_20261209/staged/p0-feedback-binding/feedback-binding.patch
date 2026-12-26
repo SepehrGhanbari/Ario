@@ -1,0 +1,66 @@
+--- a/implementation/core/planner_experience.py
++++ b/implementation/core/planner_experience.py
+@@ -208,6 +208,7 @@
+         decisions = {r["sha256"]: r["payload"] for r in self.rows
+                      if r["payload"].get("kind") == "DECISION"}
+         reports = []
++        self.feedback_discrepancies = {}
+         for row in self.rows:
+             p = row["payload"]
+             if p.get("scope") != self.scope or p.get("kind") != "OUTCOME":
+@@ -240,24 +241,42 @@
+                      "claim_truth":"UNKNOWN","authority":"NONE"}
+                 if type(fb.get("statistical_summary")) is dict:
+                     scm["statistical_summary"]=fb["statistical_summary"]
+-            failure = (fb.get("failure_kind") if type(fb) is dict else None)
+-            if failure not in ("READ_FAILED", "READ_BOUNDARY_CHANGED") or p["status"] != "STOPPED":
+-                failure = None
+-            if failure:
+-                observed = fb.get("observations")
+-                native_steps = stages[-1].get("task_result", {}).get("steps", []) if stages else []
+-                last = native_steps[-1] if native_steps else {}
+-                if (not isinstance(observed, list) or not observed or
+-                        last.get("status") != "FAILED" or last.get("tool") != "read_text" or
+-                        last.get("step_id") != observed[-1].get("step_id") or
+-                        last.get("observation", {}).get("ok") is not False):
+-                    failure = None
++            # bind_outcome above validates the declared actions and native step
++            # observations. Reuse the existing live feedback projection on that
++            # bound evidence, not on a retained summary supplied by a caller.
++            failure = None
++            failed_step = None
++            if not is_scm:
++                from ario_planner import _failed_review_feedback
++                native_feedback = _failed_review_feedback(
++                    d["workflow"], {"workflow_id": d["workflow_id"], "stages": stages})
++                if native_feedback is not None:
++                    failure = native_feedback["failure_kind"]
++                    failed_step = native_feedback["observations"][-1]
++                # Only compare fields consumed by the historical failure
++                # projection; keep the full original on disk, and expose a
++                # separate, attributed review view on each reload.
++                historical = {k: fb.get(k) for k in ("failure_kind", "observations")} if type(fb) is dict else None
++                reconstructed = {k: native_feedback[k] for k in ("failure_kind", "observations")} if native_feedback else None
++                historical_has_failure = (historical is not None and
++                                          any(v is not None for v in historical.values()))
++                if ((reconstructed is not None or historical_has_failure)
++                        and historical != reconstructed):
++                    self.feedback_discrepancies[row["sha256"]] = {
++                        "outcome_id": row["sha256"], "decision_id": p["decision"],
++                        "ledger_sha256": p["ledger_sha256"],
++                        "historical_report": historical,
++                        "historical_role": "RETAINED_REPORT_NOT_INDEPENDENT_WITNESS",
++                        "native_projection": reconstructed,
++                        "native_role": "BOUND_RECORDED_OBSERVATIONS_NOT_CAUSAL_PROOF",
++                        "authority": "NONE", "claim_truth": "UNKNOWN",
++                    }
+             now = fingerprint(self.root, paths)
+             same = now is not None and now == d.get("conditions")
+             report = {"record_sha256": row["sha256"], "decision_sha256": p["decision"],
+                       "paths": paths, "status": p["status"], "failure_kind": failure,
+                       "same_observed_conditions": same,
+-                      "failed_step": fb["observations"][-1] if failure else None,
++                      "failed_step": failed_step,
+                       "cause": "UNKNOWN",
+                       "repair_verified": "UNKNOWN", "source": "REPORTED_UNVERIFIED",
+                       "workflow_id": d["workflow_id"]}

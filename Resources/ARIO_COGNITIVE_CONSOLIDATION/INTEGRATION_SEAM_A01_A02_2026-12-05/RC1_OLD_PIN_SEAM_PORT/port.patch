@@ -1,0 +1,93 @@
+--- a/implementation/core/planner_experience.py
++++ b/implementation/core/planner_experience.py
+@@ -111,21 +111,60 @@
+         self.lock.mkdir()  # refuse concurrent runs; interrupted lock requires inspection
+         try:
+             self.scope = digest(canonical([str(self.root), str(self.ledger), goal]))
+-            self.engine = ConsolidationEngine(node_id_version="v2",
+-                                              default_status=NodeEpistemicStatus.RECORDED)
+-            self.guard = SourceMonitoringGuard()
+-            self.bridge = EpistemicLedgerBridge(self.engine, self.guard)
+-            self.rows = self._load()
+-            self.raw_ledger = self._ledger_bytes()
+-            if self.raw_ledger:
+-                self.bridge.ingest_agent_ledger(self.ledger, expected_sha256=digest(self.raw_ledger))
+-            self.relevant = self._recall()
++            self._reload()
+         except BaseException:
+             self.close()
+             raise
+ 
+     def close(self):
+         self.lock.rmdir()
++
++    def _reload(self):
++        self.engine = ConsolidationEngine(node_id_version="v2",
++                                          default_status=NodeEpistemicStatus.RECORDED)
++        self.guard = SourceMonitoringGuard()
++        self.bridge = EpistemicLedgerBridge(self.engine, self.guard)
++        self.rows = self._load()
++        self.raw_ledger = self._ledger_bytes()
++        if self.raw_ledger:
++            self.bridge.ingest_agent_ledger(self.ledger, expected_sha256=digest(self.raw_ledger))
++        self.relevant = self._recall()
++
++    def refresh_for_revision(self, prior_outcome):
++        if not self.lock.is_dir():
++            raise ValueError("retained lock unavailable")
++        self._reload()
++        matches = [r for r in self.relevant if r["record_sha256"] == prior_outcome]
++        if len(matches) != 1:
++            raise ValueError("REVISION_OUTCOME_NOT_BOUND")
++        self.context = matches + [r for r in self.context
++                                  if r["record_sha256"] != prior_outcome][:3]
++
++    def validate_present_history(self, raw):
++        # Detect damage to retained in-scope outcomes, not joint deletion.
++        # No scope migration or change to action authorization.
++        decisions = {r["sha256"]: r["payload"] for r in self.rows
++                     if r["payload"].get("kind") == "DECISION"}
++        recalled = {r["record_sha256"] for r in self.relevant}
++        for row in self.rows:
++            p = row["payload"]
++            if p.get("scope") != self.scope or p.get("kind") != "OUTCOME":
++                continue
++            d = decisions.get(p.get("decision"))
++            if not d or d.get("scope") != self.scope:
++                raise ValueError("INCOMPLETE_OR_INVALID_RETAINED_HISTORY")
++            before, end = d.get("ledger_before_bytes"), p.get("ledger_bytes")
++            if (type(before) is not int or type(end) is not int
++                    or not 0 <= before < end <= len(raw)
++                    or digest(raw[:before]) != d.get("ledger_before_sha256")
++                    or digest(raw[:end]) != p.get("ledger_sha256")
++                    or p.get("workflow_id") != d.get("workflow_id")
++                    or row["sha256"] not in recalled):
++                raise ValueError("INCOMPLETE_OR_INVALID_RETAINED_HISTORY")
++            try:
++                native_events(raw, before, end, d["workflow_id"], p["status"])
++            except (ValueError, KeyError, TypeError) as exc:
++                raise ValueError("INCOMPLETE_OR_INVALID_RETAINED_HISTORY") from exc
+ 
+     def _ledger_bytes(self):
+         if not self.ledger.exists():
+@@ -274,6 +313,9 @@
+         if len(self.rows) + 2 > MAX_RECORDS:
+             raise ValueError("insufficient retained experience capacity for decision and outcome")
+         raw = self._ledger_bytes()
++        self.validate_present_history(raw)
++        if fingerprint(self.root, paths or ()) is None:
++            raise ValueError("OBSERVED_CONDITIONS_UNAVAILABLE")
+         # Scope of the reservation is the existing one-stage read-only
+         # Planner protocol, not arbitrary agent/workflow tools.
+         stages = workflow.get("stages", [])
+--- a/implementation/ario_planner.py
++++ b/implementation/ario_planner.py
+@@ -1157,6 +1157,8 @@
+     choice = {}
+     prior = original["stages"][0]["task"]["goal"]
+     try:
++        if experience is not None:
++            experience.refresh_for_revision(prior_outcome)
+         revised = request_plan(original["goal"], root, model, ollama_url, timeout,
+                                deliberate=True, prior_claim=prior,
+                                choice_report=choice, execution_feedback=feedback,

@@ -1,0 +1,72 @@
+{
+  "status": "FRESH_PROCESS_RECALL_PASS",
+  "new_outcome": "6f3bbba970dfb8c1b6b4155506a7afe06e84d61f6b0d0667ebe7ea5805b7c5f7",
+  "retained": {
+    "record_sha256": "6f3bbba970dfb8c1b6b4155506a7afe06e84d61f6b0d0667ebe7ea5805b7c5f7",
+    "decision_sha256": "4db009ed875d08ea32f82c77b78c96c06d9c67a88ed914f673b9d7f568b11a60",
+    "paths": [
+      "implementation/ario_planner.py",
+      "implementation/tests/test_planner_runtime.py"
+    ],
+    "status": "COMPLETED",
+    "failure_kind": null,
+    "same_observed_conditions": true,
+    "failed_step": null,
+    "cause": "UNKNOWN",
+    "repair_verified": "UNKNOWN",
+    "source": "REPORTED_UNVERIFIED",
+    "workflow_id": "WF-PLANNER-20261210T145006561168Z"
+  },
+  "receipt_sha256": "f1b96ef7c945a7937e8434c82237bcd83d424bd094a011aa7dac1c72552df1ff",
+  "model_response": {
+    "choice": "P1",
+    "question": "Which missing regression checks the bounded planner fixture?",
+    "reason": "The bounded planner fixture is present in both source and test excerpts, but there may be missing regression checks.",
+    "evidence": [
+      "S01",
+      "S02",
+      "S03"
+    ]
+  },
+  "new_native_events": [
+    [
+      "WORKFLOW_STARTED",
+      null,
+      null
+    ],
+    [
+      "TASK_STARTED",
+      null,
+      null
+    ],
+    [
+      "STEP_OBSERVED",
+      "SUCCEEDED",
+      "read_text"
+    ],
+    [
+      "STEP_OBSERVED",
+      "SUCCEEDED",
+      "read_text"
+    ],
+    [
+      "TASK_FINISHED",
+      "COMPLETED",
+      null
+    ],
+    [
+      "WORKFLOW_STAGE_OBSERVED",
+      "COMPLETED",
+      null
+    ],
+    [
+      "WORKFLOW_FINISHED",
+      "COMPLETED",
+      null
+    ]
+  ],
+  "ledger_sha256": "a95f56c537ded5e18f23390066881323fd22c1ef71c0e2ee0abef855e04b4bc8",
+  "claim_truth": "UNKNOWN",
+  "model_use": "UNKNOWN",
+  "model_calls": 0
+}

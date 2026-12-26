@@ -1,0 +1,19 @@
+{
+  "status": "COMPLETED",
+  "execution_started": true,
+  "choice_record": null,
+  "outcome": "6f3bbba970dfb8c1b6b4155506a7afe06e84d61f6b0d0667ebe7ea5805b7c5f7",
+  "transport": "RESPONSE_BYTES_RECEIVED",
+  "audit_context": "INCLUDED_IN_REQUEST_NOT_PROVEN_USED",
+  "model_use": "UNKNOWN",
+  "claim_truth": "UNKNOWN",
+  "repair_verified": "UNKNOWN",
+  "response_sha256": "01682423a1c0f5ac5bc72066da3d91a9bb625892165b41f5d141102d32820d5a",
+  "done_reason": "stop",
+  "prompt_eval_count": 3965,
+  "eval_count": 65,
+  "ledger_changed": true,
+  "calls": 1,
+  "duration_seconds": 138.935,
+  "prior_origin": "SYNTHETIC_COUNTERFACTUAL_NOT_MODEL_OUTPUT"
+}
