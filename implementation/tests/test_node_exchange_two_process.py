@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import json
 import os
+import sqlite3
 import subprocess
 import sys
 import tempfile
@@ -77,15 +78,15 @@ def _tail(handle: Any, limit: int = 4_096) -> bytes:
 def _terminate_and_reap(
     processes: tuple[subprocess.Popen[Any] | None, ...]
 ) -> None:
-    for process in processes:
-        if process is not None and process.poll() is None:
-            try:
-                process.terminate()
-            except OSError:
-                pass
+    # Order matters on timeout: stop the receiver before closing the sender's
+    # pipe writer, otherwise EOF could release a complete frame into storage.
     for process in processes:
         if process is None or process.poll() is not None:
             continue
+        try:
+            process.terminate()
+        except OSError:
+            pass
         try:
             process.wait(timeout=CLEANUP_GRACE_SECONDS)
         except subprocess.TimeoutExpired:
@@ -93,13 +94,7 @@ def _terminate_and_reap(
                 process.kill()
             except OSError:
                 pass
-    for process in processes:
-        if process is not None:
-            try:
-                process.wait(timeout=2.0)
-            except subprocess.TimeoutExpired:
-                process.kill()
-                process.wait(timeout=2.0)
+            process.wait(timeout=2.0)
 
 
 def _read_result(handle: Any) -> dict[str, Any]:
@@ -113,6 +108,30 @@ def _read_result(handle: Any) -> dict[str, Any]:
     value = json.loads(raw.decode("utf-8", errors="strict"))
     if type(value) is not dict:
         raise AssertionError("receiver result root must be an object")
+    common = {"worker_version", "pid", "status", "reason"}
+    if not common.issubset(value):
+        raise AssertionError("receiver result is missing required fields")
+    if value["worker_version"] != "0.1" or type(value["pid"]) is not int:
+        raise AssertionError("receiver result version or PID is invalid")
+    status = value["status"]
+    if status in {"FRAME_REJECTED", "RECEIVER_CONFIGURATION_REJECTED"}:
+        expected = common
+    elif status in {"QUARANTINED_UNTRUSTED", "REJECTED", "DUPLICATE", "HOLD"}:
+        expected = common | {
+            "validator_status",
+            "message_id",
+            "storage_status",
+            "admission_status",
+            "retrieval_status",
+            "causal_use_status",
+            "source_authentication",
+            "grant_authentication",
+            "truth_authority",
+        }
+    else:
+        raise AssertionError(f"unexpected receiver status: {status!r}")
+    if set(value) != expected:
+        raise AssertionError("receiver result has missing or unexpected fields")
     return value
 
 
@@ -204,7 +223,7 @@ def _run_pair(
                 receiver.wait(timeout=max(0.01, deadline - time.monotonic()))
                 sender.wait(timeout=max(0.01, deadline - time.monotonic()))
             except subprocess.TimeoutExpired as exc:
-                _terminate_and_reap((sender, receiver))
+                _terminate_and_reap((receiver, sender))
                 raise PairTimeout(
                     sender_pid=sender.pid,
                     receiver_pid=receiver.pid,
@@ -245,6 +264,17 @@ def _database(root: Path, relative: str) -> Path:
     return root / Path(relative)
 
 
+def _assert_only_quarantine_tables(database_path: Path) -> None:
+    with sqlite3.connect(database_path) as connection:
+        tables = {
+            row[0]
+            for row in connection.execute(
+                "SELECT name FROM sqlite_master WHERE type='table'"
+            ).fetchall()
+        }
+    assert tables == {"quarantine_records", "quarantine_receipts"}
+
+
 def _assert_untrusted_quarantine(result: dict[str, Any]) -> None:
     assert result["status"] == "QUARANTINED_UNTRUSTED"
     assert result["storage_status"] == "QUARANTINED_UNTRUSTED"
@@ -271,6 +301,8 @@ def test_node01_to_node02_runs_in_two_processes_and_quarantines_exact_bytes(tmp_
     assert stored is not None
     assert stored["message_bytes"] == expected_message
     assert stored["grant_bytes"] == expected_grant
+    _assert_only_quarantine_tables(_database(tmp_path, relative))
+    assert result["pid"] == evidence["receiver_pid"]
     assert verify_receipt_chain(_database(tmp_path, relative))["valid"] is True
 
 
@@ -308,6 +340,10 @@ def test_wrong_receiver_label_is_rejected_without_quarantine(tmp_path):
     assert result["storage_status"] == "NOT_STORED"
     assert get_quarantine_record(_database(tmp_path, relative), "MSG-NODE_01_DESKTOP-TO-NODE_02_LAPTOP-P03") is None
     assert len(list_quarantine_receipts(_database(tmp_path, relative))) == 1
+    assert result["storage_status"] == "NOT_STORED"
+    assert result["source_authentication"] == "UNKNOWN"
+    assert result["grant_authentication"] == "UNKNOWN"
+    assert result["truth_authority"] == "NONE"
     assert verify_receipt_chain(_database(tmp_path, relative))["valid"] is True
 
 
