@@ -889,20 +889,34 @@ Run all exchange tests from this directory:
     python -m pytest -q tests/test_node_exchange_validator.py tests/test_node_exchange_quarantine.py tests/test_node_exchange_node_pair_simulation.py
 
 
-# 35. Node 01 / Node 02 Two-Process Synthetic Experiment (Design Only)
+# 35. Node 01 / Node 02 Two-Process Synthetic Experiment (Test Only)
 
-The next proposed test boundary is documented in:
+Documents:
 
 - [Two-Process Synthetic Experiment Plan v0.1](./NODE_EXCHANGE_TWO_PROCESS_EXPERIMENT_PLAN_V0_1.md)
+- [Two-Process Design Review v0.1](./NODE_EXCHANGE_TWO_PROCESS_DESIGN_REVIEW_V0_1.md)
+- [Test-only process worker](./tests/helpers/node_exchange_process_worker.py)
+- [Subprocess test suite](./tests/test_node_exchange_two_process.py)
 
-The plan specifies two independently launched test worker processes connected by one anonymous operating-system pipe. The sender emits a single bounded synthetic fixture frame; the receiver passes the exact decoded envelope and grant bytes to the existing local quarantine adapter and writes only to its own temporary SQLite database.
+The implementation starts two separately launched Python workers connected by a parent-created anonymous operating-system pipe. The receiver starts first; the parent closes its duplicate descriptors; the sender then writes one bounded synthetic frame directly to the receiver. The receiver validates the exact envelope/grant bytes and writes accepted fixtures only to its own temporary SQLite quarantine.
 
-This is local same-host IPC, **not** a network connection, two independent Ario installations, or cross-machine transport. The document defines both logical directions, strict frame limits, malformed-frame cases, process restart/replay checks, timeouts, cleanup, acceptance criteria, and stop conditions.
+This is local same-host IPC, **not** a network connection, two independent Ario installations, or cross-machine transport. The suite covers both logical directions, wrong-recipient and out-of-scope rejection, exact-byte preservation, durable duplicate/collision across receiver restarts, malformed frames, path traversal, and timeout cleanup.
 
-**Design only:** no process worker, pipe framing implementation, subprocess test, production API, network transport, authentication, real data, active-memory import, trust activation, or Node 03 onboarding has been added or executed. Node 03 remains outside this stage.
+**Test-only implementation added; current-head CI is the evaluation gate.** No production API, daemon, network transport, authentication, real data, active-memory import, trust activation, or Node 03 onboarding has been added. Node 03 remains outside this stage.
+
+Run from this directory:
+
+    python -m pytest -q tests/test_node_exchange_validator.py tests/test_node_exchange_quarantine.py tests/test_node_exchange_node_pair_simulation.py tests/test_node_exchange_two_process.py
+
 
 
 ---
+
+# 36. Two-Process Design Review
+
+- [Node 01 / Node 02 Two-Process Experiment — Design Review v0.1](./NODE_EXCHANGE_TWO_PROCESS_DESIGN_REVIEW_V0_1.md)
+
+**Verdict:** `ACCEPT_WITH_CONDITIONS`. The design review approved only the bounded test-only helper and subprocess suite. It did not approve network transport, real data, trust activation, active-memory admission, or Node 03/Ping onboarding.
 
 # Closing Principle
 
