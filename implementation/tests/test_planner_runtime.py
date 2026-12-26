@@ -273,6 +273,7 @@ class LocalOllamaPlannerTests(unittest.TestCase):
     def test_short_fixed_length_response_stops_before_json(self, open_response, run_workflow):
         open_response.return_value = self.response_from_memory(b"{}", 3)
         with tempfile.TemporaryDirectory() as directory:
+            self._populate_planner_context(directory)
             ledger = Path(directory) / "ledger.jsonl"
             stderr = io.StringIO()
             with patch.object(ario_planner, "loads_bounded", wraps=ario_planner.loads_bounded) as decode:
@@ -302,7 +303,7 @@ class LocalOllamaPlannerTests(unittest.TestCase):
             "workflow_id": "WF-TEST",
             "goal": "Inspect workspace",
             "stages": [{
-                "stage_id": "stage-source-review",
+                "stage_id": "stage-read-implementation",
                 "task": {
                     "task_id": "TASK-TEST",
                     "goal": "Read source and tests",
@@ -437,18 +438,23 @@ class LocalOllamaPlannerTests(unittest.TestCase):
             plan = request_plan("Inspect this repository", directory)
             self.assertEqual(plan["goal"], "Inspect this repository")
             self.assertTrue(plan["workflow_id"].startswith("WF-PLANNER-"))
-            self.assertEqual(len(plan["stages"]), 1)
+            self.assertEqual(len(plan["stages"]), 2)
             stage = plan["stages"][0]
-            self.assertEqual(stage["stage_id"], "stage-source-review")
+            self.assertEqual(stage["stage_id"], "stage-read-implementation")
+            self.assertEqual(plan["stages"][1]["stage_id"], "stage-read-tests")
+            self.assertEqual(plan["stages"][1]["when"], {
+                "stage_id": "stage-read-implementation", "status": "COMPLETED"})
             self.assertTrue(stage["task"]["task_id"].startswith("TASK-PLANNER-"))
             self.assertEqual(
                 [(a["tool"], a["path"]) for a in stage["task"]["actions"]],
-                [
-                    ("read_text", "implementation/ario_planner.py"),
-                    ("read_text", "implementation/tests/test_planner_runtime.py"),
-                ],
+                [("read_text", "implementation/ario_planner.py")],
             )
-            self.assertEqual(len({a["step_id"] for a in stage["task"]["actions"]}), 2)
+            self.assertEqual(
+                [(a["tool"], a["path"]) for a in plan["stages"][1]["task"]["actions"]],
+                [("read_text", "implementation/tests/test_planner_runtime.py")],
+            )
+            all_ids = {a["step_id"] for s in plan["stages"] for a in s["task"]["actions"]}
+            self.assertEqual(len(all_ids), 2)
             request = urlopen.call_args.args[0]
             self.assertEqual(request.full_url, "http://127.0.0.1:11434/api/chat")
             sent = json.loads(request.data.decode("utf-8"))
@@ -469,9 +475,11 @@ class LocalOllamaPlannerTests(unittest.TestCase):
             urlopen.side_effect = [ollama_response(old_style), ollama_response(self.valid_recommendation())]
             plan = request_plan("Inspect repository", directory)
             self.assertEqual(urlopen.call_count, 2)
-            self.assertEqual(len(plan["stages"]), 1)
-            self.assertEqual(plan["stages"][0]["stage_id"], "stage-source-review")
-            self.assertEqual(len(plan["stages"][0]["task"]["actions"]), 2)
+            self.assertEqual(len(plan["stages"]), 2)
+            self.assertEqual(plan["stages"][0]["stage_id"], "stage-read-implementation")
+            self.assertEqual(plan["stages"][1]["stage_id"], "stage-read-tests")
+            self.assertEqual(len(plan["stages"][0]["task"]["actions"]), 1)
+            self.assertEqual(len(plan["stages"][1]["task"]["actions"]), 1)
             correction = json.loads(urlopen.call_args_list[1].args[0].data.decode("utf-8"))
             self.assertIn("Do not return stages, actions, IDs", correction["messages"][-1]["content"])
 
@@ -496,9 +504,8 @@ class LocalOllamaPlannerTests(unittest.TestCase):
 
             plan = request_plan("Inspect repository", directory)
 
-            actions = plan["stages"][0]["task"]["actions"]
-            source_actions = [a for a in actions if a["path"] == "implementation/ario_planner.py"]
-            test_actions = [a for a in actions if a["path"] == "implementation/tests/test_planner_runtime.py"]
+            source_actions = plan["stages"][0]["task"]["actions"]
+            test_actions = plan["stages"][1]["task"]["actions"]
             self.assertGreaterEqual(len(source_actions), 2)
             self.assertEqual(len(test_actions), 1)
             self.assertEqual(source_actions[0]["start_line"], 1)
@@ -506,11 +513,16 @@ class LocalOllamaPlannerTests(unittest.TestCase):
             self.assertEqual(source_actions[0]["expected_next_start_line"], source_actions[1]["start_line"])
             self.assertFalse(source_actions[-1]["expected_truncated"])
             self.assertFalse(test_actions[0]["expected_truncated"])
-            self.assertLessEqual(len(actions), 8)
+            self.assertLessEqual(len(source_actions), 8)
+            self.assertLessEqual(len(test_actions), 8)
+            self.assertEqual(plan["stages"][0]["stage_id"], "stage-read-implementation")
+            self.assertEqual(plan["stages"][1]["stage_id"], "stage-read-tests")
 
             result = ario_planner.run_workflow(plan, directory, Path(directory) / "events.jsonl")
             self.assertEqual(result["status"], "COMPLETED")
-            steps = result["stages"][0]["task_result"]["steps"]
+            steps = []
+            for stage in result["stages"]:
+                steps.extend(stage["task_result"]["steps"])
             for relative in (
                 "implementation/ario_planner.py",
                 "implementation/tests/test_planner_runtime.py",
@@ -570,7 +582,7 @@ class LocalOllamaPlannerTests(unittest.TestCase):
             self._populate_planner_context(directory)
             urlopen.side_effect = [ollama_response({"unexpected": "extra"}), ollama_response(self.valid_recommendation())]
             plan = request_plan("Inspect repository", directory)
-            self.assertEqual(len(plan["stages"]), 1)
+            self.assertEqual(len(plan["stages"]), 2)
             self.assertEqual(urlopen.call_count, 2)
             correction = json.loads(urlopen.call_args_list[1].args[0].data.decode("utf-8"))["messages"][-1]["content"]
             self.assertIn("implementation_path, test_path, engineering_question, rationale", correction)

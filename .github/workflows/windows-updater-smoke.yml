@@ -1,0 +1,32 @@
+name: Windows Updater Smoke Test
+
+on:
+  push:
+    branches: [main, protocol/two-stage-source-review]
+    paths:
+      - 'scripts/update_ario.ps1'
+      - 'scripts/tests/test_update_ario.ps1'
+      - 'UPDATE_ARIO.cmd'
+      - '.github/workflows/windows-updater-smoke.yml'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'scripts/update_ario.ps1'
+      - 'scripts/tests/test_update_ario.ps1'
+      - 'UPDATE_ARIO.cmd'
+      - '.github/workflows/windows-updater-smoke.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  updater-smoke:
+    runs-on: windows-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Exercise updater success and fail-closed paths
+        shell: pwsh
+        run: ./scripts/tests/test_update_ario.ps1

@@ -8,7 +8,13 @@ from protected_payload_preflight import MAX_ARTIFACT_BYTES, prepare_payload
 from unified_journal import PLANNER_OP
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
-from ario_planner import (_inspection_unique_pairs, _parse_recommendation, source_review_goal)
+from ario_planner import (
+    STAGE_READ_IMPLEMENTATION,
+    STAGE_READ_TESTS,
+    _inspection_unique_pairs,
+    _parse_recommendation,
+    source_review_stage_goal,
+)
 from ario_workflow import parse_workflow
 from bounded_json import loads_bounded
 from ethics_dispatch_synthetic_v0_1 import termination_decision
@@ -28,59 +34,80 @@ def _match_rows(workflow, result, ledger, recommendation):
     wid = workflow["workflow_id"]
     need(result["workflow_id"] == wid and result["goal"] == workflow["goal"] and
          result["status"] == "COMPLETED", "WORKFLOW_RESULT")
-    stage, = workflow["stages"]
-    observed, = result["stages"]
-    task = stage["task"]
-    tid = task["task_id"]
-    tr = observed["task_result"]
-    need(set(stage) == {"task", "stage_id"} and stage["stage_id"] == "stage-source-review" and
-         set(task) == {"task_id", "goal", "actions"} and observed["stage_id"] == stage["stage_id"]
-         and observed["task_id"] == tid and tr["task_id"] == tid and tr["goal"] == task["goal"]
-         and observed["status"] == tr["status"] == "COMPLETED", "STAGE_RESULT")
-    actions, steps = task["actions"], tr["steps"]
-    paths = tuple(dict.fromkeys(a["path"] for a in actions))
-    recommendation = _parse_recommendation(recommendation, {"planning_context": [{"path": p} for p in paths]})
-    need(len(steps) == len(actions) and task["goal"] == source_review_goal(recommendation) and
-         paths == (recommendation["implementation_path"], recommendation["test_path"]), "SOURCE_REVIEW")
+    stages = workflow["stages"]
+    observed_stages = result["stages"]
+    if len(stages) == 1 and stages[0].get("stage_id") == "stage-source-review":
+        need(False, "LEGACY_ONE_STAGE_SOURCE_REVIEW_REJECTED")
+    need(len(stages) == len(observed_stages) == 2, "SOURCE_REVIEW_PROTOCOL")
+    implementation, tests = stages
+    impl_obs, test_obs = observed_stages
+    need("when" not in implementation and implementation.get("stage_id") == STAGE_READ_IMPLEMENTATION,
+         "SOURCE_REVIEW_PROTOCOL")
+    need(tests.get("stage_id") == STAGE_READ_TESTS and tests.get("when") == {
+        "stage_id": STAGE_READ_IMPLEMENTATION, "status": "COMPLETED"}, "SOURCE_REVIEW_PROTOCOL")
+    impl_task, test_task = implementation["task"], tests["task"]
+    need(set(implementation) == {"task", "stage_id"} and set(tests) == {"task", "stage_id", "when"},
+         "SOURCE_REVIEW_PROTOCOL")
+    need(set(impl_task) == {"task_id", "goal", "actions"} and set(test_task) == {"task_id", "goal", "actions"},
+         "SOURCE_REVIEW_PROTOCOL")
+    paths = (impl_task["actions"][0]["path"], test_task["actions"][0]["path"])
+    recommendation = _parse_recommendation(
+        recommendation, {"planning_context": [{"path": p} for p in paths]})
+    need(paths == (recommendation["implementation_path"], recommendation["test_path"]), "SOURCE_REVIEW")
+    need(impl_task["goal"] == source_review_stage_goal(recommendation, "implementation")
+         and test_task["goal"] == source_review_stage_goal(recommendation, "tests"), "SOURCE_REVIEW")
     expected = [
         dict(event="WORKFLOW_STARTED", workflow_id=wid, goal=workflow["goal"], timestamp=result["started_at"]),
-        dict(event="TASK_STARTED", task_id=tid, goal=task["goal"], step_ids=[a["step_id"] for a in actions],
-             success_criteria_ids=[], timestamp=tr["started_at"]),
     ]
-    last_path, next_line, truncated = None, 1, False
-    seen_paths = set()
-    for action, step in zip(actions, steps):
-        obs = step["observation"]
-        if action["path"] != last_path:
-            need(not truncated and action["path"] not in seen_paths, "CHUNK_SEQUENCE")
-            seen_paths.add(action["path"])
-            last_path, next_line = action["path"], 1
-        else:
-            need(truncated, "CHUNK_SEQUENCE")
-        need(action["tool"] == step["tool"] == "read_text" and action["step_id"] == step["step_id"]
-             and step["status"] == "SUCCEEDED" and obs["ok"] is True and obs["path"] == action["path"]
-             and type(obs["start_line"]) is int and obs["start_line"] == action["start_line"] == next_line
-             and type(obs["next_start_line"]) is int and obs["next_start_line"] == action["expected_next_start_line"]
-             and obs["truncated"] is action["expected_truncated"], "STEP_RESULT")
-        content = obs["content"]
-        need(type(content) is str and type(obs["bytes"]) is int, "CHUNK_CONTENT")
-        length = len(content.encode("utf-8"))
-        # read_text strips a leading UTF-8 BOM in the first chunk.
-        valid_sizes = (length, length + 3) if next_line == 1 else (length,)
-        line_count = content.count("\n") + int(bool(content) and not content.endswith("\n"))
-        # An otherwise empty BOM-only line is still a physical line.
-        if next_line == 1 and not content and obs["bytes"] == 3:
-            line_count = 1
-        need(obs["bytes"] in valid_sizes and obs["next_start_line"] == next_line + line_count,
-             "CHUNK_CONTENT")
-        next_line, truncated = obs["next_start_line"], obs["truncated"]
-        expected.append(dict(event="STEP_OBSERVED", task_id=tid, **step))
-    need(not truncated, "INCOMPLETE_REVIEW")
-    expected.extend([
-        dict(event="TASK_FINISHED", task_id=tid, status="COMPLETED", timestamp=tr["finished_at"]),
-        dict(event="WORKFLOW_STAGE_OBSERVED", workflow_id=wid, **observed),
-        dict(event="WORKFLOW_FINISHED", workflow_id=wid, status="COMPLETED", timestamp=result["finished_at"]),
-    ])
+    for planned, observed, role in (
+        (implementation, impl_obs, "implementation"),
+        (tests, test_obs, "tests"),
+    ):
+        task = planned["task"]
+        tid = task["task_id"]
+        tr = observed["task_result"]
+        need(observed["stage_id"] == planned["stage_id"] and observed["task_id"] == tid
+             and tr["task_id"] == tid and tr["goal"] == task["goal"]
+             and observed["status"] == tr["status"] == "COMPLETED", "STAGE_RESULT")
+        actions, steps = task["actions"], tr["steps"]
+        need(1 <= len(actions) <= 8 and len(steps) == len(actions), "STAGE_RESULT")
+        need(all(a["path"] == paths[0 if role == "implementation" else 1] for a in actions), "SOURCE_REVIEW")
+        expected.append(dict(
+            event="TASK_STARTED", task_id=tid, goal=task["goal"],
+            step_ids=[a["step_id"] for a in actions], success_criteria_ids=[],
+            timestamp=tr["started_at"]))
+        next_line, truncated = 1, False
+        for action, step in zip(actions, steps):
+            obs = step["observation"]
+            if action is actions[0]:
+                need(not truncated, "CHUNK_SEQUENCE")
+                next_line = 1
+            else:
+                need(truncated, "CHUNK_SEQUENCE")
+            need(action["tool"] == step["tool"] == "read_text" and action["step_id"] == step["step_id"]
+                 and step["status"] == "SUCCEEDED" and obs["ok"] is True and obs["path"] == action["path"]
+                 and type(obs["start_line"]) is int and obs["start_line"] == action["start_line"] == next_line
+                 and type(obs["next_start_line"]) is int and obs["next_start_line"] == action["expected_next_start_line"]
+                 and obs["truncated"] is action["expected_truncated"], "STEP_RESULT")
+            content = obs["content"]
+            need(type(content) is str and type(obs["bytes"]) is int, "CHUNK_CONTENT")
+            length = len(content.encode("utf-8"))
+            valid_sizes = (length, length + 3) if next_line == 1 else (length,)
+            line_count = content.count("\n") + int(bool(content) and not content.endswith("\n"))
+            if next_line == 1 and not content and obs["bytes"] == 3:
+                line_count = 1
+            need(obs["bytes"] in valid_sizes and obs["next_start_line"] == next_line + line_count,
+                 "CHUNK_CONTENT")
+            next_line, truncated = obs["next_start_line"], obs["truncated"]
+            expected.append(dict(event="STEP_OBSERVED", task_id=tid, **step))
+        need(not truncated, "INCOMPLETE_REVIEW")
+        expected.extend([
+            dict(event="TASK_FINISHED", task_id=tid, status="COMPLETED", timestamp=tr["finished_at"]),
+            dict(event="WORKFLOW_STAGE_OBSERVED", workflow_id=wid, **observed),
+        ])
+    expected.append(dict(
+        event="WORKFLOW_FINISHED", workflow_id=wid, status="COMPLETED",
+        timestamp=result["finished_at"]))
     lines = ledger.split(b"\n", len(expected) + 1)
     need(len(lines) == len(expected) + 1 and lines[-1] == b"", "LEDGER_SEQUENCE")
     for want, line in zip(expected, lines):
