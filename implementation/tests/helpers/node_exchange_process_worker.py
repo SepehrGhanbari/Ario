@@ -29,7 +29,7 @@ MAX_GRANT_BYTES = 16_384
 MAX_FRAME_BODY_BYTES = 49_152
 MAX_RESULT_BYTES = 8_192
 VALIDATION_TIME = "2026-12-26T20:00:00Z"
-HOLD_OPEN_SECONDS = 10.0
+HOLD_TEST_DELAY_SECONDS = 10.0
 ALLOWED_NODE_LABELS = {"NODE_01_DESKTOP", "NODE_02_LAPTOP"}
 ALLOWED_RECEIVER_LABELS = ALLOWED_NODE_LABELS | {"UNRELATED_TEST_RECEIVER"}
 
@@ -326,7 +326,7 @@ def _run_sender(args: argparse.Namespace) -> int:
         sys.stdout.buffer.write(wire)
         sys.stdout.buffer.flush()
     if args.wire_case == "hold_open":
-        time.sleep(HOLD_OPEN_SECONDS)
+        time.sleep(HOLD_TEST_DELAY_SECONDS)
     return 0
 
 
@@ -345,7 +345,12 @@ def _run_receiver(args: argparse.Namespace) -> int:
         return 0
 
     try:
-        database_path = _safe_database_path(args.temp_root, args.database_relative)
+        if args.hold_after_frame:
+        # Test-only pause after a complete frame is received but before any
+        # path access or quarantine call. Used to exercise timeout cleanup.
+        time.sleep(HOLD_TEST_DELAY_SECONDS)
+
+    database_path = _safe_database_path(args.temp_root, args.database_relative)
     except WorkerProtocolError as exc:
         _write_result(
             {
@@ -427,6 +432,7 @@ def _parser() -> argparse.ArgumentParser:
     )
     receiver.add_argument("--temp-root", required=True)
     receiver.add_argument("--database-relative", required=True)
+    receiver.add_argument("--hold-after-frame", action="store_true")
     return parser
 
 
