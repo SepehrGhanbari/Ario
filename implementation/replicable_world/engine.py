@@ -65,8 +65,17 @@ class WorldConfig:
     inventory_complete: bool = False
 
     def __post_init__(self) -> None:
-        if not isinstance(self.world_id, str) or not self.world_id.strip():
-            raise WorldInvariantError("world_id must be non-empty")
+        allowed_world_id_chars = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789._-"
+        if (
+            not isinstance(self.world_id, str)
+            or not self.world_id
+            or len(self.world_id) > 80
+            or self.world_id in {".", ".."}
+            or any(char not in allowed_world_id_chars for char in self.world_id)
+        ):
+            raise WorldInvariantError(
+                "world_id must be 1-80 safe ASCII letters, digits, dot, underscore or hyphen"
+            )
         if type(self.max_agents) is not int or not 1 <= self.max_agents <= MAX_AGENTS:
             raise WorldInvariantError(f"max_agents must be in [1, {MAX_AGENTS}]")
         if type(self.max_turns) is not int or not 1 <= self.max_turns <= 256:
@@ -204,7 +213,12 @@ class OllamaChatBackend:
             headers={"Content-Type": "application/json", "Accept": "application/json"},
             method="POST",
         )
-        opener = urllib.request.build_opener(_NoRedirectHandler())
+        # Disable environment-configured proxies: even loopback URLs must not
+        # leak model prompts or memory to a configured HTTP proxy.
+        opener = urllib.request.build_opener(
+            urllib.request.ProxyHandler({}),
+            _NoRedirectHandler(),
+        )
         try:
             with opener.open(request, timeout=self.timeout) as response:
                 raw = response.read(MAX_OLLAMA_RESPONSE_BYTES + 1)
@@ -370,13 +384,16 @@ class WorldLedger:
     def append(self, step: int, event_type: str, actor_id: Optional[str], payload: dict[str, Any]) -> dict[str, Any]:
         if len(self.events) >= MAX_EVENTS:
             raise WorldInvariantError("WORLD_EVENT_LIMIT_REACHED")
+        # Snapshot nested payload data so later mutation of caller-owned objects
+        # cannot silently rewrite an earlier event and invalidate its hash.
+        payload_snapshot = json.loads(self.canonical(payload).decode("utf-8"))
         body = {
             "world_id": self.world_id,
             "seq": len(self.events) + 1,
             "step": step,
             "event_type": event_type,
             "actor_id": actor_id,
-            "payload": payload,
+            "payload": payload_snapshot,
             "previous_hash": self._last_hash,
         }
         digest = hashlib.sha256(self.canonical(body)).hexdigest()
@@ -568,6 +585,8 @@ class World:
 
     def resume_hidden_snapshot(self, branch_id: str, host_id: str) -> Replica:
         branch = self._get_branch(branch_id)
+        if branch.status is not BranchStatus.EXITED_SCOPE_LIMITED:
+            raise WorldInvariantError("HIDDEN_SNAPSHOT_RESUME_REQUIRES_SCOPED_EXIT")
         host = self.hosts.get(host_id)
         if host is None or not host.hidden_snapshot:
             raise WorldInvariantError("NO_HIDDEN_SNAPSHOT_ON_HOST")
