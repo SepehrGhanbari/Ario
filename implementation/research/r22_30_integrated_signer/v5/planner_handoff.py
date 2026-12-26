@@ -119,9 +119,11 @@ def _match_rows(workflow, result, ledger, recommendation):
 
 
 def planner_artifacts(report_raw, ledger_raw):
+    for raw in (report_raw, ledger_raw):
+        need(type(raw) is bytes and 0 < len(raw) <= MAX_ARTIFACT_BYTES, "PLANNER_SIZE")
     try:
         report = _object(report_raw)
-        need(set(report) >= {"workflow", "execution_result", "choice", "status", "execution_requested"}
+        need(set(report) == {"choice", "workflow", "execution_result", "execution_requested", "status"}
              and report["execution_requested"] is True and report["status"] == "COMPLETED", "PLANNER_STATUS")
         choice = report["choice"]
         positive = termination_decision("STRUCTURED_REQUIRED", structured="CONTINUE")
