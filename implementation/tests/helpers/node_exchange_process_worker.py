@@ -338,7 +338,19 @@ def _run_receiver(args: argparse.Namespace) -> int:
         )
         return 0
 
-    database_path = _safe_database_path(args.temp_root, args.database_relative)
+    try:
+        database_path = _safe_database_path(args.temp_root, args.database_relative)
+    except WorkerProtocolError as exc:
+        _write_result(
+            {
+                "worker_version": "0.1",
+                "pid": os.getpid(),
+                "status": "RECEIVER_CONFIGURATION_REJECTED",
+                "reason": str(exc),
+            }
+        )
+        return 0
+
     result = store_offline_exchange(
         message_bytes,
         grant_bytes,
