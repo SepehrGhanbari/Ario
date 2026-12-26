@@ -172,29 +172,42 @@ def test_exact_record_grant_does_not_allow_a_second_fixture_record(tmp_path):
     ) is None
 
 
-def test_pair_simulation_has_no_shared_global_database_or_memory_import(tmp_path):
+def test_pair_simulation_keeps_two_receiver_databases_independent(tmp_path):
     node01_db = tmp_path / "node01" / "local.sqlite3"
     node02_db = tmp_path / "node02" / "local.sqlite3"
-    package = _package("NODE_01_DESKTOP", "NODE_02_LAPTOP", suffix="005")
+    package_for_node02 = _package(
+        "NODE_01_DESKTOP", "NODE_02_LAPTOP", suffix="005A"
+    )
+    package_for_node01 = _package(
+        "NODE_02_LAPTOP", "NODE_01_DESKTOP", suffix="005B"
+    )
 
-    _receive(node02_db, "NODE_02_LAPTOP", package)
+    _receive(node02_db, "NODE_02_LAPTOP", package_for_node02)
+    _receive(node01_db, "NODE_01_DESKTOP", package_for_node01)
 
-    assert node01_db.exists() is False
-    connection = sqlite3.connect(node02_db)
-    try:
-        tables = {
-            row[0]
-            for row in connection.execute(
-                "SELECT name FROM sqlite_master WHERE type='table'"
-            ).fetchall()
-        }
-    finally:
-        connection.close()
-    assert "quarantine_records" in tables
-    assert "quarantine_receipts" in tables
-    assert "active_memory" not in tables
-    assert "cognitive_memory" not in tables
-    assert "ledger" not in tables
+    node01_record = get_quarantine_record(node01_db, package_for_node01[2])
+    node02_record = get_quarantine_record(node02_db, package_for_node02[2])
+    assert node01_record is not None and node02_record is not None
+    assert get_quarantine_record(node01_db, package_for_node02[2]) is None
+    assert get_quarantine_record(node02_db, package_for_node01[2]) is None
+
+    for database_path in (node01_db, node02_db):
+        connection = sqlite3.connect(database_path)
+        try:
+            tables = {
+                row[0]
+                for row in connection.execute(
+                    "SELECT name FROM sqlite_master WHERE type='table'"
+                ).fetchall()
+            }
+        finally:
+            connection.close()
+        assert "quarantine_records" in tables
+        assert "quarantine_receipts" in tables
+        assert "active_memory" not in tables
+        assert "cognitive_memory" not in tables
+        assert "ledger" not in tables
+        assert verify_receipt_chain(database_path)["valid"] is True
 
 
 def test_pair_simulation_second_delivery_is_durable_duplicate(tmp_path):
