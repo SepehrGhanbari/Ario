@@ -135,6 +135,23 @@ The test file defines synthetic checks for malformed/oversized messages, declare
 
 **Federation implication:** AEC is a useful structural starting point, not a complete Node Exchange Protocol. It must not be described as a trusted transport or used alone to replicate memory.
 
+### 2.8 Branch-only follow-up: offline Node Exchange validator
+
+**Sources:** `implementation/node_exchange_validator.py` (blob `f94d62273273d6c581b5377ee6d05dcf9a3c976d`), `implementation/tests/test_node_exchange_validator.py` (blob `64df61fde2e2071699fd37733b81d0d78e399974`), and `implementation/NODE_EXCHANGE_VALIDATOR_V0_1.md` (blob `20102f57f1e1d4c19a22ff0e277de11c745e1fee`).
+
+These files are additions on the federated-node research branch and were not part of the pinned `main` source baseline used for Sections 1–2.7.
+
+The validator consumes caller-provided JSON bytes for one synthetic-only message and a caller-provided grant. It uses the repository's bounded JSON loader and checks:
+- exact JSON keys, duplicate-key rejection, UTF-8, nesting, and byte limits;
+- exact-record grant scope, destination/origin binding, expiry/revocation state, and no onward sharing;
+- record class, content size, references, and canonical record digest;
+- explicit unauthenticated message/grant metadata;
+- message replay/collision against a caller-supplied in-memory digest map.
+
+A successful result reports `VALIDATED_FOR_QUARANTINE`, while its receipt explicitly reports `storage_status=NOT_STORED` and `transport_status=NOT_APPLICABLE_OFFLINE`. The function does not persist or import the record, and does not authenticate the sender or grant. It always maps memory declarations to local `RECORDED`; execution reports remain `REPORTED_UNVERIFIED`.
+
+**Validation in the local working environment:** `31 passed` for `tests/test_node_exchange_validator.py`, plus `py_compile` completed successfully. These results are local tool execution results, not GitHub Actions evidence. PR CI is still required.
+
 ### 2.7 Read-only ledger observation and memory-lineage CLI
 
 **Sources:** `implementation/ledger_observation_adapter.py`, `implementation/ario_memory_cli.py`.
@@ -156,6 +173,7 @@ The opt-in memory CLI supports local conflict reporting, read-only ledger inspec
 | Local combined memory snapshot | Exists with bounded data-only codec | Not selective export; no authenticity/freshness guarantee |
 | AEC declaration mapper | Exists as bounded prototype | No payload transport or durable replay protection |
 | Read-only ledger manifest | Exists as local diagnostic | Not evidence admission or peer sync |
+| Offline Node Exchange validator | Added on this research branch; synthetic fixtures only | No storage, durable replay, peer authentication, or network transport |
 | Node identity registry | Not located in inspected paths | Missing |
 | Pairing/enrollment protocol | Not located | Missing |
 | Per-peer export grants | Not located | Missing |
@@ -231,6 +249,10 @@ Stop and retain `UNKNOWN` / `HOLD` when:
 - Signing / Genesis / trust activation: **NONE**.
 - Production authorization: **NONE**.
 
+### Research-branch validation follow-up
+
+The offline validator and its 31-test local run are branch-only additions, not part of the pinned source baseline. They do not change the map's findings about the absent network gateway, peer enrollment, durable inbox, authenticated transport, or cross-node synchronization. See [Offline Node Exchange Validator v0.1](../implementation/NODE_EXCHANGE_VALIDATOR_V0_1.md) for its exact limits and test command.
+
 The map can become stale as `main` changes. Before implementation, re-pin and re-inspect every cited source at the exact target commit, and preserve any changed or contradictory findings.
 
 ---
@@ -239,6 +261,7 @@ The map can become stale as `main` changes. Before implementation, re-pin and re
 
 - [Federated Node Architecture v0.1](./FEDERATED_NODE_ARCHITECTURE_V0.1.md)
 - [AEC Interchange Adapter v0.1](../implementation/AEC_INTERCHANGE_ADAPTER_V0_1.md)
+- [Offline Node Exchange Validator v0.1](../implementation/NODE_EXCHANGE_VALIDATOR_V0_1.md)
 - [Implementation architecture and invariants](../implementation/README.md)
 - [Governance](../GOVERNANCE.md)
 - [Security](../SECURITY.md)
