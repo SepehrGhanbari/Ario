@@ -30,6 +30,8 @@ MAX_FRAME_BODY_BYTES = 49_152
 MAX_RESULT_BYTES = 8_192
 VALIDATION_TIME = "2026-12-26T20:00:00Z"
 HOLD_OPEN_SECONDS = 10.0
+ALLOWED_NODE_LABELS = {"NODE_01_DESKTOP", "NODE_02_LAPTOP"}
+ALLOWED_RECEIVER_LABELS = ALLOWED_NODE_LABELS | {"UNRELATED_TEST_RECEIVER"}
 
 
 class WorkerProtocolError(ValueError):
@@ -54,6 +56,10 @@ def build_synthetic_package(
     sender_fault: str = "none",
 ) -> tuple[bytes, bytes, str]:
     """Build deterministic, disposable fixture bytes for the process tests."""
+    if origin not in ALLOWED_NODE_LABELS or destination not in ALLOWED_NODE_LABELS:
+        raise ValueError("sender fixture is limited to Node 01 and Node 02")
+    if origin == destination:
+        raise ValueError("sender and destination labels must be different")
     if sender_fault not in {"none", "out_of_scope", "altered_metadata"}:
         raise ValueError("unsupported sender fault")
     if not fixture_id or len(fixture_id.encode("utf-8")) > 48:
@@ -410,7 +416,15 @@ def _parser() -> argparse.ArgumentParser:
     )
 
     receiver = subparsers.add_parser("receiver")
-    receiver.add_argument("--receiver-node", required=True)
+    receiver.add_argument(
+        "--receiver-node",
+        choices=(
+            "NODE_01_DESKTOP",
+            "NODE_02_LAPTOP",
+            "UNRELATED_TEST_RECEIVER",
+        ),
+        required=True,
+    )
     receiver.add_argument("--temp-root", required=True)
     receiver.add_argument("--database-relative", required=True)
     return parser
