@@ -446,7 +446,7 @@ As of this document's date:
 - Node 03 / Ping deployment: **NOT EXECUTED**
 - Production authorization: **NONE**
 
-A companion **[read-only existing implementation contract map](./FEDERATED_NODE_EXISTING_CONTRACT_MAP_V0.1.md)** has now been prepared against the pinned `main` source baseline. It identifies the existing memory, ledger, provenance, snapshot, and AEC components, and records which federation capabilities are absent from the inspected paths. The next design step is to specify a narrow Node Exchange Contract against those actual interfaces. Implementation should not begin by assuming an existing gateway, by treating a full local snapshot as a selective export, or by building a parallel memory system before the contract gaps and negative controls are reviewed.
+A companion **[read-only existing implementation contract map](./FEDERATED_NODE_EXISTING_CONTRACT_MAP_V0.1.md)** has now been prepared against the pinned `main` source baseline. It identifies the existing memory, ledger, provenance, snapshot, and AEC components, and records which federation capabilities are absent from the inspected paths. The initial schema-level [Node Exchange Contract v0.1](./NODE_EXCHANGE_CONTRACT_V0.1.md) now proposes NodeDescriptor, ExportGrant, ExchangeEnvelope, ImportReceipt, and duplicate/replay/conflict boundaries against those inspected interfaces. It is still a proposal, not a frozen wire contract. The next gate is design review of its payload minimization, receipt semantics, and negative controls before any test-only adapter is implemented. Implementation must not assume an existing gateway, treat a full local snapshot as a selective export, or build a parallel memory system before those gaps are reviewed.
 
 ---
 
