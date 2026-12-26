@@ -180,7 +180,17 @@ python .\implementation\ario_planner.py `
     --execute
 ```
 
-The current Planner contract constrains this recommendation to a bounded source-review workflow (one stage with two distinct `read_text` actions over an approved implementation/test pair). It is not a general-purpose command runner and this workflow does not modify the repository.
+The current Planner contract constrains this recommendation to a fixed two-stage read-only source-review workflow over an approved implementation/test pair:
+
+- Stage 1 reads every bounded chunk of the implementation file (at most `MAX_STEPS = 8` actions in that task).
+- Stage 2 reads every bounded chunk of the paired test file (also at most eight actions), and runs only when Stage 1 is `COMPLETED`.
+- The derived maximum is therefore sixteen reads (`2 * MAX_STEPS`), not a raised generic agent limit.
+- A pair is offered to the model only when both files currently fit in 1–8 reads each; ineligible pairs are excluded before choice generation.
+- Plan-only mode creates no execution ledger and does not call the executor.
+- `--execute` currently makes a new planning invocation; a previously displayed plan-only result is not automatically pinned to a later execution.
+- Workflow status `COMPLETED` means the recorded reads finished successfully. It is not semantic acceptance and does not mean the engineering question was answered.
+
+It is not a general-purpose command runner and this workflow does not modify the repository.
 
 The execution ledger is appended at the local path in `$ledger`. Do not commit or publish this directory; it may contain local paths and observations.
 
