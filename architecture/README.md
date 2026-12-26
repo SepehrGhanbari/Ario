@@ -762,3 +762,14 @@ The goal is not to force an answer to:
 The goal is to build a system capable of asking the question without secretly deciding the answer in advance.
 
 > **The architecture must preserve the possibility that its own assumptions are wrong.**
+
+
+---
+
+## Research proposal: federated multi-node architecture
+
+- [Ario Federated Node Architecture v0.1](./FEDERATED_NODE_ARCHITECTURE_V0.1.md) — a design-only proposal for three independently operated nodes (founder desktop, founder laptop, and Ping Wang's environment), with local memory, selective provenance-aware exchange, and no mandatory central node.
+
+**Status:** `RESEARCH_ONLY / DESIGN_ONLY / NOT_IMPLEMENTED / NOT_EXECUTED / NO_REAL_KEYS / NO_SIGNING / NO_TRUST_ACTIVATION / NO_PRODUCTION`.
+
+This proposal supplements the existing architecture. It does not activate Genesis, establish peer trust, deploy a node, or change any existing runtime or governance contract.
