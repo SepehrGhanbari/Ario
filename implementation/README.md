@@ -873,6 +873,21 @@ Run both exchange suites from this directory:
 
     python -m pytest -q tests/test_node_exchange_validator.py tests/test_node_exchange_quarantine.py
 
+# 34. Node 01 / Node 02 Synthetic Handoff Simulation (Test Only)
+
+The research branch now includes a seven-case in-memory handoff integration suite:
+
+- [Node Pair Simulation v0.1](./NODE_EXCHANGE_NODE_PAIR_SIMULATION_V0_1.md)
+- [Node-pair integration tests](./tests/test_node_exchange_node_pair_simulation.py)
+
+The tests construct synthetic Node 01 / Node 02 message and exact-record grant fixtures, then pass the serialized bytes directly to the receiver-side local quarantine API. They cover both directions, wrong-recipient rejection, exact-record scope, independent receiver-local databases, durable duplicate detection, and the unauthenticated / not-admitted boundary.
+
+This is **not** a connection between two running Ario processes. It uses no sockets, HTTP, VPN, SSH, shared folders, relay, network listener, real data, real credentials, or active-memory import. A passing result cannot establish transport security or peer authentication.
+
+Run all exchange tests from this directory:
+
+    python -m pytest -q tests/test_node_exchange_validator.py tests/test_node_exchange_quarantine.py tests/test_node_exchange_node_pair_simulation.py
+
 ---
 
 # Closing Principle
