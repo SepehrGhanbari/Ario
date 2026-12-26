@@ -1,10 +1,10 @@
 # Ario Node Exchange Contract v0.1
 
 **Date:** 2026-12-26  
-**Status:** `RESEARCH_ONLY / DESIGN_ONLY / SCHEMA_PROPOSAL / NOT_IMPLEMENTED / NO_NETWORK / NO_REAL_KEYS / NO_SIGNING / NO_TRUST_ACTIVATION / NO_PRODUCTION`  
+**Status:** `RESEARCH_ONLY / DESIGN_ONLY / SCHEMA_PROPOSAL / OFFLINE_VALIDATOR_EXISTS_SYNTHETIC_ONLY / NO_NETWORK / NO_REAL_KEYS / NO_SIGNING / NO_TRUST_ACTIVATION / NO_PRODUCTION`  
 **Depends on:** [Federated Node Architecture v0.1](./FEDERATED_NODE_ARCHITECTURE_V0.1.md) and [Existing Implementation Contract Map v0.1](./FEDERATED_NODE_EXISTING_CONTRACT_MAP_V0.1.md)
 
-> This is a proposed data contract only. It is not an executable JSON Schema, protocol implementation, authentication scheme, cryptographic design, or authorization to exchange real memory. It must not be used on an untrusted network. No code, keys, signatures, endpoints, or network listeners are created by this document.
+> This remains a proposed wire/data contract, not an executable JSON Schema, network protocol, authentication scheme, cryptographic design, or authorization to exchange real memory. A separate synthetic-only offline validator now exists; it validates caller-supplied fixture bytes without storage or transport. It must not be used on an untrusted network. No keys, signatures, endpoints, or network listeners are created by either document.
 
 ## خلاصهٔ فارسی
 
@@ -290,26 +290,34 @@ Node identity, Genesis identity, operator identity, and signing authority must n
 
 **No keys, synthetic keys, certificates, signatures, signed grants, or trusted channels are created by this contract.** Until a separate approved authentication design exists, v0.1 envelopes remain unauthenticated and may only be used with disposable synthetic fixtures in an isolated local/loopback environment. No real memory may be exchanged over a network under this document.
 
-## 11. Initial acceptance tests for a future offline prototype
+## 11. Offline validator and acceptance tests
 
-A future test-only implementation may be considered only after this contract is reviewed. The minimum negative and positive controls are:
+The repository now contains a first synthetic-only offline validator:
 
-1. valid synthetic fixture maps to a receiver-local quarantined record;
-2. default-deny: absent grant produces no export;
-3. a grant for Node 02 cannot be used for Node 03;
-4. a grant for one record cannot export a second record;
-5. unknown fields, kinds, schema versions, duplicate JSON keys, invalid UTF-8, deep nesting, and oversized payloads fail closed;
-6. a sender-declared `SUPPORTED` / `VERIFIED_EMPIRICAL` status does not elevate receiver authority;
-7. a remote `STEP_OBSERVED` remains reported-unverified;
-8. same ID + same digest is idempotent;
-9. same ID + different digest produces a hold;
-10. conflicting events preserve both histories;
-11. a correction appends a new event and does not erase the prior one;
-12. no private fixture leaves the origin node without a matching explicit grant;
-13. a node can perform its local task while other nodes are offline;
-14. no keys are created, no messages are signed, no trust state changes, and no production endpoint is opened.
+- [Validator implementation](../implementation/node_exchange_validator.py)
+- [Validator contract and limits](../implementation/NODE_EXCHANGE_VALIDATOR_V0_1.md)
+- [Synthetic negative-control suite](../implementation/tests/test_node_exchange_validator.py)
 
-Passing these tests would demonstrate only the tested local prototype behaviors. It would not demonstrate authenticated federation, security against a hostile network, or production readiness.
+The current validator checks caller-supplied message/grant JSON bytes and returns an in-memory result. It does **not** write a quarantined record; its receipt states `storage_status = NOT_STORED`. It does not persist replay state, authenticate the supplied grant or sender, or open a network endpoint.
+
+Its local test suite covers:
+
+1. default-deny when no grant is supplied;
+2. origin/destination and exact record-ID grant binding;
+3. expired, not-yet-valid, revoked, and invalid grants;
+4. onward-sharing and query-scope rejection;
+5. non-synthetic data rejection;
+6. sender-declared `SUPPORTED`, `ACCEPTED`, `VERIFIED_EMPIRICAL`, and `EMPIRICAL_OBSERVATION` remaining non-authoritative at the receiver;
+7. execution reports remaining `LEDGER_REPORT / REPORTED_UNVERIFIED`;
+8. payload-digest mismatch;
+9. unknown fields and duplicate JSON keys;
+10. invalid UTF-8, BOM, malformed JSON, non-standard JSON constants, depth and byte limits;
+11. duplicate message IDs, including a message whose metadata changes while its record payload remains identical;
+12. timezone, grant expiry, authentication-field, and per-grant content-size limits.
+
+A successful validator result means only that the particular synthetic bytes passed those local structural and policy checks. It does not demonstrate authenticated federation, a durable quarantine, security against a hostile network, or production readiness.
+
+Before a local quarantine-storage adapter is considered, review the test results and the unresolved contract semantics. Such an adapter must be a separate change and must keep the same synthetic-only boundary until reviewed.
 
 ## 12. Deferred decisions
 
@@ -337,7 +345,8 @@ These decisions must not be made implicitly by coding convenience.
 - Peer authentication: **NOT IMPLEMENTED**
 - Node 01 / Node 02 exchange: **NOT EXECUTED**
 - Node 03 / Ping exchange: **NOT EXECUTED**
-- Test suite for this contract: **NOT IMPLEMENTED / NOT RUN**
+- Offline synthetic validator: **IMPLEMENTED IN RESEARCH BRANCH ONLY; NO NETWORK / NO STORAGE**
+- Validator unit tests: **31 LOCAL TESTS PASSED; CI VALIDATION PENDING**
 - Real or synthetic keys created: **NONE**
 - Signing / Genesis / trust activation: **NONE**
 - Production authorization: **NONE**
@@ -349,5 +358,6 @@ These decisions must not be made implicitly by coding convenience.
 - [Federated Node Architecture v0.1](./FEDERATED_NODE_ARCHITECTURE_V0.1.md)
 - [Existing Implementation Contract Map v0.1](./FEDERATED_NODE_EXISTING_CONTRACT_MAP_V0.1.md)
 - [AEC Interchange Adapter v0.1](../implementation/AEC_INTERCHANGE_ADAPTER_V0_1.md)
+- [Offline Node Exchange Validator v0.1](../implementation/NODE_EXCHANGE_VALIDATOR_V0_1.md)
 - [Ario governance](../GOVERNANCE.md)
 - [Ario security policy](../SECURITY.md)
