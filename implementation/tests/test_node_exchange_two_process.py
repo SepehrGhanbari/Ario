@@ -145,6 +145,7 @@ def _run_pair(
     database_relative: str = "node02/local.sqlite3",
     sender_fault: str = "none",
     wire_case: str = "valid",
+    receiver_hold_after_frame: bool = False,
     timeout: float = PROCESS_TIMEOUT_SECONDS,
 ) -> tuple[dict[str, Any], dict[str, int]]:
     root = temp_root.resolve()
@@ -161,6 +162,8 @@ def _run_pair(
         "--database-relative",
         database_relative,
     ]
+    if receiver_hold_after_frame:
+        receiver_command.append("--hold-after-frame")
     sender_command = common + [
         "sender",
         "--origin",
@@ -473,14 +476,14 @@ def test_timeout_terminates_and_reaps_both_workers(tmp_path):
             tmp_path,
             fixture_id="P10",
             database_relative="timeout/local.sqlite3",
-            wire_case="hold_open",
-            timeout=1.0,
+            receiver_hold_after_frame=True,
+            timeout=4.0,
         )
 
     error = caught.value
     assert error.sender_pid is not None
     assert error.receiver_pid is not None
     assert error.sender_pid != error.receiver_pid
-    assert error.sender_returncode is not None
+    assert error.sender_returncode == 0
     assert error.receiver_returncode is not None
     assert not _database(tmp_path, "timeout/local.sqlite3").exists()
