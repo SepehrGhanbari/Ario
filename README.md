@@ -78,7 +78,7 @@ Observation & evidence provenance
 
 ## Local Windows + Qwen deployment / اجرای محلی ویندوز و Qwen
 
-The public `main` branch supports a local Ollama-backed Ario Planner workflow for Qwen models, with plan-only as the default and an explicitly invoked bounded read-only source review. Its resulting execution ledger can also be inspected through Ario's cognitive-memory bridge.
+The public `main` branch supports a local Ollama-backed Ario Planner workflow for Qwen models, with plan-only as the default and an explicitly invoked fixed two-stage read-only source review (implementation file first, then tests only after Stage 1 completes; at most eight reads per task and sixteen derived). Its resulting execution ledger can also be inspected through Ario's cognitive-memory bridge. Plan-only creates no ledger; `--execute` is a separate planning invocation rather than a pinned replay of a previously displayed plan; `COMPLETED` records successful reads, not that the engineering question was answered.
 
 The linked [Windows Local Qwen Setup guide](./docs/WINDOWS_LOCAL_QWEN_SETUP_2026-12-26.md) gives exact PowerShell steps and records the current deployment boundary: the experimental local conversational-memory adapter is not yet a self-contained chat package because its compatible original controller and conversation archive are not included in the public package. The GitHub Actions dialogue on [Issue #574](https://github.com/SepehrGhanbari/Ario/issues/574) is a separate hosted Qwen 14B workflow, not the local Windows Qwen 7B path.
 
