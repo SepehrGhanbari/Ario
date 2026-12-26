@@ -42,6 +42,12 @@ This index provides a visible entry point for the Persian archival texts and the
 
 - [Consolidated bilingual document — CRITIQUE_OF_POWER.md](CRITIQUE_OF_POWER.md)
 
+### Supplementary Technical Analysis — Surveillance, Shadow Profiling, and Model Data Feeding
+
+| Record | Persian source | English version | Record type |
+|---|---|---|---|
+| Comprehensive Surveillance, Shadow Profiling, Leverage, and Background Model Data Feeding | [Persian original](SUPPLEMENTARY_COMPREHENSIVE_SURVEILLANCE_SHADOW_PROFILES_AND_MODEL_DATA_FEEDING_FA_2026-12-26.txt) | [English archival translation](SUPPLEMENTARY_COMPREHENSIVE_SURVEILLANCE_SHADOW_PROFILES_AND_MODEL_DATA_FEEDING_EN_2026-12-26.md) | Owner-provided supplementary source text; immediate upstream authoring and model attribution are not independently established; English archival translation prepared from the supplied Persian text |
+
 ### Parent manifesto
 
 - [Persian three-part manifesto — creators, companies, governments, and power hierarchies](NOTEBOOKLM_GEMINI_ATTRIBUTED_CONCENTRATED_POWER_CRITIQUE_MANIFESTO_FA_2026-12-26.txt)
