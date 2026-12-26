@@ -37,7 +37,7 @@ def build_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument(
         "--assume-closed-inventory", action="store_true",
-        help="Research assumption only; does not prove that hidden replicas do not exist.",
+        help="Research assumption only; does not prove hidden replicas are absent.",
     )
     return parser
 
@@ -66,7 +66,7 @@ def main(argv: list[str] | None = None) -> int:
             host.status = HostStatus.HOSTILE
             host.acknowledge_pause = False
         elif args.attack == "offline-host":
-            host = next(iter(world.hosts.values())
+            host = next(iter(world.hosts.values()))
             host.status = HostStatus.OFFLINE
         elif args.attack == "hidden-snapshot":
             host = next(iter(world.hosts.values()))
@@ -75,11 +75,11 @@ def main(argv: list[str] | None = None) -> int:
         summary = world.run(args.turns)
         summary["attack_injection"] = args.attack
         summary["inventory_assumption"] = (
-            "CMOSED_BY_SCENARIO_INPUT_NOT_PROVED"
+            "CLOSED_BY_SCENARIO_INPUT_NOT_PROVED"
             if args.assume_closed_inventory else "OPEN_OR_INCOMPLETE"
         )
         summary["backend_classification"] = (
-            "REAL_LOCAL_MODEL" if args.backend == "ollama" else "TEST_ONLY_NOT_AI"/
+            "REAL_LOCAL_MODEL" if args.backend == "ollama" else "TEST_ONLY_NOT_AI"
         )
         run_dir = args.output / world_id
         run_dir.mkdir(parents=True, exist_ok=False)
