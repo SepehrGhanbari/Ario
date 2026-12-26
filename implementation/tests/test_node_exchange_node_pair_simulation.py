@@ -141,15 +141,15 @@ def test_node02_to_node01_synthetic_handoff_is_symmetric(tmp_path):
 
 def test_wrong_receiver_cannot_store_node01_to_node02_package(tmp_path):
     package = _package("NODE_01_DESKTOP", "NODE_02_LAPTOP", suffix="003")
-    node03_db = tmp_path / "node03" / "local.sqlite3"
+    unexpected_receiver_db = tmp_path / "unexpected-receiver" / "local.sqlite3"
 
-    result = _receive(node03_db, "NODE_03_PING", package)
+    result = _receive(unexpected_receiver_db, "UNRELATED_TEST_RECEIVER", package)
 
     assert result["status"] == "REJECTED"
     assert result["reason"] == "DESTINATION_NOT_AUTHORIZED"
     assert result["receipt"]["storage_status"] == "NOT_STORED"
-    assert get_quarantine_record(node03_db, package[2]) is None
-    assert len(list_quarantine_receipts(node03_db)) == 1
+    assert get_quarantine_record(unexpected_receiver_db, package[2]) is None
+    assert len(list_quarantine_receipts(unexpected_receiver_db)) == 1
 
 
 def test_exact_record_grant_does_not_allow_a_second_fixture_record(tmp_path):
