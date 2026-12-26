@@ -2,7 +2,7 @@
 
 **Date:** 2026-12-26
 
-**Status:** `RESEARCH_ONLY / EXPERIMENT_DESIGN_ONLY / NOT_IMPLEMENTED / NOT_EXECUTED / SYNTHETIC_ONLY / SAME_HOST_ONLY / LOCAL_ANONYMOUS_PIPE / NO_NETWORK / NO_PEER_AUTHENTICATION / NO_REAL_KEYS / NO_SIGNING / NO_TRUST_ACTIVATION / NO_ACTIVE_MEMORY_IMPORT / NO_PRODUCTION`
+**Status:** `RESEARCH_ONLY / TEST_ONLY_IMPLEMENTATION_ADDED / CI_PENDING / SYNTHETIC_ONLY / SAME_HOST_ONLY / LOCAL_ANONYMOUS_PIPE / NO_NETWORK / NO_PEER_AUTHENTICATION / NO_REAL_KEYS / NO_SIGNING / NO_TRUST_ACTIVATION / NO_ACTIVE_MEMORY_IMPORT / NO_PRODUCTION`
 
 ## 1. Purpose
 
@@ -224,17 +224,20 @@ No failed test may be converted into an accepted fixture by relaxing the validat
 
 ## 11. Implementation boundary and review gate
 
-This document is a **design only**. It does not add the process worker, subprocess tests, pipe framing code, network transport, or runtime integration.
+The design review is complete with verdict `ACCEPT_WITH_CONDITIONS`. The bounded test-only implementation has now been added to this research branch:
 
-The next implementation slice, after this plan is reviewed, should be limited to:
+- `implementation/tests/helpers/node_exchange_process_worker.py` — one test-only sender/receiver worker; it does not run as a daemon or production node service.
+- `implementation/tests/test_node_exchange_two_process.py` — a pytest subprocess suite for both directions, wrong recipient, exact-record scope, durable duplicate/collision after receiver restart, malformed frames, path traversal, and timeout cleanup.
+- `implementation/tests/helpers/__init__.py` — test-helper package marker.
+- `implementation/README.md` — links the plan, review record, worker, and test command.
 
-- one test-only process worker/helper;
-- one pytest suite for the two-process cases above;
-- the smallest required README/test documentation updates.
+The implementation uses a parent-created anonymous pipe, starts the receiver first, and then starts the sender. The parent closes its own pipe descriptors and never relays bytes. The receiver validates the bounded frame before invoking the existing quarantine adapter. The helper runs only from the tests and uses a temporary-root-relative database path.
 
-It must not add production APIs, daemons, reusable node services, network code, authentication schemes, keys, signatures, active-memory adapters, or Node 03 support.
+**CI status for the current implementation commit is pending/being evaluated. No local execution result is claimed here.** A passing CI run will establish only this same-host synthetic process test harness.
 
-The implementation commit must keep the PR Draft and unmerged. After CI and code review, the process-test result must be evaluated as a separate gate before any broader transport design is considered.
+No production API, daemon, reusable node service, network code, authentication scheme, key, signature, active-memory adapter, or Node 03 support has been added.
+
+The PR must remain Draft and unmerged. After current-head CI and code review, the process-test result must be evaluated as a separate gate before any broader transport design is considered.
 
 ## 12. Explicit limitations
 
