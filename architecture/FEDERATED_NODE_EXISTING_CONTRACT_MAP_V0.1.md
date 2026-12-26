@@ -190,7 +190,7 @@ The opt-in memory CLI supports local conflict reporting, read-only ledger inspec
 
 ## 5. Recommended next design step
 
-The next design task is **not** to write a network server immediately. First define a narrow `Node Exchange Contract v0.1` against the actual components above.
+The schema-level [Node Exchange Contract v0.1](./NODE_EXCHANGE_CONTRACT_V0.1.md) has been drafted against the actual components above. It remains a proposal and is not a frozen wire contract; the next gate is review of payload minimization, import receipt semantics, and negative controls.
 
 The contract should specify, independently:
 
