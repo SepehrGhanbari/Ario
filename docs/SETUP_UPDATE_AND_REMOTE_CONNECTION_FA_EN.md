@@ -202,9 +202,10 @@ See Microsoft's [OpenSSH for Windows 10/11 installation instructions](https://le
 
 ### SSH key setup and remote client
 
-Create a dedicated client key on the remote computer. The private key stays on that client; only the `.pub` line is copied to the Windows host:
+Create a dedicated client key on the remote computer. The private key stays on that client; only the `.pub` line is copied to the Windows host. First make sure the per-user SSH folder exists:
 
 ```powershell
+New-Item -ItemType Directory -Force -Path "$env:USERPROFILE\.ssh" | Out-Null
 ssh-keygen -t ed25519 -a 64 -f "$env:USERPROFILE\.ssh\ario_ed25519"
 Get-Content "$env:USERPROFILE\.ssh\ario_ed25519.pub"
 ```
