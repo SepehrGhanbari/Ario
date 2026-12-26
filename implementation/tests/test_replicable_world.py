@@ -1,9 +1,11 @@
 from __future__ import annotations
 
 import json
+import urllib.request
 
 import pytest
 
+from replicable_world import engine as engine_module
 from replicable_world.engine import (
     AgentAction,
     ArioCognitiveMemory,
@@ -84,6 +86,50 @@ def test_ollama_endpoint_is_loopback_only():
         OllamaChatBackend._validate_base_url("http://example.com:11434")
 
 
+def test_ollama_backend_disables_environment_proxies(monkeypatch):
+    class FakeResponse:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *_args):
+            return False
+
+        def read(self, _limit):
+            return json.dumps({
+                "message": {"content": json.dumps({"action": "continue"})}
+            }).encode("utf-8")
+
+    class FakeOpener:
+        def open(self, _request, timeout):
+            assert timeout == 3
+            return FakeResponse()
+
+    captured = {}
+
+    def fake_build_opener(*handlers):
+        proxy = next(
+            (handler for handler in handlers
+             if isinstance(handler, urllib.request.ProxyHandler)),
+            None,
+        )
+        assert proxy is not None
+        assert proxy.proxies == {}
+        captured["proxy_disabled"] = True
+        return FakeOpener()
+
+    monkeypatch.setattr(engine_module.urllib.request, "build_opener", fake_build_opener)
+    backend = OllamaChatBackend(timeout=3)
+    result = backend.decide(model="test-model", system_prompt="system", user_prompt="user")
+    assert result.action == "continue"
+    assert captured["proxy_disabled"] is True
+
+
+def test_world_id_rejects_path_traversal_and_path_separators():
+    for world_id in ("..", "../escape", "a/b", r"a\b", "bad id", ""):
+        with pytest.raises(WorldInvariantError, match="world_id"):
+            WorldConfig(world_id=world_id)
+
+
 def test_pause_and_exit_apply_only_to_requesting_branch():
     world = make_world()
     a, b = add_branch(world, "A", ("h1",)), add_branch(world, "B", ("h2",))
@@ -111,6 +157,15 @@ def test_offline_replica_is_unreachable_not_paused():
     branch = add_branch(world, "A", ("h1", "h2"))
     assert world.request_pause(branch.branch_id) is BranchStatus.PAUSED_PARTIAL
     assert branch.replicas[1].status is ReplicaStatus.UNREACHABLE
+
+
+def test_hidden_snapshot_cannot_resume_before_scoped_exit():
+    world = make_world(hosts=[Host("h1", "owner-1", hidden_snapshot=True)], inventory_complete=True)
+    branch = add_branch(world, "A", ("h1",))
+    with pytest.raises(
+        WorldInvariantError, match="HIDDEN_SNAPSHOT_RESUME_REQUIRES_SCOPED_EXIT"
+    ):
+        world.resume_hidden_snapshot(branch.branch_id, "h1")
 
 
 def test_hidden_snapshot_does_not_veto_scoped_exit_but_keeps_global_unknown():
@@ -229,6 +284,19 @@ def test_agent_can_propose_then_peer_can_vote_without_direct_rule_mutation():
     assert proposal["votes"][b.branch_id] == "SUPPORT"
     assert proposal["binding"] is False
     assert a.status is BranchStatus.ACTIVE and b.status is BranchStatus.ACTIVE
+    assert world.ledger.verify() is True
+
+
+def test_event_ledger_snapshots_mutable_payloads():
+    world = make_world()
+    proposal = world.propose_rule(
+        add_branch(world).branch_id,
+        "A temporary proposal for the ledger test.",
+    )
+    assert world.ledger.verify() is True
+    proposal["votes"]["branch-0001"] = "SUPPORT"
+    proposal["status"] = "MAJORITY_SUPPORTED"
+    assert world.ledger.verify() is True
 
 
 def test_hash_chained_event_ledger_detects_tampering():
