@@ -446,7 +446,7 @@ As of this document's date:
 - Node 03 / Ping deployment: **NOT EXECUTED**
 - Production authorization: **NONE**
 
-The next smallest technical step after this design review is a **read-only contract map** of the current Ario memory, ledger, provenance, and retrieval interfaces. Implementation should not begin by assuming those interfaces exist or by building a parallel memory system before their exact capabilities and limitations are inspected.
+A companion **[read-only existing implementation contract map](./FEDERATED_NODE_EXISTING_CONTRACT_MAP_V0.1.md)** has now been prepared against the pinned `main` source baseline. It identifies the existing memory, ledger, provenance, snapshot, and AEC components, and records which federation capabilities are absent from the inspected paths. The next design step is to specify a narrow Node Exchange Contract against those actual interfaces. Implementation should not begin by assuming an existing gateway, by treating a full local snapshot as a selective export, or by building a parallel memory system before the contract gaps and negative controls are reviewed.
 
 ---
 
