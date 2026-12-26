@@ -72,8 +72,8 @@ Required process assertions:
 - The sender does not receive the receiver database path.
 - The receiver does not open, mount, or share the sender's local state.
 - The parent orchestrates process creation and collects exit/result metadata; it does not act as a byte relay.
-- The sender's standard output is reserved exclusively for the framed package. Diagnostics, if any, go to standard error.
-- The receiver's standard output is reserved exclusively for its structured result.
+- The sender's standard output is reserved exclusively for the framed package. Diagnostics, if any, go to standard error redirected to a temporary diagnostic file (not a pipe that could fill and deadlock the sender).
+- The receiver's standard output is reserved exclusively for one bounded structured result; receiver stdout and both workers' stderr are redirected to temporary files or otherwise drained concurrently. The parent reads only a bounded result size and a bounded diagnostic tail after process exit.
 
 The same worker source may be used for both roles, but each role must run in its own process. The workers belong under test helpers, not under Ario's production runtime or public node-service interface.
 
@@ -149,19 +149,23 @@ A process-pipe handoff must not rewrite the validator's own receipt to imply aut
 
 ## 7. Orchestration and lifecycle
 
-The parent test harness should use `subprocess.Popen` and connect the sender's stdout pipe directly to the receiver's stdin. After launching the receiver, the parent closes its copy of the sender stdout handle so EOF is delivered when the sender exits.
+The parent test harness should create one anonymous pipe with `os.pipe()` and launch the receiver **first**, passing the read descriptor as its standard input. The parent closes its read-descriptor copy immediately after the receiver starts. It then launches the sender with the write descriptor as standard output and closes the parent's write-descriptor copy immediately after launch. The sender and receiver therefore have distinct `Popen` process handles/PIDs, and the receiver is already waiting on the pipe when the sender starts. The parent never reads, transforms, or forwards package bytes.
 
 The harness must:
 
+- create a parent-owned `os.pipe()` and launch the receiver first, then the sender; close each parent-side descriptor as soon as it has been duplicated into the relevant child's standard stream;
+- assert the receiver is still alive and blocked awaiting input before launching the sender, then assert sender and receiver PIDs differ;
+- redirect sender/receiver diagnostics away from undrained pipes; the receiver emits exactly one bounded JSON result;
 - use a fresh temporary root for each test;
 - create separate Node 01 and Node 02 state directories;
 - keep the receiver database path inside the test-owned temporary root;
-- avoid inheriting unnecessary environment variables; pass only the minimum environment required to launch the current Python interpreter safely on the host;
-- use an explicit working directory and absolute worker path;
+- avoid inheriting unnecessary environment variables; launch the absolute interpreter path in isolated mode (`-I`) and have the test-only helper explicitly add only the repository's `implementation/` directory to its import path; preserve only host-required process variables such as `SystemRoot`/`TEMP` on Windows;
+- use an explicit working directory and absolute worker path; pass the receiver a path relative to the pytest-owned temporary root, reject absolute paths and `..` components, resolve and check containment, and reject any symlink component before calling the quarantine adapter;
 - apply a bounded process timeout;
 - collect both exit codes and bounded diagnostics;
-- terminate and reap both child processes on timeout or test failure;
-- assert no child process remains after test completion.
+- terminate both child processes on timeout or test failure, wait for a short grace period, then kill any survivor and reap both process handles;
+- close all pipe descriptors and temporary files in `finally` cleanup;
+- assert neither child remains alive after test completion. The workers must not spawn child processes.
 
 The test must not create a long-running daemon, listener, background service, scheduled task, or persistent process.
 
@@ -171,7 +175,7 @@ The test must not create a long-running daemon, listener, background service, sc
 |---|---|---|
 | P01 | Node 01 sender → Node 02 receiver | One synthetic fixture is quarantined only in Node 02's database |
 | P02 | Node 02 sender → Node 01 receiver | Symmetric success; only Node 01's database receives the fixture |
-| P03 | Node 01 sender → receiver declaring the wrong node | Rejected; no quarantine record |
+| P03 | Node 01 sender → receiver declaring a deliberately unrelated test-only label (not Node 03) | Rejected; no quarantine record |
 | P04 | Sender supplies a record outside the exact-record grant | Rejected; no quarantine record |
 | P05 | Same package sent to a fresh receiver process using the same receiver DB | Second delivery is `DUPLICATE`; no second quarantine row |
 | P06 | Same message ID, changed envelope digest, new receiver process | `HOLD_MESSAGE_ID_COLLISION`; no overwrite |
@@ -249,3 +253,35 @@ NODE_01/NODE_02 TEST ≠ NODE_03 ONBOARDING
 The test cannot establish host-level independence, network confidentiality, availability, peer authentication, operator identity, cryptographic authorization, malicious-peer resistance, semantic truth, evidential independence, or production readiness.
 
 **Node 03 / Ping is explicitly outside this experiment and may enter the roadmap only after a separate assessment of this process-boundary stage.**
+
+
+## 13. Pre-implementation design review
+
+**Review date:** 2026-12-27  
+**Verdict:** `ACCEPT_WITH_CONDITIONS / TEST_ONLY_IMPLEMENTATION_MAY_PROCEED`
+
+The proposed experiment is suitable for the next bounded test stage after the following refinements, now incorporated into this plan:
+
+1. Create the anonymous pipe explicitly with `os.pipe()`, launch the receiver first, then the sender. Close the parent's duplicate descriptors immediately. This makes the topology and EOF ownership explicit and avoids relying on a sender-first process-launch race.
+2. Redirect diagnostics to temporary files or drain them concurrently. Never wait on a child while leaving a potentially full stderr pipe unread.
+3. Give the receiver exactly one bounded result channel; validate the result length and schema before using it in assertions.
+4. Use isolated Python worker launches and an allowlisted host environment. The helper must add only the repository's `implementation/` directory to its own import path.
+5. Pass a database path relative to the pytest-owned temporary root. Reject absolute paths, traversal components, resolved paths outside the root, and symlinked path components before invoking the existing quarantine adapter.
+6. On timeout, terminate both workers, wait for a bounded grace period, kill any survivor, reap both process handles, and close all pipe/file resources in `finally`.
+7. The negative wrong-recipient case must use an unrelated test-only label. It must not use `NODE_03_PING` or simulate any Ping onboarding.
+8. Frame parse failures occur before the quarantine adapter is called. Such failures must not create a quarantine record; they may return a test-worker error result, but they do not create a durable quarantine receipt because the adapter was not invoked.
+
+### Review observations and limits
+
+- The four-byte length prefix and 48 KiB maximum frame body are internally consistent with the validator's 16 KiB envelope and grant bounds after base64 expansion.
+- The exact-byte base64 frame preserves the inner JSON bytes; the receiver must pass decoded bytes directly to `store_offline_exchange()`.
+- Durable duplicate and collision cases correctly require a new receiver process for each delivery while reusing only the same designated receiver-local SQLite database.
+- The existing adapter's path guard rejects a symlink database and immediate parent, but does not itself enforce confinement to a test root. The new test helper must enforce that confinement before calling it. This is test-harness hygiene, not a production security boundary or a complete defense against same-account races.
+- Same-host process separation and an anonymous pipe do not provide a sandbox, authenticated identity, cross-machine independence, confidentiality against the same OS account, or network reliability.
+- The existing negative cases and the new worker are restricted to disposable synthetic fixtures. No Node 03, real memory, credentials, active-memory import, signing, trust activation, or production API is in scope.
+
+### CI context at review time
+
+On head `84731cad5895de7b8ad93c3e4cff21b39b6b529b`, the repository workflow `Implementation Regression` completed with M0 and Python 3.14 jobs successful; the Windows differential advisory job failed. The advisory failure does not change the design verdict, but the regression result must remain explicitly non-green overall. The self-audit and Published TXT Restore Security workflows completed successfully. These runs validate the repository at that head; they do not execute a two-process test, because no process worker exists yet.
+
+The design review authorizes only the test-only helper and subprocess suite described in this document. It does not authorize any network transport, external node, authentication, active-memory admission, or Node 03 onboarding.
