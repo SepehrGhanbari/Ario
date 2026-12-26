@@ -401,6 +401,19 @@ def test_malformed_frames_are_rejected_before_quarantine(
     assert not _database(tmp_path, relative).exists()
 
 
+def test_receiver_rejects_database_path_traversal(tmp_path):
+    relative = f"../{tmp_path.name}-escaped.sqlite3"
+    escaped_path = tmp_path.parent / f"{tmp_path.name}-escaped.sqlite3"
+    result, _ = _run_pair(
+        tmp_path,
+        fixture_id="PATH-ESCAPE",
+        database_relative=relative,
+    )
+    assert result["status"] == "RECEIVER_CONFIGURATION_REJECTED"
+    assert result["reason"] == "DATABASE_PATH_TRAVERSAL_REJECTED"
+    assert not escaped_path.exists()
+
+
 def test_timeout_terminates_and_reaps_both_workers(tmp_path):
     with pytest.raises(PairTimeout) as caught:
         _run_pair(
