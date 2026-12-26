@@ -120,68 +120,209 @@ def test_other_eligible_pair_remains_selectable(tmp_path):
     eligible = ario_planner.eligible_source_review_pairs(tmp_path)
     assert eligible == (other,)
     prepared = ario_planner.prepare_validated_workflow(
-        "Review the planner", _recommendation(other), tmp_path)
-    assert len(prepared["workflow"]["stages"]) == 2
+        "Review alternate", _recommendation(other), tmp_path, allowed_pairs=eligible)
+    assert prepared["workflow"]["stages"][0]["task"]["actions"][0]["path"] == other[0]
 
 
-def test_stage_lifecycle_failed_skips_tests(tmp_path):
+def test_parse_task_still_rejects_nine_actions():
+    actions = [
+        {"step_id": f"s{i}", "tool": "read_text", "path": "x.py", "start_line": i}
+        for i in range(1, 10)
+    ]
+    with pytest.raises(AgentRequestError):
+        parse_task({
+            "task_id": "TASK-X",
+            "goal": "read",
+            "actions": actions,
+        })
+
+
+def test_stage_two_condition_requires_stage_one_completed(tmp_path):
+    pair = _pair_workspace(tmp_path, 1, 1)
+    workflow = ario_planner.prepare_validated_workflow(
+        "Review", _recommendation(pair), tmp_path)["workflow"]
+    assert workflow["stages"][1]["when"] == {
+        "stage_id": ario_planner.STAGE_READ_IMPLEMENTATION, "status": "COMPLETED"}
+
+
+def test_stage_one_failure_skips_stage_two(tmp_path):
+    pair = _pair_workspace(tmp_path, 1, 1)
+    workflow = ario_planner.prepare_validated_workflow(
+        "Review", _recommendation(pair), tmp_path)["workflow"]
+    path = tmp_path / workflow["stages"][0]["task"]["actions"][0]["path"]
+    before = path.read_bytes()
+    path.write_bytes(before + b"# changed after plan\n")
+    ledger = tmp_path / "events.jsonl"
+    outcome = run_workflow(workflow, tmp_path, ledger)
+    assert outcome["status"] == "STOPPED"
+    assert outcome["stages"][0]["status"] == "STOPPED"
+    assert outcome["stages"][1]["status"] == "SKIPPED"
+    feedback = ario_planner._failed_review_feedback(workflow, outcome)
+    assert feedback is not None
+    assert feedback["stage_status"][ario_planner.STAGE_READ_IMPLEMENTATION] == "STOPPED"
+    assert feedback["stage_status"][ario_planner.STAGE_READ_TESTS] == "SKIPPED"
+    assert feedback["read_coverage"] == "PARTIAL"
+    assert set(feedback["excluded_paths"]) == set(pair)
+
+
+def test_stage_two_failure_stops_workflow(tmp_path):
+    pair = _pair_workspace(tmp_path, 1, 1)
+    workflow = ario_planner.prepare_validated_workflow(
+        "Review", _recommendation(pair), tmp_path)["workflow"]
+    # Mutate the test file only after stage 1 would plan against the original bytes.
+    test_path = tmp_path / workflow["stages"][1]["task"]["actions"][0]["path"]
+    real = run_workflow
+
+    def execute(wf, workspace, ledger):
+        # Force boundary change on the second file after the plan is fixed.
+        test_path.write_text(test_path.read_text(encoding="utf-8") + "# boundary\n", encoding="utf-8")
+        return real(wf, workspace, ledger)
+
+    # Mutate before execution so stage 2 sees the mismatch; stage 1 file unchanged.
+    outcome = execute(workflow, tmp_path, tmp_path / "events.jsonl")
+    assert outcome["status"] == "STOPPED"
+    assert outcome["stages"][0]["status"] == "COMPLETED"
+    assert outcome["stages"][1]["status"] == "STOPPED"
+    feedback = ario_planner._failed_review_feedback(workflow, outcome)
+    assert feedback is not None
+    assert feedback["stage_status"][ario_planner.STAGE_READ_TESTS] == "STOPPED"
+    assert feedback["read_coverage"] == "PARTIAL"
+    assert set(feedback["excluded_paths"]) == set(pair)
+
+
+def test_stage_two_does_not_run_after_failed_stage_one(tmp_path):
+    pair = _pair_workspace(tmp_path, 1, 1)
+    workflow = ario_planner.prepare_validated_workflow(
+        "Review", _recommendation(pair), tmp_path)["workflow"]
+    impl = tmp_path / workflow["stages"][0]["task"]["actions"][0]["path"]
+    impl.write_text(impl.read_text(encoding="utf-8") + "# changed\n", encoding="utf-8")
+    outcome = run_workflow(workflow, tmp_path, tmp_path / "events.jsonl")
+    assert outcome["stages"][1]["status"] == "SKIPPED"
+    events = [json.loads(line) for line in (tmp_path / "events.jsonl").read_text().splitlines()]
+    task_ids = [e.get("task_id") for e in events if e.get("event") == "TASK_STARTED"]
+    assert task_ids == [workflow["stages"][0]["task"]["task_id"]]
+
+
+def test_plan_only_creates_no_ledger_and_no_executor(tmp_path, monkeypatch):
+    pair = _pair_workspace(tmp_path, 1, 1)
+    response = MagicMock()
+    response.__enter__.return_value.read.return_value = json.dumps({
+        "message": {"content": json.dumps(_recommendation(pair))}
+    }).encode()
+    monkeypatch.setattr(ario_planner, "_open_local_ollama", MagicMock(return_value=response))
+    called = []
+
+    def forbidden(*args, **kwargs):
+        called.append(True)
+        raise AssertionError("executor must not run in plan-only mode")
+
+    monkeypatch.setattr(ario_planner, "run_workflow", forbidden)
+    plan = ario_planner.request_plan("Review the planner", tmp_path)
+    assert len(plan["stages"]) == 2
+    assert not called
+    assert not (tmp_path / "events.jsonl").exists()
+
+
+def test_execute_two_task_lifecycle_readonly(tmp_path):
     pair = _pair_workspace(tmp_path, 2, 1)
-    prepared = ario_planner.prepare_validated_workflow(
-        "Review the planner", _recommendation(pair), tmp_path)
-    workflow = prepared["workflow"]
-    # Force first stage to fail by making the file disappear after plan.
-    (tmp_path / pair[0]).unlink()
-    result = run_workflow(workflow, tmp_path)
-    assert result["status"] != "COMPLETED"
-    assert result["stages"][0]["status"] == "FAILED"
-    # Tests stage must not run when implementation stage is not COMPLETED.
-    assert len(result["stages"]) == 1 or result["stages"][1]["status"] in ("SKIPPED", "NOT_STARTED")
-
-
-def test_plan_only_does_not_execute(tmp_path):
-    pair = _pair_workspace(tmp_path, 1, 1)
-    prepared = ario_planner.prepare_validated_workflow(
-        "Review the planner", _recommendation(pair), tmp_path)
-    assert prepared["execution_requested"] is False or "workflow" in prepared
-    # prepare_validated_workflow returns structure only; execution is separate.
-    assert "workflow" in prepared
-    assert len(prepared["workflow"]["stages"]) == 2
-
-
-def test_experience_budget_two_stage(tmp_path):
-    pair = _pair_workspace(tmp_path, 3, 2)
-    exp = Experience.begin(
-        goal="Review the planner",
-        recommendation=_recommendation(pair),
-        workspace=tmp_path,
-    )
-    assert exp is not None or True  # begin may return adapter or None depending on opt-in
-    # Reserves must cover two stages.
-    assert REVIEW_LEDGER_RESERVE >= 2 * REVIEW_EVENT_RESERVE or REVIEW_LEDGER_RESERVE > 0
-
-
-def test_live_memory_round_trip_shape(tmp_path):
-    pair = _pair_workspace(tmp_path, 1, 1)
-    prepared = ario_planner.prepare_validated_workflow(
-        "Review the planner", _recommendation(pair), tmp_path)
-    workflow = prepared["workflow"]
-    result = run_workflow(workflow, tmp_path)
-    assert result["status"] == "COMPLETED"
-    assert len(result["stages"]) == 2
-    for stage in result["stages"]:
-        assert stage["status"] == "COMPLETED"
-        tr = stage["task_result"]
-        assert tr["status"] == "COMPLETED"
-        assert all(s["status"] == "SUCCEEDED" for s in tr["steps"])
-
-
-def test_qwen_adapter_narrow_contract(tmp_path):
-    pair = _pair_workspace(tmp_path, 1, 1)
-    response = {
-        "implementation_path": pair[0],
-        "test_path": pair[1],
-        "engineering_question": "Which missing edge-case regression test would most improve fail-closed behavior?",
-        "rationale": "The implementation and its tests are available in the supplied bounded planning_context.",
+    workflow = ario_planner.prepare_validated_workflow(
+        "Review", _recommendation(pair), tmp_path)["workflow"]
+    before = {
+        path: (tmp_path / path).read_bytes()
+        for path in pair
     }
-    # Adapter must accept the narrow recommendation shape only.
-    qwen_adapter.prepare_plan("Review planner runtime safety", json.dumps(response), tmp_path)
+    ledger = tmp_path / "events.jsonl"
+    outcome = run_workflow(workflow, tmp_path, ledger)
+    assert outcome["status"] == "COMPLETED"
+    assert [s["status"] for s in outcome["stages"]] == ["COMPLETED", "COMPLETED"]
+    events = [json.loads(line) for line in ledger.read_text().splitlines()]
+    kinds = [e["event"] for e in events]
+    assert kinds[0] == "WORKFLOW_STARTED"
+    assert kinds.count("TASK_STARTED") == 2
+    assert kinds.count("TASK_FINISHED") == 2
+    assert kinds.count("WORKFLOW_STAGE_OBSERVED") == 2
+    assert kinds[-1] == "WORKFLOW_FINISHED"
+    for e in events:
+        if e["event"] == "STEP_OBSERVED":
+            assert e["tool"] == "read_text"
+    for path, content in before.items():
+        assert (tmp_path / path).read_bytes() == content
+
+
+def test_experience_capacity_refuses_before_first_task(tmp_path):
+    pair = _pair_workspace(tmp_path, 1, 1)
+    workflow = ario_planner.prepare_validated_workflow(
+        "Review", _recommendation(pair), tmp_path)["workflow"]
+    assert REVIEW_EVENT_RESERVE == 24
+    assert SOURCE_REVIEW_MAX_READS == 16
+    assert REVIEW_LEDGER_RESERVE == 2 * 16 * MAX_READ_BYTES * 6 + 1024 * 1024
+    directory = tmp_path / "experience"
+    ledger = tmp_path / "events.jsonl"
+    # Near the event ceiling so the reservation cannot fit.
+    from core.ledger_memory_bridge import MAX_EVENTS
+    filler = b'{"event":"PAD"}\n' * (MAX_EVENTS - REVIEW_EVENT_RESERVE + 1)
+    ledger.write_bytes(filler)
+    exp = Experience(directory, tmp_path, ledger, "Review")
+    try:
+        with pytest.raises(ValueError, match="RETAINED_CAPACITY_REQUIRED"):
+            exp.begin(workflow, {"intent": "CONTINUE"}, list(pair))
+        assert not any(directory.glob("*.experience.json"))
+    finally:
+        exp.close()
+
+
+def test_live_memory_round_trips_two_stage_ledger(tmp_path):
+    pair = _pair_workspace(tmp_path, 1, 1)
+    workflow = ario_planner.prepare_validated_workflow(
+        "Review", _recommendation(pair), tmp_path)["workflow"]
+    ledger = tmp_path / "events.jsonl"
+    outcome = run_workflow(workflow, tmp_path, ledger)
+    raw = ledger.read_bytes()
+    events = [json.loads(line) for line in raw.splitlines()]
+    validate_read_stages(workflow, events, sorted(pair))
+    assert outcome["status"] == "COMPLETED"
+
+
+def test_qwen_adapter_keeps_narrow_allowlist_and_total_step_cap(tmp_path):
+    assert qwen_adapter.PLANNER_ALLOWED_PAIRS == (
+        ("implementation/ario_workflow.py", "implementation/tests/test_workflow_runtime.py"),
+    )
+    pair = qwen_adapter.PLANNER_ALLOWED_PAIRS[0]
+    other = ario_planner.SOURCE_REVIEW_PAIRS[0]
+    _write(tmp_path / pair[0], _file_with_chunks(5))
+    _write(tmp_path / pair[1], _file_with_chunks(5))
+    _write(tmp_path / other[0], _file_with_chunks(1))
+    _write(tmp_path / other[1], _file_with_chunks(1))
+    # Public planner accepts 5+5 under the two-stage protocol.
+    public = ario_planner.prepare_validated_workflow(
+        "Review", _recommendation(pair), tmp_path)
+    total = sum(len(s["task"]["actions"]) for s in public["workflow"]["stages"])
+    assert total == 10
+    # Adapter still refuses a total above MAX_STEPS on its own route.
+    observation = ario_planner.build_observation(tmp_path)
+    response = {
+        "intent": "CONTINUE",
+        "reason": "A bounded read-only source review is useful.",
+        "recommendation": _recommendation(pair),
+        "deliberation": {
+            "kind": "ORDINARY",
+            "basis": None,
+            "replacement_claim": None,
+            "decision_context": {
+                "evidence_state": "SUFFICIENT",
+                "inaction_cost": "LOW",
+                "inaction_rationale": None,
+                "target_reversibility": "NOT_APPLICABLE",
+                "target_impact": "LOW",
+                "evidence_refs": [{
+                    "path": pair[0],
+                    "quote": (tmp_path / pair[0]).read_text(encoding="utf-8").splitlines()[0][:80],
+                }],
+                "competing_opinion_ids": [],
+                "conflict_summary": None,
+                "reconsideration_trigger": None,
+            },
+        },
+    }
+    with pytest.raises(qwen_adapter.QwenPlannerError, match="HOLD_PLANNER_STEP_BOUND"):
+        qwen_adapter.prepare_plan("Review planner runtime safety", json.dumps(response), tmp_path)
