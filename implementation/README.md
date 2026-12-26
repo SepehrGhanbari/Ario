@@ -855,6 +855,24 @@ python -m pytest -q tests/test_node_exchange_validator.py
 
 This is a research-only validation slice, not a deployable node service.
 
+# 33. Local Synthetic Node Exchange Quarantine (Research Only)
+
+The federated-node research branch now adds a file-backed SQLite quarantine adapter around the offline validator:
+
+- [Local Node Exchange Quarantine v0.1](./NODE_EXCHANGE_QUARANTINE_V0_1.md)
+- [Quarantine module](./node_exchange_quarantine.py)
+- [Quarantine persistence tests](./tests/test_node_exchange_quarantine.py)
+
+Only structurally accepted SYNTHETIC_TEST packages are stored. The message, supplied grant bytes, and a durable receipt are committed in one local transaction. Duplicate message IDs remain detectable after process restart; a changed full-envelope digest for an existing ID is held as a collision. Rejected inputs receive a decision receipt, but their raw payload bytes are not retained.
+
+The local receipt sequence is hash-linked and the SQLite tables use append-only update/delete triggers. These are local audit controls, not signed or tamper-proof storage: there is no trusted clock, encryption at rest, external witness, or authenticated operator.
+
+Quarantine state is explicitly NOT_ADMITTED / NOT_RETRIEVED / NOT_USED. No data is imported into active Ario memory, the event graph, ledger, or AEC bridge. No network endpoint, node connection, keys, signatures, trust activation, or production capability is added.
+
+Run both exchange suites from this directory:
+
+    python -m pytest -q tests/test_node_exchange_validator.py tests/test_node_exchange_quarantine.py
+
 ---
 
 # Closing Principle
