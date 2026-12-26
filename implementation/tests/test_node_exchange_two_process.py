@@ -361,6 +361,11 @@ def test_out_of_scope_record_is_rejected_without_quarantine(tmp_path):
         _database(tmp_path, relative), "MSG-NODE_01_DESKTOP-TO-NODE_02_LAPTOP-P04"
     ) is None
     assert len(list_quarantine_receipts(_database(tmp_path, relative))) == 1
+    assert result["storage_status"] == "NOT_STORED"
+    assert result["source_authentication"] == "UNKNOWN"
+    assert result["grant_authentication"] == "UNKNOWN"
+    assert result["truth_authority"] == "NONE"
+    assert verify_receipt_chain(_database(tmp_path, relative))["valid"] is True
 
 
 def test_duplicate_is_detected_after_receiver_process_restart(tmp_path):
@@ -379,6 +384,11 @@ def test_duplicate_is_detected_after_receiver_process_restart(tmp_path):
     assert second["status"] == "DUPLICATE"
     assert second["storage_status"] == "NOT_STORED"
     assert second["admission_status"] == "NOT_ADMITTED"
+    assert second["retrieval_status"] == "NOT_RETRIEVED"
+    assert second["causal_use_status"] == "NOT_USED"
+    assert second["source_authentication"] == "UNKNOWN"
+    assert second["grant_authentication"] == "UNKNOWN"
+    assert second["truth_authority"] == "NONE"
     assert first_evidence["receiver_pid"] != second_evidence["receiver_pid"]
     assert get_quarantine_record(_database(tmp_path, relative), expected_id) is not None
     assert len(list_quarantine_receipts(_database(tmp_path, relative), limit=20)) == 2
@@ -402,6 +412,12 @@ def test_message_id_collision_is_held_after_receiver_process_restart(tmp_path):
     assert second["status"] == "HOLD"
     assert second["reason"] == "HOLD_MESSAGE_ID_COLLISION"
     assert second["storage_status"] == "NOT_STORED"
+    assert second["admission_status"] == "NOT_ADMITTED"
+    assert second["retrieval_status"] == "NOT_RETRIEVED"
+    assert second["causal_use_status"] == "NOT_USED"
+    assert second["source_authentication"] == "UNKNOWN"
+    assert second["grant_authentication"] == "UNKNOWN"
+    assert second["truth_authority"] == "NONE"
     assert get_quarantine_record(_database(tmp_path, relative), expected_id) is not None
     assert len(list_quarantine_receipts(_database(tmp_path, relative), limit=20)) == 2
     assert verify_receipt_chain(_database(tmp_path, relative))["valid"] is True
@@ -432,6 +448,7 @@ def test_malformed_frames_are_rejected_before_quarantine(
         wire_case=wire_case,
     )
     assert evidence["sender_returncode"] == 0
+    assert result["pid"] == evidence["receiver_pid"]
     assert result["status"] == "FRAME_REJECTED"
     assert result["reason"] == expected_reason
     assert not _database(tmp_path, relative).exists()
