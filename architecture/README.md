@@ -773,3 +773,8 @@ The goal is to build a system capable of asking the question without secretly de
 **Status:** `RESEARCH_ONLY / DESIGN_ONLY / NOT_IMPLEMENTED / NOT_EXECUTED / NO_REAL_KEYS / NO_SIGNING / NO_TRUST_ACTIVATION / NO_PRODUCTION`.
 
 This proposal supplements the existing architecture. It does not activate Genesis, establish peer trust, deploy a node, or change any existing runtime or governance contract.
+
+
+- [Existing Implementation Contract Map v0.1](./FEDERATED_NODE_EXISTING_CONTRACT_MAP_V0.1.md) — read-only map of current local memory, execution ledger, snapshot, source-monitoring, and AEC interchange components, with their exact federation limitations.
+
+**Status:** `READ_ONLY_SOURCE_INSPECTION / RESEARCH_ONLY / DESIGN_ONLY / NO_RUNTIME_CHANGE / NO_NETWORK_EXCHANGE / NO_REAL_KEYS / NO_SIGNING / NO_TRUST_ACTIVATION / NO_PRODUCTION`.
