@@ -10,8 +10,19 @@ function Invoke-GitCapture {
         [string[]]$GitArguments
     )
 
-    $output = @(& git -C $repoRoot @GitArguments 2>&1)
-    $exitCode = $LASTEXITCODE
+    # Windows PowerShell 5.1 can turn native stderr output (for example,
+    # git fetch's normal "From <remote>" progress line) into a terminating
+    # NativeCommandError when ErrorActionPreference is Stop. Capture Git's
+    # streams with Continue, then decide success from its actual exit code.
+    $previousErrorActionPreference = $ErrorActionPreference
+    try {
+        $ErrorActionPreference = 'Continue'
+        $output = @(& git -C $repoRoot @GitArguments 2>&1)
+        $exitCode = $LASTEXITCODE
+    }
+    finally {
+        $ErrorActionPreference = $previousErrorActionPreference
+    }
     if ($exitCode -ne 0) {
         $detail = ($output | ForEach-Object { $_.ToString() }) -join [Environment]::NewLine
         throw ("git {0} failed with exit code {1}. {2}" -f ($GitArguments -join ' '), $exitCode, $detail)
