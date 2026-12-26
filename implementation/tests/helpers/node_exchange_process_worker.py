@@ -207,8 +207,6 @@ def _sender_frame(
         return _length_prefix(b"\xff") + b"\xff"
     if wire_case == "no_frame":
         return b""
-    if wire_case == "hold_open":
-        return framed
     raise ValueError("unsupported wire case")
 
 
@@ -325,8 +323,6 @@ def _run_sender(args: argparse.Namespace) -> int:
     if wire:
         sys.stdout.buffer.write(wire)
         sys.stdout.buffer.flush()
-    if args.wire_case == "hold_open":
-        time.sleep(HOLD_TEST_DELAY_SECONDS)
     return 0
 
 
@@ -415,7 +411,6 @@ def _parser() -> argparse.ArgumentParser:
             "trailing_bytes",
             "invalid_utf8",
             "no_frame",
-            "hold_open",
         ),
         default="valid",
     )
@@ -423,11 +418,7 @@ def _parser() -> argparse.ArgumentParser:
     receiver = subparsers.add_parser("receiver")
     receiver.add_argument(
         "--receiver-node",
-        choices=(
-            "NODE_01_DESKTOP",
-            "NODE_02_LAPTOP",
-            "UNRELATED_TEST_RECEIVER",
-        ),
+        choices=tuple(sorted(ALLOWED_RECEIVER_LABELS)),
         required=True,
     )
     receiver.add_argument("--temp-root", required=True)
