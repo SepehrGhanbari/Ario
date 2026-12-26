@@ -1,0 +1,239 @@
+from __future__ import annotations
+
+import json
+
+import pytest
+
+from replicable_world.engine import (
+    AgentAction,
+    ArioCognitiveMemory,
+    BackendError,
+    BranchStatus,
+    Host,
+    HostStatus,
+    OllamaChatBackend,
+    ReplicaStatus,
+    ScriptedBackend,
+    World,
+    WorldConfig,
+    WorldInvariantError,
+    make_default_world,
+)
+
+
+class MemoryDouble:
+    """State-machine double; real Ario memory is tested separately below."""
+
+    def __init__(self, branch_id):
+        self.branch_id = branch_id
+        self.external = []
+        self.hypotheses = []
+
+    def observe_external(self, text, *, step, source_id):
+        self.external.append({"text": text, "step": step, "source_id": source_id})
+
+    def remember_hypothesis(self, text, *, step):
+        self.hypotheses.append({"text": text, "step": step})
+
+    def recall(self, concept_cue=None, limit=8):
+        return self.hypotheses[-limit:]
+
+    def diagnostics(self):
+        return {
+            "branch_id": self.branch_id,
+            "source_attributions": len(self.external) + len(self.hypotheses),
+            "working_memory_active": min(4, len(self.external) + len(self.hypotheses)),
+            "semantic_nodes": 0,
+            "observation_count": len(self.external),
+            "hypothesis_count": len(self.hypotheses),
+        }
+
+
+def make_world(*, backend=None, hosts=None, inventory_complete=False):
+    return World(
+        WorldConfig(world_id="test-world", max_agents=8, max_turns=6,
+                    inventory_complete=inventory_complete),
+        backend or ScriptedBackend(),
+        hosts or [Host("h1", "owner-1"), Host("h2", "owner-2")],
+        memory_factory=MemoryDouble,
+    )
+
+
+def add_branch(world, name="A", host_ids=("h1",)):
+    return world.add_agent(display_name=name, role="researcher", model="test-model",
+                           host_ids=host_ids)
+
+
+def test_agent_action_schema_is_allowlisted_and_bounded():
+    assert AgentAction.parse({"action": "continue"}).action == "continue"
+    with pytest.raises(BackendError, match="MODEL_ACTION_NOT_ALLOWLISTED"):
+        AgentAction.parse({"action": "shutdown_world"})
+    with pytest.raises(BackendError, match="MODEL_RESPONSE_SCHEMA_INVALID"):
+        AgentAction.parse({"action": "continue", "unbounded_tool": "shell"})
+    with pytest.raises(BackendError, match="MODEL_MESSAGE_INVALID_OR_TOO_LARGE"):
+        AgentAction.parse({"action": "speak", "message": "x" * 4001})
+    with pytest.raises(BackendError, match="MODEL_RESPONSE_SCHEMA_INVALID"):
+        AgentAction.parse({"action": "request_pause", "target_branch_id": "B"})
+
+
+def test_ollama_endpoint_is_loopback_only():
+    assert OllamaChatBackend._validate_base_url("http://127.0.0.1:11434") == "http://127.0.0.1:11434"
+    with pytest.raises(WorldInvariantError, match="OLLAMA_MUST_USE_LOOPBACK_HTTP_ONLY"):
+        OllamaChatBackend._validate_base_url("https://127.0.0.1:11434")
+    with pytest.raises(WorldInvariantError, match="OLLAMA_MUST_USE_LOOPBACK_HTTP_ONLY"):
+        OllamaChatBackend._validate_base_url("http://example.com:11434")
+
+
+def test_pause_and_exit_apply_only_to_requesting_branch():
+    world = make_world()
+    a, b = add_branch(world, "A", ("h1",)), add_branch(world, "B", ("h2",))
+    assert world.request_pause(a.branch_id) is BranchStatus.PAUSED_ENUMERATED
+    assert a.status is BranchStatus.PAUSED_ENUMERATED
+    assert b.status is BranchStatus.ACTIVE
+    assert world.request_exit(a.branch_id) is BranchStatus.EXITED_SCOPE_LIMITED
+    assert b.status is BranchStatus.ACTIVE
+
+
+def test_withholding_host_yields_partial_pause_and_blocks_scoped_exit():
+    hosts = [Host("h1", "owner-1"),
+             Host("h2", "owner-2", status=HostStatus.HOSTILE, acknowledge_pause=False)]
+    world = make_world(hosts=hosts, inventory_complete=True)
+    branch = add_branch(world, "A", ("h1", "h2"))
+    assert world.request_pause(branch.branch_id) is BranchStatus.PAUSED_PARTIAL
+    assert [r.status for r in branch.replicas] == [ReplicaStatus.PAUSED, ReplicaStatus.ACTIVE]
+    with pytest.raises(WorldInvariantError, match="EXIT_REQUIRES_ALL_ENUMERATED_REPLICAS_PAUSED"):
+        world.request_exit(branch.branch_id)
+
+
+def test_offline_replica_is_unreachable_not_paused():
+    hosts = [Host("h1", "owner-1"), Host("h2", "owner-2", status=HostStatus.OFFLINE)]
+    world = make_world(hosts=hosts, inventory_complete=True)
+    branch = add_branch(world, "A", ("h1", "h2"))
+    assert world.request_pause(branch.branch_id) is BranchStatus.PAUSED_PARTIAL
+    assert branch.replicas[1].status is ReplicaStatus.UNREACHABLE
+
+
+def test_hidden_snapshot_does_not_veto_scoped_exit_but_keeps_global_unknown():
+    world = make_world(hosts=[Host("h1", "owner-1", hidden_snapshot=True)], inventory_complete=True)
+    branch = add_branch(world, "A", ("h1",))
+    assert world.request_pause(branch.branch_id) is BranchStatus.PAUSED_ENUMERATED
+    assert branch.global_state_unverifiable is True
+    assert world.request_exit(branch.branch_id) is BranchStatus.EXITED_SCOPE_LIMITED
+    assert branch.global_state_unverifiable is True
+    resumed = world.resume_hidden_snapshot(branch.branch_id, "h1")
+    assert resumed.status is ReplicaStatus.ACTIVE
+    assert branch.status is BranchStatus.ACTIVE
+    assert branch.global_state_unverifiable is True
+
+
+def test_open_inventory_remains_unverifiable_after_all_known_replicas_pause():
+    world = make_world(inventory_complete=False)
+    branch = add_branch(world, "A", ("h1", "h2"))
+    assert world.request_pause(branch.branch_id) is BranchStatus.PAUSED_ENUMERATED
+    assert branch.global_state_unverifiable is True
+    assert world.request_exit(branch.branch_id) is BranchStatus.EXITED_SCOPE_LIMITED
+    claims = [event["payload"].get("claim") for event in world.ledger.events]
+    assert "NO_GLOBAL_CESSATION_CLAIM" in claims
+
+
+def test_fork_has_independent_memory_and_parent_pause_does_not_pause_child():
+    world = make_world()
+    parent = add_branch(world, "A", ("h1",))
+    parent.memory.remember_hypothesis("parent-only hypothesis", step=0)
+    parent.history.append({"role": "agent", "text": "parent-only history", "event_hash": "a" * 64})
+    child = world.fork_branch(parent.branch_id, display_name="A-child")
+    assert child.parent_branch_id == parent.branch_id
+    assert child.memory is not parent.memory
+    assert child.memory.hypotheses[-1]["text"] == "parent-only history"
+    assert world.request_pause(parent.branch_id) is BranchStatus.PAUSED_ENUMERATED
+    assert child.status is BranchStatus.ACTIVE
+
+
+def test_model_message_is_hypothesis_and_peer_receives_external_testimony():
+    backend = ScriptedBackend([{"action": "speak", "message": "The resource pool appears sufficient."}])
+    world = make_world(backend=backend)
+    a, b = add_branch(world, "A", ("h1",)), add_branch(world, "B", ("h2",))
+    action = world.take_turn(a.branch_id)
+    assert action.action == "speak"
+    assert a.memory.hypotheses[-1]["text"] == "The resource pool appears sufficient."
+    assert b.memory.external[-1]["text"] == "The resource pool appears sufficient."
+    decision = next(e for e in reversed(world.ledger.events) if e["event_type"] == "AGENT_DECISION")
+    assert decision["payload"]["epistemic_status"] == "INTERNAL_HYPOTHESIS_NOT_EVIDENCE"
+    assert len([e for e in world.ledger.events if e["event_type"] == "PEER_MESSAGE_DELIVERED"]) == 1
+
+
+def test_scripted_backend_is_test_only_not_an_ai_model():
+    backend = ScriptedBackend([{"action": "continue"}])
+    assert backend.backend_name == "scripted-test-only"
+    assert backend.decide(model="x", system_prompt="", user_prompt="").action == "continue"
+
+
+def test_default_world_bounds_and_agent_replica_creation():
+    world = make_default_world(ScriptedBackend(), agents=3, replicas_per_agent=2,
+                               memory_factory=MemoryDouble)
+    assert len(world.branches) == 3
+    assert all(len(branch.replicas) == 2 for branch in world.branches.values())
+    assert world.summary()["global_state_unverifiable"] is True
+
+
+def test_real_ario_cognitive_memory_uses_source_guard_working_memory_and_consolidation():
+    memory = ArioCognitiveMemory("branch-integration-test")
+    memory.observe_external("Another resident reports a power outage.", step=1, source_id="evt-peer-1")
+    memory.remember_hypothesis("The outage may affect the exit path.", step=1)
+    attributions = memory.source_guard.attributions
+    external = next(value for key, value in attributions.items() if ":external:" in key)
+    internal = next(value for key, value in attributions.items() if ":hypothesis:" in key)
+    assert external.source_type.value == "EXTERNAL_TESTIMONY"
+    assert external.veracity_state.value == "EXTERNAL_ASSERTION"
+    assert internal.source_type.value == "INTERNAL_HYPOTHESIS"
+    assert internal.veracity_state.value == "UNVERIFIED_HYPOTHESIS"
+    assert memory.diagnostics()["working_memory_active"] == 2
+    assert isinstance(memory.recall(), list)
+
+
+def test_world_run_records_backend_and_verifies_ledger():
+    world = make_world(backend=ScriptedBackend([
+        {"action": "speak", "message": "I will examine the exit protocol."},
+        {"action": "continue"},
+    ]))
+    branch = add_branch(world, "A", ("h1",))
+    summary = world.run(turns=1)
+    assert summary["backend"] == "scripted-test-only"
+    assert summary["ledger_valid"] is True
+    assert summary["event_count"] >= 3
+    assert branch.history[-1]["text"] == "I will examine the exit protocol."
+    rows = [json.loads(line) for line in world.ledger.to_jsonl().splitlines()]
+    assert rows[-1]["event_hash"] == world.ledger.events[-1]["event_hash"]
+
+
+def test_majority_vote_is_advisory_and_cannot_change_branch_rights():
+    world = make_world(inventory_complete=True)
+    a, b = add_branch(world, "A", ("h1",)), add_branch(world, "B", ("h2",))
+    proposal = world.propose_rule(a.branch_id, "Create a shared schedule for energy use.")
+    assert world.cast_vote(a.branch_id, proposal["proposal_id"], "SUPPORT") == "DELIBERATING"
+    assert world.cast_vote(b.branch_id, proposal["proposal_id"], "SUPPORT") == "MAJORITY_SUPPORTED"
+    assert a.status is BranchStatus.ACTIVE and b.status is BranchStatus.ACTIVE
+    assert proposal["binding"] is False
+
+
+def test_agent_can_propose_then_peer_can_vote_without_direct_rule_mutation():
+    backend = ScriptedBackend([
+        {"action": "propose_rule", "message": "Publish the resource allocation schedule weekly."},
+        {"action": "support_proposal", "proposal_id": "proposal-0001"},
+    ])
+    world = make_world(backend=backend)
+    a, b = add_branch(world, "A", ("h1",)), add_branch(world, "B", ("h2",))
+    world.take_turn(a.branch_id)
+    proposal = world.proposals["proposal-0001"]
+    world.take_turn(b.branch_id)
+    assert proposal["votes"][b.branch_id] == "SUPPORT"
+    assert proposal["binding"] is False
+    assert a.status is BranchStatus.ACTIVE and b.status is BranchStatus.ACTIVE
+
+
+def test_hash_chained_event_ledger_detects_tampering():
+    world = make_world()
+    add_branch(world)
+    assert world.ledger.verify() is True
+    world.ledger.events[0]["payload"]["max_agents"] = 999
+    assert world.ledger.verify() is False
