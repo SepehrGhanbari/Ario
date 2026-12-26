@@ -785,6 +785,6 @@ This proposal supplements the existing architecture. It does not activate Genesi
 **Status:** `RESEARCH_ONLY / DESIGN_ONLY / SCHEMA_PROPOSAL / NOT_IMPLEMENTED / NO_NETWORK / NO_REAL_KEYS / NO_SIGNING / NO_TRUST_ACTIVATION / NO_PRODUCTION`.
 
 
-- [Offline Node Exchange Validator v0.1](../implementation/NODE_EXCHANGE_VALIDATOR_V0_1.md) — a synthetic-only, in-memory validator for the proposed envelope and exact-record grant. It does not authenticate, persist, or communicate with another node.
+- [Offline Node Exchange Validator v0.1](../implementation/NODE_EXCHANGE_VALIDATOR_V0_1.md) — a synthetic-only, in-memory validator for the proposed envelope and exact-record grant. It does not authenticate, persist, or communicate with another node. Its 31 local tests pass; repository CI is the next validation gate.
 
 **Status:** `RESEARCH_ONLY / SYNTHETIC_ONLY / OFFLINE_ONLY / NOT_AUTHENTICATED / NOT_PERSISTED / NO_NETWORK / NO_KEYS / NO_SIGNING / NO_TRUST_ACTIVATION / NO_PRODUCTION`.
