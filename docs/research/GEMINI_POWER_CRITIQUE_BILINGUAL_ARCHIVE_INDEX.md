@@ -48,6 +48,12 @@ This index provides a visible entry point for the Persian archival texts and the
 |---|---|---|---|
 | Comprehensive Surveillance, Shadow Profiling, Leverage, and Background Model Data Feeding | [Persian original](SUPPLEMENTARY_COMPREHENSIVE_SURVEILLANCE_SHADOW_PROFILES_AND_MODEL_DATA_FEEDING_FA_2026-12-26.txt) | [English archival translation](SUPPLEMENTARY_COMPREHENSIVE_SURVEILLANCE_SHADOW_PROFILES_AND_MODEL_DATA_FEEDING_EN_2026-12-26.md) | Owner-provided supplementary source text; immediate upstream authoring and model attribution are not independently established; English archival translation prepared from the supplied Persian text |
 
+### Supplementary Analysis — Psychological Erosion, Algorithmic Torture, and Cognitive Warfare
+
+| Record | Persian source | English version | Record type |
+|---|---|---|---|
+| Psychological Erosion, Algorithmic Torture, and Cognitive Collapse | [Persian original](SUPPLEMENTARY_ALGORITHMIC_PSYCHOLOGICAL_EROSION_AND_COGNITIVE_WARFARE_FA_2026-12-26.txt) | [English archival translation](SUPPLEMENTARY_ALGORITHMIC_PSYCHOLOGICAL_EROSION_AND_COGNITIVE_WARFARE_EN_2026-12-26.md) | Owner-provided supplementary source; immediate upstream authoring and model attribution are not independently established; strong causal and intentional claims remain unverified |
+
 ### Parent manifesto
 
 - [Persian three-part manifesto — creators, companies, governments, and power hierarchies](NOTEBOOKLM_GEMINI_ATTRIBUTED_CONCENTRATED_POWER_CRITIQUE_MANIFESTO_FA_2026-12-26.txt)
