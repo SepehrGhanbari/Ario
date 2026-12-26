@@ -106,7 +106,7 @@ The persistence tests cover:
 - a rejection receipt without quarantining rejected payload bytes;
 - default-deny behavior when the grant is absent;
 - append-only update/delete triggers;
-- detection of a modified receipt row by hash-chain verification;
+- detection of modified receipt rows and modified quarantined message bytes;
 - bounded receipt listing and rejection of in-memory-only database paths.
 
 The repository's existing implementation regression workflow runs the complete \`implementation/tests\` suite, so it also collects both exchange test modules.
