@@ -225,6 +225,26 @@ def test_receipt_hash_chain_detects_database_row_tampering(tmp_path):
     assert verified["reason"] == "RECEIPT_HASH_MISMATCH"
 
 
+
+def test_receipt_verifier_detects_quarantine_payload_tampering(tmp_path):
+    _store(tmp_path)
+    path = tmp_path / "quarantine.sqlite3"
+    connection = sqlite3.connect(path)
+    try:
+        connection.execute("DROP TRIGGER quarantine_records_no_update")
+        connection.execute(
+            "UPDATE quarantine_records SET message_bytes = ? "
+            "WHERE message_id = ?",
+            (b"tampered payload", "MSG-N01-00000001"),
+        )
+        connection.commit()
+    finally:
+        connection.close()
+
+    verified = verify_receipt_chain(path)
+    assert verified["valid"] is False
+    assert verified["reason"] == "QUARANTINE_PAYLOAD_HASH_MISMATCH"
+
 def test_receipt_list_has_explicit_bounded_limit(tmp_path):
     _store(tmp_path)
     with pytest.raises(ValueError):
