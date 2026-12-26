@@ -71,7 +71,7 @@ A valid fixture returns `VALIDATED_FOR_QUARANTINE`, with a receipt that explicit
 
 The result is not a claim that a record has actually been quarantined or stored. The function does not persist any state.
 
-A memory fixture always receives local status `RECORDED`, even when the sender declares `SUPPORTED`, `ACCEPTED`, `VERIFIED_EMPIRICAL`, or `EMPIRICAL_OBSERVATION). The original declaration remains inside the input bytes; it does not become receiver authority.
+A memory fixture always receives local status `RECORDED`, even when the sender declares `SUPPORTED`, `ACCEPTED`, `VERIFIED_EMPIRICAL`, or `EMPIRICAL_OBSERVATION`.  The original declaration remains inside the input bytes; it does not become receiver authority.
 
 An execution report must declare `LEDGER_REPORT / REPORTED_UNVERIFIED` and returns that same report-only local status. It cannot claim empirical execution merely by carrying a tool name, status, hash, or source label.
 
