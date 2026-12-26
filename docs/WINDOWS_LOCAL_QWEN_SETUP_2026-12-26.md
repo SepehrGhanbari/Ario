@@ -3,7 +3,7 @@
 **Guide date:** 2026-12-26  
 **Status:** `LOCAL_RESEARCH_PATH` · `PLAN_ONLY_BY_DEFAULT` · `NOT_PRODUCTION`
 
-This guide gives a reproducible Windows path for using a locally installed Qwen model through Ollama with Ario's public local Planner and its bounded execution-memory bridge.
+This guide gives a reproducible Windows path for using a locally installed Qwen model through Ollama with Ario's public local Planner and its bounded execution-memory bridge. For cross-platform installation, safe updates, and secure SSH/VPN connection to a remote Ollama host, also see the [Setup, Update & Remote Connection guide](./SETUP_UPDATE_AND_REMOTE_CONNECTION_FA_EN.md).
 
 It is important to distinguish three different capabilities:
 
