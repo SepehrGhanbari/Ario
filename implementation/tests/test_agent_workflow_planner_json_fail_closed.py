@@ -28,6 +28,16 @@ MODULE_DIR = Path(__file__).resolve().parents[1]
 TARGET_MODULES = ("ario_agent.py", "ario_workflow.py", "ario_planner.py")
 
 
+def _populate_planner_workspace(root: Path) -> None:
+    """Supply the real allowlisted pair required by Planner preflight."""
+    implementation = root / "implementation" / "ario_planner.py"
+    tests = root / "implementation" / "tests" / "test_planner_runtime.py"
+    implementation.parent.mkdir(parents=True, exist_ok=True)
+    tests.parent.mkdir(parents=True, exist_ok=True)
+    implementation.write_text("# synthetic planner source fixture\\n", encoding="utf-8")
+    tests.write_text("# synthetic planner test fixture\\n", encoding="utf-8")
+
+
 class DeepInputsAreBoundedStatically(unittest.TestCase):
     def test_target_modules_no_longer_call_json_loads_directly(self):
         for name in TARGET_MODULES:
@@ -108,6 +118,7 @@ class PlannerTransportFailClosedTests(unittest.TestCase):
     def setUp(self):
         self._tmp = tempfile.TemporaryDirectory()
         self.dir = Path(self._tmp.name)
+        _populate_planner_workspace(self.dir)
 
     def tearDown(self):
         self._tmp.cleanup()
@@ -142,6 +153,7 @@ class StructuredInputFailureTests(unittest.TestCase):
         self.addCleanup(scratch.cleanup)
         self.root = Path(scratch.name)
         self.ledger = self.root / "events.jsonl"
+        _populate_planner_workspace(self.root)
 
     def assert_planner_unknown(self, responses, expected_error):
         errors = io.StringIO()
