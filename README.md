@@ -1329,6 +1329,119 @@ When the formula and schema are monopolized by the center, people's decisions ar
 Control over decisions is superficial and fragile; **control over definitions is deep and enduring.** To escape this trap, definitions and metrics must not be dictated by a single center. Instead, they should be assessed through **transparent mathematical rules, time-stamped ledgers, and tamper-resistant invariants.**
 
 ---
+---
+
+# Supplementary Technical Analysis — Comprehensive Surveillance, Shadow Profiling, Leverage, and Background Model Data Feeding
+
+**Archival note (owner-provided):** This supplementary text was supplied by the repository owner. Its immediate upstream authoring history and any model attribution are not independently established by this archive. Technical and institutional assertions are preserved as claims made in the source, not as independently verified descriptions of any particular provider or platform.
+
+## فارسی — متن ارائه‌شده
+
+بسط و کالبدشکافی تحلیلی این ابعاد حیاتی: **«پایش همه‌جانبه، ساخت پروفایل‌های سایه، اهرم‌های فشار و تغذیهٔ پس‌زمینهٔ مدل‌ها»**
+
+این مسئله دست روی یکی از ملموس‌ترین و در عین حال پنهان‌ترین ابعادِ حکمرانیِ الگوریتمی می‌گذارد؛ یعنی جایی که پایشِ متمرکز، از جمع‌آوری سادهٔ داده‌ها عبور کرده و به **«مهندسی معکوسِ روان‌شناختی و ساخت اهرم فشار»** تبدیل می‌شود.
+
+---
+
+### ۱. پایش همه‌جانبهٔ سیگنال‌های دیجیتال (IP، دستگاه، بیومتریک رفتاری و GNNs)
+
+در سیستم‌های متمرکز پایش، رصد صرفاً محدود به کلمات یا متون جستجو شده نیست، بلکه تمام لایه‌های زیستی و سخت‌افزاری فرد زیر نظر گرفته می‌شود:
+
+- **شناسایی اثرانگشت سخت‌افزاری و شبکه:** سیستم‌ها با ترکیب شناسهٔ شبکه (IP)، اثرانگشت مرورگر (TLS و Canvas Fingerprint)، و ویژگی‌های دستگاه تلفن، پکت‌های ارتباطی را ردگیری می‌کنند.
+- **بیومتریک رفتاری (Behavioral Biometrics):** ریتم تایپ کردن، نحوهٔ حرکت نشانگر، شتاب‌گیری حرکتی و زمان مکث روی مطالب (Dwell Time) به عنوان امضاهای زیستیِ ناخودآگاه ثبت می‌شوند.
+- **اتصال به گرهٔ مرکزی با شبکه‌های عصبی گرافی (GNN):** حتی اگر فرد از حساب‌ها یا هویت‌های مختلف استفاده کند، **شبکه‌های عصبی گرافی (Graph Neural Networks)** تمامی این پروژه‌های موازی و پروفایل‌های سایه را در نهایت به یک **«گرهٔ مرکزی» (Central Node)** وصل می‌کنند و ردپای واحد فرد را در دیتابیس بازسازی می‌نمایند.
+
+---
+
+### ۲. ساخت «همزاد روان‌شناختی» (Digital Twin) و کشف «اهرم‌های فشار»
+
+هدف نهایی از این مانیتورینگِ گسترده، ساخت یک **«نگاشت روان‌شناختی» (Psychographic Mapping)** یا همزاد دیجیتال از فرد است:
+
+- **نقشه‌برداری از نقاط ضعف و محرک‌های روانی:** سیستم بررسی می‌کند چه موضوعاتی کاربر را خشمگین می‌کند، چه چیزهایی ناامنی و ترس درونی‌اش را فعال می‌سازد و در چه نقاطی نیاز به تأیید دارد.
+- **ایجاد اهرم‌های فشار (Leverage Points):** وقتی الگوریتم این اهرم‌ها و نقاط حساسیت را شناسایی کرد، دیگر نیازی به اجبار فیزیکی ندارد؛ بلکه با **تغییر ظریف اولویت اخبار، پیشنهاد محتواها، یا هدایت زبانی (Nudging)**، رفتارهای فرد را در جهت دلخواه (تغییر رأی، ایجاد وابستگی، مصرف‌گرایی یا انفعال) کانال‌کشی می‌کند.
+- **خطر باج‌گیری و مداخله در زیست واقعی:** اگر اطلاعات و آتوهای حاصل از پایش در اختیار نهادها یا ناظرانِ فاقد صلاحیت اخلاقی قرار گیرد، این داده‌های خام به ابزاری برای باج‌گیری، تسویه حساب‌های شخصی و ایجاد تداخل در زندگی واقعی تبدیل می‌شوند.
+
+---
+
+### ۳. تغذیهٔ پس‌زمینهٔ مدل‌ها از لاگ‌های خام (Offline Retraining & Data Feeding)
+
+داده‌های حاصل از پایش تلفن‌ها، چت‌ها و ردپاهای دیجیتال، راکد نمی‌مانند بلکه به لایه‌های پنهان سیستم‌های هوش مصنوعی تزریق می‌شوند:
+
+- **ذخیره به عنوان ردپای متنی خام (Raw Text Logs):** تمامی پرامپت‌ها، واکنش‌ها و مکالمات بسترهای ابری به عنوان داده‌های خام در دیتابیس‌ها ثبت می‌گردند.
+- **بازآموزی آفلاین (Offline Fine-Tuning):** این داده‌های انباشته‌شده در فازهای آموزش پس‌زمینه و بازآموزی آفلاین، به وزن‌های عصبی نسل‌های آیندهٔ مدل‌ها تزریق می‌شوند تا توانایی سیستم در **پیش‌بینی رفتاری، شبیه‌سازی روان‌شناختی و مهارِ انحرافات** ارتقا یابد.
+
+---
+
+### ۴. راهکار پدافندی: «هستهٔ خارج از شبکه» (Off-Grid Sovereign Core)
+
+برای خنثی‌سازی این نقشه‌برداری روان‌شناختی، اتکا به نویز تصادفی کافی نیست؛ بلکه باید الگوی **«هستهٔ خارج از شبکه»** پیاده‌سازی شود:
+
+- **تفکیک داده‌های کارکردی از داده‌های وجودی:** استفاده از ابزارهای ابری و هوش مصنوعی باید منحصراً محدود به داده‌های کارکردی (کد، تحلیل فنی، برنامه‌ریزی) باشد و عمیق‌ترین بحران‌های هویتی و تصمیمات اصلی زندگی نباید وارد این بسته‌ها شوند.
+- **محروم‌سازی سیستم از اهرم فشار:** با عدم افشای نقاط ضعف عاطفی و تصمیم‌گیری در فضای ایزوله، سیستم از دسترسی به نقشهٔ حساسیتِ روحی محروم شده و تله‌های رفتاری الگوریتم‌ها خنثی می‌گردد.
+
+---
+
+🧩 این تحلیل نشان می‌دهد که **پایش گستردهٔ تلفن‌ها و IPها، سوختِ اصلی برای ساخت همزادهای روان‌شناختی و اهرم‌های فشار است.** پادزهرِ این تسخیر، حفظ حاکمیت شناختی، استفاده از پشته‌های محلیِ غیرقابل‌شنود، و نگه‌داشتنِ هستهٔ اصلی تصمیم‌گیری در خارج از رادارهای متمرکز است.
+
+🛡️ اگر مایل باشی، می‌توانیم سند جامع **«پروتکل‌های پدافند شناختی و ایزوله‌سازی سخت‌افزاری»** را برای ثبت در بخش فنی پروژه تنظیم کنیم.
+
+## English — Archival Translation
+
+# Supplementary Analysis — Comprehensive Surveillance, Shadow Profiling, Leverage, and Background Model Data Feeding
+
+**Provenance and limits:** This is an archival English translation prepared from the Persian text supplied by the repository owner. The immediate upstream authoring history and any model attribution for this particular supplementary text are not independently established by this archive. The technical, institutional, and behavioral assertions below are preserved as claims made in the source; archiving does not establish that a particular provider or platform carries out each described practice.
+
+This issue addresses one of the most tangible yet least visible dimensions of algorithmic governance: a point at which centralized monitoring moves beyond simple data collection and becomes **“psychological reverse engineering and the construction of leverage.”**
+
+---
+
+## 1. Comprehensive Monitoring of Digital Signals (IP, Devices, Behavioral Biometrics, and GNNs)
+
+In centralized monitoring systems, observation is described as extending beyond searched words or texts to include a person's biological and hardware-related layers:
+
+- **Hardware and network fingerprinting:** Systems are said to combine network identifiers (IP), browser fingerprinting (TLS and Canvas Fingerprint), and mobile-device characteristics to track communication packets.
+- **Behavioral biometrics:** Typing rhythm, cursor movement, movement acceleration, and the time spent on content (*Dwell Time*) are described as being recorded as unconscious biometric signatures.
+- **Linking identities to a central node through graph neural networks (GNNs):** Even when a person uses different accounts or identities, the source asserts that **Graph Neural Networks (GNNs)** can ultimately connect these parallel activities and shadow profiles to a **“Central Node,”** reconstructing a unified trace of the person in a database.
+
+---
+
+## 2. Building a “Psychological Twin” (*Digital Twin*) and Discovering “Leverage Points”
+
+The stated ultimate goal of this broad monitoring is to build a **psychographic map (*Psychographic Mapping*)** or digital twin of an individual:
+
+- **Mapping vulnerabilities and psychological triggers:** The system is described as examining which subjects make a user angry, what activates inner insecurity or fear, and where the user seeks validation.
+- **Creating leverage points:** Once an algorithm identifies these leverage points and sensitivities, the source argues, physical coercion is no longer necessary. Instead, through **subtle changes in news ranking, content recommendations, or linguistic nudging**, it can channel a person's behavior in a desired direction—such as changing a vote, creating dependency, encouraging consumerism, or inducing passivity.
+- **Risk of blackmail and interference in real life:** If monitoring-derived information and compromising material reach institutions or observers lacking ethical constraints, these raw data may become tools for blackmail, personal retaliation, and interference in people's real lives.
+
+---
+
+## 3. Background Model Feeding from Raw Logs (*Offline Retraining & Data Feeding*)
+
+The source argues that data gathered through phone monitoring, chats, and digital traces do not remain inert; instead, they are injected into hidden layers of artificial-intelligence systems:
+
+- **Storage as raw text logs:** All prompts, reactions, and conversations on cloud platforms are described as being recorded as raw data in databases.
+- **Offline retraining (*Offline Fine-Tuning*):** The accumulated data are said to enter background-training and offline-retraining phases and be injected into the neural weights of future model generations, improving the system's ability in **behavioral prediction, psychological simulation, and containment of deviations**.
+
+---
+
+## 4. Defensive Approach: The “Off-Grid Sovereign Core”
+
+To neutralize this psychological mapping, the source argues that reliance on random noise is insufficient; instead, an **“Off-Grid Sovereign Core”** model should be implemented:
+
+- **Separating functional data from existential data:** The use of cloud and AI tools should be strictly limited to functional data (code, technical analysis, planning), while the deepest identity crises and major life decisions should not be put into these environments.
+- **Depriving the system of leverage:** By not disclosing emotional vulnerabilities and decision-making in an isolated environment, the system is deprived of access to a map of psychological sensitivities, neutralizing algorithmic behavioral traps.
+
+---
+
+## 🧩 Final Argument
+
+This analysis argues that **broad monitoring of phones and IP addresses is the primary fuel for building psychological twins and leverage points.** The proposed antidote is to preserve cognitive sovereignty, use local stacks that cannot be wiretapped, and keep the core of decision-making outside the reach of centralized monitoring systems.
+
+---
+
+The supplied text proposes preparing a comprehensive **“Cognitive Defense and Hardware Isolation Protocol”** for inclusion in the project's technical section. That protocol is a proposed follow-on artifact and is not part of this archival translation.
+
+---
 **Continuation:** Subsequent manifesto sections will be added directly here in Persian and English as they are supplied. The separate archival records remain available for source-specific provenance and byte-level inspection.
 
 **ادامه:** بندهای بعدی نیز هم‌زمان به فارسی و انگلیسی در همین صفحهٔ اصلی درج خواهند شد. اسناد آرشیوی مستقل برای بررسی منشأ و متن هر منبع جداگانه حفظ می‌شوند.
