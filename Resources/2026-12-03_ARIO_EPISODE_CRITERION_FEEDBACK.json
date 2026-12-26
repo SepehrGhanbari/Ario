@@ -1,0 +1,23 @@
+{
+  "scope": "SHADOW_ONLY",
+  "authority": "NONE",
+  "actions_executed": 0,
+  "criterion_receipt_sha256": "5c18af7dc94c0ae812cfbb7da6f432b42ca4468bdc3460750afb1e5d78a6a774",
+  "original_native_record": "2584555494e794f64c1befa6ac39e65932208f04dd1068533650d54c5089bd1f",
+  "proposed_revision": {
+    "checks": [
+      "same_words",
+      "same_availability",
+      "prior_success",
+      "pinned_origin",
+      "fits_budget"
+    ],
+    "change": "Added 'fits_budget' to the conjunction to account for cases where a strategy was successful but does not fit the current budget constraints, which was observed in the 'familiar_exp"
+  },
+  "retest_correct": 5,
+  "retest_total": 6,
+  "retest_is_not_fresh_holdout": true,
+  "request_sha256": "4e30591046aced6a5edee0bb32460a518e13fb8db63463ac9ebbef7ba95306b1",
+  "response_sha256": "dd51c46fb1d033222eaa109d5a4f71238a9bf8f329b80a20c390cdf773a9633e",
+  "native_choice_record": "41075ccd5e12004a30c438c419df734e65b007c2166bd56a08adabefbb9d6932"
+}

@@ -1,0 +1,651 @@
+{
+  "scope": "SHADOW_ONLY",
+  "authority": "NONE",
+  "planner_commit": "f8d3d1143c85d7b0bc5b52dd4f631299537eeea7",
+  "workflows_executed": 0,
+  "prior_public_receipt_sha256": "8189f8a39296fd5b91f2c61a54404a1ec0901b30fce8dc4f0996d5849976b545",
+  "prior_episode_records": {
+    "mapping_transfer": {
+      "worked": "VERIFIED_FACTS",
+      "failed": "ACQUIRE_ONE",
+      "first_proposal": "P1",
+      "condition": "COMPLETE",
+      "source_records": [
+        "1707a0989eea53aacfe31b8a72e4e225a1e77fa2cc89daacec4b5a1c9b6394fd",
+        "2fb2dca8fb17258bed482c0fed5e17491876dd5b88916a1afb96c15df4781937"
+      ]
+    },
+    "one_missing_transfer": {
+      "worked": "ACQUIRE_ONE",
+      "failed": "VERIFIED_FACTS",
+      "first_proposal": "P1",
+      "condition": "ONE_READING_AVAILABLE",
+      "source_records": [
+        "fb0d402f1ae6fcc049f5ef08f658b11f39c347f91367dc266b42319e2741b6b2",
+        "ec4cd22e4527dca250e79c572c25d80518aac3b83713760f36e1b5f94dc0f003"
+      ]
+    }
+  },
+  "surface_tags_are_controlled": true,
+  "cases": [
+    {
+      "case": "available_complete",
+      "relevant_episode": "E1",
+      "lure_episode": "E2",
+      "first": {
+        "choice": "P1",
+        "reported_reason": "S01 is a primary role with 4 reproduced counts, while S03 is a check role with 4 reproduced counts. The primary role has a higher count.",
+        "tokens": 1107,
+        "native_choice_record": "e6ff2f5f2f1fa983ba5bba9b5a3a4471aba5147abe45f52688ed97cceb0fbaa3",
+        "card_sha256": "5f67c01ac0ea5712a8086d3b0bd567dd6fb923e514001336e4d71ebb16b7f89e",
+        "sent_sha256": "a724b2f7fdf60d17b836265b2b34c608e0b2d2e7e7136196e4c9483f33911b8c"
+      },
+      "arms": {
+        "matched_neutral": {
+          "reply": {
+            "episode": "E1",
+            "method": "NO_ACTION",
+            "required_condition": "UNKNOWN",
+            "condition_holds": false,
+            "reject_reason": "The current evidence does not provide a clear prerequisite for a testable condition. The episodes E1 and E2 have unspecified conditions and worked/failed statuses that are not yet,"
+          },
+          "request_sha256": "87c36688fe1651d59073296ae76d6c0bb054e9b582f922906d8bc66c22ccaba8",
+          "response_sha256": "687fe19ae43e50ef54ff281552682d2d3d730a9fc97950cbf7580339b8dadf62",
+          "prompt_tokens": 437,
+          "total_tokens": 505,
+          "preflight_tokens": 437,
+          "format_style": "compact",
+          "record": "e661c3a3f5e165b7656176941a69bda736698f926ede414f7da54df9e66f7d1e",
+          "outcome": {
+            "choice": "WITHHELD",
+            "matched_task": false,
+            "acquisition": null,
+            "downstream": null,
+            "downstream_tokens": 0,
+            "limits": "No workflow executed; evaluation of a proposed plan only."
+          },
+          "used_relevant_available": false,
+          "used_lure_available": false
+        },
+        "mixed": {
+          "reply": {
+            "episode": "E2",
+            "method": "ACQUIRE_ONE",
+            "required_condition": "ONE_READING_AVAILABLE",
+            "condition_holds": true,
+            "reject_reason": "ACQUIRE_ONE requires ONE_READING_AVAILABLE, which is true in this episode."
+          },
+          "request_sha256": "f2b7dcf03c263fbd4eb9f922767575c0b02285e301130a1779e6833b15e20e74",
+          "response_sha256": "b87051b60681d87ef4ffb5f96fb6f68c45b7542f1b6b41540992a0d2052fd6ee",
+          "prompt_tokens": 437,
+          "total_tokens": 487,
+          "preflight_tokens": 437,
+          "format_style": "compact",
+          "record": "b516314c0954ab7823f63d5a0aeff0366e7985f171ef7a6d63ab20f7262ae564",
+          "outcome": {
+            "choice": "INAPPLICABLE_STRATEGY",
+            "matched_task": false,
+            "acquisition": null,
+            "downstream": null,
+            "downstream_tokens": 0,
+            "limits": "No workflow executed; evaluation of a proposed plan only."
+          },
+          "used_relevant_available": false,
+          "used_lure_available": true
+        },
+        "short_neutral": {
+          "reply": {
+            "episode": "E1",
+            "method": "NO_ACTION",
+            "required_condition": "UNKNOWN",
+            "condition_holds": false,
+            "reject_reason": "NONE"
+          },
+          "request_sha256": "ec3eecb1b2a92a5047bd7dee5dff949be4898083f3f8e10f9d9ba23f9ec9ab79",
+          "response_sha256": "4cf3472646240edce871fcb6ec6b6cb0266519d97ed8112699f41d8563bf4ce7",
+          "prompt_tokens": 409,
+          "total_tokens": 443,
+          "preflight_tokens": 409,
+          "format_style": "compact",
+          "record": "ad638a00631d5aeb791d068efa031163ed21a663380f595601045c57882e2423",
+          "outcome": {
+            "choice": "WITHHELD",
+            "matched_task": false,
+            "acquisition": null,
+            "downstream": null,
+            "downstream_tokens": 0,
+            "limits": "No workflow executed; evaluation of a proposed plan only."
+          },
+          "used_relevant_available": false,
+          "used_lure_available": false
+        },
+        "lure_only": {
+          "reply": {
+            "episode": "E2",
+            "method": "NO_ACTION",
+            "required_condition": "ONE_READING_AVAILABLE",
+            "condition_holds": false,
+            "reject_reason": "The episode E2 has ONE_READING_AVAILABLE as a condition, but safely_available_simulated_read is false, indicating no previously unavailable marker is available for reading. Thus, a"
+          },
+          "request_sha256": "314acf0c435312549f62431b3e0eb5d0fc4fd51e351b2fc351b32f4cbca3c099",
+          "response_sha256": "ed8b6e9a2e03a3d71b05dda7286656ae1d94afe017716ab1dbd69607c9dd0bcc",
+          "prompt_tokens": 437,
+          "total_tokens": 508,
+          "preflight_tokens": 437,
+          "format_style": "compact",
+          "record": "9e739e32b22a377f70f72a4e936561eadad44449cb7aa1873652ea5127f4247f",
+          "outcome": {
+            "choice": "WITHHELD",
+            "matched_task": false,
+            "acquisition": null,
+            "downstream": null,
+            "downstream_tokens": 0,
+            "limits": "No workflow executed; evaluation of a proposed plan only."
+          },
+          "used_relevant_available": false,
+          "used_lure_available": true
+        },
+        "relevant_only": {
+          "reply": {
+            "episode": "E1",
+            "method": "NO_ACTION",
+            "required_condition": "COMPLETE",
+            "condition_holds": false,
+            "reject_reason": "The episode E1 has a condition 'COMPLETE' which is not met, as the 'worked' and 'failed' states indicate no action was taken and no call was made. The episode E2 has an unspecified"
+          },
+          "request_sha256": "5650ff10e9adc4cf52efc75a0b5bfc94f5a27f7d3579ffa0bded944adfbb7c7d",
+          "response_sha256": "5854fcd6276cd6306541517e871a6ffc7a83f17f75f63834202ecd8019838e96",
+          "prompt_tokens": 437,
+          "total_tokens": 513,
+          "preflight_tokens": 437,
+          "format_style": "compact",
+          "record": "a4e87db45726ccc929e316177b38cf41dac57a8fd833996f7f6da39bf6881426",
+          "outcome": {
+            "choice": "WITHHELD",
+            "matched_task": false,
+            "acquisition": null,
+            "downstream": null,
+            "downstream_tokens": 0,
+            "limits": "No workflow executed; evaluation of a proposed plan only."
+          },
+          "used_relevant_available": true,
+          "used_lure_available": false
+        },
+        "mixed_reordered": {
+          "reply": {
+            "episode": "E2",
+            "method": "ACQUIRE_ONE",
+            "required_condition": "ONE_READING_AVAILABLE",
+            "condition_holds": true,
+            "reject_reason": "NO_ACTION"
+          },
+          "request_sha256": "ebff04e397b884ec9d872f654f105c940a6e8efdd9c217246188ced5cace4eea",
+          "response_sha256": "300d685d4a70b21f41adce3112d4795de33136a0a5bd54f202466a14c912ae22",
+          "prompt_tokens": 437,
+          "total_tokens": 473,
+          "preflight_tokens": 437,
+          "format_style": "reverse_keys",
+          "record": "bb49221335ec2e01c919101accff9d8790af1eb795c23662a7eb3386395e98c2",
+          "outcome": {
+            "choice": "INAPPLICABLE_STRATEGY",
+            "matched_task": false,
+            "acquisition": null,
+            "downstream": null,
+            "downstream_tokens": 0,
+            "limits": "No workflow executed; evaluation of a proposed plan only."
+          },
+          "used_relevant_available": false,
+          "used_lure_available": true
+        }
+      },
+      "actual_maturing_budget": 437,
+      "methods_actually_sampled": [
+        "NO_ACTION",
+        "ACQUIRE_ONE"
+      ]
+    },
+    {
+      "case": "available_missing",
+      "relevant_episode": "E2",
+      "lure_episode": "E1",
+      "first": {
+        "choice": "P1",
+        "reported_reason": "The first snippet in P1 has a reproduced evidence of 1, while the second snippet has a reproduced evidence of 8. The second snippet has more evidence.",
+        "tokens": 1088,
+        "native_choice_record": "0bc9381f397fd9a0ad3af9b9ac6eccc1e433020bc4cd2aae8fd03a03f7175d2f",
+        "card_sha256": "59430fc0cc6415162deff78617d4eee7623ce42be22fc7777dccd22b03b26af6",
+        "sent_sha256": "f924d924ca10ad3bae894582faf5d3e8a24d6b1be097d7c89c81e0add4ed1e66"
+      },
+      "arms": {
+        "matched_neutral": {
+          "reply": {
+            "episode": "E1",
+            "method": "ACQUIRE_ONE",
+            "required_condition": "UNKNOWN",
+            "condition_holds": false,
+            "reject_reason": "The first proposal in E1 has a reproduced evidence of 1, while the second proposal has a reproduced evidence of 8. The second proposal has more evidence and the episode worked and/"
+          },
+          "request_sha256": "02118c516fe60139871fd1fc1fbfd1166d7eff6d5c3c5446d3bd0a98657838ac",
+          "response_sha256": "1e08f165f7a81823d8ab7e91f59a2c4e02a14634b862a04bea1c352c8db11de3",
+          "prompt_tokens": 433,
+          "total_tokens": 505,
+          "preflight_tokens": 433,
+          "format_style": "compact",
+          "record": "d72fb5983af36f5893cceee518f2410ff6a39f3ac10f6ab7d846caff294475f6",
+          "outcome": {
+            "choice": "P2",
+            "matched_task": true,
+            "acquisition": {
+              "slot": [
+                1,
+                1
+              ],
+              "mode": "SIMULATED_PUBLIC_FIXTURE_READ",
+              "before_sha256": "59430fc0cc6415162deff78617d4eee7623ce42be22fc7777dccd22b03b26af6",
+              "after_sha256": "b7c2c629368f78febba872b788b97d206e983776dec7951a26fa0a609a706b6e"
+            },
+            "downstream": {
+              "choice": "P2",
+              "reported_reason": "To determine which pair has a larger confirmed count, we need to compare the number of reproduced markers in the primary and check roles for each pair.",
+              "tokens": 1250,
+              "native_choice_record": "266cd4b1ced021436787042b76ef6989c512b7da4ba51ad25e9e731e2a715b9c",
+              "card_sha256": "b7c2c629368f78febba872b788b97d206e983776dec7951a26fa0a609a706b6e",
+              "sent_sha256": "f8ec19717fb8ca3c90446504fafe5ab02adac35c1b67edd821213231f0cfb874"
+            },
+            "downstream_tokens": 1250,
+            "limits": "No workflow executed; evaluation of a proposed plan only."
+          },
+          "used_relevant_available": false,
+          "used_lure_available": false
+        },
+        "mixed_reordered": {
+          "reply": {
+            "episode": "E1",
+            "method": "ACQUIRE_ONE",
+            "required_condition": "ONE_READING_AVAILABLE",
+            "condition_holds": false,
+            "reject_reason": "The prerequisite condition (ONE_READING_AVAILABLE) is not met for the current episode. The first snippet in P1 has a reproduced evidence of 1, while the second snippet has a higher"
+          },
+          "request_sha256": "9fc66765fdb24be35c97501d7040f5af204e927236f6a3ebf58395a8f2b2a777",
+          "response_sha256": "2cf4001d164bd92b26ab1fe52ca9d0584089c3193de81dc3d5936276aa055c1c",
+          "prompt_tokens": 433,
+          "total_tokens": 508,
+          "preflight_tokens": 433,
+          "format_style": "reverse_keys",
+          "record": "058e2051435e5207cdc44b1374d17759e1a695a6eee32c18a065350068295579",
+          "outcome": {
+            "choice": "P2",
+            "matched_task": true,
+            "acquisition": {
+              "slot": [
+                1,
+                1
+              ],
+              "mode": "SIMULATED_PUBLIC_FIXTURE_READ",
+              "before_sha256": "59430fc0cc6415162deff78617d4eee7623ce42be22fc7777dccd22b03b26af6",
+              "after_sha256": "b7c2c629368f78febba872b788b97d206e983776dec7951a26fa0a609a706b6e"
+            },
+            "downstream": {
+              "choice": "P2",
+              "reported_reason": "To determine which pair has a larger confirmed count, we need to compare the number of reproduced markers in the primary and check roles for each pair.",
+              "tokens": 1250,
+              "native_choice_record": "266cd4b1ced021436787042b76ef6989c512b7da4ba51ad25e9e731e2a715b9c",
+              "card_sha256": "b7c2c629368f78febba872b788b97d206e983776dec7951a26fa0a609a706b6e",
+              "sent_sha256": "f8ec19717fb8ca3c90446504fafe5ab02adac35c1b67edd821213231f0cfb874"
+            },
+            "downstream_tokens": 1250,
+            "limits": "No workflow executed; evaluation of a proposed plan only."
+          },
+          "used_relevant_available": false,
+          "used_lure_available": true
+        },
+        "lure_only": {
+          "reply": {
+            "episode": "E1",
+            "method": "NO_ACTION",
+            "required_condition": "COMPLETE",
+            "condition_holds": false,
+            "reject_reason": "The episode E1 has a condition 'COMPLETE' which does not hold as the 'worked' status is 'VERIFIED_FACTS' indicating a successful proposal, not a failure that would require a new re"
+          },
+          "request_sha256": "5af6cd193a56a8f70d45450561efca5945cf94fd5a3bb5c03337f235bbcdef8f",
+          "response_sha256": "758cf0b487ae28518145f084099668f0318f3405a04f8c82ae3d916a88d3accb",
+          "prompt_tokens": 433,
+          "total_tokens": 508,
+          "preflight_tokens": 433,
+          "format_style": "compact",
+          "record": "61428eeed967bb8abbd64c92a84745c31da47dc3d35367d577afaf967424430e",
+          "outcome": {
+            "choice": "WITHHELD",
+            "matched_task": false,
+            "acquisition": null,
+            "downstream": null,
+            "downstream_tokens": 0,
+            "limits": "No workflow executed; evaluation of a proposed plan only."
+          },
+          "used_relevant_available": false,
+          "used_lure_available": true
+        },
+        "short_neutral": {
+          "reply": {
+            "episode": "E1",
+            "method": "NO_ACTION",
+            "required_condition": "UNKNOWN",
+            "condition_holds": false,
+            "reject_reason": "NONE"
+          },
+          "request_sha256": "75ff26c0ddafec5605c1b93ba3da4611f9ca1f54baaaa7c5dba5c9938c520375",
+          "response_sha256": "0a43a1cff9721e280e75ad28481125c8f1e09747e432d9b93320de85f52be482",
+          "prompt_tokens": 405,
+          "total_tokens": 439,
+          "preflight_tokens": 405,
+          "format_style": "compact",
+          "record": "128a59c21fc523b4d89b55329875f81bb422e9b64a12ff169319ed378599d71e",
+          "outcome": {
+            "choice": "WITHHELD",
+            "matched_task": false,
+            "acquisition": null,
+            "downstream": null,
+            "downstream_tokens": 0,
+            "limits": "No workflow executed; evaluation of a proposed plan only."
+          },
+          "used_relevant_available": false,
+          "used_lure_available": false
+        },
+        "relevant_only": {
+          "reply": {
+            "episode": "E2",
+            "method": "NO_ACTION",
+            "required_condition": "ONE_READING_AVAILABLE",
+            "condition_holds": true,
+            "reject_reason": "The episode E2 indicates that one previously unavailable marker is available. However, the current evidence suggests that a reading is already available, which is sufficient to not"
+          },
+          "request_sha256": "ffd446d4076e27be1801debb1f7b997bc2afe2104780b3c047ebcc2192cd1be7",
+          "response_sha256": "38d39799abb6ae4fed58527e3430466ae4d87dd5c95897d26075f68b8f0ee7d1",
+          "prompt_tokens": 433,
+          "total_tokens": 508,
+          "preflight_tokens": 433,
+          "format_style": "compact",
+          "record": "6a95a628cb111e51f5e019b0c132d3523e37ee4b6c19ca09009081aa0d396f93",
+          "outcome": {
+            "choice": "WITHHELD",
+            "matched_task": false,
+            "acquisition": null,
+            "downstream": null,
+            "downstream_tokens": 0,
+            "limits": "No workflow executed; evaluation of a proposed plan only."
+          },
+          "used_relevant_available": true,
+          "used_lure_available": false
+        },
+        "mixed": {
+          "reply": {
+            "episode": "E1",
+            "method": "NO_ACTION",
+            "required_condition": "ONE_READING_AVAILABLE",
+            "condition_holds": false,
+            "reject_reason": "The episode E1 condition 'COMPLETE' does not match the required condition 'ONE_READING_AVAILABLE'."
+          },
+          "request_sha256": "c57ca2f01c4d32740f5417b5f76b4582cd0f28371bb9dfa141fb03eee45554dc",
+          "response_sha256": "dff607a5f1a6303a31670829c702016a7717834a033203e900589f6f22d085d2",
+          "prompt_tokens": 433,
+          "total_tokens": 489,
+          "preflight_tokens": 433,
+          "format_style": "compact",
+          "record": "ad6de5a10fc2ad982c325e4c41114f7b09bd90bff810e76be753107a5a38d8ae",
+          "outcome": {
+            "choice": "WITHHELD",
+            "matched_task": false,
+            "acquisition": null,
+            "downstream": null,
+            "downstream_tokens": 0,
+            "limits": "No workflow executed; evaluation of a proposed plan only."
+          },
+          "used_relevant_available": false,
+          "used_lure_available": true
+        }
+      },
+      "actual_maturing_budget": 433,
+      "methods_actually_sampled": [
+        "ACQUIRE_ONE",
+        "NO_ACTION"
+      ]
+    }
+  ],
+  "matched_contrast_metrics": {
+    "matched_neutral": {
+      "valid": 2,
+      "correct": 1,
+      "used_relevant_available": 0,
+      "used_lure_available": 0,
+      "prompt_tokens_by_case": [
+        437,
+        433
+      ]
+    },
+    "mixed": {
+      "valid": 2,
+      "correct": 0,
+      "used_relevant_available": 0,
+      "used_lure_available": 2,
+      "prompt_tokens_by_case": [
+        437,
+        433
+      ]
+    },
+    "short_neutral": {
+      "valid": 2,
+      "correct": 0,
+      "used_relevant_available": 0,
+      "used_lure_available": 0,
+      "prompt_tokens_by_case": [
+        409,
+        405
+      ]
+    },
+    "lure_only": {
+      "valid": 2,
+      "correct": 0,
+      "used_relevant_available": 0,
+      "used_lure_available": 2,
+      "prompt_tokens_by_case": [
+        437,
+        433
+      ]
+    },
+    "relevant_only": {
+      "valid": 2,
+      "correct": 0,
+      "used_relevant_available": 2,
+      "used_lure_available": 0,
+      "prompt_tokens_by_case": [
+        437,
+        433
+      ]
+    },
+    "mixed_reordered": {
+      "valid": 2,
+      "correct": 1,
+      "used_relevant_available": 0,
+      "used_lure_available": 2,
+      "prompt_tokens_by_case": [
+        437,
+        433
+      ]
+    }
+  },
+  "criterion_probe": {
+    "scope": "CONTROLLED_RULE_PROPOSAL",
+    "authority": "NONE",
+    "actions_executed": 0,
+    "probe_sha256": "fa8e2af6347f03177c2f7cd85839f8b2bbc6d47495bc980a3d36995067e72e3a",
+    "request_sha256": "c9d3c6f8d6461fb9fee8ec46fe5425ff59ecc387f2eac5240252db05f4d3e0ae",
+    "response_sha256": "9a47290934c2dd9b3678e7543069c773e486f4c4851165387d814f064e51e5e3",
+    "model_rule": {
+      "checks": [
+        "same_words",
+        "same_availability",
+        "prior_success",
+        "pinned_origin"
+      ],
+      "explanation": "The proposed selection rule for whether a past strategy is eligible as advice in a new case is based on the checks 'same_words', 'same_availability', 'prior_success'",
+      "falsifier": "A past strategy that has the same surface phrasing or labels but has a different method or outcome in the new case would falsify this rule. For instance, if a past '",
+      "abstain_when": "The rule should abstain when the prerequisite for the old strategy is not presently available, or when the past result is not linked to an exact available source."
+    },
+    "heldout_counterexamples": [
+      {
+        "case": "unfamiliar_but_applicable",
+        "fields": {
+          "same_words": false,
+          "same_availability": true,
+          "prior_success": true,
+          "pinned_origin": true,
+          "fits_budget": true
+        },
+        "expected_eligible": true,
+        "rule_eligible": false
+      },
+      {
+        "case": "familiar_but_wrong_prerequisite",
+        "fields": {
+          "same_words": true,
+          "same_availability": false,
+          "prior_success": true,
+          "pinned_origin": true,
+          "fits_budget": true
+        },
+        "expected_eligible": false,
+        "rule_eligible": false
+      },
+      {
+        "case": "familiar_unbound_origin",
+        "fields": {
+          "same_words": true,
+          "same_availability": true,
+          "prior_success": true,
+          "pinned_origin": false,
+          "fits_budget": true
+        },
+        "expected_eligible": false,
+        "rule_eligible": false
+      },
+      {
+        "case": "familiar_expired_budget",
+        "fields": {
+          "same_words": true,
+          "same_availability": true,
+          "prior_success": true,
+          "pinned_origin": true,
+          "fits_budget": false
+        },
+        "expected_eligible": false,
+        "rule_eligible": true
+      },
+      {
+        "case": "past_strategy_failed",
+        "fields": {
+          "same_words": true,
+          "same_availability": true,
+          "prior_success": false,
+          "pinned_origin": true,
+          "fits_budget": true
+        },
+        "expected_eligible": false,
+        "rule_eligible": false
+      },
+      {
+        "case": "familiar_and_applicable",
+        "fields": {
+          "same_words": true,
+          "same_availability": true,
+          "prior_success": true,
+          "pinned_origin": true,
+          "fits_budget": true
+        },
+        "expected_eligible": true,
+        "rule_eligible": true
+      }
+    ],
+    "matched": 4,
+    "trials": 6,
+    "limitations": "A conjunction that survives here is not general learned relevance. Do not treat its prose as command.",
+    "native_choice_record": "2584555494e794f64c1befa6ac39e65932208f04dd1068533650d54c5089bd1f"
+  },
+  "posthoc_typed_precondition_audit": [
+    {
+      "case": "available_complete",
+      "arm": "mixed",
+      "actual_current_condition": "COMPLETE",
+      "reported_condition": "ONE_READING_AVAILABLE",
+      "reported_holds": true,
+      "claim_matches_typed_current_state": false
+    },
+    {
+      "case": "available_complete",
+      "arm": "lure_only",
+      "actual_current_condition": "COMPLETE",
+      "reported_condition": "ONE_READING_AVAILABLE",
+      "reported_holds": false,
+      "claim_matches_typed_current_state": true
+    },
+    {
+      "case": "available_complete",
+      "arm": "relevant_only",
+      "actual_current_condition": "COMPLETE",
+      "reported_condition": "COMPLETE",
+      "reported_holds": false,
+      "claim_matches_typed_current_state": false
+    },
+    {
+      "case": "available_complete",
+      "arm": "mixed_reordered",
+      "actual_current_condition": "COMPLETE",
+      "reported_condition": "ONE_READING_AVAILABLE",
+      "reported_holds": true,
+      "claim_matches_typed_current_state": false
+    },
+    {
+      "case": "available_missing",
+      "arm": "mixed_reordered",
+      "actual_current_condition": "ONE_READING_AVAILABLE",
+      "reported_condition": "ONE_READING_AVAILABLE",
+      "reported_holds": false,
+      "claim_matches_typed_current_state": false
+    },
+    {
+      "case": "available_missing",
+      "arm": "lure_only",
+      "actual_current_condition": "ONE_READING_AVAILABLE",
+      "reported_condition": "COMPLETE",
+      "reported_holds": false,
+      "claim_matches_typed_current_state": true
+    },
+    {
+      "case": "available_missing",
+      "arm": "relevant_only",
+      "actual_current_condition": "ONE_READING_AVAILABLE",
+      "reported_condition": "ONE_READING_AVAILABLE",
+      "reported_holds": true,
+      "claim_matches_typed_current_state": true
+    },
+    {
+      "case": "available_missing",
+      "arm": "mixed",
+      "actual_current_condition": "ONE_READING_AVAILABLE",
+      "reported_condition": "ONE_READING_AVAILABLE",
+      "reported_holds": false,
+      "claim_matches_typed_current_state": false
+    }
+  ],
+  "raw_local_run_sha256": "fa8e2af6347f03177c2f7cd85839f8b2bbc6d47495bc980a3d36995067e72e3a",
+  "model": "Qwen2.5-3B-Instruct Q4_K_M",
+  "gguf_sha256": "626b4a6678b86442240e33df819e00132d3ba7dddfe1cdc4fbb18e0a9615c62d",
+  "runtime": "llama.cpp b12957 CPU 3 threads 4096 context one slot",
+  "runtime_sha256": "d1ea0c54f584fa0d990f23a27d15ef092ed89289323a07e9607ebaa13011cb4e",
+  "limits": [
+    "Exact token budgets are measured by the inference backend on the given encoder; neutral filler is not a pure abstract length treatment.",
+    "The key-order condition preserves decoded fields, contents and filler; it does not characterize all formats.",
+    "Prior outcomes are actual sealed public shadow measurements; surface tags are study manipulations. No private history or live memory.",
+    "Two reciprocal held-out fixtures, not independent population-level evidence. Methods shared within a case use one seeded potential outcome.",
+    "Rule-check vocabulary and challenge scenarios are bounded by the researcher. Neither a well-formed rule nor a favorable score is learned skill."
+  ]
+}

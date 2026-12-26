@@ -543,6 +543,33 @@ class WorkingMemoryBuffer:
 
         return consolidated_ids
 
+    def current_empirical_execution_records(self) -> Dict[str, Tuple[str, str, int, str, str]]:
+        """Return exact records keyed by eligible active slot, not independent witnesses."""
+        guard = self.source_guard
+        if guard is None:
+            return {}
+        records: Dict[str, Tuple[str, str, int, str, str]] = {}
+        for chunk in self._active_chunks.values():
+            attr = chunk.source_attribution
+            prov = attr.provenance
+            if (
+                attr.source_type == SourceType.EMPIRICAL_OBSERVATION
+                and attr.veracity_state == VeracityState.VERIFIED_EMPIRICAL
+                and prov is not None
+                and attr.assertion.strip() == chunk.assertion
+                and chunk.chunk_id not in self._recalled_chunk_ids
+                and guard.filter_working_memory_candidates(
+                    [attr.attribution_id], require_verified=True
+                ) == [attr]
+            ):
+                # Exact execution-record equality, not source independence.
+                # Labels, attribution IDs and registration times are not observations.
+                records[chunk.chunk_id] = (
+                    prov.tool, prov.target, prov.exit_code,
+                    prov.execution_lock_sha256, prov.stdout_sha256,
+                )
+        return records
+
     def metacognitive_assessment(self) -> MetacognitiveAssessment:
         """Evaluates epistemic health and readiness of current active working memory."""
         if not self._active_chunks:
@@ -558,25 +585,9 @@ class WorkingMemoryBuffer:
 
         chunks = list(self._active_chunks.values())
         total = len(chunks)
-        # Only a currently admitted empirical record counts as grounding.
-        # Without a configured guard, source claims may remain visible but
-        # cannot make a FOCUSED_SUFFICIENCY readiness assertion.
-        empirical_count = 0
-        if self.source_guard is not None:
-            for chunk in chunks:
-                attr = chunk.source_attribution
-                canonical = self.source_guard.attributions.get(attr.attribution_id)
-                if (
-                    attr.source_type == SourceType.EMPIRICAL_OBSERVATION
-                    and attr.veracity_state == VeracityState.VERIFIED_EMPIRICAL
-                    and canonical == attr
-                    and attr.assertion.strip() == chunk.assertion
-                    and chunk.chunk_id not in self._recalled_chunk_ids
-                    and self.source_guard.filter_working_memory_candidates(
-                        [attr.attribution_id], require_verified=True
-                    )
-                ):
-                    empirical_count += 1
+        empirical_records = self.current_empirical_execution_records()
+        empirical_count = len(set(empirical_records.values()))
+        duplicate_empirical = len(empirical_records) - empirical_count
         empirical_ratio = empirical_count / total
         avg_salience = sum(c.salience for c in chunks) / total
 
@@ -630,6 +641,8 @@ class WorkingMemoryBuffer:
         historical_conflicts = len(contested_concepts - paired_concepts)
         contradiction_count = len(contradiction_pairs) + historical_conflicts
         diagnostics: List[str] = []
+        if duplicate_empirical:
+            diagnostics.append(f"DUPLICATE_EMPIRICAL_OBSERVATIONS: {duplicate_empirical}")
         if contested_concepts:
             diagnostics.append(f"RECALLED_CONTESTED_CONCEPTS: {len(contested_concepts)}")
         if unresolved_recall:

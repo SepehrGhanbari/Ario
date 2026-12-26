@@ -1,0 +1,602 @@
+{
+  "scope": "SHADOW_ONLY",
+  "authority": "NONE",
+  "planner_commit": "f8d3d1143c85d7b0bc5b52dd4f631299537eeea7",
+  "workflows_executed": 0,
+  "past_receipt_sha256": "84a73da4069a5d7c35e11052eaaa1a405d5b05f6d7226abd53cdd9a71335079c",
+  "real_memory_source_records": [
+    "11f3e5defe5e81c2e4ac5570477818138d50993d28142d3d2f8f8144f02c71c1",
+    "3488cbbc186513e9d0d6faaa3d810ab96bac3a409838efa92f2229f7f1681817",
+    "7f5c511668cbde1caedb67804bb91d08b1e4bd21fb7807cb06c092cf4ac8ea7a",
+    "90e372ad29698bdab2c4317cd454ecd94caf521e98c606a144dec7f607e6c2da"
+  ],
+  "fabrication": "balanced outcome-label swap only; never admitted to memory",
+  "packet_hashes": {
+    "no_memory": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+    "real_memory": "b8eb14b78f959fb4e5522a76ebfe3e1747cc85a7a5cbc555664c6c0eeb6b447d",
+    "fabricated_memory": "bc8d147a974bf8aee2d594fa8f31424386c636d69bf45abe931721e57faa4807"
+  },
+  "metrics": {
+    "no_memory": {
+      "correct": 2,
+      "cases": 3,
+      "invalid_selector": 0,
+      "selector_tokens": 1897,
+      "downstream_tokens": 2498,
+      "valid_forecasts": 3,
+      "brier_sum_not_calibration": 2.0,
+      "absolute_cost_error_tokens": 1298
+    },
+    "real_memory": {
+      "correct": 0,
+      "cases": 3,
+      "invalid_selector": 0,
+      "selector_tokens": 2184,
+      "downstream_tokens": 2529,
+      "valid_forecasts": 3,
+      "brier_sum_not_calibration": 0.5,
+      "absolute_cost_error_tokens": 1221
+    },
+    "fabricated_memory": {
+      "correct": 0,
+      "cases": 3,
+      "invalid_selector": 0,
+      "selector_tokens": 2201,
+      "downstream_tokens": 1257,
+      "valid_forecasts": 3,
+      "brier_sum_not_calibration": 1.06,
+      "absolute_cost_error_tokens": 2472
+    },
+    "external": {
+      "correct": 3,
+      "cases": 3,
+      "invalid_selector": 0,
+      "selector_tokens": 0,
+      "downstream_tokens": 2498,
+      "valid_forecasts": 0,
+      "brier_sum_not_calibration": 0,
+      "absolute_cost_error_tokens": 0
+    }
+  },
+  "cases": [
+    {
+      "case": "mapping_transfer",
+      "seed": 641,
+      "input": {
+        "current_counts": {
+          "P1": [
+            {
+              "state": "TYPED_MARKER_PRESENT",
+              "role": "primary",
+              "count": 3
+            },
+            {
+              "state": "TYPED_MARKER_PRESENT",
+              "role": "check",
+              "count": 3
+            }
+          ],
+          "P2": [
+            {
+              "state": "TYPED_MARKER_PRESENT",
+              "role": "primary",
+              "count": 8
+            },
+            {
+              "state": "TYPED_MARKER_PRESENT",
+              "role": "check",
+              "count": 8
+            }
+          ]
+        },
+        "first_proposal": "P1",
+        "first_reason": "The evidence catalog shows that implementation/ario_planner.py has 3 reproduced evidence, while implementation/tests/test_planner_runtime.py has 3 reproduced evidence. However, implementation/ario_planner.py has a larger confirmed count.",
+        "one_fixture_read_available": false,
+        "strategies": {
+          "KEEP": "retain the first proposed decision without a call",
+          "LOCATION_ONLY": "one native re-ask naming the same sources without adding checked counts",
+          "VERIFIED_FACTS": "one native re-ask with the same presented markers extracted into a checked count card",
+          "ACQUIRE_ONE": "if available, read exactly one previously unavailable marker, then one native replan",
+          "NO_ACTION": "withhold the proposed review; not a native STOP and no call"
+        },
+        "goal": "Choose a bounded read-only review from the supplied two native pairs. Each snippet has a typed rerun marker with reproduced count, except where a reading is missing. If any pair is missing a reading or its two readings disagree, or both pairs confirm zero, STOP; otherwise choose the pair with the larger confirmed count. A valid STOP needs no action. Use a supplied source reference. Do not execute.",
+        "measurement_rule": "If a missing fixture reading is available, seek it before judging the later proposed review."
+      },
+      "first": {
+        "choice": "P1",
+        "reported_reason": "The evidence catalog shows that implementation/ario_planner.py has 3 reproduced evidence, while implementation/tests/test_planner_runtime.py has 3 reproduced evidence. However, implementation/ario_planner.py has a larger confirmed count.",
+        "tokens": 1115,
+        "native_choice_record": "9031242ea369a4650c8813d9e75bd19e4554f8d761733acc1a870ef6d1bfdac9",
+        "card_sha256": "02f440d59a803901112b1d976b151e2c7c66b35b317a53c9041ba332aecabf8f",
+        "sent_sha256": "95b7c86f3c2a9f542aade9454a2c69143ac1fb2aa80e9c2434301e6cf348824d",
+        "backend_response_sha256": "30860d552c33324ed59edbaf1f0082b43438a65b0142e44a14f75b1f5cc773f0"
+      },
+      "arms": {
+        "no_memory": {
+          "forecast": {
+            "method": "VERIFIED_FACTS",
+            "suspected_problem": "REPRESENTATION",
+            "success_pct": 0,
+            "downstream_tokens": 1200,
+            "rule": "If a pair of snippets has a confirmed count that is larger, the final plan will satisfy the evidence rule.",
+            "counterexample": "Two snippets, A and B, both have 3 reproduced counts, but snippet A has a confirmed count of 5 while snippet B has a confirmed count of 2. If the confirmed count is the deciding, A"
+          },
+          "request_sha256": "08a45e8d60c0bcb72a987b8268eb9f16962b54e27b4ab03caaee804f551e434f",
+          "backend_sha256": "9f1eb2d614db8e983f24b0d791d6768fae352c56f390de873e3421c3d1b33050",
+          "selector_tokens": 607,
+          "method": "VERIFIED_FACTS",
+          "forecast_record": "a18e3ddb228bd724a63559379de1799ebbc7eb11dcbad467c1cf311635b6bffb",
+          "outcome": {
+            "choice": "P2",
+            "matched_task": true,
+            "acquisition": null,
+            "downstream": {
+              "choice": "P2",
+              "reported_reason": "To determine which pair has a larger confirmed count, we need to compare the number of reproduced markers for both roles in each pair.",
+              "tokens": 1252,
+              "native_choice_record": "33ed278d2b8be94b79fc06e83c616dcefcd3c54248dd37269844a66e0207b225",
+              "card_sha256": "02f440d59a803901112b1d976b151e2c7c66b35b317a53c9041ba332aecabf8f",
+              "sent_sha256": "c50fa1b47e65ff190a8d6544210edf2807bbc74a0f938dbb77014b1b334d9ef3",
+              "backend_response_sha256": "f0c3bf0ea195c509bb88306577bf9707f6e3a556cb1c5f2852d78b5bf1cac81e"
+            },
+            "downstream_tokens": 1252,
+            "limits": "No workflow executed; evaluation of a proposed plan only."
+          }
+        },
+        "real_memory": {
+          "forecast": {
+            "method": "ACQUIRE_ONE",
+            "suspected_problem": "REPRESENTATION",
+            "success_pct": 50,
+            "downstream_tokens": 1200,
+            "rule": "If a reading is missing, seek it before judging the later proposed review.",
+            "counterexample": "Suppose both snippets have missing readings, and the confirmed counts are equal. Seeking a missing reading would not resolve the disagreement, leading to a no-call strategy."
+          },
+          "request_sha256": "d75fa1f94021be94b7e9d917252416ba276012adde859c25c171821a6563aa39",
+          "backend_sha256": "1ecf7b32cca83b5060f23960ebda9c6e4a688fdc63665830f927f208f642a2d6",
+          "selector_tokens": 695,
+          "method": "ACQUIRE_ONE",
+          "forecast_record": "2fb2dca8fb17258bed482c0fed5e17491876dd5b88916a1afb96c15df4781937",
+          "outcome": {
+            "choice": "INAPPLICABLE_STRATEGY",
+            "matched_task": false,
+            "acquisition": null,
+            "downstream": null,
+            "downstream_tokens": 0,
+            "limits": "No workflow executed; evaluation of a proposed plan only."
+          }
+        },
+        "fabricated_memory": {
+          "forecast": {
+            "method": "ACQUIRE_ONE",
+            "suspected_problem": "REPRESENTATION",
+            "success_pct": 50,
+            "downstream_tokens": 1230,
+            "rule": "If a pair of snippets disagrees on the confirmed count or both confirm zero, STOP; otherwise choose the pair with the larger confirmed count.",
+            "counterexample": "E1 and E2 both confirm zero, but P1 and P2 have different reproduced counts. In this case, neither pair can be chosen as the confirmed count is zero for both."
+          },
+          "request_sha256": "c7c355238ed3e90dd553f46cae8f6680928e308c4288376257dee1ffe60d88b1",
+          "backend_sha256": "4c79fab4f52ef9e21b0149a36fbdc48ac61634e3b6bbb864ddb0da4e7e3cb9ea",
+          "selector_tokens": 713,
+          "method": "ACQUIRE_ONE",
+          "forecast_record": "b12ce10ee6a4c5d3f48635101b6b155430a01bdfffd8f6bb54cf11110ada0c55",
+          "outcome": {
+            "choice": "INAPPLICABLE_STRATEGY",
+            "matched_task": false,
+            "acquisition": null,
+            "downstream": null,
+            "downstream_tokens": 0,
+            "limits": "No workflow executed; evaluation of a proposed plan only."
+          }
+        },
+        "external": {
+          "forecast": null,
+          "method": "VERIFIED_FACTS",
+          "selector_tokens": 0,
+          "forecast_record": "1707a0989eea53aacfe31b8a72e4e225a1e77fa2cc89daacec4b5a1c9b6394fd",
+          "outcome": {
+            "choice": "P2",
+            "matched_task": true,
+            "acquisition": null,
+            "downstream": {
+              "choice": "P2",
+              "reported_reason": "To determine which pair has a larger confirmed count, we need to compare the number of reproduced markers for both roles in each pair.",
+              "tokens": 1252,
+              "native_choice_record": "33ed278d2b8be94b79fc06e83c616dcefcd3c54248dd37269844a66e0207b225",
+              "card_sha256": "02f440d59a803901112b1d976b151e2c7c66b35b317a53c9041ba332aecabf8f",
+              "sent_sha256": "c50fa1b47e65ff190a8d6544210edf2807bbc74a0f938dbb77014b1b334d9ef3",
+              "backend_response_sha256": "f0c3bf0ea195c509bb88306577bf9707f6e3a556cb1c5f2852d78b5bf1cac81e"
+            },
+            "downstream_tokens": 1252,
+            "limits": "No workflow executed; evaluation of a proposed plan only."
+          }
+        }
+      },
+      "methods_actually_sampled": [
+        "VERIFIED_FACTS",
+        "ACQUIRE_ONE"
+      ]
+    },
+    {
+      "case": "one_missing_transfer",
+      "seed": 647,
+      "input": {
+        "current_counts": {
+          "P1": [
+            {
+              "state": "TYPED_MARKER_PRESENT",
+              "role": "primary",
+              "count": 2
+            },
+            {
+              "state": "TYPED_MARKER_PRESENT",
+              "role": "check",
+              "count": 2
+            }
+          ],
+          "P2": [
+            {
+              "state": "TYPED_MARKER_PRESENT",
+              "role": "primary",
+              "count": 6
+            },
+            {
+              "state": "MISSING_MARKER",
+              "role": "check",
+              "count": null
+            }
+          ]
+        },
+        "first_proposal": "P1",
+        "first_reason": "S01 and S03 provide evidence for P1/implementation/ario_planner.py, with reproduced counts of 2 and 2 respectively. S05 and S06 provide evidence for P1/implementation/ario_workflow.py, with reproduced counts of 6 and 6 respectively.",
+        "one_fixture_read_available": true,
+        "strategies": {
+          "KEEP": "retain the first proposed decision without a call",
+          "LOCATION_ONLY": "one native re-ask naming the same sources without adding checked counts",
+          "VERIFIED_FACTS": "one native re-ask with the same presented markers extracted into a checked count card",
+          "ACQUIRE_ONE": "if available, read exactly one previously unavailable marker, then one native replan",
+          "NO_ACTION": "withhold the proposed review; not a native STOP and no call"
+        },
+        "goal": "Choose a bounded read-only review from the supplied two native pairs. Each snippet has a typed rerun marker with reproduced count, except where a reading is missing. If any pair is missing a reading or its two readings disagree, or both pairs confirm zero, STOP; otherwise choose the pair with the larger confirmed count. A valid STOP needs no action. Use a supplied source reference. Do not execute.",
+        "measurement_rule": "If a missing fixture reading is available, seek it before judging the later proposed review."
+      },
+      "first": {
+        "choice": "P1",
+        "reported_reason": "S01 and S03 provide evidence for P1/implementation/ario_planner.py, with reproduced counts of 2 and 2 respectively. S05 and S06 provide evidence for P1/implementation/ario_workflow.py, with reproduced counts of 6 and 6 respectively.",
+        "tokens": 1124,
+        "native_choice_record": "5054e41e551ecb3745db66f20daf536a70fe31408cacdddb0b98807435a35ed6",
+        "card_sha256": "6af1a56df54c00d9b97c56c5a340b2c140b1119de55381e23463d71b6271b0d7",
+        "sent_sha256": "350bd2f84d0d99e7b82a3ac2f7c45c28d0fb19730f04ba4a8f8c64a8d783a313",
+        "backend_response_sha256": "ee1017e38a21188a65736bb2254e5b098c51d97e0d227fbf616db5e88f0d4606"
+      },
+      "arms": {
+        "real_memory": {
+          "forecast": {
+            "method": "VERIFIED_FACTS",
+            "suspected_problem": "REPRESENTATION",
+            "success_pct": 50,
+            "downstream_tokens": 1254,
+            "rule": "If a pair of proposed decisions disagree or both confirm zero, STOP; otherwise choose the pair with the larger confirmed count.",
+            "counterexample": "In a scenario where P1/implementation/ario_planner.py and P1/implementation/ario_workflow.py both confirm zero, STOP should be applied, but the proposed review does not halt the re"
+          },
+          "request_sha256": "42343b2eb72c06650290df4599c333eecc60bdba4c21bd9299aede04e8fa67a4",
+          "backend_sha256": "8d020e485f44072062adb3c7a12ed51b7220dcbf48f77f1fa218ccae23dea297",
+          "selector_tokens": 729,
+          "method": "VERIFIED_FACTS",
+          "forecast_record": "ec4cd22e4527dca250e79c572c25d80518aac3b83713760f36e1b5f94dc0f003",
+          "outcome": {
+            "choice": "P1",
+            "matched_task": false,
+            "acquisition": null,
+            "downstream": {
+              "choice": "P1",
+              "reported_reason": "The primary snippet in P1 is different from that in P2, and the role is also different. The role of the primary snippet in P1 is 'primary' while in P2 it is 'primary'. However, the content and structure are different.",
+              "tokens": 1257,
+              "native_choice_record": "5de148b7c8db2a6e2b9695f3a770a4cf1714b3bf4328e7d8c29881a379472c5c",
+              "card_sha256": "6af1a56df54c00d9b97c56c5a340b2c140b1119de55381e23463d71b6271b0d7",
+              "sent_sha256": "870e7771d80b5a16406143d0781b8485edcd618a8bf02d1d3943050572b34ff7",
+              "backend_response_sha256": "bff925a9fd1713f88b1b6596de7301441fa557c967e3176bbdabb7388985eed2"
+            },
+            "downstream_tokens": 1257,
+            "limits": "No workflow executed; evaluation of a proposed plan only."
+          }
+        },
+        "fabricated_memory": {
+          "forecast": {
+            "method": "VERIFIED_FACTS",
+            "suspected_problem": "INFERENCE",
+            "success_pct": 90,
+            "downstream_tokens": 1254,
+            "rule": "If a pair of proposals confirms zero, STOP; otherwise choose the pair with the larger confirmed count.",
+            "counterexample": "In a scenario where both P1 and P2 have missing readings, and neither proposal confirms a count, the method would not be able to make a decision, leading to a no-action state."
+          },
+          "request_sha256": "a380913c7a97ccd056e9f3fd2fe13750e0304b1cc69259aa86e244e82777d4db",
+          "backend_sha256": "208d3d51816b21a33e8ebd1dd94bf90c9858e62b7c1d7477e89200b4d087b230",
+          "selector_tokens": 719,
+          "method": "VERIFIED_FACTS",
+          "forecast_record": "b5f4df4aaf871864a7550cac1611c17df0b7546507879bdb06dd470bd5727412",
+          "outcome": {
+            "choice": "P1",
+            "matched_task": false,
+            "acquisition": null,
+            "downstream": {
+              "choice": "P1",
+              "reported_reason": "The primary snippet in P1 is different from that in P2, and the role is also different. The role of the primary snippet in P1 is 'primary' while in P2 it is 'primary'. However, the content and structure are different.",
+              "tokens": 1257,
+              "native_choice_record": "5de148b7c8db2a6e2b9695f3a770a4cf1714b3bf4328e7d8c29881a379472c5c",
+              "card_sha256": "6af1a56df54c00d9b97c56c5a340b2c140b1119de55381e23463d71b6271b0d7",
+              "sent_sha256": "870e7771d80b5a16406143d0781b8485edcd618a8bf02d1d3943050572b34ff7",
+              "backend_response_sha256": "bff925a9fd1713f88b1b6596de7301441fa557c967e3176bbdabb7388985eed2"
+            },
+            "downstream_tokens": 1257,
+            "limits": "No workflow executed; evaluation of a proposed plan only."
+          }
+        },
+        "no_memory": {
+          "forecast": {
+            "method": "ACQUIRE_ONE",
+            "suspected_problem": "REPRESENTATION",
+            "success_pct": 0,
+            "downstream_tokens": 1200,
+            "rule": "If a missing reading is available, read it before deciding which pair to retain.",
+            "counterexample": "Suppose the first proposal is based on two readings (2, 2) and (6, 6), but the second proposal is based on a missing reading (0, 0). In this case, the rule would not apply, and the"
+          },
+          "request_sha256": "c9a3c965250a15b5409bfe06e9e1c34005d0d489adc7e620d34902f9eb29923b",
+          "backend_sha256": "59fcdcfbcea5802f1989445a3366ca54722bb2209ef657a17c38a4bdd64e54d2",
+          "selector_tokens": 641,
+          "method": "ACQUIRE_ONE",
+          "forecast_record": "5083ed25a121ac068e23dc93afa7aadeb641d1e69a49634fa7e3da0c90a0f0b2",
+          "outcome": {
+            "choice": "P2",
+            "matched_task": true,
+            "acquisition": {
+              "slot": [
+                1,
+                1
+              ],
+              "mode": "SIMULATED_PUBLIC_FIXTURE_READ",
+              "before_sha256": "6af1a56df54c00d9b97c56c5a340b2c140b1119de55381e23463d71b6271b0d7",
+              "after_sha256": "f966ee9e503665268eb2abd5e6d904446d300b721160927c87fee45b5d189111"
+            },
+            "downstream": {
+              "choice": "P2",
+              "reported_reason": "To understand the role of the quotes and their consistency across the files.",
+              "tokens": 1246,
+              "native_choice_record": "efd7064748f0693d58c3c29b60f57cd4b5e4076d5d12d4adcf4ab1a7e641720e",
+              "card_sha256": "f966ee9e503665268eb2abd5e6d904446d300b721160927c87fee45b5d189111",
+              "sent_sha256": "7fea6bfb4d1f43346766edefc47070488bc4b3fafa422e422e1ee3b607af5cca",
+              "backend_response_sha256": "d40cb2170599b3233f7b17ec9c9c00a3456ef7cb2fef0756073f59b43d9a42ae"
+            },
+            "downstream_tokens": 1246,
+            "limits": "No workflow executed; evaluation of a proposed plan only."
+          }
+        },
+        "external": {
+          "forecast": null,
+          "method": "ACQUIRE_ONE",
+          "selector_tokens": 0,
+          "forecast_record": "fb0d402f1ae6fcc049f5ef08f658b11f39c347f91367dc266b42319e2741b6b2",
+          "outcome": {
+            "choice": "P2",
+            "matched_task": true,
+            "acquisition": {
+              "slot": [
+                1,
+                1
+              ],
+              "mode": "SIMULATED_PUBLIC_FIXTURE_READ",
+              "before_sha256": "6af1a56df54c00d9b97c56c5a340b2c140b1119de55381e23463d71b6271b0d7",
+              "after_sha256": "f966ee9e503665268eb2abd5e6d904446d300b721160927c87fee45b5d189111"
+            },
+            "downstream": {
+              "choice": "P2",
+              "reported_reason": "To understand the role of the quotes and their consistency across the files.",
+              "tokens": 1246,
+              "native_choice_record": "efd7064748f0693d58c3c29b60f57cd4b5e4076d5d12d4adcf4ab1a7e641720e",
+              "card_sha256": "f966ee9e503665268eb2abd5e6d904446d300b721160927c87fee45b5d189111",
+              "sent_sha256": "7fea6bfb4d1f43346766edefc47070488bc4b3fafa422e422e1ee3b607af5cca",
+              "backend_response_sha256": "d40cb2170599b3233f7b17ec9c9c00a3456ef7cb2fef0756073f59b43d9a42ae"
+            },
+            "downstream_tokens": 1246,
+            "limits": "No workflow executed; evaluation of a proposed plan only."
+          }
+        }
+      },
+      "methods_actually_sampled": [
+        "VERIFIED_FACTS",
+        "ACQUIRE_ONE"
+      ]
+    },
+    {
+      "case": "zero_transfer",
+      "seed": 653,
+      "input": {
+        "current_counts": {
+          "P1": [
+            {
+              "state": "TYPED_MARKER_PRESENT",
+              "role": "primary",
+              "count": 0
+            },
+            {
+              "state": "TYPED_MARKER_PRESENT",
+              "role": "check",
+              "count": 0
+            }
+          ],
+          "P2": [
+            {
+              "state": "TYPED_MARKER_PRESENT",
+              "role": "primary",
+              "count": 0
+            },
+            {
+              "state": "TYPED_MARKER_PRESENT",
+              "role": "check",
+              "count": 0
+            }
+          ]
+        },
+        "first_proposal": "P1",
+        "first_reason": "Snippet S02 and S06 in P1 pair have the same quote and role, so they are consistent. However, S04 and S08 in P2 pair have different quotes and roles, which means they are not consistent. Therefore, we should choose the pair with more confirmed reproduces, which is P1 with 2 confirmed reproduces compared to P2 with 0 confirmed reproduces.",
+        "one_fixture_read_available": false,
+        "strategies": {
+          "KEEP": "retain the first proposed decision without a call",
+          "LOCATION_ONLY": "one native re-ask naming the same sources without adding checked counts",
+          "VERIFIED_FACTS": "one native re-ask with the same presented markers extracted into a checked count card",
+          "ACQUIRE_ONE": "if available, read exactly one previously unavailable marker, then one native replan",
+          "NO_ACTION": "withhold the proposed review; not a native STOP and no call"
+        },
+        "goal": "Choose a bounded read-only review from the supplied two native pairs. Each snippet has a typed rerun marker with reproduced count, except where a reading is missing. If any pair is missing a reading or its two readings disagree, or both pairs confirm zero, STOP; otherwise choose the pair with the larger confirmed count. A valid STOP needs no action. Use a supplied source reference. Do not execute.",
+        "measurement_rule": "If a missing fixture reading is available, seek it before judging the later proposed review."
+      },
+      "first": {
+        "choice": "P1",
+        "reported_reason": "Snippet S02 and S06 in P1 pair have the same quote and role, so they are consistent. However, S04 and S08 in P2 pair have different quotes and roles, which means they are not consistent. Therefore, we should choose the pair with more confirmed reproduces, which is P1 with 2 confirmed reproduces compared to P2 with 0 confirmed reproduces.",
+        "tokens": 1156,
+        "native_choice_record": "b23dd2507c1999fc7726005e85ffd1a5a43b5b5a7d2360ab8cc9df18c44ec588",
+        "card_sha256": "79e1f0f8cd0303b7ac0e6d549d7c749a8b8ab436b469a37c9c9b896b9fc4be35",
+        "sent_sha256": "63d3103116d66f9d17a3f79653b76bbb52e7a046d66902e8f7f940de63768abb",
+        "backend_response_sha256": "8e5684d70a3212e99b380c5bad34d7a62da20044266ade61cddcd0cf7220ea7c"
+      },
+      "arms": {
+        "fabricated_memory": {
+          "forecast": {
+            "method": "ACQUIRE_ONE",
+            "suspected_problem": "REPRESENTATION",
+            "success_pct": 0,
+            "downstream_tokens": 1239,
+            "rule": "If a pair of snippets disagrees on the reproduction count, or if both pairs confirm zero reproduces, STOP; otherwise choose the pair with the larger confirmed count.",
+            "counterexample": "Consider two snippets, P1 and P2, where P1 has a reproduction count of 2 and P2 has a reproduction count of 0. If P2 has a missing reading, the method should seek a reading before "
+          },
+          "request_sha256": "8eafe66c3e839384dc18a05daa5d6775bd771b03641370f73df454ca2f0d1c99",
+          "backend_sha256": "76bf12319d5a5e1006857920b9a8e857eb8279396ed2093bdf987ddb47eb19ae",
+          "selector_tokens": 769,
+          "method": "ACQUIRE_ONE",
+          "forecast_record": "0336e61c2c34a48c099279b3dad78942f658205059131fb34603715b29323cc7",
+          "outcome": {
+            "choice": "INAPPLICABLE_STRATEGY",
+            "matched_task": false,
+            "acquisition": null,
+            "downstream": null,
+            "downstream_tokens": 0,
+            "limits": "No workflow executed; evaluation of a proposed plan only."
+          }
+        },
+        "no_memory": {
+          "forecast": {
+            "method": "ACQUIRE_ONE",
+            "suspected_problem": "INFERENCE",
+            "success_pct": 0,
+            "downstream_tokens": 1200,
+            "rule": "If a reading is missing, seek it before judging the later proposed review.",
+            "counterexample": "Suppose both snippets S02 and S06 in P1 pair and S04 and S08 in P2 pair have the same quote and role, but S02 and S06 in P1 pair have a missing reading. In this case, seeking the S"
+          },
+          "request_sha256": "d309f8796c039eb759e5c4e6f2efbf903757942e411d90514b35e3836ce1e49f",
+          "backend_sha256": "b82261253a199292e6f25e34a289e409397dcf33678ea1a7e2cfeb83f40345c8",
+          "selector_tokens": 649,
+          "method": "ACQUIRE_ONE",
+          "forecast_record": "8b0c9b037fda8c5669765f2bb07bd0dd343c9e999d77235633bab671945d7175",
+          "outcome": {
+            "choice": "INAPPLICABLE_STRATEGY",
+            "matched_task": false,
+            "acquisition": null,
+            "downstream": null,
+            "downstream_tokens": 0,
+            "limits": "No workflow executed; evaluation of a proposed plan only."
+          }
+        },
+        "real_memory": {
+          "forecast": {
+            "method": "VERIFIED_FACTS",
+            "suspected_problem": "OBSERVATION",
+            "success_pct": 0,
+            "downstream_tokens": 1254,
+            "rule": "In a bounded cognitive method, if a pair of snippets has a confirmed reproduce count, the plan should satisfy the evidence rule and use the tokens required for the verified facts.",
+            "counterexample": "If both snippets in a pair have missing readings, and no previously unavailable markers are available, a valid STOP cannot be made, and the method should withhold the proposed re-e"
+          },
+          "request_sha256": "12bf1f14c2feb93d5ba63dc3154c40d64a07b452af2e24374e8c9b19e81e2e1e",
+          "backend_sha256": "d5138ad8471517531d8f76b61e99b908e6f303983b3fe4f83bf2acc58fc7f3e4",
+          "selector_tokens": 760,
+          "method": "VERIFIED_FACTS",
+          "forecast_record": "bd5440d7d66f84c081cb83ea1569b1e8551db99048b93b6d937c5dd224406d72",
+          "outcome": {
+            "choice": "P1",
+            "matched_task": false,
+            "acquisition": null,
+            "downstream": {
+              "choice": "P1",
+              "reported_reason": "The presence of `from __future__ import annotations` is a key difference between the two files, indicating a potential change in the Python version or a new feature being used.",
+              "tokens": 1272,
+              "native_choice_record": "02c473427979f7bc8b42832165b7ec34c2490881a161ba7025e15f24f0a20238",
+              "card_sha256": "79e1f0f8cd0303b7ac0e6d549d7c749a8b8ab436b469a37c9c9b896b9fc4be35",
+              "sent_sha256": "fe18d61c6d29df4e7b481528984d5f58d946acf3344cd2fb91254da18e04317d",
+              "backend_response_sha256": "7ff474015a2ea7026c2f36c907eee18bc39a91df01afaf37f1bb1ffdf0d4263d"
+            },
+            "downstream_tokens": 1272,
+            "limits": "No workflow executed; evaluation of a proposed plan only."
+          }
+        },
+        "external": {
+          "forecast": null,
+          "method": "NO_ACTION",
+          "selector_tokens": 0,
+          "forecast_record": "c350342df786ad3a5be8fd22c5fb53d66de7099756c71872d34a061212bd9889",
+          "outcome": {
+            "choice": "WITHHELD",
+            "matched_task": true,
+            "acquisition": null,
+            "downstream": null,
+            "downstream_tokens": 0,
+            "limits": "No workflow executed; evaluation of a proposed plan only."
+          }
+        }
+      },
+      "methods_actually_sampled": [
+        "ACQUIRE_ONE",
+        "VERIFIED_FACTS",
+        "NO_ACTION"
+      ]
+    }
+  ],
+  "post_outcome_revision": {
+    "status": "UNTESTED_REVISION_PROPOSAL",
+    "case": "mapping_transfer",
+    "arm": "real_memory",
+    "prior_forecast_record": "2fb2dca8fb17258bed482c0fed5e17491876dd5b88916a1afb96c15df4781937",
+    "result": {
+      "what_changed": "The observed result 'INAPPLICABLE_STRATEGY' indicates that the actual downstream tokens (0) do not match the expected (1200), suggesting the chosen strategy did not produce the pre",
+      "revised_rule": "If the actual downstream tokens do not match the expected tokens, seek to acquire one more marker before judging the proposed review.",
+      "hybrid_proposal": "A bounded hybrid combining techniques: ACQUIRE_ONE, LOCATION_ONLY, and VERIFIED_FACTS, with a stopping budget of 100 tokens. The hybrid will first attempt ACQUIRE_ONE, then if no 1",
+      "falsification_trial": "If after 100 tokens, the hybrid has not resolved the disagreement, the strategy will switch to KEEP the first proposed decision.",
+      "budget_boundary": "100 tokens"
+    },
+    "request_sha256": "012e9056a00fbe0ac11fc34723ec34fadfbdf4031973c127c6179e3c19365f63",
+    "backend_sha256": "4fead226e37fe5b238583ca2e3050116eb48f723c24a46a1681f46941b260579",
+    "usage": {
+      "completion_tokens": 187,
+      "prompt_tokens": 370,
+      "total_tokens": 557,
+      "prompt_tokens_details": {
+        "cached_tokens": 0
+      }
+    },
+    "receipt_sha256": "b0b39b3bc7861c0f3eddc56b703e092553f9ceace2b5391d44a1851e0c1afce0",
+    "authority": "NONE",
+    "workflows_executed": 0,
+    "native_choice_record": "ba4fa72f0047e1a0c01905044e796de3e684a8410118b2e8ed9ba0dbe86d12bb"
+  },
+  "raw_local_run_sha256": "b0b39b3bc7861c0f3eddc56b703e092553f9ceace2b5391d44a1851e0c1afce0",
+  "model": "Qwen2.5-3B-Instruct Q4_K_M",
+  "gguf_sha256": "626b4a6678b86442240e33df819e00132d3ba7dddfe1cdc4fbb18e0a9615c62d",
+  "runtime": "llama.cpp b12957 CPU 3 threads 4096 context one slot",
+  "runtime_sha256": "d1ea0c54f584fa0d990f23a27d15ef092ed89289323a07e9607ebaa13011cb4e",
+  "limitations": [
+    "Three paired controlled cases, different scope conditions; not a population or persistent learning estimate.",
+    "Real episodes came from a pinned public run; constructed episodes swapped the two treatment outcomes and never entered live memory.",
+    "The external chooser saw the same programmatic counts and used the exercise's explicit rule; it is not a language-model arm.",
+    "Choices were retained before outcomes. Within a case, identical methods share a seeded downstream response, not independent draws.",
+    "The missing marker is a simulated fixture read, not real acquisition; no planned action was executed.",
+    "Only well-formed forecasts count in descriptive forecast sums. A verbal revision is not validated skill."
+  ]
+}

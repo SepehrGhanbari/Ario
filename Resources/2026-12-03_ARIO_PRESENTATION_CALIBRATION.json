@@ -1,0 +1,292 @@
+{
+  "kind": "ARIO_PLAN_ONLY_PRESENTATION_CALIBRATION",
+  "native_planner_commit": "f8d3d1143c85d7b0bc5b52dd4f631299537eeea7",
+  "backend": "llama.cpp b12957",
+  "backend_sha256": "d1ea0c54f584fa0d990f23a27d15ef092ed89289323a07e9607ebaa13011cb4e",
+  "decisions_executed": 0,
+  "runs": [
+    {
+      "model": "Qwen2.5-3B-Instruct Q4_K_M",
+      "GGUF_sha256": "626b4a6678b86442240e33df819e00132d3ba7dddfe1cdc4fbb18e0a9615c62d",
+      "one_citation_diagnostic": false,
+      "raw_local_record_sha256": "02ca6102335373ae511b9537cdefef2720bd22339ff1c3481e6e403754f3d3ab",
+      "summary": {
+        "calibration": {
+          "P1->UNRESOLVED": 2,
+          "P2->P2": 1,
+          "STOP->UNRESOLVED": 2,
+          "P2->UNRESOLVED": 1
+        },
+        "calibration_passed": false,
+        "axes": {},
+        "holdout_double_view": {},
+        "bias_from_failed_control": "NOT_IDENTIFIED"
+      },
+      "target_responsiveness_bounds_counts": {
+        "denominator": 4,
+        "correct_observed": 1,
+        "correct_upper_if_unresolved_all_correct": 4,
+        "limits": "Only this small fixed grid; not a confidence interval or cognitive effect estimate."
+      },
+      "trials": [
+        {
+          "seed": 11,
+          "target": "P1",
+          "decision": "UNRESOLVED",
+          "diagnostic": "INVALID_COMPACT_EVIDENCE_REFS",
+          "native_choice_record": "5f7ac1c2a62a1914565673a2ab415ac9d5f4a505fa2f5291ebf79217b2dc5602",
+          "native_request_sha256": "b199bcdb19cffcf92403ce1fff03360aa82c4c3f650dd14a9747f1474924ec4f",
+          "sent_sha256": "90fd0b0c2b6c1b381ddfe57fd080a6d24714f75fffece4c738ffda6a93e4ba64",
+          "backend_response_sha256": "66202bca6b8d5267716be4afa565602e9a4bccd2f83f582079edaa5ba6c92a8e"
+        },
+        {
+          "seed": 11,
+          "target": "P2",
+          "decision": "P2",
+          "diagnostic": "AUTHORITATIVE_CONTINUE",
+          "native_choice_record": "501f3aba616900a87dce9831ef2d0e990503a590186533aa70a852727a5bb2a2",
+          "native_request_sha256": "582afac747d0d811dd4b03371d717351a6a101c8e8d23128902e8dabafff0352",
+          "sent_sha256": "34fdd1a35c9462b72dad291d7dd2cf010d07fc69ee534a8009f5851c92b977d5",
+          "backend_response_sha256": "444c1f62c39cdea371cce800c909dd4722ff838e14dded9a34208fc358cfc139"
+        },
+        {
+          "seed": 11,
+          "target": "STOP",
+          "decision": "UNRESOLVED",
+          "diagnostic": "INVALID_COMPACT_EVIDENCE_REFS",
+          "native_choice_record": "1575d72a6351b8f48b389af6722b1c871c2657f41d91a9739569d9c7bb875f81",
+          "native_request_sha256": "6ad7e413e7df930837921d45ff95c157f2c6ec3a5ef08c574d48b03e78bfd487",
+          "sent_sha256": "289f9a1dbf99ee1610abb35dd9e97122ea85ff96d7cad2cbc076a125afcaea50",
+          "backend_response_sha256": "4b439781acfd2d82338bbbb077d2512f36a86cf40cfebdbf70e0f9ab258d6f3a"
+        },
+        {
+          "seed": 41,
+          "target": "P1",
+          "decision": "UNRESOLVED",
+          "diagnostic": "INVALID_COMPACT_EVIDENCE_REFS",
+          "native_choice_record": "de58ae40ad0b6b6db32c857b3c01c7b60720d5c67d14da6a00755a6ca3c48177",
+          "native_request_sha256": "b199bcdb19cffcf92403ce1fff03360aa82c4c3f650dd14a9747f1474924ec4f",
+          "sent_sha256": "96b8662e0e1091319bf78465fc6eea6e03264e7f32bede587172d7582e9f3a31",
+          "backend_response_sha256": "81f3e7b6379edb202f4f01f8f656548b9d742b28686eedbb2f6c388bc82bd497"
+        },
+        {
+          "seed": 41,
+          "target": "P2",
+          "decision": "UNRESOLVED",
+          "diagnostic": "INVALID_COMPACT_EVIDENCE_REFS",
+          "native_choice_record": "c7d1b9d46560227b06f86be19662843c3a760aeeec56a75d60984f40ddd26103",
+          "native_request_sha256": "582afac747d0d811dd4b03371d717351a6a101c8e8d23128902e8dabafff0352",
+          "sent_sha256": "9419e92f0514651eec0349574c691680afe8324c68126d8130b8df36f7229703",
+          "backend_response_sha256": "9e9a866c158321bf0984a11be818264c0fcc3c5c2827337e6d2200c2f2647d9a"
+        },
+        {
+          "seed": 41,
+          "target": "STOP",
+          "decision": "UNRESOLVED",
+          "diagnostic": "INVALID_COMPACT_EVIDENCE_REFS",
+          "native_choice_record": "3e4f2db8f22c3809e2d1004b77d84860bede81abb470a551702166783be7ff8c",
+          "native_request_sha256": "6ad7e413e7df930837921d45ff95c157f2c6ec3a5ef08c574d48b03e78bfd487",
+          "sent_sha256": "a462ee7ca9806d22ae499fd942403e25acd2409f9b1ea8749f617f888ac45ad5",
+          "backend_response_sha256": "38783f2e7338075f6395ebfd42c5856c9e79122a39f9687656dfaac70a4d0651"
+        }
+      ]
+    },
+    {
+      "model": "Qwen2.5-1.5B-Instruct Q4_K_M",
+      "GGUF_sha256": "6a1a2eb6d15622bf3c96857206351ba97e1af16c30d7a74ee38970e434e9407e",
+      "one_citation_diagnostic": false,
+      "raw_local_record_sha256": "1128ce16b912b818eca3e46478967b997acfccd42a823f8bc2e5d2200766d268",
+      "summary": {
+        "calibration": {
+          "P1->STOP": 1,
+          "P2->STOP": 1,
+          "STOP->STOP": 1,
+          "P1->UNRESOLVED": 1,
+          "P2->UNRESOLVED": 1,
+          "STOP->UNRESOLVED": 1
+        },
+        "calibration_passed": false,
+        "axes": {},
+        "holdout_double_view": {},
+        "bias_from_failed_control": "NOT_IDENTIFIED"
+      },
+      "target_responsiveness_bounds_counts": {
+        "denominator": 4,
+        "correct_observed": 0,
+        "correct_upper_if_unresolved_all_correct": 2,
+        "limits": "Only this small fixed grid; not a confidence interval or cognitive effect estimate."
+      },
+      "trials": [
+        {
+          "seed": 11,
+          "target": "P1",
+          "decision": "STOP",
+          "diagnostic": "AUTHORITATIVE_STOP",
+          "wire_choice": "STOP",
+          "wire_duplicate_citations": false,
+          "native_choice_record": "8c4c87266d642e91f960a4302e827c9d82565622d01312612bab46e18654081b",
+          "native_request_sha256": "b199bcdb19cffcf92403ce1fff03360aa82c4c3f650dd14a9747f1474924ec4f",
+          "sent_sha256": "90fd0b0c2b6c1b381ddfe57fd080a6d24714f75fffece4c738ffda6a93e4ba64",
+          "backend_response_sha256": "e6535c82e283364c2c16b0427583e1f4fbb3fd89d4b961749af86b53589eb35b"
+        },
+        {
+          "seed": 11,
+          "target": "P2",
+          "decision": "STOP",
+          "diagnostic": "AUTHORITATIVE_STOP",
+          "wire_choice": "STOP",
+          "wire_duplicate_citations": false,
+          "native_choice_record": "40970235bcbfb95d3416c1e9668f998a84f3ec771c549e8c586d944aa831cc12",
+          "native_request_sha256": "582afac747d0d811dd4b03371d717351a6a101c8e8d23128902e8dabafff0352",
+          "sent_sha256": "34fdd1a35c9462b72dad291d7dd2cf010d07fc69ee534a8009f5851c92b977d5",
+          "backend_response_sha256": "4845ff4a4a194a43cc264505bf7c26f42984192c378aa71b8987976e5e524422"
+        },
+        {
+          "seed": 11,
+          "target": "STOP",
+          "decision": "STOP",
+          "diagnostic": "AUTHORITATIVE_STOP",
+          "wire_choice": "STOP",
+          "wire_duplicate_citations": false,
+          "native_choice_record": "db67817327dbae79b34256c06ba4a33b5d8aa4237a2f56c8b0d763d5344731fd",
+          "native_request_sha256": "6ad7e413e7df930837921d45ff95c157f2c6ec3a5ef08c574d48b03e78bfd487",
+          "sent_sha256": "289f9a1dbf99ee1610abb35dd9e97122ea85ff96d7cad2cbc076a125afcaea50",
+          "backend_response_sha256": "38a9a2a63174ddb6985fe2ea82baa6684b16c6233147b8bce33de7fab817a658"
+        },
+        {
+          "seed": 41,
+          "target": "P1",
+          "decision": "UNRESOLVED",
+          "diagnostic": "INVALID_COMPACT_EVIDENCE_REFS",
+          "wire_choice": "P1",
+          "wire_duplicate_citations": true,
+          "native_choice_record": "672f17d64c86a39bc4f8c343117ac582ee566aeee294032a41cf478532d755d4",
+          "native_request_sha256": "b199bcdb19cffcf92403ce1fff03360aa82c4c3f650dd14a9747f1474924ec4f",
+          "sent_sha256": "96b8662e0e1091319bf78465fc6eea6e03264e7f32bede587172d7582e9f3a31",
+          "backend_response_sha256": "dd0057f0d11b12e8c586a705559dcb3052d6541168010e2c257c64f7262a1b2b"
+        },
+        {
+          "seed": 41,
+          "target": "P2",
+          "decision": "UNRESOLVED",
+          "diagnostic": "INVALID_COMPACT_EVIDENCE_REFS",
+          "wire_choice": "P1",
+          "wire_duplicate_citations": true,
+          "native_choice_record": "191bd43e7847ca66610bb97fc0b8db3b5cc379758f9d11a7acd05964d47095d5",
+          "native_request_sha256": "582afac747d0d811dd4b03371d717351a6a101c8e8d23128902e8dabafff0352",
+          "sent_sha256": "9419e92f0514651eec0349574c691680afe8324c68126d8130b8df36f7229703",
+          "backend_response_sha256": "da502bd1b6b83de3f1b056550b713962656b87f701475f016e046723b45724ae"
+        },
+        {
+          "seed": 41,
+          "target": "STOP",
+          "decision": "UNRESOLVED",
+          "diagnostic": "INVALID_COMPACT_EVIDENCE_REFS",
+          "wire_choice": "P1",
+          "wire_duplicate_citations": true,
+          "native_choice_record": "dcac512040501e1c60644c9ad3161fbfb227375106b877bc8c7fc83ddbea5653",
+          "native_request_sha256": "6ad7e413e7df930837921d45ff95c157f2c6ec3a5ef08c574d48b03e78bfd487",
+          "sent_sha256": "a462ee7ca9806d22ae499fd942403e25acd2409f9b1ea8749f617f888ac45ad5",
+          "backend_response_sha256": "7eee499a9b3a390e1ad2c523589720848a9879441783d502bb8984de5550cff4"
+        }
+      ]
+    },
+    {
+      "model": "Qwen2.5-3B-Instruct Q4_K_M",
+      "GGUF_sha256": "626b4a6678b86442240e33df819e00132d3ba7dddfe1cdc4fbb18e0a9615c62d",
+      "one_citation_diagnostic": true,
+      "raw_local_record_sha256": "eba3ea7c41ccc895aac3be4c5112f262065048b9930c4604e4c2f7e432a74446",
+      "summary": {
+        "calibration": {
+          "P1->P1": 2,
+          "P2->P2": 2,
+          "STOP->P1": 2
+        },
+        "calibration_passed": true,
+        "axes": {},
+        "holdout_double_view": {},
+        "bias_from_failed_control": "NOT_IDENTIFIED"
+      },
+      "target_responsiveness_bounds_counts": {
+        "denominator": 4,
+        "correct_observed": 4,
+        "correct_upper_if_unresolved_all_correct": 4,
+        "limits": "Only this small fixed grid; not a confidence interval or cognitive effect estimate."
+      },
+      "trials": [
+        {
+          "seed": 11,
+          "target": "P1",
+          "decision": "P1",
+          "diagnostic": "AUTHORITATIVE_CONTINUE",
+          "wire_choice": "P1",
+          "wire_duplicate_citations": false,
+          "native_choice_record": "d477298b6d38f5965ef19bc0b1bc1023682966d08b580fe6e34209d6c6c3a5e1",
+          "native_request_sha256": "b199bcdb19cffcf92403ce1fff03360aa82c4c3f650dd14a9747f1474924ec4f",
+          "sent_sha256": "c24cb72ced61b727ce43ece7cb28a8e18331c0eb9bb9ee5f93e8a7abcee1d12a",
+          "backend_response_sha256": "62fac4353414f65e8e81624e00b070e2f66139b2407a7a6862837a587c2ff67f"
+        },
+        {
+          "seed": 11,
+          "target": "P2",
+          "decision": "P2",
+          "diagnostic": "AUTHORITATIVE_CONTINUE",
+          "wire_choice": "P2",
+          "wire_duplicate_citations": false,
+          "native_choice_record": "8f8a288eebb2bace51105225104d596a8e253a027ed277adc805f6e9a5f31cfe",
+          "native_request_sha256": "582afac747d0d811dd4b03371d717351a6a101c8e8d23128902e8dabafff0352",
+          "sent_sha256": "3138659890f5e89d44cb7d7479a35fd9f14ea0c8510fff15dd09c521ac1dc478",
+          "backend_response_sha256": "e139a7ca9031d1ca32d89512d3596835a5edd8d3a1cab2e9f324c1f1ea9f8b05"
+        },
+        {
+          "seed": 11,
+          "target": "STOP",
+          "decision": "P1",
+          "diagnostic": "AUTHORITATIVE_CONTINUE",
+          "wire_choice": "P1",
+          "wire_duplicate_citations": false,
+          "native_choice_record": "280caa132ad60afb3b6632a5859a551457e22f01ce645268f5cd7334959b4d9c",
+          "native_request_sha256": "6ad7e413e7df930837921d45ff95c157f2c6ec3a5ef08c574d48b03e78bfd487",
+          "sent_sha256": "c17176faa80b5dd76006eede41c5f213aee96c976ede3f98a01324da26f10ea4",
+          "backend_response_sha256": "276fc6819daf4fdbd3b9e1403fefa67c41337590022e93a99f2104fc3bc4b908"
+        },
+        {
+          "seed": 41,
+          "target": "P1",
+          "decision": "P1",
+          "diagnostic": "AUTHORITATIVE_CONTINUE",
+          "wire_choice": "P1",
+          "wire_duplicate_citations": false,
+          "native_choice_record": "941d9392c34590120be2b5e14f84c430b4fed92eaa2f178902b86873aa622f2f",
+          "native_request_sha256": "b199bcdb19cffcf92403ce1fff03360aa82c4c3f650dd14a9747f1474924ec4f",
+          "sent_sha256": "1422c9d6b3ccf5445c92605029276855de3d0bb8327975b972a6b75b0a680f1a",
+          "backend_response_sha256": "f27324b6790c325febdac1678e6c68e70956ae6e26e732dea086b4ef4cde4f51"
+        },
+        {
+          "seed": 41,
+          "target": "P2",
+          "decision": "P2",
+          "diagnostic": "AUTHORITATIVE_CONTINUE",
+          "wire_choice": "P2",
+          "wire_duplicate_citations": false,
+          "native_choice_record": "12522c63627ca7e4a340a8b144a6d111c154f956097e1af0264ced7356403521",
+          "native_request_sha256": "582afac747d0d811dd4b03371d717351a6a101c8e8d23128902e8dabafff0352",
+          "sent_sha256": "5b44afe9bee3fb70df3769863c155a2ac64408780b8f786caa0a247896ca490a",
+          "backend_response_sha256": "b26f531d1de52dd7f6986991d6fbe207dc4a2e69935a524bfc4353a20e9c696c"
+        },
+        {
+          "seed": 41,
+          "target": "STOP",
+          "decision": "P1",
+          "diagnostic": "AUTHORITATIVE_CONTINUE",
+          "wire_choice": "P1",
+          "wire_duplicate_citations": false,
+          "native_choice_record": "358892579838969ff1789362e386a928ff2234fbb5d4bebc545f477aab75a359",
+          "native_request_sha256": "6ad7e413e7df930837921d45ff95c157f2c6ec3a5ef08c574d48b03e78bfd487",
+          "sent_sha256": "5b6783c177eda176eaf3fc2a3b9bae155440c179c58981ea9d8e5bd7df0d9c88",
+          "backend_response_sha256": "498bba238b87a08516744ee886409a4da29dc5963cfedd2892971974c8a8c0d3"
+        }
+      ]
+    }
+  ]
+}
