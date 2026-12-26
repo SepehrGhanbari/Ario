@@ -344,13 +344,13 @@ def _run_receiver(args: argparse.Namespace) -> int:
         )
         return 0
 
-    try:
-        if args.hold_after_frame:
+    if args.hold_after_frame:
         # Test-only pause after a complete frame is received but before any
         # path access or quarantine call. Used to exercise timeout cleanup.
         time.sleep(HOLD_TEST_DELAY_SECONDS)
 
-    database_path = _safe_database_path(args.temp_root, args.database_relative)
+    try:
+        database_path = _safe_database_path(args.temp_root, args.database_relative)
     except WorkerProtocolError as exc:
         _write_result(
             {
