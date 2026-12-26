@@ -157,3 +157,109 @@ Verify the source revision after updating with `git rev-parse HEAD`; include the
 
 This is for a collaborator or agent using an Ollama model hosted on another computer. The tunnel forwards only Ollama's API. Ario's Planner still runs on the client and talks to its own loopback URL; this does **not** create an Ario API server.
 
+### Network layout
+
+```text
+Remote client: Ario Planner -> 127.0.0.1:11435
+                         | SSH local port forward over private VPN
+Windows model host: SSH :22 (VPN-restricted) -> Ollama 127.0.0.1:11434
+```
+
+Ollama stays bound to loopback on the model host. The tunnel makes the remote model appear at the client's own loopback address, which satisfies Ario's loopback-only Planner URL validation.
+
+### Windows model host
+
+1. Install and start Ollama; verify the model locally.
+2. Keep Ollama on its default loopback binding. Do not set `OLLAMA_HOST` to `0.0.0.0:11434`.
+3. Connect the host to the same private VPN as the client. Keep its VPN address private.
+4. In an elevated PowerShell window, install and start OpenSSH Server if it is not already installed:
+
+```powershell
+Get-WindowsCapability -Online | Where-Object Name -like 'OpenSSH.Server*'
+Add-WindowsCapability -Online -Name OpenSSH.Server~~~~0.0.1.0
+Start-Service sshd
+Set-Service -Name sshd -StartupType Automatic
+Get-Service sshd
+```
+
+5. In Windows Defender Firewall, restrict the `OpenSSH-Server-In-TCP` inbound rule to the VPN peer address or smallest necessary private VPN subnet. Do not expose SSH or Ollama to arbitrary public networks and do not create public router port-forwards.
+6. Prefer SSH public-key authentication and a least-privilege account. Verify the host-key fingerprint through a trusted channel. Never place passwords, private keys, or VPN profiles in Git.
+
+See Microsoft's [OpenSSH for Windows 10/11 instructions](https://learn.microsoft.com/en-us/windows-server/administration/openssh/openssh_install_firstuse).
+
+### Remote client
+
+1. Connect to the same private VPN and verify SSH is installed (`ssh -V`).
+2. Test login, replacing placeholders:
+
+```powershell
+ssh <windows-user>@<HOST_VPN_IP>
+```
+
+After verifying the host, type `exit`.
+
+3. In a dedicated terminal, start the local forward and leave it running:
+
+```powershell
+ssh -N -L 11435:127.0.0.1:11434 <windows-user>@<HOST_VPN_IP>
+```
+
+4. In a second terminal, check the local port:
+
+```powershell
+Test-NetConnection 127.0.0.1 -Port 11435
+```
+
+Repeat the Section 3 Ollama smoke test using `http://127.0.0.1:11435/api/chat`, then run the local Ario Planner with:
+
+```text
+--ollama-url "http://127.0.0.1:11435"
+```
+
+Use the exact model tag installed on the host. If port 11435 is busy, choose a different local port consistently in the tunnel, smoke test, and Planner command.
+
+### Connection boundary
+
+The SSH tunnel forwards only Ollama's model API. It does not create an Ario REST/MCP server, share the remote host's repository workspace, transfer its ledger or private archive, or synchronize memory. The Planner and its ledger remain on the client. Alternatively, SSH into the model host and run Ario there; no tunnel is needed when Planner and Ollama are on the same machine. Never replace this pattern by exposing Ollama's unauthenticated HTTP port publicly.
+
+## 6. Troubleshooting
+
+| Symptom | Check |
+|---|---|
+| `ollama` not recognized | Restart the terminal; confirm Ollama is installed and running. |
+| `/api/chat` refused | Start Ollama; check port 11434 locally or 11435 through the tunnel. |
+| Model not found | Run `ollama list`; use the exact tag or pull it on the host. |
+| Planner rejects remote IP | Expected; use the SSH forward and a loopback URL. |
+| SSH login fails | Check VPN, host address, account, `sshd`, firewall scope, and host-key verification. |
+| Tunnel works but API fails | Verify host Ollama is listening at `127.0.0.1:11434` and that the port mapping is not reversed. |
+| Updater refuses to run | It requires clean `main`; preserve local edits/untracked files and retry. It never resets or deletes local files. |
+| Fast-forward fails | Local and remote histories diverged; inspect and preserve local work rather than force-resetting. |
+| Planner returns `UNKNOWN` | Check the API smoke test, model tag, Python interpreter, workspace path, and structured error. |
+
+## 7. Bug-report evidence
+
+Include OS/version, `python --version`, `git --version`, `ollama --version`, model tag, full `git rev-parse HEAD`, exact command with private paths redacted, Planner status/error and (when applicable) memory-bridge summary. Never send API keys, SSH private keys, passwords, VPN credentials, private conversation archives, or unredacted ledgers.
+
+## 8. خلاصهٔ فارسی
+
+**نصب:** Git، Python 3.13 و Ollama را نصب کنید؛ مخزن را clone کنید؛ محیط مجازی بسازید؛ مدل را با `ollama pull qwen2.5:7b` بگیرید؛ API محلی را تست کنید؛ سپس Planner را ابتدا بدون `--execute` اجرا کنید. راهنمای دقیق ویندوز در [Windows Local Qwen Setup](./WINDOWS_LOCAL_QWEN_SETUP_2026-12-26.md) است.
+
+**به‌روزرسانی:** در ویندوز از ریشهٔ مخزن دستور ` .\UPDATE_ARIO.cmd` را اجرا کنید. در Linux/macOS، در شاخهٔ پاک `main` از `git fetch --prune origin` و `git pull --ff-only origin main` استفاده کنید. ابزار به‌روزرسانی فقط کد و مستندات Git را جلو می‌برد؛ Python، Ollama و وزن مدل را عوض نمی‌کند. تغییرات محلی را پاک نمی‌کند و در صورت وجود آن‌ها متوقف می‌شود.
+
+**اتصال امن به مدلِ رایانهٔ دیگر:** Ollama را روی `127.0.0.1:11434` نگه دارید. روی کلاینت، پس از اتصال VPN و SSH، تونل زیر را اجرا کنید:
+
+```powershell
+ssh -N -L 11435:127.0.0.1:11434 <windows-user>@<HOST_VPN_IP>
+```
+
+در Planner از `http://127.0.0.1:11435` استفاده کنید. این کار فقط اتصال به API مدل را تونل می‌کند؛ سرویس Ario یا حافظهٔ مشترک ایجاد نمی‌کند.
+
+---
+
+## Official references
+
+- [Ollama quickstart](https://docs.ollama.com/quickstart)
+- [Ollama network configuration FAQ](https://docs.ollama.com/faq)
+- [Microsoft OpenSSH on Windows](https://learn.microsoft.com/en-us/windows-server/administration/openssh/openssh_install_firstuse)
+- [Detailed Windows local Qwen walkthrough](./WINDOWS_LOCAL_QWEN_SETUP_2026-12-26.md)
+- [Ario local Ollama Planner contract](../implementation/ARIO_LOCAL_OLLAMA_PLANNER_V1.md)
