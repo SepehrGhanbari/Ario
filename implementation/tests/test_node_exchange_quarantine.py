@@ -245,10 +245,9 @@ def test_memory_database_is_not_accepted_as_durable_storage(tmp_path):
         )
 
 
-def test_quarantine_receipt_chain_is_empty_and_valid_for_empty_store(tmp_path):
-    path = tmp_path / "empty.sqlite3"
+def test_quarantine_receipt_chain_remains_valid_after_rejected_package(tmp_path):
     _store(tmp_path, message={"not": "a valid exchange"})
     # A persisted rejection still contributes one durable receipt.
-    result = verify_receipt_chain(path)
+    result = verify_receipt_chain(tmp_path / "quarantine.sqlite3")
     assert result["valid"] is True
     assert result["receipts_checked"] == 1
