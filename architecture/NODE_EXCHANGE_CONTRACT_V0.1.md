@@ -329,6 +329,12 @@ This is a local file-backed experiment, not a network inbox or authenticated cus
 
 The next review must assess both suites and the database behavior before any transport work. Node 01/02 exchange remains unexecuted; Node 03/Ping remains a later independent onboarding stage.
 
+A synthetic Node 01 / Node 02 handoff test harness has also been added:
+- [Node-pair simulation scope and limits](../implementation/NODE_EXCHANGE_NODE_PAIR_SIMULATION_V0_1.md)
+- [Node-pair integration tests](../implementation/tests/test_node_exchange_node_pair_simulation.py)
+
+The tests pass fixture bytes directly in-process to the receiver's local quarantine API. They do not connect running Ario processes or exercise a transport. Both logical directions are tested, with separate receiver-local databases.
+
 ## 12. Deferred decisions
 
 `UNKNOWN / NOT DECIDED`:
@@ -353,7 +359,7 @@ These decisions must not be made implicitly by coding convenience.
 - Durable local synthetic quarantine/replay index: **IMPLEMENTED IN RESEARCH BRANCH ONLY; NO NETWORK INBOX**
 - Network transport: **NOT IMPLEMENTED**
 - Peer authentication: **NOT IMPLEMENTED**
-- Node 01 / Node 02 exchange: **NOT EXECUTED**
+- Node 01 / Node 02: **SYNTHETIC IN-MEMORY HANDOFF TESTS ADDED; NO PROCESS-TO-PROCESS OR NETWORK EXCHANGE**
 - Node 03 / Ping exchange: **NOT EXECUTED**
 - Offline synthetic validator: **IMPLEMENTED IN RESEARCH BRANCH ONLY; NO NETWORK / NO STORAGE**
 - Local synthetic SQLite quarantine and durable receipts: **IMPLEMENTED IN RESEARCH BRANCH ONLY; NO AUTHENTICATION / NO ACTIVE-MEMORY IMPORT**
