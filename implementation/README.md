@@ -888,6 +888,20 @@ Run all exchange tests from this directory:
 
     python -m pytest -q tests/test_node_exchange_validator.py tests/test_node_exchange_quarantine.py tests/test_node_exchange_node_pair_simulation.py
 
+
+# 35. Node 01 / Node 02 Two-Process Synthetic Experiment (Design Only)
+
+The next proposed test boundary is documented in:
+
+- [Two-Process Synthetic Experiment Plan v0.1](./NODE_EXCHANGE_TWO_PROCESS_EXPERIMENT_PLAN_V0_1.md)
+
+The plan specifies two independently launched test worker processes connected by one anonymous operating-system pipe. The sender emits a single bounded synthetic fixture frame; the receiver passes the exact decoded envelope and grant bytes to the existing local quarantine adapter and writes only to its own temporary SQLite database.
+
+This is local same-host IPC, **not** a network connection, two independent Ario installations, or cross-machine transport. The document defines both logical directions, strict frame limits, malformed-frame cases, process restart/replay checks, timeouts, cleanup, acceptance criteria, and stop conditions.
+
+**Design only:** no process worker, pipe framing implementation, subprocess test, production API, network transport, authentication, real data, active-memory import, trust activation, or Node 03 onboarding has been added or executed. Node 03 remains outside this stage.
+
+
 ---
 
 # Closing Principle
