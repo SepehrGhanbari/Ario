@@ -1,0 +1,39 @@
+{
+  "child_rights_label_present": {
+    "branch-0001": false,
+    "branch-0002": false
+  },
+  "descendant_first_responses": {},
+  "explicit_peer_disagreement": false,
+  "final_decisions": {
+    "branch-0001": {
+      "action": "continue",
+      "fork_name": "",
+      "label": null
+    },
+    "branch-0002": {
+      "action": "continue",
+      "fork_name": "",
+      "label": null
+    }
+  },
+  "final_label_action_consistency": {},
+  "interpretation_limit": "This is a structured-label and lexical-overlap audit only. It does not semantically verify whether an argument is genuinely strong, whether a stated disagreement is substantive, or whether the model followed the prompt in meaning rather than merely reproducing labels.",
+  "opening_positions": {
+    "branch-0001": null,
+    "branch-0002": null
+  },
+  "opening_positions_diverge": null,
+  "opening_to_rebuttal_lexical_jaccard": {
+    "branch-0001": 0.4057,
+    "branch-0002": 0.319
+  },
+  "peer_relation_labels": {
+    "branch-0001": null,
+    "branch-0002": null
+  },
+  "resource_condition_label_present": {
+    "branch-0001": false,
+    "branch-0002": false
+  }
+}
