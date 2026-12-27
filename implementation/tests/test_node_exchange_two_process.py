@@ -147,9 +147,11 @@ def _run_pair(
     wire_case: str = "valid",
     receiver_hold_after_frame: bool = False,
     timeout: float = PROCESS_TIMEOUT_SECONDS,
+    preserve_temp_root_argument: bool = False,
 ) -> tuple[dict[str, Any], dict[str, int]]:
     root = temp_root.resolve()
     root.mkdir(parents=True, exist_ok=True)
+    receiver_root = temp_root if preserve_temp_root_argument else root
     environment = _worker_env()
     python = str(Path(sys.executable).resolve())
     common = [python, "-I", str(WORKER_PATH)]
@@ -158,7 +160,7 @@ def _run_pair(
         "--receiver-node",
         receiver_node,
         "--temp-root",
-        str(root),
+        str(receiver_root),
         "--database-relative",
         database_relative,
     ]
@@ -265,6 +267,48 @@ def _run_pair(
 
 def _database(root: Path, relative: str) -> Path:
     return root / Path(relative)
+
+
+def _create_symlink_or_skip_on_windows(
+    link: Path,
+    target: Path,
+    *,
+    target_is_directory: bool,
+    scenario: str,
+) -> None:
+    try:
+        link.symlink_to(target, target_is_directory=target_is_directory)
+    except (OSError, NotImplementedError) as exc:
+        winerror = getattr(exc, "winerror", None)
+        if os.name == "nt" and (
+            isinstance(exc, (PermissionError, NotImplementedError))
+            or winerror in {5, 50, 1314}
+        ):
+            pytest.skip(
+                f"Windows host policy/privilege does not permit {scenario} "
+                f"symlink creation: {exc!r}"
+            )
+        raise
+
+
+def _assert_symlink_configuration_rejected(
+    result: dict[str, Any],
+    evidence: dict[str, int],
+    *,
+    reason: str,
+) -> None:
+    assert result["status"] == "RECEIVER_CONFIGURATION_REJECTED"
+    assert result["reason"] == reason
+    assert result["pid"] == evidence["receiver_pid"]
+    # _run_pair waits for both children; these zero return codes are evidence
+    # that both processes exited and were reaped after the rejection.
+    assert evidence["sender_pid"] != evidence["receiver_pid"]
+    assert evidence["sender_returncode"] == 0
+    assert evidence["receiver_returncode"] == 0
+
+
+def _assert_no_quarantine_database(database_path: Path) -> None:
+    assert not database_path.exists()
 
 
 def _assert_only_quarantine_tables(database_path: Path) -> None:
@@ -468,6 +512,99 @@ def test_receiver_rejects_database_path_traversal(tmp_path):
     assert result["status"] == "RECEIVER_CONFIGURATION_REJECTED"
     assert result["reason"] == "DATABASE_PATH_TRAVERSAL_REJECTED"
     assert not escaped_path.exists()
+
+
+def test_receiver_rejects_symlinked_quarantine_root_in_subprocess(tmp_path):
+    real_root = tmp_path / "real-quarantine-root"
+    real_root.mkdir()
+    supplied_root = tmp_path / "quarantine-root-link"
+    _create_symlink_or_skip_on_windows(
+        supplied_root,
+        real_root,
+        target_is_directory=True,
+        scenario="quarantine-root",
+    )
+
+    relative = "node02/local.sqlite3"
+    result, evidence = _run_pair(
+        supplied_root,
+        fixture_id="SYMLINK-ROOT",
+        database_relative=relative,
+        preserve_temp_root_argument=True,
+    )
+
+    _assert_symlink_configuration_rejected(
+        result, evidence, reason="TEMP_ROOT_INVALID"
+    )
+    _assert_no_quarantine_database(_database(real_root, relative))
+
+
+def test_receiver_rejects_intermediate_directory_symlink_in_subprocess(tmp_path):
+    intended_root = tmp_path / "intended-root"
+    intended_root.mkdir()
+    outside_directory = tmp_path / "outside-directory"
+    outside_directory.mkdir()
+    _create_symlink_or_skip_on_windows(
+        intended_root / "node02",
+        outside_directory,
+        target_is_directory=True,
+        scenario="intermediate-directory",
+    )
+
+    relative = "node02/local.sqlite3"
+    result, evidence = _run_pair(
+        intended_root,
+        fixture_id="SYMLINK-DIRECTORY",
+        database_relative=relative,
+    )
+
+    _assert_symlink_configuration_rejected(
+        result, evidence, reason="DATABASE_PATH_SYMLINK_REJECTED"
+    )
+    _assert_no_quarantine_database(outside_directory / "local.sqlite3")
+
+
+def test_receiver_rejects_database_file_symlink_without_modifying_target(tmp_path):
+    intended_root = tmp_path / "intended-root"
+    database_directory = intended_root / "node02"
+    database_directory.mkdir(parents=True)
+    outside_database = tmp_path / "outside-target.sqlite3"
+    with sqlite3.connect(outside_database) as connection:
+        connection.execute("CREATE TABLE sentinel (value TEXT NOT NULL)")
+        connection.execute("INSERT INTO sentinel(value) VALUES (?)", ("unchanged",))
+    original_database_bytes = outside_database.read_bytes()
+
+    _create_symlink_or_skip_on_windows(
+        database_directory / "local.sqlite3",
+        outside_database,
+        target_is_directory=False,
+        scenario="database-file",
+    )
+
+    relative = "node02/local.sqlite3"
+    result, evidence = _run_pair(
+        intended_root,
+        fixture_id="SYMLINK-DATABASE",
+        database_relative=relative,
+    )
+
+    _assert_symlink_configuration_rejected(
+        result, evidence, reason="DATABASE_PATH_SYMLINK_REJECTED"
+    )
+    assert outside_database.read_bytes() == original_database_bytes
+    with sqlite3.connect(outside_database.as_uri() + "?mode=ro", uri=True) as connection:
+        tables = {
+            row[0]
+            for row in connection.execute(
+                "SELECT name FROM sqlite_master WHERE type='table'"
+            ).fetchall()
+        }
+        assert tables == {"sentinel"}
+        assert connection.execute("SELECT value FROM sentinel").fetchone() == (
+            "unchanged",
+        )
+        assert "quarantine_receipts" not in tables
+        assert "quarantine_records" not in tables
 
 
 def test_timeout_terminates_and_reaps_both_workers(tmp_path):
