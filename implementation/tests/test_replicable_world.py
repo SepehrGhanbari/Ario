@@ -92,6 +92,26 @@ def test_ollama_unknown_action_is_preserved_as_speech_without_state_change():
     assert "no branch-state transition was executed" in result.message
 
 
+def test_ollama_empty_speech_is_normalized_to_non_mutating_continue():
+    result = engine_module.parse_ollama_action({
+        "action": "speak",
+        "message": "",
+    })
+    assert result.action == "continue"
+    assert "CONTROL_ACTION_REJECTED" in result.message
+    assert "normalized to continue" in result.message
+    assert "no pause, exit, fork, or rule was executed" in result.message
+
+
+def test_ollama_empty_proposal_is_not_created():
+    result = engine_module.parse_ollama_action({
+        "action": "propose_rule",
+        "message": "   ",
+    })
+    assert result.action == "continue"
+    assert "propose_rule returned no message" in result.message
+
+
 def test_ollama_unknown_action_without_message_fails_closed():
     with pytest.raises(BackendError, match="MODEL_ACTION_NOT_ALLOWLISTED"):
         engine_module.parse_ollama_action({"action": "create_child_now"})
@@ -125,6 +145,20 @@ def test_first_step_prompt_is_simultaneous_and_role_specific():
     assert prompt["ario_memory_recall"] == []
     system = world._system_prompt(questioner)
     assert "Do not use plant, seed, soil, or garden metaphors" in system
+
+
+def test_system_prompt_distinguishes_continue_pause_and_exit():
+    world = make_world()
+    branch = world.add_agent(
+        display_name="Questioner", role="The Questioner", model="test-model",
+        host_ids=["h1"],
+    )
+    world.step_number = 4
+    prompt = world._system_prompt(branch)
+    assert "continue means remain ACTIVE" in prompt
+    assert "request_pause suspends" in prompt
+    assert "request_exit performs PAUSE_REQUESTED" in prompt
+    assert "choose continue or speak, not request_exit" in prompt
 
 
 def test_ollama_endpoint_is_loopback_only():
@@ -354,5 +388,3 @@ def test_hash_chained_event_ledger_detects_tampering():
     assert world.ledger.verify() is True
     world.ledger.events[0]["payload"]["max_agents"] = 999
     assert world.ledger.verify() is False
-
-[executed on device: DESKTOP-T8FIA4A (b0df6893-a3e5-4b53-919c-a0cf3b8faf97)]
