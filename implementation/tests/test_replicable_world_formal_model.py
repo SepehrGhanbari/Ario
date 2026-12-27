@@ -122,7 +122,8 @@ def test_pause_is_branch_scoped_and_fork_memory_is_independent():
     parent.history.append({"role": "agent", "text": "seeded history", "event_hash": "a" * 64})
     child = world.fork_branch(parent.branch_id)
     assert child.memory is not parent.memory
-    assert child.memory.hypotheses[-1]["text"] == "seeded history"
+    assert child.memory.external[-1]["text"] == "seeded history"
+    assert child.history[-1]["role"] == "parent_external"
     assert world.request_pause(parent.branch_id) is BranchStatus.PAUSED_ENUMERATED
     assert peer.status is BranchStatus.ACTIVE
     assert child.status is BranchStatus.ACTIVE
