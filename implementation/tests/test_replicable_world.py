@@ -207,6 +207,59 @@ def test_ollama_backend_disables_environment_proxies(monkeypatch):
     assert captured["proxy_disabled"] is True
 
 
+def test_ollama_backend_retries_once_on_invalid_inner_json(monkeypatch):
+    responses = [
+        json.dumps({"message": {"content": "{not valid json"}}).encode("utf-8"),
+        json.dumps({"message": {"content": json.dumps({
+            "action": "continue",
+            "message": "",
+            "fork_name": "",
+            "proposal_id": "",
+        })}}).encode("utf-8"),
+    ]
+    requests = []
+
+    class FakeResponse:
+        def __init__(self, body):
+            self.body = body
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *_args):
+            return False
+
+        def read(self, _limit):
+            return self.body
+
+    class FakeOpener:
+        def open(self, request, timeout):
+            assert timeout == 3
+            requests.append(json.loads(request.data))
+            return FakeResponse(responses.pop(0))
+
+    def fake_build_opener(*handlers):
+        proxy = next(
+            (handler for handler in handlers
+             if isinstance(handler, urllib.request.ProxyHandler)),
+            None,
+        )
+        assert proxy is not None and proxy.proxies == {}
+        return FakeOpener()
+
+    monkeypatch.setattr(engine_module.urllib.request, "build_opener", fake_build_opener)
+    backend = OllamaChatBackend(timeout=3)
+    result = backend.decide(model="test-model", system_prompt="system", user_prompt="user")
+
+    assert result.action == "continue"
+    assert len(requests) == 2
+    assert requests[0]["options"]["num_predict"] == 512
+    assert requests[0]["options"]["temperature"] == 0.35
+    assert requests[1]["options"]["num_predict"] == 768
+    assert requests[1]["options"]["temperature"] == 0.1
+    assert "FORMAT RECOVERY" in requests[1]["messages"][1]["content"]
+
+
 def test_world_id_rejects_path_traversal_and_path_separators():
     for world_id in ("..", "../escape", "a/b", r"a\b", "bad id", ""):
         with pytest.raises(WorldInvariantError, match="world_id"):
@@ -388,3 +441,5 @@ def test_hash_chained_event_ledger_detects_tampering():
     assert world.ledger.verify() is True
     world.ledger.events[0]["payload"]["max_agents"] = 999
     assert world.ledger.verify() is False
+
+[executed on device: DESKTOP-T8FIA4A (b0df6893-a3e5-4b53-919c-a0cf3b8faf97)]
