@@ -45,7 +45,7 @@ def test_fixture_writer_preserves_exact_read_byte_boundary(tmp_path):
     assert len(ario_planner._read_action_chunks(tmp_path, exact_path, "step-exact")) == 1
 
     oversized_path = "oversized/over-limit.py"
-    oversized_line = ("x" * MAX_READ_BYTES) + "\\n"
+    oversized_line = ("x" * MAX_READ_BYTES) + "\n"
     assert len(oversized_line.encode("utf-8")) == MAX_READ_BYTES + 1
     _write(tmp_path / oversized_path, oversized_line)
     assert len((tmp_path / oversized_path).read_bytes()) == MAX_READ_BYTES + 1
