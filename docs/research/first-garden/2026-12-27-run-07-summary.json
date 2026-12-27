@@ -1,0 +1,30 @@
+{
+  "schema": "ARIO_REPLICABLE_WORLD_SUMMARY_0_1",
+  "world_id": "ario-life-world-2agents-3b-20261227-07",
+  "status": "UNKNOWN",
+  "error": "BackendError:MODEL_ACTION_NOT_ALLOWLISTED",
+  "backend": "ollama-local",
+  "backend_classification": "REAL_LOCAL_MODEL",
+  "model_tag": "ario-planner:3b",
+  "scenario_classification": "SYNTHETIC_PHILOSOPHICAL_SCENARIO",
+  "turn_limit": 4,
+  "actual_steps": 4,
+  "initial_agents": 2,
+  "final_branch_count": 2,
+  "branch_ceiling": 4,
+  "event_count": 15,
+  "decision_count": 6,
+  "message_delivery_count": 6,
+  "fork_count": 0,
+  "ledger_valid": true,
+  "input_manifest_sha256": "7fa6f744674c97341fff166503cb35e17ad509d3adfed2e24e032ccbac7e348c",
+  "prompt_audit_sha256": "0270ccebb51ef955698440d64797003ae281f6af06ed4d0b9b0bdfa47a57705a",
+  "output_directory": "runtime/replicable-world/ario-life-world-2agents-3b-20261227-07",
+  "epistemic_note": "Model outputs are INTERNAL_HYPOTHESES; peer messages are EXTERNAL_TESTIMONY. Execution and branch state do not establish consciousness, identity, or moral personhood.",
+  "notes": [
+    "The run produced six decisions and six peer-message deliveries before an unsupported model action interrupted the later stage.",
+    "No fork was created.",
+    "The SHA-256 event ledger chain was reported valid.",
+    "UNKNOWN is retained because the configured run did not complete the intended final decision stage."
+  ]
+}
