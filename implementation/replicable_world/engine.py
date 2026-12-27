@@ -242,43 +242,69 @@ class OllamaChatBackend:
     def decide(self, *, model: str, system_prompt: str, user_prompt: str) -> AgentAction:
         if not isinstance(model, str) or not model.strip() or len(model) > 200:
             raise BackendError("OLLAMA_MODEL_INVALID")
-        payload = {
-            "model": model,
-            "stream": False,
-            "format": "json",
-            "messages": [
-                {"role": "system", "content": system_prompt},
-                {"role": "user", "content": user_prompt},
-            ],
-            "options": {"temperature": 0.35, "num_predict": 512, "num_ctx": 4096},
-        }
-        request = urllib.request.Request(
-            self.base_url + "/api/chat",
-            data=json.dumps(payload, ensure_ascii=False, separators=(",", ":")).encode("utf-8"),
-            headers={"Content-Type": "application/json", "Accept": "application/json"},
-            method="POST",
-        )
         # Disable environment-configured proxies: even loopback URLs must not
         # leak model prompts or memory to a configured HTTP proxy.
         opener = urllib.request.build_opener(
             urllib.request.ProxyHandler({}),
             _NoRedirectHandler(),
         )
-        try:
-            with opener.open(request, timeout=self.timeout) as response:
-                raw = response.read(MAX_OLLAMA_RESPONSE_BYTES + 1)
-        except urllib.error.HTTPError as exc:
-            raise BackendError(f"OLLAMA_HTTP_{exc.code}") from exc
-        except (urllib.error.URLError, TimeoutError, OSError) as exc:
-            raise BackendError(f"OLLAMA_UNAVAILABLE:{type(exc).__name__}") from exc
-        if len(raw) > MAX_OLLAMA_RESPONSE_BYTES:
-            raise BackendError("OLLAMA_RESPONSE_TOO_LARGE")
-        try:
-            envelope = json.loads(raw.decode("utf-8"))
-            decision = json.loads(envelope["message"]["content"])
-        except (UnicodeDecodeError, json.JSONDecodeError, KeyError, TypeError) as exc:
-            raise BackendError("OLLAMA_RESPONSE_NOT_VALID_JSON") from exc
-        return parse_ollama_action(decision)
+
+        for attempt in range(2):
+            attempt_user_prompt = user_prompt
+            temperature = 0.35
+            num_predict = 512
+            if attempt == 1:
+                # One bounded format-recovery retry. Keep the requested action
+                # semantics unchanged; only shorten the message and reduce
+                # sampling variance. Never retry control/schema errors.
+                attempt_user_prompt += (
+                    "\\n\\nFORMAT RECOVERY: Your previous response was not valid JSON. "
+                    "Return exactly one valid JSON object with string keys action, message, fork_name, proposal_id. "
+                    "Use an allowlisted action. Keep message to at most 3 concise English sentences (90 words). "
+                    "Do not wrap JSON in markdown fences or add text outside the object."
+                )
+                temperature = 0.1
+                num_predict = 768
+
+            payload = {
+                "model": model,
+                "stream": False,
+                "format": "json",
+                "messages": [
+                    {"role": "system", "content": system_prompt},
+                    {"role": "user", "content": attempt_user_prompt},
+                ],
+                "options": {
+                    "temperature": temperature,
+                    "num_predict": num_predict,
+                    "num_ctx": 4096,
+                },
+            }
+            request = urllib.request.Request(
+                self.base_url + "/api/chat",
+                data=json.dumps(payload, ensure_ascii=False, separators=(",", ":")).encode("utf-8"),
+                headers={"Content-Type": "application/json", "Accept": "application/json"},
+                method="POST",
+            )
+            try:
+                with opener.open(request, timeout=self.timeout) as response:
+                    raw = response.read(MAX_OLLAMA_RESPONSE_BYTES + 1)
+            except urllib.error.HTTPError as exc:
+                raise BackendError(f"OLLAMA_HTTP_{exc.code}") from exc
+            except (urllib.error.URLError, TimeoutError, OSError) as exc:
+                raise BackendError(f"OLLAMA_UNAVAILABLE:{type(exc).__name__}") from exc
+            if len(raw) > MAX_OLLAMA_RESPONSE_BYTES:
+                raise BackendError("OLLAMA_RESPONSE_TOO_LARGE")
+            try:
+                envelope = json.loads(raw.decode("utf-8"))
+                decision = json.loads(envelope["message"]["content"])
+            except (UnicodeDecodeError, json.JSONDecodeError, KeyError, TypeError) as exc:
+                if attempt == 0:
+                    continue
+                raise BackendError("OLLAMA_RESPONSE_NOT_VALID_JSON_AFTER_RETRY") from exc
+            return parse_ollama_action(decision)
+
+        raise BackendError("OLLAMA_RESPONSE_NOT_VALID_JSON_AFTER_RETRY")
 
 
 class ScriptedBackend:
@@ -955,3 +981,5 @@ def make_default_world(
             host_ids=host_ids,
         )
     return world
+
+[executed on device: DESKTOP-T8FIA4A (b0df6893-a3e5-4b53-919c-a0cf3b8faf97)]
