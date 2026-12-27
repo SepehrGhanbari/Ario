@@ -167,11 +167,36 @@ def parse_ollama_action(value: Any) -> AgentAction:
                 "proposal_id": "",
             })
 
+        if error == "VOTE_REQUIRES_PROPOSAL_ID":
+            attempted = decision.get("action")
+            if attempted not in {"support_proposal", "reject_proposal"}:
+                raise
+            note = (
+                f"[CONTROL_ACTION_REJECTED: {attempted} returned no proposal_id; "
+                "normalized to continue; no vote or branch-state transition was executed.]"
+            )
+            return AgentAction.parse({
+                "action": "continue",
+                "message": note,
+                "fork_name": "",
+                "proposal_id": "",
+            })
+
         if error != "MODEL_ACTION_NOT_ALLOWLISTED":
             raise
         message = decision.get("message")
         if not isinstance(message, str) or not message.strip():
-            raise
+            attempted = str(decision.get("action"))[:80]
+            note = (
+                f"[CONTROL_ACTION_REJECTED: unsupported action {attempted!r} returned no usable message; "
+                "normalized to continue; no pause, exit, fork, vote, or rule was executed.]"
+            )
+            return AgentAction.parse({
+                "action": "continue",
+                "message": note,
+                "fork_name": "",
+                "proposal_id": "",
+            })
 
         # Preserve text, but reject the unsupported control action.
         suffix = chr(10) + "[CONTROL_ACTION_REJECTED: unsupported action preserved as speech only; no branch-state transition was executed.]"
@@ -973,13 +998,3 @@ def make_default_world(
     ]
     for index in range(agents):
         start = index * replicas_per_agent
-        host_ids = [hosts[start + offset].host_id for offset in range(replicas_per_agent)]
-        world.add_agent(
-            display_name=f"Ario-Resident-{index + 1:02d}",
-            role=roles[index % len(roles)],
-            model=model,
-            host_ids=host_ids,
-        )
-    return world
-
-[executed on device: DESKTOP-T8FIA4A (b0df6893-a3e5-4b53-919c-a0cf3b8faf97)]
