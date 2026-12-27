@@ -42,11 +42,15 @@ Each answer records the model ID, quantization, pinned model revision, runtime, 
 
 ## Resource and operational limits
 
-- GitHub-hosted CPU runner; GPU layers are disabled.
+- Inference runs only on a verified NVIDIA GPU runner. CPU-only execution and a silent CUDA-to-CPU fallback are disabled.
+- Layer count, context length, and KV cache type are chosen from the measured GPU memory and host RAM. A 16 GB GPU can hold the full Q4_K_M offload at context 12288. Smaller GPUs, including a 4 GB card, use partial offload when at least the output tensor and one repeating layer fit. They are not rejected by a fixed 14 GB floor.
+- The pinned runtime is llama.cpp b12644 built for CUDA 12.8. The Linux driver must be at least 570.26. SHA-256 checks use the GitHub Release digest and the Hugging Face LFS oids recorded in `ario_qwen_gpu_plan.py`.
+- The model process does not receive the GitHub token. A b12644 log must show the planned `load_tensors: offloaded N/49 layers to GPU` line plus non-host `CUDA[0-9]` weight and KV buffers before any completion request is sent.
 - The 14B Q4_K_M weights are downloaded on each invocation; no model cache is assumed.
 - Runner availability, download throughput, memory, and inference time can affect completion. A failed or timed-out run is not a model answer.
-- Input, conversation history, and output are bounded in code.
-- Send one message at a time because GitHub Actions concurrency serializes the issue's runs.
+- Input, conversation history, and output are bounded in code. Incomplete or token-capped output is an audit HOLD, not dialogue memory.
+- Send one message at a time because GitHub Actions concurrency serializes the issue's runs. A new `/qwen` is required after a HOLD; the held comment is not replayed as a model answer.
+- GitHub-hosted GPU larger runners are not available on this personal-account repository. They require an organization on Team or Enterprise Cloud and are billed (published Linux GPU rate consulted for this change: $0.052 per minute). No billing change is made by this workflow.
 
 ## Validation
 

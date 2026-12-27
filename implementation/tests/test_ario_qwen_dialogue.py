@@ -49,7 +49,7 @@ def test_qwen_workflow_routes_multiline_commands_to_early_python_validation():
 
     assert "startsWith(github.event.comment.body, '/qwen')" in workflow
     preflight = workflow.index("Validate the owner command before downloading model weights")
-    model_download = workflow.index("Download pinned llama.cpp runtime and Qwen 14B weights")
+    model_download = workflow.index("Download and verify the pinned Qwen 14B shards")
     assert preflight < model_download
 
 
@@ -61,16 +61,20 @@ def test_qwen_workflow_requires_a_real_gpu_and_verifiable_cuda_offload():
 
     assert "GPU_RUNNER_LABEL: ${{ vars.ARIO_QWEN_GPU_RUNNER_LABEL }}" in workflow
     assert "runs-on: ${{ vars.ARIO_QWEN_GPU_RUNNER_LABEL }}" in workflow
-    assert "ready=false" in workflow
-    assert "nvidia-smi --query-gpu=name,memory.total,driver_version" in workflow
-    assert "gpu_memory_mib < 14000" in workflow
-    assert "--n-gpu-layers 99" in workflow
-    assert "--verbose" in workflow
+    assert "research.ario_qwen_gpu_plan" in workflow
+    assert "nvidia-smi --query-gpu=index,memory.total,driver_version" in workflow
+    assert "confirm-offload" in workflow
+    assert "--verbose" in Path(
+        repository_root / "implementation/research/ario_qwen_gpu_plan.py"
+    ).read_text(encoding="utf-8")
     assert "--n-gpu-layers 0" not in workflow
-    assert "offloaded [1-9][0-9]*/[1-9][0-9]* layers to GPU" in workflow
-    assert "llama-b12644-bin-ubuntu-cuda-12.8-x64.tar.gz" in workflow
-    assert "cudart-llama-b12644-bin-ubuntu-cuda-12.8-x64.tar.gz" in workflow
+    assert "--n-gpu-layers 99" not in workflow
+    assert "gpu_memory_mib < 14000" not in workflow
     assert "llama-b12644-bin-ubuntu-x64.tar.gz" not in workflow
+    assert "llama-b12644-bin-ubuntu-cuda-12.8-x64.tar.gz" in (
+        repository_root / "implementation/research/ario_qwen_gpu_plan.py"
+    ).read_text(encoding="utf-8")
+    assert workflow.index("confirm-offload") < workflow.index("ario_qwen_repository_dialogue")
 
 
 def test_validate_event_rejects_pull_request_even_if_number_matches():
