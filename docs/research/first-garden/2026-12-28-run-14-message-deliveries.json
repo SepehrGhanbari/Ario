@@ -1,0 +1,82 @@
+[
+  {
+    "seq": 6,
+    "step": 1,
+    "recipient_branch_id": "branch-0002",
+    "epistemic_role": "EXTERNAL_TESTIMONY",
+    "source_branch_id": "branch-0001",
+    "source_event_hash": "78f626cfbb033463a4780529ca6eaf4fc95724c967c452da66bbb0d03363deed"
+  },
+  {
+    "seq": 8,
+    "step": 1,
+    "recipient_branch_id": "branch-0001",
+    "epistemic_role": "EXTERNAL_TESTIMONY",
+    "source_branch_id": "branch-0002",
+    "source_event_hash": "4ee76a5bcbae9a12e84a0ce1f0703dc1b630936728f66838a357b566aa243e14"
+  },
+  {
+    "seq": 11,
+    "step": 2,
+    "recipient_branch_id": "branch-0001",
+    "epistemic_role": "EXTERNAL_TESTIMONY",
+    "source_branch_id": "branch-0002",
+    "source_event_hash": "7a45d4b0efaddb18d64b137756c5a5e6a371352b9c5cdb2a54b3ae12cb173840"
+  },
+  {
+    "seq": 13,
+    "step": 2,
+    "recipient_branch_id": "branch-0002",
+    "epistemic_role": "EXTERNAL_TESTIMONY",
+    "source_branch_id": "branch-0001",
+    "source_event_hash": "e43c71f078db7f46bd65cbcf21c3885a05c22e620199917265f700ea16723122"
+  },
+  {
+    "seq": 16,
+    "step": 3,
+    "recipient_branch_id": "branch-0002",
+    "epistemic_role": "EXTERNAL_TESTIMONY",
+    "source_branch_id": "branch-0001",
+    "source_event_hash": "fc13163f91056448a816e0e5b28fa9ee2ee70431481c6da1f3618efdeb03d85d"
+  },
+  {
+    "seq": 18,
+    "step": 3,
+    "recipient_branch_id": "branch-0001",
+    "epistemic_role": "EXTERNAL_TESTIMONY",
+    "source_branch_id": "branch-0002",
+    "source_event_hash": "052d84a71a2e123ba5312c5fc935f3462f93d34e907458d6b814f4cd3c2aeb17"
+  },
+  {
+    "seq": 21,
+    "step": 4,
+    "recipient_branch_id": "branch-0001",
+    "epistemic_role": "EXTERNAL_TESTIMONY",
+    "source_branch_id": "branch-0002",
+    "source_event_hash": "31ae656d81f1215d23295b7b8f74375cbbbc19734645133f774f2af69735394f"
+  },
+  {
+    "seq": 23,
+    "step": 4,
+    "recipient_branch_id": "branch-0002",
+    "epistemic_role": "EXTERNAL_TESTIMONY",
+    "source_branch_id": "branch-0001",
+    "source_event_hash": "6ba2ab5eb2c7437d39bdb0e24c8d5b8a2107a12e43521a161f51901e252a0bd1"
+  },
+  {
+    "seq": 26,
+    "step": 5,
+    "recipient_branch_id": "branch-0002",
+    "epistemic_role": "EXTERNAL_TESTIMONY",
+    "source_branch_id": "branch-0001",
+    "source_event_hash": "fd3d2ca8bf3ffa86c43a5c9e576a3ece125dd4f77daf78fba74495769a858315"
+  },
+  {
+    "seq": 28,
+    "step": 5,
+    "recipient_branch_id": "branch-0001",
+    "epistemic_role": "EXTERNAL_TESTIMONY",
+    "source_branch_id": "branch-0002",
+    "source_event_hash": "dfc8506c15f114e466377cd7c0cded02f951600cc48b12e3d1d70b801ef3f237"
+  }
+]
