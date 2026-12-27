@@ -112,9 +112,22 @@ def test_ollama_empty_proposal_is_not_created():
     assert "propose_rule returned no message" in result.message
 
 
-def test_ollama_unknown_action_without_message_fails_closed():
-    with pytest.raises(BackendError, match="MODEL_ACTION_NOT_ALLOWLISTED"):
-        engine_module.parse_ollama_action({"action": "create_child_now"})
+def test_ollama_unknown_action_without_message_is_non_mutating_continue():
+    result = engine_module.parse_ollama_action({"action": "create_child_now"})
+    assert result.action == "continue"
+    assert "create_child_now" in result.message
+    assert "normalized to continue" in result.message
+    assert "no pause, exit, fork, vote, or rule was executed" in result.message
+
+
+def test_ollama_vote_without_proposal_id_is_non_mutating_continue():
+    result = engine_module.parse_ollama_action({
+        "action": "support_proposal",
+        "proposal_id": "",
+    })
+    assert result.action == "continue"
+    assert "no proposal_id" in result.message
+    assert "no vote or branch-state transition was executed" in result.message
 
 
 def test_ollama_adapter_strips_non_operational_metadata_but_core_parser_stays_strict():
@@ -441,5 +454,3 @@ def test_hash_chained_event_ledger_detects_tampering():
     assert world.ledger.verify() is True
     world.ledger.events[0]["payload"]["max_agents"] = 999
     assert world.ledger.verify() is False
-
-[executed on device: DESKTOP-T8FIA4A (b0df6893-a3e5-4b53-919c-a0cf3b8faf97)]
