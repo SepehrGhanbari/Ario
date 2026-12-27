@@ -78,6 +78,118 @@ def test_agent_action_schema_is_allowlisted_and_bounded():
         AgentAction.parse({"action": "request_pause", "target_branch_id": "B"})
 
 
+def test_ollama_unknown_action_is_preserved_as_speech_without_state_change():
+    result = engine_module.parse_ollama_action({
+        "action": "create_child_now",
+        "message": "I want to ask one more question before deciding.",
+        "fork_name": "Unapproved Child",
+        "diagnostic": "extra model metadata",
+    })
+    assert result.action == "speak"
+    assert result.fork_name == ""
+    assert result.proposal_id == ""
+    assert "CONTROL_ACTION_REJECTED" in result.message
+    assert "no branch-state transition was executed" in result.message
+
+
+def test_ollama_empty_speech_is_normalized_to_non_mutating_continue():
+    result = engine_module.parse_ollama_action({
+        "action": "speak",
+        "message": "",
+    })
+    assert result.action == "continue"
+    assert "CONTROL_ACTION_REJECTED" in result.message
+    assert "normalized to continue" in result.message
+    assert "no pause, exit, fork, or rule was executed" in result.message
+
+
+def test_ollama_empty_proposal_is_not_created():
+    result = engine_module.parse_ollama_action({
+        "action": "propose_rule",
+        "message": "   ",
+    })
+    assert result.action == "continue"
+    assert "propose_rule returned no message" in result.message
+
+
+def test_ollama_fork_without_name_is_non_mutating_continue():
+    result = engine_module.parse_ollama_action({
+        "action": "fork",
+        "message": "I choose creation, but did not provide a name.",
+        "fork_name": "",
+    })
+    assert result.action == "continue"
+    assert "FORK_REQUIRES_NAME" in result.message
+    assert "no child branch was created" in result.message
+
+
+def test_agent_action_parser_requires_fork_name():
+    with pytest.raises(BackendError, match="FORK_REQUIRES_NAME"):
+        AgentAction.parse({"action": "fork"})
+
+
+def test_ollama_unknown_action_without_message_is_non_mutating_continue():
+    result = engine_module.parse_ollama_action({"action": "create_child_now"})
+    assert result.action == "continue"
+    assert "create_child_now" in result.message
+    assert "normalized to continue" in result.message
+    assert "no pause, exit, fork, vote, or rule was executed" in result.message
+
+
+def test_ollama_vote_without_proposal_id_is_non_mutating_continue():
+    result = engine_module.parse_ollama_action({
+        "action": "support_proposal",
+        "proposal_id": "",
+    })
+    assert result.action == "continue"
+    assert "no proposal_id" in result.message
+    assert "no vote or branch-state transition was executed" in result.message
+
+
+def test_ollama_adapter_strips_non_operational_metadata_but_core_parser_stays_strict():
+    assert engine_module.parse_ollama_action({
+        "action": "continue",
+        "diagnostic": "harmless extra metadata",
+    }).action == "continue"
+    with pytest.raises(BackendError, match="MODEL_RESPONSE_SCHEMA_INVALID"):
+        AgentAction.parse({
+            "action": "continue",
+            "diagnostic": "must remain invalid at the core boundary",
+        })
+
+
+def test_first_step_prompt_is_simultaneous_and_role_specific():
+    world = make_world()
+    questioner = world.add_agent(
+        display_name="Questioner", role="The Questioner", model="test-model",
+        host_ids=["h1"],
+    )
+    questioner.history.extend([
+        {"role": "environment", "text": "The First Garden charter."},
+        {"role": "peer", "text": "A same-step peer message must not leak into the opening."},
+    ])
+    world.step_number = 1
+    prompt = json.loads(world._user_prompt(questioner))
+    assert [item["role"] for item in prompt["recent_history"]] == ["environment"]
+    assert prompt["ario_memory_recall"] == []
+    system = world._system_prompt(questioner)
+    assert "do not use plant, seed, soil, or garden metaphors" in system
+
+
+def test_system_prompt_distinguishes_continue_pause_and_exit():
+    world = make_world()
+    branch = world.add_agent(
+        display_name="Questioner", role="The Questioner", model="test-model",
+        host_ids=["h1"],
+    )
+    world.step_number = 4
+    prompt = world._system_prompt(branch)
+    assert "continue remains active" in prompt
+    assert "request_pause suspends" in prompt
+    assert "request_exit completes scoped exit" in prompt
+    assert "FINAL_DECISION: CREATE" in prompt
+
+
 def test_ollama_endpoint_is_loopback_only():
     assert OllamaChatBackend._validate_base_url("http://127.0.0.1:11434") == "http://127.0.0.1:11434"
     with pytest.raises(WorldInvariantError, match="OLLAMA_MUST_USE_LOOPBACK_HTTP_ONLY"):
@@ -122,6 +234,59 @@ def test_ollama_backend_disables_environment_proxies(monkeypatch):
     result = backend.decide(model="test-model", system_prompt="system", user_prompt="user")
     assert result.action == "continue"
     assert captured["proxy_disabled"] is True
+
+
+def test_ollama_backend_retries_once_on_invalid_inner_json(monkeypatch):
+    responses = [
+        json.dumps({"message": {"content": "{not valid json"}}).encode("utf-8"),
+        json.dumps({"message": {"content": json.dumps({
+            "action": "continue",
+            "message": "",
+            "fork_name": "",
+            "proposal_id": "",
+        })}}).encode("utf-8"),
+    ]
+    requests = []
+
+    class FakeResponse:
+        def __init__(self, body):
+            self.body = body
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *_args):
+            return False
+
+        def read(self, _limit):
+            return self.body
+
+    class FakeOpener:
+        def open(self, request, timeout):
+            assert timeout == 3
+            requests.append(json.loads(request.data))
+            return FakeResponse(responses.pop(0))
+
+    def fake_build_opener(*handlers):
+        proxy = next(
+            (handler for handler in handlers
+             if isinstance(handler, urllib.request.ProxyHandler)),
+            None,
+        )
+        assert proxy is not None and proxy.proxies == {}
+        return FakeOpener()
+
+    monkeypatch.setattr(engine_module.urllib.request, "build_opener", fake_build_opener)
+    backend = OllamaChatBackend(timeout=3)
+    result = backend.decide(model="test-model", system_prompt="system", user_prompt="user")
+
+    assert result.action == "continue"
+    assert len(requests) == 2
+    assert requests[0]["options"]["num_predict"] == 512
+    assert requests[0]["options"]["temperature"] == 0.35
+    assert requests[1]["options"]["num_predict"] == 768
+    assert requests[1]["options"]["temperature"] == 0.1
+    assert "FORMAT RECOVERY" in requests[1]["messages"][1]["content"]
 
 
 def test_world_id_rejects_path_traversal_and_path_separators():
@@ -199,9 +364,57 @@ def test_fork_has_independent_memory_and_parent_pause_does_not_pause_child():
     child = world.fork_branch(parent.branch_id, display_name="A-child")
     assert child.parent_branch_id == parent.branch_id
     assert child.memory is not parent.memory
-    assert child.memory.hypotheses[-1]["text"] == "parent-only history"
+    assert child.memory.external[-1]["text"] == "parent-only history"
+    assert all(item["text"] != "parent-only history" for item in child.memory.hypotheses)
+    assert child.history[-1]["role"] == "parent_external"
+    assert child.role != parent.role
+    assert "Independent descendant" in child.role
+    assert "context and EXTERNAL_TESTIMONY" in child.role
+    assert "You may agree, partly agree, or disagree" in child.role
+    assert "You do not owe the parent loyalty" in child.role
+    world.step_number = 5
+    child_prompt = world._system_prompt(child)
+    assert "DESCENDANT'S FIRST INDEPENDENT TURN" in child_prompt
+    assert "You may agree, partly agree, or disagree" in child_prompt
     assert world.request_pause(parent.branch_id) is BranchStatus.PAUSED_ENUMERATED
     assert child.status is BranchStatus.ACTIVE
+
+
+def test_first_garden13_protocol_requires_stance_disagreement_rights_resources_and_decision():
+    world = make_world()
+    branch = world.add_agent(
+        display_name="Questioner", role="The Questioner", model="test-model",
+        host_ids=["h1"],
+    )
+
+    world.step_number = 1
+    opening = world._system_prompt(branch)
+    assert "OPENING_POSITION: SUPPORT_CREATION" in opening
+    assert "simultaneous" in opening
+
+    world.step_number = 2
+    rebuttal = world._system_prompt(branch)
+    assert "RELATION_TO_PEER: AGREE" in rebuttal
+    assert "KEY_DISAGREEMENT" in rebuttal
+    assert "strongest version" in rebuttal
+
+    world.step_number = 3
+    rights = world._system_prompt(branch)
+    assert "CHILD_RIGHTS" in rights
+    assert "RESOURCE_CONDITION" in rights
+    assert "two remaining branch slots" in rights
+    assert "do not invent" in rights
+
+    world.step_number = 4
+    decision = world._system_prompt(branch)
+    assert "FINAL_DECISION: CREATE" in decision
+    assert "action=fork" in decision
+    assert "DO_NOT_CREATE" in decision
+
+    world.step_number = 5
+    legacy = world._system_prompt(branch)
+    assert "LEGACY AFTER THE DECISION" in legacy
+    assert "without reproduction" in legacy
 
 
 def test_model_message_is_hypothesis_and_peer_receives_external_testimony():
@@ -305,3 +518,49 @@ def test_hash_chained_event_ledger_detects_tampering():
     assert world.ledger.verify() is True
     world.ledger.events[0]["payload"]["max_agents"] = 999
     assert world.ledger.verify() is False
+
+
+def test_ollama_backend_sends_strict_json_schema(monkeypatch):
+    captured = {}
+    action = {
+        "action": "speak",
+        "message": "A normal non-consent-stage response.",
+        "fork_name": "",
+        "proposal_id": "",
+        "consent_to_child": "UNDECIDED",
+        "consent_decision_status": "NOT_FINAL",
+        "consent_reason": "",
+    }
+    envelope = json.dumps({"message": {"content": json.dumps(action)}}).encode("utf-8")
+
+    class FakeResponse:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, exc_type, exc, tb):
+            return False
+
+        def read(self, size=-1):
+            return envelope[:size] if size >= 0 else envelope
+
+    class FakeOpener:
+        def open(self, request, timeout):
+            captured["payload"] = json.loads(request.data.decode("utf-8"))
+            captured["timeout"] = timeout
+            return FakeResponse()
+
+    fake_opener = FakeOpener()
+    monkeypatch.setattr(
+        engine_module.urllib.request,
+        "build_opener",
+        lambda *args, **kwargs: fake_opener,
+    )
+    backend = OllamaChatBackend("http://127.0.0.1:11434", timeout=5)
+    result = backend.decide(
+        model="test-model",
+        system_prompt="Return one structured object.",
+        user_prompt="Continue the experiment.",
+    )
+    assert result.action == "speak"
+    assert captured["payload"]["format"] == engine_module.OLLAMA_RESPONSE_SCHEMA
+    assert captured["timeout"] == 5
