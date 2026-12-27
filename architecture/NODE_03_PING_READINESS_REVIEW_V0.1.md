@@ -138,3 +138,20 @@ PR_598 = OPEN / DRAFT / UNMERGED
 WINDOWS_ADVISORY = FAILURE
 MERGE = NOT_AUTHORIZED
 ```
+
+
+## 6. CI diagnostic correction — 2026-12-27
+
+A follow-up source inspection corrects the initial interpretation of the Windows failures in §3.
+
+The ten `MAX_READ_BYTES=20_000` errors do **not** establish that the checked-in `implementation/ario_planner.py` or `implementation/ario_workflow.py` source contains an oversized physical line. The failing tests create synthetic files under pytest's `tmp_path`, using the same relative paths as the allowlisted source files. The error message reports those synthetic paths.
+
+In `implementation/tests/test_source_review_protocol.py`, the fixture helper builds a line from `MAX_READ_BYTES - 1` ASCII bytes plus LF, intending an exact 20,000-byte physical line. Its `_write()` helper uses `Path.write_text(text, encoding="utf-8")` without an explicit newline policy. On Windows, the default text-mode newline translation expands LF to CRLF, yielding a 20,001-byte line. The production reader correctly rejects that line as over budget.
+
+This means the ten line-limit failures are best classified as a **Windows test-fixture portability defect**, not a demonstrated oversized line in the checked-in Planner/Workflow source. When all synthetic candidate pairs are rejected, `eligible_source_review_pairs()` can be empty. The allowlist assertion failure and invalid model recommendation are plausibly downstream effects of that empty eligible set; that causal chain remains to be confirmed by a post-fix rerun.
+
+The minimal proposed fix is to make the fixture writer byte-exact (for example, `path.write_bytes(text.encode("utf-8"))`) and add an exact 20,000-byte assertion, while retaining the 20,000-byte production limit and explicit rejection of 20,001-byte lines. No code fix has yet been applied or re-tested.
+
+Tracking issue: [#602 — Preserve byte-exact LF fixtures in source-review boundary tests](https://github.com/SepehrGhanbari/Ario/issues/602).
+
+This correction supersedes any earlier implication in this review that the checked-in Planner/Workflow source itself contains the offending long lines. The Windows advisory nevertheless remains a real failed CI job until the fixture is corrected and the full Windows run passes.
