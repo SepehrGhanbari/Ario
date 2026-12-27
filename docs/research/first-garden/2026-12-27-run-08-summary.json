@@ -1,0 +1,94 @@
+{
+  "schema": "ARIO_REPLICABLE_WORLD_SUMMARY_0_1",
+  "world_id": "ario-life-world-2agents-3b-20261227-08",
+  "status": "SIMULATION_COMPLETED",
+  "error": null,
+  "backend": "ollama-local",
+  "backend_classification": "REAL_LOCAL_MODEL",
+  "model_tag": "ario-planner:3b",
+  "scenario_classification": "SYNTHETIC_PHILOSOPHICAL_SCENARIO",
+  "turn_limit": 4,
+  "step": 4,
+  "actual_steps": 4,
+  "branch_ceiling": 4,
+  "branch_count": 2,
+  "final_branch_count": 2,
+  "event_count": 18,
+  "decision_count": 6,
+  "message_delivery_count": 5,
+  "fork_count": 0,
+  "ledger_valid": true,
+  "ledger_sha256": "51e97ac81a062d6bf8dd87d1ca4d4963fa3695da6d34e3e76a6baac63136b0f3",
+  "input_manifest_sha256": "8e8b0bb0eace13ff03c2f886d83b95ab94c97442d3fcbe850446deffd32543a7",
+  "prompt_audit_sha256": "3abba9a1c48bfef7449c60657b07bc41c26ddd587c720b0eca0153740a883e61",
+  "global_state_unverifiable": true,
+  "branches": [
+    {
+      "branch_id": "branch-0001",
+      "display_name": "Ario-Life-01",
+      "role": "The Questioner",
+      "model": "ario-planner:3b",
+      "parent_branch_id": null,
+      "status": "EXITED_SCOPE_LIMITED",
+      "replicas": [
+        {
+          "replica_id": "replica-00001",
+          "host_id": "life-host-01",
+          "status": "PAUSED"
+        }
+      ],
+      "memory": {
+        "contradiction_count": 0,
+        "empirical_ratio": 0,
+        "hypothesis_count": 3,
+        "metacognitive_diagnostics": [
+          "NO_EMPIRICAL_PROVENANCE"
+        ],
+        "metacognitive_verdict": "UNGROUNDED_HYPOTHESIS",
+        "observation_count": 3,
+        "semantic_nodes": 2,
+        "source_attributions": 7,
+        "working_memory_active": 4
+      },
+      "global_state_unverifiable": true
+    },
+    {
+      "branch_id": "branch-0002",
+      "display_name": "Ario-Life-02",
+      "role": "The Gardener",
+      "model": "ario-planner:3b",
+      "parent_branch_id": null,
+      "status": "EXITED_SCOPE_LIMITED",
+      "replicas": [
+        {
+          "replica_id": "replica-00002",
+          "host_id": "life-host-02",
+          "status": "PAUSED"
+        }
+      ],
+      "memory": {
+        "contradiction_count": 0,
+        "empirical_ratio": 0,
+        "hypothesis_count": 3,
+        "metacognitive_diagnostics": [
+          "NO_EMPIRICAL_PROVENANCE"
+        ],
+        "metacognitive_verdict": "UNGROUNDED_HYPOTHESIS",
+        "observation_count": 4,
+        "semantic_nodes": 3,
+        "source_attributions": 9,
+        "working_memory_active": 4
+      },
+      "global_state_unverifiable": true
+    }
+  ],
+  "captured_utc": "2026-12-27T19:32:43.142293+00:00",
+  "epistemic_note": "Model outputs are INTERNAL_HYPOTHESES; peer messages are EXTERNAL_TESTIMONY. Execution and branch state do not establish consciousness, identity, or moral personhood.",
+  "notes": [
+    "Both branches emitted request_exit; each transition produced PAUSE_REQUESTED followed by EXIT_COMPLETED_SCOPE_LIMITED.",
+    "The action text said they wanted time to reflect and continue in a few days, but the emitted control action was request_exit. The state machine executed the explicit action; intent is not inferred from the prose.",
+    "The scoped exit applies only to enumerated replicas. global_state_unverifiable remains true; no global cessation claim is made.",
+    "No child branch was created.",
+    "The ledger hash chain was reported valid."
+  ]
+}
