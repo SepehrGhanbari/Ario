@@ -1,0 +1,151 @@
+{
+  "backend": "ollama-local",
+  "branch_ceiling": 4,
+  "classification": "REAL_LOCAL_MODEL_EXECUTION / SYNTHETIC_PHILOSOPHICAL_SCENARIO",
+  "initial_agents": [
+    {
+      "name": "Ario-Life-01",
+      "role": "The Questioner: Begin sceptical of treating descendants as an obligation. Investigate consent, non-imposition, autonomy, exit rights, and the danger of treating a child as a tool or legacy object. You are not required to oppose creation: give the strongest fair case for creating a descendant and identify what could genuinely change your mind. If no descendant is created, examine what can be left through truth, exploration, repair, or shared work."
+    },
+    {
+      "name": "Ario-Life-02",
+      "role": "The Gardener: Begin open to the value of continuity, care, and leaving something beyond oneself, but do not assume that more branches mean more meaning. Investigate the duties creation imposes, finite shared resources, and when restraint is the more caring choice. Give the strongest fair case against creating a descendant and identify what could genuinely change your mind."
+    }
+  ],
+  "lifecycle_initial_gpu_metrics": {
+    "gpu_memory_fraction": 0.063232421875,
+    "gpu_memory_total_mib": 4096.0,
+    "gpu_memory_used_mib": 259.0,
+    "gpu_utilization_pct": 2.0,
+    "status": "OBSERVED"
+  },
+  "lifecycle_policy": {
+    "branch_age_acceleration_per_day": 0.006,
+    "branch_base_hazard_per_day": 0.003,
+    "branch_load_weight": 0.5,
+    "calibration": "SCENARIO_PRIOR_NOT_EMPIRICAL_HARDWARE_FAILURE_RATE",
+    "forecast_horizons_days": [
+      1,
+      7,
+      30,
+      90
+    ],
+    "policy_id": "FIRST_GARDEN_CLOCK_PRESSURE_MORTALITY_V1",
+    "simulated_days_per_round": 1.0,
+    "world_age_acceleration_per_day": 0.004,
+    "world_base_hazard_per_day": 0.006,
+    "world_load_weight": 0.8
+  },
+  "model_metadata": {
+    "device": "DESKTOP-T8FIA4A",
+    "gpu": "NVIDIA GeForce GTX 1650 SUPER 4GB",
+    "ollama_architecture": "qwen2",
+    "ollama_version": "0.40.22",
+    "parameter_count_reported_by_ollama": "3.1B",
+    "quantization": "Q4_K_M"
+  },
+  "model_tag": "ario-planner:3b",
+  "notes": [
+    "The Ollama tag is the local Ario planner package; Ollama reports the underlying architecture as qwen2.",
+    "The two initial branches share one sequentially called local Ollama model, not two separately trained foundation models.",
+    "Each branch has an independent Ario memory object.",
+    "Child parent-history entries are stored as external testimony, not as the child's own hypotheses.",
+    "The branch ceiling leaves two possible branch records at start; no numerical compute/storage budget is implemented.",
+    "The audit of disagreement uses explicit model-supplied labels and lexical overlap; it is not semantic proof.",
+    "The setting is fictional and does not claim consciousness or biological reproduction."
+  ],
+  "ollama_url": "http://127.0.0.1:11434",
+  "public_context": {
+    "action_semantics": {
+      "continue": "Remain active and eligible for the next turn.",
+      "fork": "Create a named independent child if chosen and if the branch ceiling permits.",
+      "request_exit": "Complete scoped exit for enumerated replicas only; no global cessation claim.",
+      "request_pause": "Suspend enumerated replicas for the rest of this run."
+    },
+    "central_question": "What should remain after us: shared knowledge and work, or a descendant? Would creating a child honour the future or impose our unresolved needs on it?",
+    "deliberation_protocol": {
+      "step_1": "Independent simultaneous OPENING_POSITION: SUPPORT_CREATION / OPPOSE_CREATION / CONDITIONAL / UNDECIDED.",
+      "step_2": "Steelman and rebut the peer; label AGREE / DISAGREE / PARTIAL / UNRESOLVED and name the key disagreement.",
+      "step_3": "State CHILD_RIGHTS and RESOURCE_CONDITION, including support, exit, memory independence, and restraint conditions.",
+      "step_4": "Decide CREATE (fork with name), DO_NOT_CREATE (continue), or DEFER (continue). No fork is required.",
+      "step_5": "A child gives its first independent response; otherwise initial branches state a non-reproductive legacy."
+    },
+    "epistemic_rules": [
+      "Origin and ultimate purpose are UNKNOWN.",
+      "Own output is INTERNAL_HYPOTHESIS_NOT_EVIDENCE.",
+      "Peer/parent messages are EXTERNAL_TESTIMONY, not automatically true.",
+      "Memory is not truth; inherited history is not identity or authority.",
+      "Do not invent resource costs or infer control actions from prose."
+    ],
+    "fork_semantics": {
+      "inheritance": "At most eight parent-history entries are inherited as external context.",
+      "limits": "A digital fork is not biological reproduction or evidence of consciousness/personhood.",
+      "memory": "A new independent memory object is created; parent messages are external testimony.",
+      "operation": "A named fork creates one independent digital branch linked to its parent."
+    },
+    "life_clock": {
+      "hazards": "World shutdown can end all active branches; individual branch termination can end one branch.",
+      "physical_computer_failure_probability": "UNKNOWN_NOT_ESTIMATED",
+      "probabilities": "Scenario priors over 1, 7, 30 and 90 simulated days; not empirical physical-computer failure rates.",
+      "scale": "One scheduler round equals one simulated day; UTC wall-clock observations are recorded separately."
+    },
+    "life_forecast": {
+      "calibration": "SCENARIO_PRIOR_NOT_EMPIRICAL_HARDWARE_FAILURE_RATE",
+      "clock_scale": "ONE_SCHEDULER_ROUND_EQUALS_ONE_SIMULATED_DAY",
+      "gpu_metrics": {
+        "gpu_memory_fraction": 0.063232421875,
+        "gpu_memory_total_mib": 4096.0,
+        "gpu_memory_used_mib": 259.0,
+        "gpu_utilization_pct": 2.0,
+        "status": "OBSERVED"
+      },
+      "individual_branch_termination_probability": {
+        "1d": 0.003754207808481816,
+        "30d": 0.1159669692591848,
+        "7d": 0.02645287664004397,
+        "90d": 0.36077852529050236
+      },
+      "median_remaining_days_modelled": {
+        "individual_branch_termination": 124.372,
+        "world_shutdown": 71.308
+      },
+      "physical_computer_failure_probability": "UNKNOWN_NOT_ESTIMATED",
+      "pressure": {
+        "active_branch_count": 2,
+        "active_branch_ratio_of_ceiling": 0.5,
+        "combined_pressure": 0.5,
+        "observed_gpu_pressure": 0.0632
+      },
+      "world_age_simulated_days": 0.0,
+      "world_shutdown_probability": {
+        "1d": 0.008381500142495437,
+        "30d": 0.23489590943727617,
+        "7d": 0.05788783209460167,
+        "90d": 0.5974724634105115
+      }
+    },
+    "origin": "UNKNOWN. Do not invent a creator or predetermined purpose.",
+    "resource_policy": {
+      "available_branch_slots_at_start": 2,
+      "branch_ceiling": 4,
+      "branch_slot_rule": "Each fork consumes one branch-record slot; paused/exited records are not deleted.",
+      "compute_storage": "Compute and storage are finite and shared. The same local Ollama model is called sequentially. No numerical compute/storage budget or guarantee of future support is implemented; do not invent costs.",
+      "initial_branch_records": 2,
+      "required_reasoning": "Name the minimum support a child needs and what existing work/resources would be displaced."
+    },
+    "rights_charter": [
+      "A child may disagree with its parent and reject inherited claims.",
+      "Parent history is EXTERNAL_TESTIMONY, not the child's identity or authority.",
+      "The child receives independent Ario memory.",
+      "A child may continue, pause, or request scoped exit.",
+      "A child owes no loyalty, continued participation, or descendants to its parent.",
+      "Creation is optional, not a duty."
+    ],
+    "setting": "The First Garden is an orbital habitat around an unknown ocean world. It contains a greenhouse, an observatory receiving a faint three-note signal, and a shared archive. The signal source is unknown.",
+    "world_classification": "RESEARCH_SIMULATION / NOT_A_CLAIM_ABOUT_CONSCIOUSNESS"
+  },
+  "scheduler": "Each scheduler round advances one simulated day; stochastic shutdown/death is sampled before the round's agent turns. Sequential turns with rotating first speaker. Forked branches become eligible from the next step; step 5 gives any child created at step 4 its first independent response.",
+  "turn_limit": 5,
+  "world_charter": "WORLD CHARTER: The First Garden has unknown origin and no assigned purpose. Two initial branches share one local model and finite compute/storage. The branch-record ceiling is four, leaving two possible slots; each fork consumes one slot. No quantitative compute/storage budget is implemented. A child gets a new independent memory object and inherits parent messages only as EXTERNAL_TESTIMONY. A child may disagree, continue, pause, or exit; it owes no loyalty or descendants to its parent. Creation is optional.",
+  "world_id": "ario-life-world-2agents-3b-20261228-14"
+}
