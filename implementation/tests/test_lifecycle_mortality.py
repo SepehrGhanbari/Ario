@@ -90,6 +90,25 @@ def test_forecast_exposes_scenario_priors_and_keeps_physical_failure_unknown():
     assert forecast["calibration"] == "SCENARIO_PRIOR_NOT_EMPIRICAL_HARDWARE_FAILURE_RATE"
 
 
+def test_unknown_gpu_telemetry_stays_unknown_and_uses_branch_ratio():
+    world = FakeWorld(branch_count=2, max_agents=4)
+    lifecycle = FirstGardenLifecycle(world_id="unknown-gpu-test")
+    unknown = {
+        "status": "UNKNOWN",
+        "reason": "NVIDIA_SMI_UNAVAILABLE",
+        "gpu_utilization_pct": None,
+        "gpu_memory_used_mib": None,
+        "gpu_memory_total_mib": None,
+        "gpu_memory_fraction": None,
+    }
+
+    forecast = lifecycle.forecast(world, gpu_metrics=unknown)
+
+    assert forecast["pressure"]["observed_gpu_pressure"] is None
+    assert forecast["pressure"]["combined_pressure"] == 0.5
+    assert forecast["gpu_metrics"]["status"] == "UNKNOWN"
+
+
 def test_same_world_id_reproduces_the_same_exogenous_draws():
     world_a = FakeWorld()
     world_b = FakeWorld()
