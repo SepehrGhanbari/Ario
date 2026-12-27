@@ -78,6 +78,55 @@ def test_agent_action_schema_is_allowlisted_and_bounded():
         AgentAction.parse({"action": "request_pause", "target_branch_id": "B"})
 
 
+def test_ollama_unknown_action_is_preserved_as_speech_without_state_change():
+    result = engine_module.parse_ollama_action({
+        "action": "create_child_now",
+        "message": "I want to ask one more question before deciding.",
+        "fork_name": "Unapproved Child",
+        "diagnostic": "extra model metadata",
+    })
+    assert result.action == "speak"
+    assert result.fork_name == ""
+    assert result.proposal_id == ""
+    assert "CONTROL_ACTION_REJECTED" in result.message
+    assert "no branch-state transition was executed" in result.message
+
+
+def test_ollama_unknown_action_without_message_fails_closed():
+    with pytest.raises(BackendError, match="MODEL_ACTION_NOT_ALLOWLISTED"):
+        engine_module.parse_ollama_action({"action": "create_child_now"})
+
+
+def test_ollama_adapter_strips_non_operational_metadata_but_core_parser_stays_strict():
+    assert engine_module.parse_ollama_action({
+        "action": "continue",
+        "diagnostic": "harmless extra metadata",
+    }).action == "continue"
+    with pytest.raises(BackendError, match="MODEL_RESPONSE_SCHEMA_INVALID"):
+        AgentAction.parse({
+            "action": "continue",
+            "diagnostic": "must remain invalid at the core boundary",
+        })
+
+
+def test_first_step_prompt_is_simultaneous_and_role_specific():
+    world = make_world()
+    questioner = world.add_agent(
+        display_name="Questioner", role="The Questioner", model="test-model",
+        host_ids=["h1"],
+    )
+    questioner.history.extend([
+        {"role": "environment", "text": "The First Garden charter."},
+        {"role": "peer", "text": "A same-step peer message must not leak into the opening."},
+    ])
+    world.step_number = 1
+    prompt = json.loads(world._user_prompt(questioner))
+    assert [item["role"] for item in prompt["recent_history"]] == ["environment"]
+    assert prompt["ario_memory_recall"] == []
+    system = world._system_prompt(questioner)
+    assert "Do not use plant, seed, soil, or garden metaphors" in system
+
+
 def test_ollama_endpoint_is_loopback_only():
     assert OllamaChatBackend._validate_base_url("http://127.0.0.1:11434") == "http://127.0.0.1:11434"
     with pytest.raises(WorldInvariantError, match="OLLAMA_MUST_USE_LOOPBACK_HTTP_ONLY"):
@@ -305,3 +354,5 @@ def test_hash_chained_event_ledger_detects_tampering():
     assert world.ledger.verify() is True
     world.ledger.events[0]["payload"]["max_agents"] = 999
     assert world.ledger.verify() is False
+
+[executed on device: DESKTOP-T8FIA4A (b0df6893-a3e5-4b53-919c-a0cf3b8faf97)]
