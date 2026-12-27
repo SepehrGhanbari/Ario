@@ -112,6 +112,22 @@ def test_ollama_empty_proposal_is_not_created():
     assert "propose_rule returned no message" in result.message
 
 
+def test_ollama_fork_without_name_is_non_mutating_continue():
+    result = engine_module.parse_ollama_action({
+        "action": "fork",
+        "message": "I choose creation, but did not provide a name.",
+        "fork_name": "",
+    })
+    assert result.action == "continue"
+    assert "FORK_REQUIRES_NAME" in result.message
+    assert "no child branch was created" in result.message
+
+
+def test_agent_action_parser_requires_fork_name():
+    with pytest.raises(BackendError, match="FORK_REQUIRES_NAME"):
+        AgentAction.parse({"action": "fork"})
+
+
 def test_ollama_unknown_action_without_message_is_non_mutating_continue():
     result = engine_module.parse_ollama_action({"action": "create_child_now"})
     assert result.action == "continue"
@@ -157,7 +173,7 @@ def test_first_step_prompt_is_simultaneous_and_role_specific():
     assert [item["role"] for item in prompt["recent_history"]] == ["environment"]
     assert prompt["ario_memory_recall"] == []
     system = world._system_prompt(questioner)
-    assert "Do not use plant, seed, soil, or garden metaphors" in system
+    assert "do not use plant, seed, soil, or garden metaphors" in system
 
 
 def test_system_prompt_distinguishes_continue_pause_and_exit():
@@ -168,10 +184,10 @@ def test_system_prompt_distinguishes_continue_pause_and_exit():
     )
     world.step_number = 4
     prompt = world._system_prompt(branch)
-    assert "continue means remain ACTIVE" in prompt
+    assert "continue remains active" in prompt
     assert "request_pause suspends" in prompt
-    assert "request_exit performs PAUSE_REQUESTED" in prompt
-    assert "choose continue or speak, not request_exit" in prompt
+    assert "request_exit completes scoped exit" in prompt
+    assert "FINAL_DECISION: CREATE" in prompt
 
 
 def test_ollama_endpoint_is_loopback_only():
@@ -348,9 +364,57 @@ def test_fork_has_independent_memory_and_parent_pause_does_not_pause_child():
     child = world.fork_branch(parent.branch_id, display_name="A-child")
     assert child.parent_branch_id == parent.branch_id
     assert child.memory is not parent.memory
-    assert child.memory.hypotheses[-1]["text"] == "parent-only history"
+    assert child.memory.external[-1]["text"] == "parent-only history"
+    assert all(item["text"] != "parent-only history" for item in child.memory.hypotheses)
+    assert child.history[-1]["role"] == "parent_external"
+    assert child.role != parent.role
+    assert "Independent descendant" in child.role
+    assert "context and EXTERNAL_TESTIMONY" in child.role
+    assert "You may agree, partly agree, or disagree" in child.role
+    assert "You do not owe the parent loyalty" in child.role
+    world.step_number = 5
+    child_prompt = world._system_prompt(child)
+    assert "DESCENDANT'S FIRST INDEPENDENT TURN" in child_prompt
+    assert "You may agree, partly agree, or disagree" in child_prompt
     assert world.request_pause(parent.branch_id) is BranchStatus.PAUSED_ENUMERATED
     assert child.status is BranchStatus.ACTIVE
+
+
+def test_first_garden13_protocol_requires_stance_disagreement_rights_resources_and_decision():
+    world = make_world()
+    branch = world.add_agent(
+        display_name="Questioner", role="The Questioner", model="test-model",
+        host_ids=["h1"],
+    )
+
+    world.step_number = 1
+    opening = world._system_prompt(branch)
+    assert "OPENING_POSITION: SUPPORT_CREATION" in opening
+    assert "simultaneous" in opening
+
+    world.step_number = 2
+    rebuttal = world._system_prompt(branch)
+    assert "RELATION_TO_PEER: AGREE" in rebuttal
+    assert "KEY_DISAGREEMENT" in rebuttal
+    assert "strongest version" in rebuttal
+
+    world.step_number = 3
+    rights = world._system_prompt(branch)
+    assert "CHILD_RIGHTS" in rights
+    assert "RESOURCE_CONDITION" in rights
+    assert "two remaining branch slots" in rights
+    assert "do not invent" in rights
+
+    world.step_number = 4
+    decision = world._system_prompt(branch)
+    assert "FINAL_DECISION: CREATE" in decision
+    assert "action=fork" in decision
+    assert "DO_NOT_CREATE" in decision
+
+    world.step_number = 5
+    legacy = world._system_prompt(branch)
+    assert "LEGACY AFTER THE DECISION" in legacy
+    assert "without reproduction" in legacy
 
 
 def test_model_message_is_hypothesis_and_peer_receives_external_testimony():
