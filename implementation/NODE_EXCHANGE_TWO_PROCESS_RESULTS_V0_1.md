@@ -190,3 +190,20 @@ NODE_03_PING = EXCLUDED
 TRUST_ACTIVATION = NOT_AUTHORIZED
 MERGE = NOT_AUTHORIZED
 ```
+
+
+## 9. Windows CI diagnostic correction — 2026-12-27
+
+A later source-level investigation corrects the initial Windows failure attribution recorded above.
+
+The ten `MAX_READ_BYTES` failures refer to **synthetic pytest temporary files**, whose relative names are `implementation/ario_planner.py` and `implementation/ario_workflow.py`. They do not prove that the checked-in source files contain a physical line longer than 20,000 bytes.
+
+The test helper `_chunk_line()` constructs `MAX_READ_BYTES - 1` ASCII bytes plus LF, intending an exact 20,000-byte record. The helper `_write()` stores that string using `Path.write_text(..., encoding="utf-8")` with no explicit newline policy. Windows text-mode newline translation expands LF to CRLF, producing 20,001 bytes. The production reader's rejection is consistent with its configured 20,000-byte limit.
+
+The resulting empty eligible-pair set explains the separate eligibility assertion failure and is a plausible cause of the later Ollama recommendation validation failure; the latter dependency is not yet empirically confirmed. The correct classification is `WINDOWS_TEST_FIXTURE_PORTABILITY_DEFECT / FIX_NOT_YET_APPLIED`, not a confirmed source-file line-length defect.
+
+The narrowly scoped proposed correction is to write the test fixture bytes directly (e.g. `path.write_bytes(text.encode("utf-8"))`), add an exact byte-length assertion, retain the production limit unchanged, and rerun the targeted source-review tests plus the full Windows advisory.
+
+Tracking issue: [#602 — Preserve byte-exact LF fixtures in source-review boundary tests](https://github.com/SepehrGhanbari/Ario/issues/602).
+
+This addendum is a correction, not an erasure of the earlier observation. Until a post-fix run completes, the Windows workflow remains `FAILURE`; no green status is inferred.
