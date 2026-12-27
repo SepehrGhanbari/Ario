@@ -23,7 +23,8 @@ from research import ario_qwen_planner_adapter as qwen_adapter
 
 def _write(path: Path, text: str) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(text, encoding="utf-8")
+    # These fixtures exercise exact byte limits; avoid platform newline translation.
+    path.write_bytes(text.encode("utf-8"))
 
 
 def _chunk_line() -> str:
@@ -33,6 +34,23 @@ def _chunk_line() -> str:
 
 def _file_with_chunks(n: int) -> str:
     return _chunk_line() * n
+
+
+def test_fixture_writer_preserves_exact_read_byte_boundary(tmp_path):
+    exact_path = "exact/at-limit.py"
+    exact_line = _chunk_line()
+    assert len(exact_line.encode("utf-8")) == MAX_READ_BYTES
+    _write(tmp_path / exact_path, exact_line)
+    assert len((tmp_path / exact_path).read_bytes()) == MAX_READ_BYTES
+    assert len(ario_planner._read_action_chunks(tmp_path, exact_path, "step-exact")) == 1
+
+    oversized_path = "oversized/over-limit.py"
+    oversized_line = ("x" * MAX_READ_BYTES) + "\\n"
+    assert len(oversized_line.encode("utf-8")) == MAX_READ_BYTES + 1
+    _write(tmp_path / oversized_path, oversized_line)
+    assert len((tmp_path / oversized_path).read_bytes()) == MAX_READ_BYTES + 1
+    with pytest.raises(AgentRequestError, match="cannot chunk a line longer"):
+        ario_planner._read_action_chunks(tmp_path, oversized_path, "step-oversized")
 
 
 def _pair_workspace(tmp_path: Path, impl_chunks: int, test_chunks: int, pair=None):
