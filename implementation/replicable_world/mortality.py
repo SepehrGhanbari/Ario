@@ -202,10 +202,13 @@ class FirstGardenLifecycle:
             branch.status is BranchStatus.ACTIVE for branch in world.branches.values()
         )
         active_ratio = min(1.0, active_count / max(1, world.config.max_agents))
+        utilization_pct = gpu_metrics.get("gpu_utilization_pct")
+        utilization_fraction = (
+            self._clamp_fraction(float(utilization_pct) / 100.0)
+            if utilization_pct is not None else None
+        )
         observed_values = [
-            self._clamp_fraction(
-                (gpu_metrics.get("gpu_utilization_pct") or 0.0) / 100.0
-            ),
+            utilization_fraction,
             self._clamp_fraction(gpu_metrics.get("gpu_memory_fraction")),
         ]
         observed = [value for value in observed_values if value is not None]
