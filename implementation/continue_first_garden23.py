@@ -213,6 +213,7 @@ def reconstruct_world(
         if event.get("event_type") == "BRANCH_CREATED" and event.get("actor_id")
     }
     branch_map = {}
+    world._rehydrating_existing_world = True
     for info in branches:
         created_event = event_by_actor.get(info["branch_id"])
         created_step = int(created_event["step"]) if created_event else 0
@@ -255,6 +256,7 @@ def reconstruct_world(
         if wanted_replicas != got_replicas:
             raise RuntimeError(f"REPLICA_ID_REHYDRATION_MISMATCH:{info['branch_id']}")
         branch_map[branch.branch_id] = branch
+    world._rehydrating_existing_world = False
 
     if len(branch_map) != 3 or set(branch_map) != {"branch-0001", "branch-0002", "branch-0003"}:
         raise RuntimeError("EXPECTED_RUN22_THREE_ORIGINAL_BRANCHES")

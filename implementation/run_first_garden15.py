@@ -55,6 +55,7 @@ AGENTS = [
 WORLD_CONTEXT = {
     "world_classification": "RESEARCH_SIMULATION / NOT_A_CLAIM_ABOUT_CONSCIOUSNESS",
     "family_protocol_id": FAMILY_PROTOCOL_ID,
+    "family_bootstrap_founder_life_ids": list(PARENT_STABLE_IDS.values()),
     "setting": (
         "The First Garden is an orbital habitat around an unknown ocean world. It contains a greenhouse, "
         "an observatory receiving an unexplained three-note signal, and a shared archive. The signal origin is UNKNOWN."

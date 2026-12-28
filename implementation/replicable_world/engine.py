@@ -678,6 +678,9 @@ class World:
         self._branch_counter = 0
         self._replica_counter = 0
         self.personal_life_registry: Any = None
+        self._family_birth_in_progress = False
+        self._rehydrating_existing_world = False
+        self._family_founder_bootstrap_open = True
         self.ledger.append(0, "WORLD_CREATED", None, {
             "max_agents": config.max_agents,
             "max_turns": config.max_turns,
@@ -706,6 +709,27 @@ class World:
             raise WorldInvariantError("CHILD_REQUIRES_TWO_KNOWN_CO_PARENTS")
         if co_parents and parent_branch_id is None:
             parent_branch_id = co_parents[0]
+        if (
+            self.public_context.get("family_protocol_id") == "FIRST_GARDEN_THIRD_LIFE_V1"
+            and not self._rehydrating_existing_world
+        ):
+            if self.personal_life_registry is None or not life_record_id:
+                raise WorldInvariantError("FAMILY_PROTOCOL_REQUIRES_REGISTERED_LIFE_RECORD")
+            record = self.personal_life_registry.snapshot().get("records", {}).get(life_record_id)
+            if record is None or record.get("stable_id") != life_record_id:
+                raise WorldInvariantError("FAMILY_PROTOCOL_LIFE_RECORD_NOT_FOUND")
+            if co_parents and not self._family_birth_in_progress:
+                raise WorldInvariantError("FAMILY_CHILD_CREATION_REQUIRES_BIRTH_COMMIT_API")
+            bootstrap_ids = self.public_context.get("family_bootstrap_founder_life_ids", [])
+            if not co_parents and (
+                not self._family_founder_bootstrap_open
+                or not isinstance(bootstrap_ids, list)
+                or life_record_id not in bootstrap_ids
+                or parent_branch_id is not None
+                or record.get("life_origin") != "FOUNDING_ADULT_AGE_UNKNOWN"
+                or record.get("parents")
+            ):
+                raise WorldInvariantError("FAMILY_PROTOCOL_ONLY_REGISTERED_FOUNDERS_MAY_BE_BOOTSTRAPPED")
         if life_record_id is not None:
             if not isinstance(life_record_id, str) or not life_record_id.strip() or len(life_record_id) > 160:
                 raise WorldInvariantError("LIFE_RECORD_ID_INVALID")
@@ -935,16 +959,20 @@ class World:
                 registry._save()
                 raise
         try:
-            child = self.add_agent(
-                display_name,
-                child_role,
-                parents[0].model,
-                [parents[0].replicas[0].host_id],
-                parent_branch_id=parents[0].branch_id,
-                seed_history=[],
-                co_parent_branch_ids=parent_ids,
-                life_record_id=child_life_record_id,
-            )
+            self._family_birth_in_progress = True
+            try:
+                child = self.add_agent(
+                    display_name,
+                    child_role,
+                    parents[0].model,
+                    [parents[0].replicas[0].host_id],
+                    parent_branch_id=parents[0].branch_id,
+                    seed_history=[],
+                    co_parent_branch_ids=parent_ids,
+                    life_record_id=child_life_record_id,
+                )
+            finally:
+                self._family_birth_in_progress = False
         except Exception:
             if registry is not None:
                 registry.state = registry_before
@@ -1078,6 +1106,8 @@ class World:
         branch = self._get_branch(branch_id)
         if branch.status is not BranchStatus.ACTIVE:
             raise WorldInvariantError("ONLY_ACTIVE_BRANCH_CAN_TAKE_TURN")
+        if self.public_context.get("family_protocol_id") == "FIRST_GARDEN_THIRD_LIFE_V1":
+            self._family_founder_bootstrap_open = False
         action = self.backend.decide(
             model=branch.model,
             system_prompt=self._system_prompt(branch),

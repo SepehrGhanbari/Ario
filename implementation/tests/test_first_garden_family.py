@@ -68,7 +68,10 @@ def make_world(actions: list[dict], *, protocol: bool = True) -> tuple[World, st
         ],
         memory_factory=MemoryStub,
         public_context=(
-            {"family_protocol_id": "FIRST_GARDEN_THIRD_LIFE_V1"}
+            {
+                "family_protocol_id": "FIRST_GARDEN_THIRD_LIFE_V1",
+                "family_bootstrap_founder_life_ids": ["life-parent-1", "life-parent-2"],
+            }
             if protocol else {}
         ),
     )
@@ -645,6 +648,72 @@ def test_world_birth_api_enforces_kinship_without_wrapper():
         )
     assert len(world.branches) == 2
     assert registry.get("direct-related-child") is None
+
+
+def test_family_protocol_blocks_direct_add_agent_child_creation():
+    world, p1, p2 = make_world([
+        {"action": "speak", "message": "No birth request is made through the engine."}
+    ])
+    registry = world.personal_life_registry
+    registry.register_birth(
+        "rogue-child",
+        "Rogue Child",
+        parents=("life-parent-1", "life-parent-2"),
+    )
+
+    with pytest.raises(
+        WorldInvariantError,
+        match="FAMILY_CHILD_CREATION_REQUIRES_BIRTH_COMMIT_API",
+    ):
+        world.add_agent(
+            "Rogue Child",
+            "Unapproved descendant",
+            "test-model",
+            ["h1"],
+            parent_branch_id=p1,
+            co_parent_branch_ids=[p1, p2],
+            life_record_id="rogue-child",
+        )
+    with pytest.raises(
+        WorldInvariantError,
+        match="FAMILY_PROTOCOL_ONLY_REGISTERED_FOUNDERS_MAY_BE_BOOTSTRAPPED",
+    ):
+        world.add_agent(
+            "Rogue Single Parent",
+            "Unapproved descendant",
+            "test-model",
+            ["h1"],
+            parent_branch_id=p1,
+            life_record_id="rogue-child",
+        )
+    assert len(world.branches) == 2
+
+    registry.register_birth("rogue-founder", "Rogue Founder")
+    registry.state["records"]["rogue-founder"]["life_origin"] = "FOUNDING_ADULT_AGE_UNKNOWN"
+    registry._save()
+    with pytest.raises(
+        WorldInvariantError,
+        match="FAMILY_PROTOCOL_ONLY_REGISTERED_FOUNDERS_MAY_BE_BOOTSTRAPPED",
+    ):
+        world.add_agent(
+            "Rogue Founder",
+            "Unapproved additional founder",
+            "test-model",
+            ["h1"],
+            life_record_id="rogue-founder",
+        )
+    world.take_turn(p1)
+    with pytest.raises(
+        WorldInvariantError,
+        match="FAMILY_PROTOCOL_ONLY_REGISTERED_FOUNDERS_MAY_BE_BOOTSTRAPPED",
+    ):
+        world.add_agent(
+            "Rogue Founder",
+            "Unapproved additional founder",
+            "test-model",
+            ["h1"],
+            life_record_id="rogue-founder",
+        )
 
 
 def test_duplicate_child_display_name_still_rejected():
