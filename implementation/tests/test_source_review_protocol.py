@@ -23,7 +23,9 @@ from research import ario_qwen_planner_adapter as qwen_adapter
 
 def _write(path: Path, text: str) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(text, encoding="utf-8")
+    # Byte write keeps the LF budget exact. Path.write_text translates "\n"
+    # to CRLF on Windows and turns a 20000-byte line into 20001 bytes.
+    path.write_bytes(text.encode("utf-8"))
 
 
 def _chunk_line() -> str:
@@ -59,6 +61,15 @@ def _recommendation(pair, question=None, rationale=None):
             "The implementation and its tests are available in the supplied bounded planning_context."
         ),
     }
+
+
+def test_chunk_fixture_is_one_lf_line_at_the_read_budget(tmp_path):
+    path = tmp_path / "budget.txt"
+    _write(path, _chunk_line())
+    raw = path.read_bytes()
+    assert raw == (b"x" * (MAX_READ_BYTES - 1)) + b"\n"
+    assert b"\r" not in raw
+    assert len(raw) == MAX_READ_BYTES
 
 
 def test_seven_plus_two_builds_two_stage_plan(tmp_path):
