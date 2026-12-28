@@ -23,7 +23,8 @@ from research import ario_qwen_planner_adapter as qwen_adapter
 
 def _write(path: Path, text: str) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(text, encoding="utf-8")
+    # Preserve the fixture's exact UTF-8 bytes and LF boundaries on every OS.
+    path.write_bytes(text.encode("utf-8"))
 
 
 def _chunk_line() -> str:
