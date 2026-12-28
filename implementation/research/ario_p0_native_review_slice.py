@@ -27,7 +27,7 @@ def _safe_failure_projection(value, paths):
     kind, obs = value["failure_kind"], value["observations"]
     if kind is None and obs is None:
         return value
-    if (kind not in _FAILURE_KINDS or type(obs) is not list or not 1 <= len(obs) <= 8):
+    if (kind not in _FAILURE_KINDS or type(obs) is not list or not 1 <= len(obs) <= 16):
         return "OMITTED_UNSUPPORTED_SHAPE"
     for row in obs:
         if (type(row) is not dict or set(row) != {"step_id","path","start_line","status"}
@@ -122,35 +122,77 @@ def _review_facts(decision, outcome, raw, validated_reports, rows):
     stages = native_events(raw, before, end, decision["workflow_id"], outcome["status"])
     workflow = decision.get("workflow") or {}
     planned_stages = workflow.get("stages") or []
-    task = planned_stages[0].get("task", {}) if len(planned_stages) == 1 else {}
-    actions = task.get("actions") or []
-    goal = task.get("goal")
-    goal = goal if type(goal) is str else ""
     choice = decision.get("choice") or {}
     reason = choice.get("reported_reason")
     reason = reason if type(reason) is str else ""
+    goal = ""
+    if planned_stages:
+        first_goal = (planned_stages[0].get("task") or {}).get("goal")
+        goal = first_goal if type(first_goal) is str else ""
     observed = []
-    steps = stages[0].get("task_result", {}).get("steps", []) if len(stages) == 1 else []
-    consistent = (len(stages) == len(planned_stages) == 1
-                  and stages[0].get("stage_id") == planned_stages[0].get("stage_id")
-                  and stages[0].get("task_result", {}).get("task_id") == task.get("task_id")
-                  and 0 < len(steps) <= len(actions) <= 8)
-    if consistent:
-        for step, action in zip(steps, actions):
-            status = step.get("status")
-            if (step.get("step_id") != action.get("step_id")
-                    or step.get("tool") != action.get("tool") or action.get("tool") != "read_text"
-                    or action.get("path") not in decision["paths"]
-                    or status not in ("SUCCEEDED", "FAILED")
-                    or step.get("observation", {}).get("ok") is not (status == "SUCCEEDED")):
+    implementation_status = "UNRESOLVED"
+    test_status = "UNRESOLVED"
+    read_coverage = "UNRESOLVED"
+    consistent = False
+    if len(planned_stages) == len(stages) == 2:
+        consistent = True
+        planned_actions = 0
+        for planned, observed_stage in zip(planned_stages, stages):
+            task = planned.get("task") or {}
+            actions = task.get("actions") or []
+            planned_actions += len(actions)
+            stage_status = observed_stage.get("status")
+            if planned.get("stage_id") != observed_stage.get("stage_id"):
                 consistent = False
                 break
-            observed.append({"path": action["path"], "status": status})
-    if outcome["status"] == "COMPLETED" and (
-            len(observed) != len(actions) or any(x["status"] != "SUCCEEDED" for x in observed)):
-        consistent = False
+            if stage_status == "SKIPPED":
+                if observed_stage.get("task_result") not in (None, {}) and (
+                        observed_stage.get("task_result") or {}).get("steps"):
+                    consistent = False
+                    break
+                continue
+            steps = (observed_stage.get("task_result") or {}).get("steps") or []
+            if (observed_stage.get("task_result", {}).get("task_id") != task.get("task_id")
+                    or not 0 < len(steps) <= len(actions) <= 8):
+                consistent = False
+                break
+            for step, action in zip(steps, actions):
+                status = step.get("status")
+                if (step.get("step_id") != action.get("step_id")
+                        or step.get("tool") != action.get("tool") or action.get("tool") != "read_text"
+                        or action.get("path") not in decision["paths"]
+                        or status not in ("SUCCEEDED", "FAILED")
+                        or step.get("observation", {}).get("ok") is not (status == "SUCCEEDED")):
+                    consistent = False
+                    break
+                observed.append({"path": action["path"], "status": status})
+            if not consistent:
+                break
+            if stage_status == "COMPLETED" and (
+                    len(steps) != len(actions) or any(s.get("status") != "SUCCEEDED" for s in steps)):
+                consistent = False
+                break
+        if consistent:
+            implementation_status = stages[0].get("status") or "UNRESOLVED"
+            test_status = stages[1].get("status") or "UNRESOLVED"
+            if outcome["status"] == "COMPLETED":
+                if (implementation_status != "COMPLETED" or test_status != "COMPLETED"
+                        or len(observed) != planned_actions
+                        or any(x["status"] != "SUCCEEDED" for x in observed)):
+                    consistent = False
+                else:
+                    read_coverage = "COMPLETE_PAIR"
+            else:
+                # A skipped second stage is never a completed source review.
+                if test_status == "SKIPPED" or implementation_status == "STOPPED" or test_status == "STOPPED":
+                    read_coverage = "PARTIAL"
+                else:
+                    consistent = False
     if not consistent:
         observed = []
+        implementation_status = "UNRESOLVED"
+        test_status = "UNRESOLVED"
+        read_coverage = "UNRESOLVED"
     prior = decision.get("prior")
     prior_report = validated_reports.get(prior) if type(prior) is str else None
     prior_row = rows.get(prior) if type(prior) is str else None
@@ -162,6 +204,9 @@ def _review_facts(decision, outcome, raw, validated_reports, rows):
         "ledger_range": [before, end], "ledger_before_sha256": decision["ledger_before_sha256"],
         "read_observations": observed,
         "observation_coverage": "MATCHED_RECORDED_STEPS" if consistent else "UNRESOLVED",
+        "implementation_stage_status": implementation_status,
+        "test_stage_status": test_status,
+        "read_coverage": read_coverage,
         "prior_outcome_id": prior if linked else None,
         "prior_link_status": "MATCHED_RETAINED_OUTCOME" if linked else
                              "NOT_NOMINATED" if prior is None else "UNRESOLVED",
@@ -414,7 +459,8 @@ def _validate_review_facts(facts, source):
         return
     keys = {"task_goal_excerpt","task_goal_truncated","reported_reason_excerpt",
             "reported_reason_truncated","ledger_range","ledger_before_sha256",
-            "read_observations","observation_coverage","prior_outcome_id",
+            "read_observations","observation_coverage","implementation_stage_status",
+            "test_stage_status","read_coverage","prior_outcome_id",
             "prior_link_status","prior_execution_status","answer_verified","lesson_verified","repair_verified"}
     if type(facts) is not dict or set(facts) != keys:
         raise ValueError("invalid recorded review facts")
@@ -422,13 +468,18 @@ def _validate_review_facts(facts, source):
     if (type(span) is not list or len(span) != 2 or any(type(x) is not int for x in span)
             or not 0 <= span[0] < span[1] or not _hex(facts["ledger_before_sha256"])
             or any(facts[k] != "UNKNOWN" for k in ("answer_verified","lesson_verified","repair_verified"))
-            or facts["observation_coverage"] not in ("MATCHED_RECORDED_STEPS","UNRESOLVED")):
+            or facts["observation_coverage"] not in ("MATCHED_RECORDED_STEPS","UNRESOLVED")
+            or facts["implementation_stage_status"] not in ("COMPLETED","STOPPED","SKIPPED","UNRESOLVED")
+            or facts["test_stage_status"] not in ("COMPLETED","STOPPED","SKIPPED","UNRESOLVED")
+            or facts["read_coverage"] not in ("COMPLETE_PAIR","PARTIAL","UNRESOLVED")
+            or (facts["test_stage_status"] == "SKIPPED" and facts["read_coverage"] == "COMPLETE_PAIR")
+            or (source["status"] == "COMPLETED" and facts["read_coverage"] != "COMPLETE_PAIR")):
         raise ValueError("invalid recorded review bounds")
     for field, limit in (("task_goal",512),("reported_reason",240)):
         if type(facts[field+"_excerpt"]) is not str or len(facts[field+"_excerpt"]) > limit or type(facts[field+"_truncated"]) is not bool:
             raise ValueError("invalid recorded review excerpt")
     observations = facts["read_observations"]
-    if (type(observations) is not list or len(observations) > 8
+    if (type(observations) is not list or len(observations) > 16
             or any(type(x) is not dict or set(x) != {"path","status"} or x["path"] not in source["paths"]
                    or x["status"] not in ("SUCCEEDED","FAILED") for x in observations)
             or (facts["observation_coverage"] == "UNRESOLVED" and observations)
@@ -487,13 +538,19 @@ def _critique_json(raw):
 
 
 def _critique_projection(projection):
-    # Multiple observations cannot be matched to a single flat claim safely.
+    # Flat critique claims bind only the failed read. Earlier succeeded reads
+    # from a prior completed stage may precede it (at most 16 total).
     if (type(projection) is not dict or set(projection) != {"failure_kind", "observations"}
             or projection["failure_kind"] not in _FAILURE_KINDS
             or type(projection["observations"]) is not list
-            or len(projection["observations"]) != 1):
+            or not 1 <= len(projection["observations"]) <= 16):
         raise ValueError("critique requires one scoped failed-read projection")
-    row = projection["observations"][0]
+    observations = projection["observations"]
+    if any(type(x) is not dict for x in observations):
+        raise ValueError("critique requires one scoped failed-read projection")
+    if any(x.get("status") != "SUCCEEDED" for x in observations[:-1]) or observations[-1].get("status") != "FAILED":
+        raise ValueError("critique requires one scoped failed-read projection")
+    row = observations[-1]
     if type(row) is not dict or set(row) != set(_CRITIQUE_OBSERVED) - {"failure_kind"}:
         raise ValueError("invalid critique observation")
     flat = {**row, "failure_kind": projection["failure_kind"]}

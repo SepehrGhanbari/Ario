@@ -26,11 +26,14 @@ MAX_RECORD = 256 * 1024
 MAX_RECORDS = 1000
 # Both chat projections also bound the aggregate retained record bytes.
 MAX_EXPERIENCE_BYTES = 16 * 1024 * 1024
-# One bounded source review: each read appears in STEP_OBSERVED and
+# Two-stage source review: each read appears in STEP_OBSERVED and again inside
 # WORKFLOW_STAGE_OBSERVED. JSON escaping can expand bytes sixfold.
+# Maximum lifecycle events: workflow start/finish (2) + two tasks start/finish
+# (4) + two stage observations (2) + up to 16 step observations = 24.
 # Extra 1 MiB covers bounded workflow metadata and ordinary read errors.
-REVIEW_LEDGER_RESERVE = 2 * MAX_STEPS * MAX_READ_BYTES * 6 + 1024 * 1024
-REVIEW_EVENT_RESERVE = MAX_STEPS + 5
+SOURCE_REVIEW_MAX_READS = 2 * MAX_STEPS
+REVIEW_LEDGER_RESERVE = 2 * SOURCE_REVIEW_MAX_READS * MAX_READ_BYTES * 6 + 1024 * 1024
+REVIEW_EVENT_RESERVE = 2 + 2 * (MAX_STEPS + 3)  # 24 for MAX_STEPS=8
 SCHEMA = "ARIO-LOCAL-PLANNER-EXPERIENCE-1"
 
 
@@ -463,18 +466,34 @@ class Experience:
         if len(self.rows) + 2 > MAX_RECORDS:
             raise ValueError("insufficient retained experience capacity for decision and outcome")
         raw = self._ledger_bytes()
-        # Scope of the reservation is the existing one-stage read-only
-        # Planner protocol, not arbitrary agent/workflow tools.
+        # Scope of the reservation is the fixed two-stage read-only Planner
+        # protocol, or the separate one-stage SCM computational experiment.
         stages = workflow.get("stages", [])
-        task = stages[0].get("task", {}) if len(stages) == 1 else {}
-        actions = task.get("actions", [])
-        scm = (len(actions)==1 and actions[0].get("tool")=="scm_simulate"
-               and paths==[] and type(choice) is dict and choice.get("kind")=="SCM_COMPUTATIONAL_EXPERIMENT")
-        if (not 1 <= len(actions) <= MAX_STEPS
-                or (not scm and any(a.get("tool") != "read_text" for a in actions))
-                or task.get("success_criteria") or task.get("failure_diagnostics")
-                or stages[0].get("when") or len(canonical(workflow)) > MAX_RECORD // 4):
+        if len(canonical(workflow)) > MAX_RECORD // 4:
             raise ValueError("unsupported retained workflow reservation")
+        scm = False
+        if len(stages) == 1:
+            task = stages[0].get("task", {})
+            actions = task.get("actions", [])
+            scm = (len(actions) == 1 and actions[0].get("tool") == "scm_simulate"
+                   and paths == [] and type(choice) is dict
+                   and choice.get("kind") == "SCM_COMPUTATIONAL_EXPERIMENT")
+            if (not scm
+                    or not 1 <= len(actions) <= MAX_STEPS
+                    or task.get("success_criteria") or task.get("failure_diagnostics")
+                    or stages[0].get("when")):
+                raise ValueError("unsupported retained workflow reservation")
+        else:
+            from ario_planner import _source_review_paths
+            if paths == [] or _source_review_paths(workflow) != set(paths or []):
+                raise ValueError("unsupported retained workflow reservation")
+            for stage in stages:
+                task = stage.get("task", {})
+                actions = task.get("actions") or []
+                if (not 1 <= len(actions) <= MAX_STEPS
+                        or any(a.get("tool") != "read_text" for a in actions)
+                        or task.get("success_criteria") or task.get("failure_diagnostics")):
+                    raise ValueError("unsupported retained workflow reservation")
         if raw and not raw.endswith(b"\n"):
             raise ValueError("incomplete native ledger; review not started")
         if (len(raw) + REVIEW_LEDGER_RESERVE > MAX_LEDGER_BYTES
