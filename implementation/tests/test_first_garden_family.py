@@ -866,6 +866,8 @@ def test_integrated_family_birth_gate_rejects_underage_before_creation(tmp_path)
     world.public_context["consent_authority_round"] = {
         "step": 10, "parent_branch_ids": [p1, p2]
     }
+    world.branches[p1].life_record_id = "minor"
+    world.branches[p2].life_record_id = "adult"
     registry = PersonalLifeRegistry(tmp_path / "family-registry.json")
     registry.register_birth("minor", "Minor")
     registry.register_birth("adult", "Adult")
