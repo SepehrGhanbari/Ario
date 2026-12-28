@@ -157,6 +157,8 @@ def test_world_shutdown_terminates_all_active_branches():
         branch.replicas[0].status is ReplicaStatus.FAILED
         for branch in world.branches.values()
     )
+    assert len(assessment["branch_terminations"]) == 2
+    assert set(lifecycle.summary()["terminated_branches"]) == set(world.branches)
     assert any(event["event_type"] == "WORLD_SHUTDOWN" for event in world.ledger.events)
 
 

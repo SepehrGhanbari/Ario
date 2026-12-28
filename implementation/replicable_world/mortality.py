@@ -371,12 +371,23 @@ class FirstGardenLifecycle:
                     for replica in branch.replicas:
                         if replica.status is ReplicaStatus.ACTIVE:
                             replica.status = ReplicaStatus.FAILED
-                    world.ledger.append(world.step_number, "BRANCH_TERMINATED_UNPLANNED", branch.branch_id, {
+                    termination = {
+                        "branch_id": branch.branch_id,
+                        "probability": world_probability,
+                        "draw": world_draw,
                         "cause": "WORLD_SHUTDOWN",
                         "scope": "THIS_SIMULATED_WORLD_INSTANCE",
                         "voluntary": False,
                         "probability_source": "SCENARIO_PRIOR",
-                    })
+                    }
+                    assessment["branch_terminations"].append(termination)
+                    self.terminated_branches.append(branch.branch_id)
+                    world.ledger.append(
+                        world.step_number,
+                        "BRANCH_TERMINATED_UNPLANNED",
+                        branch.branch_id,
+                        termination,
+                    )
         else:
             for branch_id, draw in branch_draws.items():
                 if draw < branch_probability:

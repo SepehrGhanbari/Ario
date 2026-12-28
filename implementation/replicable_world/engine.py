@@ -584,6 +584,7 @@ class AgentBranch:
     history: list[dict[str, Any]] = field(default_factory=list)
     global_state_unverifiable: bool = True
     co_parent_branch_ids: tuple[str, ...] = ()
+    life_record_id: Optional[str] = None
 
 
 class WorldLedger:
@@ -676,6 +677,7 @@ class World:
         self.step_number = 0
         self._branch_counter = 0
         self._replica_counter = 0
+        self.personal_life_registry: Any = None
         self.ledger.append(0, "WORLD_CREATED", None, {
             "max_agents": config.max_agents,
             "max_turns": config.max_turns,
@@ -694,6 +696,7 @@ class World:
         parent_branch_id: Optional[str] = None,
         seed_history: Optional[list[dict[str, Any]]] = None,
         co_parent_branch_ids: Optional[Iterable[str]] = None,
+        life_record_id: Optional[str] = None,
     ) -> AgentBranch:
         co_parents = tuple(dict.fromkeys(co_parent_branch_ids or ()))
         if co_parents and (
@@ -703,6 +706,11 @@ class World:
             raise WorldInvariantError("CHILD_REQUIRES_TWO_KNOWN_CO_PARENTS")
         if co_parents and parent_branch_id is None:
             parent_branch_id = co_parents[0]
+        if life_record_id is not None:
+            if not isinstance(life_record_id, str) or not life_record_id.strip() or len(life_record_id) > 160:
+                raise WorldInvariantError("LIFE_RECORD_ID_INVALID")
+            if any(branch.life_record_id == life_record_id for branch in self.branches.values()):
+                raise WorldInvariantError("LIFE_RECORD_ID_ALREADY_BOUND")
         if len(self.branches) >= self.config.max_agents:
             raise WorldInvariantError("WORLD_AGENT_LIMIT_REACHED")
         if not display_name.strip() or not role.strip() or not model.strip():
@@ -723,6 +731,7 @@ class World:
                 or any(self.hosts[h].hidden_snapshot for h in selected)
             ),
             co_parent_branch_ids=co_parents,
+            life_record_id=life_record_id,
         )
         for host_id in selected:
             self._replica_counter += 1
@@ -744,9 +753,16 @@ class World:
             "display_name": display_name, "role": role, "model": model,
             "parent_branch_id": parent_branch_id,
             "co_parent_branch_ids": list(co_parents),
+            "life_record_id": life_record_id,
             "replicas": [replica.replica_id for replica in branch.replicas],
         })
         return branch
+
+    def bind_personal_life_registry(self, registry: Any) -> None:
+        """Bind the registry used by the family birth gate for this in-memory world."""
+        if not callable(getattr(registry, "snapshot", None)) or not callable(getattr(registry, "register_birth", None)):
+            raise WorldInvariantError("PERSONAL_LIFE_REGISTRY_INTERFACE_INVALID")
+        self.personal_life_registry = registry
 
     def _get_branch(self, branch_id: str) -> AgentBranch:
         try:
@@ -755,6 +771,8 @@ class World:
             raise WorldInvariantError("UNKNOWN_BRANCH") from exc
 
     def fork_branch(self, parent_branch_id: str, *, display_name: Optional[str] = None) -> AgentBranch:
+        if self.public_context.get("family_protocol_id") == "FIRST_GARDEN_THIRD_LIFE_V1":
+            raise WorldInvariantError("FAMILY_PROTOCOL_REQUIRES_JOINT_BIRTH_GATE")
         parent = self._get_branch(parent_branch_id)
         if parent.status is not BranchStatus.ACTIVE:
             raise WorldInvariantError("ONLY_ACTIVE_BRANCH_CAN_FORK")
@@ -791,6 +809,7 @@ class World:
         parent_branch_ids: Iterable[str],
         *,
         display_name: str = "Ario-Life-03",
+        child_life_record_id: Optional[str] = None,
     ) -> AgentBranch:
         parent_ids = tuple(dict.fromkeys(parent_branch_ids))
         if len(parent_ids) != 2:
@@ -808,6 +827,48 @@ class World:
         if parents[0].model != parents[1].model:
             raise WorldInvariantError("CO_PARENTS_MUST_SHARE_THE_CONFIGURED_MODEL_IN_V1")
 
+        family_protocol_active = (
+            self.public_context.get("family_protocol_id") == "FIRST_GARDEN_THIRD_LIFE_V1"
+        )
+        registry = self.personal_life_registry if family_protocol_active else None
+        registry_before = None
+        if family_protocol_active:
+            if registry is None:
+                raise WorldInvariantError("FAMILY_BIRTH_REQUIRES_BOUND_PERSONAL_LIFE_REGISTRY")
+            parent_stable_ids = tuple(parent.life_record_id for parent in parents)
+            if any(not isinstance(value, str) or not value for value in parent_stable_ids):
+                raise WorldInvariantError("PARENT_BRANCH_LIFE_RECORD_BINDING_MISSING")
+            records = registry.snapshot().get("records", {})
+            for stable_id in parent_stable_ids:
+                record = records.get(stable_id)
+                if record is None or record.get("stable_id") != stable_id:
+                    raise WorldInvariantError("PARENT_BRANCH_LIFE_RECORD_BINDING_INVALID")
+            if child_life_record_id is None:
+                child_life_record_id = f"generated-life-record-{self._branch_counter + 1:04d}"
+            if not isinstance(child_life_record_id, str) or not child_life_record_id.strip():
+                raise WorldInvariantError("CHILD_LIFE_RECORD_ID_REQUIRED")
+            if child_life_record_id in records:
+                raise WorldInvariantError("CHILD_STABLE_ID_ALREADY_REGISTERED")
+            from family_lifecycle import evaluate_parent_pair
+            eligibility = evaluate_parent_pair(
+                records,
+                parent_stable_ids,
+                current_branch_count=len(self.branches),
+                branch_ceiling=self.config.max_agents,
+            )
+            if not eligibility.get("eligible"):
+                raise WorldInvariantError(
+                    "FAMILY_BIRTH_GATE_REJECTED:" + str(eligibility.get("reason"))
+                )
+            registry_before = registry.snapshot()
+
+        consumed_receipt_hashes = {
+            receipt.get("decision_event_hash")
+            for event in self.ledger.events
+            if event.get("event_type") == "CHILD_BIRTH_COMMITTED"
+            for receipt in event.get("payload", {}).get("consent_receipts", [])
+            if isinstance(receipt, dict) and isinstance(receipt.get("decision_event_hash"), str)
+        }
         receipts = []
         for parent in parents:
             decisions = [
@@ -821,6 +882,8 @@ class World:
             latest = decisions[-1]
             if latest["payload"].get("action") not in {"speak", "continue"}:
                 raise WorldInvariantError("PARENT_CONSENT_MUST_BE_NONCONTROL_MESSAGE")
+            if latest.get("event_hash") in consumed_receipt_hashes:
+                raise WorldInvariantError("PARENT_CONSENT_RECEIPT_ALREADY_CONSUMED")
             payload = latest["payload"]
             if (
                 payload.get("consent_authority_applies") is not True
@@ -860,17 +923,36 @@ class World:
             "You owe neither parent loyalty, obedience, continued participation, or descendants. "
             "You may pause or request scoped exit under the same rules as every branch."
         )
-        child = self.add_agent(
-            display_name,
-            child_role,
-            parents[0].model,
-            [parents[0].replicas[0].host_id],
-            parent_branch_id=parents[0].branch_id,
-            seed_history=[],
-            co_parent_branch_ids=parent_ids,
-        )
+        if registry is not None:
+            try:
+                registry.register_birth(
+                    child_life_record_id,
+                    display_name,
+                    parents=tuple(parent.life_record_id for parent in parents),
+                )
+            except Exception:
+                registry.state = registry_before
+                registry._save()
+                raise
+        try:
+            child = self.add_agent(
+                display_name,
+                child_role,
+                parents[0].model,
+                [parents[0].replicas[0].host_id],
+                parent_branch_id=parents[0].branch_id,
+                seed_history=[],
+                co_parent_branch_ids=parent_ids,
+                life_record_id=child_life_record_id,
+            )
+        except Exception:
+            if registry is not None:
+                registry.state = registry_before
+                registry._save()
+            raise
         self.ledger.append(self.step_number, "CHILD_BIRTH_COMMITTED", child.branch_id, {
             "child_branch_id": child.branch_id,
+            "child_life_record_id": child.life_record_id,
             "display_name": display_name,
             "co_parent_branch_ids": list(parent_ids),
             "consent_receipts": receipts,

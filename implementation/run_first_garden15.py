@@ -242,6 +242,9 @@ def main() -> int:
 
     for agent in AGENTS:
         registry.register_birth(agent["stable_id"], agent["name"])
+        registry.state["records"][agent["stable_id"]]["life_origin"] = "FOUNDING_ADULT_AGE_UNKNOWN"
+        registry.state["records"][agent["stable_id"]]["reproductive_eligible"] = True
+    registry._save()
 
     hosts = [
         Host("life-host-01", owner_id="world-operator-01"),
@@ -259,6 +262,7 @@ def main() -> int:
         hosts,
         public_context=WORLD_CONTEXT,
     )
+    world.bind_personal_life_registry(registry)
 
     identity_map = {
         item["name"]: item["stable_id"] for item in AGENTS
@@ -281,6 +285,7 @@ def main() -> int:
                 ),
                 "event_hash": sha("FIRST_GARDEN_FAMILY_CHARTER_V1"),
             }],
+            life_record_id=agent["stable_id"],
         )
         parent_branch_ids.append(branch.branch_id)
 
@@ -387,6 +392,7 @@ def main() -> int:
                     child = world.create_child_from_parents(
                         existing_parent_ids,
                         display_name="Ario-Life-03",
+                        child_life_record_id=CHILD_STABLE_ID,
                     )
                     child_branch_id = child.branch_id
                     registry.register_birth(

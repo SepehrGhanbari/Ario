@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 import json
+from pathlib import Path
+from tempfile import TemporaryDirectory
 
 import pytest
 
@@ -70,8 +72,27 @@ def make_world(actions: list[dict], *, protocol: bool = True) -> tuple[World, st
             if protocol else {}
         ),
     )
-    p1 = world.add_agent("Ario-Life-01", "Questioner", "test-model", ["h1"])
-    p2 = world.add_agent("Ario-Life-02", "Gardener", "test-model", ["h2"])
+    if protocol:
+        temp_dir = TemporaryDirectory()
+        world._test_life_registry_temp_dir = temp_dir
+        registry = PersonalLifeRegistry(Path(temp_dir.name) / "life-registry.json")
+        registry.register_birth("life-parent-1", "Ario-Life-01")
+        registry.register_birth("life-parent-2", "Ario-Life-02")
+        for stable_id in ("life-parent-1", "life-parent-2"):
+            registry.state["records"][stable_id]["life_origin"] = "FOUNDING_ADULT_AGE_UNKNOWN"
+            registry.state["records"][stable_id]["reproductive_eligible"] = True
+        registry._save()
+        world.bind_personal_life_registry(registry)
+    else:
+        registry = None
+    p1 = world.add_agent(
+        "Ario-Life-01", "Questioner", "test-model", ["h1"],
+        life_record_id="life-parent-1" if registry else None,
+    )
+    p2 = world.add_agent(
+        "Ario-Life-02", "Gardener", "test-model", ["h2"],
+        life_record_id="life-parent-2" if registry else None,
+    )
     return world, p1.branch_id, p2.branch_id
 
 
@@ -547,6 +568,31 @@ def test_same_pair_can_choose_an_additional_child_with_fresh_consent():
     assert world.ledger.verify()
 
 
+def test_same_consent_receipts_cannot_authorize_two_births():
+    actions = [
+        {"action": "speak", "message": "First independent yes.", "consent_to_child": "YES", "consent_decision_status": "INDEPENDENT_FINAL", "consent_reason": "I choose this birth now."},
+        {"action": "speak", "message": "Second independent yes.", "consent_to_child": "YES", "consent_decision_status": "INDEPENDENT_FINAL", "consent_reason": "I independently choose this birth now."},
+    ]
+    world, p1, p2 = make_world(actions)
+    world.step_number = 4
+    world.take_turn(p1)
+    world.take_turn(p2)
+    world.create_child_from_parents([p1, p2], display_name="First child")
+
+    with pytest.raises(WorldInvariantError, match="PARENT_CONSENT_RECEIPT_ALREADY_CONSUMED"):
+        world.create_child_from_parents([p1, p2], display_name="Second child")
+    assert len(world.branches) == 3
+    assert world.ledger.verify()
+
+
+def test_family_protocol_blocks_direct_unilateral_fork_api():
+    world, p1, _ = make_world([
+        {"action": "speak", "message": "No turn is needed for this API guard."}
+    ])
+    with pytest.raises(WorldInvariantError, match="FAMILY_PROTOCOL_REQUIRES_JOINT_BIRTH_GATE"):
+        world.fork_branch(p1, display_name="Unilateral child")
+
+
 def test_duplicate_child_display_name_still_rejected():
     actions = [
         {"action": "speak", "message": "Yes.", "consent_to_child": "YES", "consent_decision_status": "INDEPENDENT_FINAL", "consent_reason": "I choose yes."},
@@ -756,6 +802,8 @@ def test_integrated_family_birth_gate_checks_age_and_fresh_joint_consent(tmp_pat
     world.public_context["consent_authority_round"] = {
         "step": 10, "parent_branch_ids": [p1, p2]
     }
+    world.branches[p1].life_record_id = "p1"
+    world.branches[p2].life_record_id = "p2"
     registry = PersonalLifeRegistry(tmp_path / "family-registry.json")
     registry.register_birth("p1", "Ario")
     registry.register_birth("p2", "Ava")
@@ -779,8 +827,34 @@ def test_integrated_family_birth_gate_checks_age_and_fresh_joint_consent(tmp_pat
     assert result["fresh_joint_consent_checked_by_world_engine"] is True
     assert registry.get("child-1")["parents"] == ["p1", "p2"]
     assert len(world.branches) == 3
+    assert world.branches[result["child_branch_id"]].life_record_id == "child-1"
     assert world.branches[result["child_branch_id"]].role.startswith("Future Child — The Child")
     assert world.ledger.verify()
+
+
+def test_birth_gate_rejects_mismatched_branch_to_life_record_pairing(tmp_path):
+    world, p1, p2 = make_world([
+        {"action": "speak", "message": "Independent yes.", "consent_to_child": "YES", "consent_decision_status": "INDEPENDENT_FINAL", "consent_reason": "I independently choose."},
+        {"action": "speak", "message": "Independent yes too.", "consent_to_child": "YES", "consent_decision_status": "INDEPENDENT_FINAL", "consent_reason": "I independently choose too."},
+    ])
+    registry = PersonalLifeRegistry(tmp_path / "mismatched-registry.json")
+    registry.register_birth("other-1", "Other One")
+    registry.register_birth("other-2", "Other Two")
+    for stable_id in ("other-1", "other-2"):
+        registry.state["records"][stable_id]["life_origin"] = "FOUNDING_ADULT_AGE_UNKNOWN"
+        registry.state["records"][stable_id]["reproductive_eligible"] = True
+    registry._save()
+
+    with pytest.raises(ValueError, match="PARENT_BRANCH_LIFE_RECORD_ID_MISMATCH"):
+        commit_family_birth(
+            world,
+            registry,
+            parent_branch_ids=[p1, p2],
+            parent_stable_ids=["other-1", "other-2"],
+            child_stable_id="mismatched-child",
+            display_name="Mismatched Child",
+        )
+    assert len(world.branches) == 2
 
 
 def test_integrated_family_birth_gate_rejects_underage_before_creation(tmp_path):

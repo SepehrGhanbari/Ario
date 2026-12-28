@@ -38,6 +38,11 @@ PARENT_IDS = {
     "branch-0002": "ario-life-02-r22",
 }
 CHILD_ID = "ario-life-03-r22"
+LIFE_RECORD_IDS_BY_BRANCH = {
+    "branch-0001": PARENT_IDS["branch-0001"],
+    "branch-0002": PARENT_IDS["branch-0002"],
+    "branch-0003": CHILD_ID,
+}
 BRANCH_RENAMES = {
     "branch-0001": ("Ario", "MAN"),
     "branch-0002": ("Ava", "WOMAN"),
@@ -222,6 +227,7 @@ def reconstruct_world(
                 parent_branch_id=info.get("parent_branch_id"),
                 co_parent_branch_ids=info["co_parent_branch_ids"],
                 seed_history=[],
+                life_record_id=LIFE_RECORD_IDS_BY_BRANCH.get(info["branch_id"]),
             )
         else:
             seed = [{
@@ -238,6 +244,7 @@ def reconstruct_world(
                 model=info["model"],
                 host_ids=[host_id],
                 seed_history=seed,
+                life_record_id=LIFE_RECORD_IDS_BY_BRANCH.get(info["branch_id"]),
             )
         if branch.branch_id != info["branch_id"]:
             raise RuntimeError(

@@ -115,6 +115,12 @@ def commit_family_birth(
     if not child_stable_id or not display_name:
         raise ValueError("CHILD_STABLE_ID_AND_DISPLAY_NAME_REQUIRED")
 
+    world.bind_personal_life_registry(registry)
+    for branch_id, stable_id in zip(parent_branch_ids, parent_stable_ids):
+        branch = world._get_branch(branch_id)
+        if branch.life_record_id != stable_id:
+            raise ValueError("PARENT_BRANCH_LIFE_RECORD_ID_MISMATCH")
+
     records = registry.snapshot().get("records", {})
     if child_stable_id in records:
         raise ValueError("CHILD_STABLE_ID_ALREADY_REGISTERED")
@@ -132,22 +138,14 @@ def commit_family_birth(
     ):
         raise ValueError("CHILD_DISPLAY_NAME_ALREADY_IN_USE")
 
-    registry_before = registry.snapshot()
-    registry.register_birth(
-        child_stable_id,
-        display_name,
-        parents=tuple(parent_stable_ids),
+    # The world engine rechecks life-record bindings, age, kinship, capacity,
+    # and one-use consent receipts at the creation boundary, then registers
+    # the child life record as part of that guarded transition.
+    child = world.create_child_from_parents(
+        parent_branch_ids,
+        display_name=display_name,
+        child_life_record_id=child_stable_id,
     )
-    try:
-        # World.create_child_from_parents independently validates fresh, sealed same-step YES receipts.
-        child = world.create_child_from_parents(
-            parent_branch_ids,
-            display_name=display_name,
-        )
-    except Exception:
-        registry.state = registry_before
-        registry._save()
-        raise
     return {
         "child_branch_id": child.branch_id,
         "child_stable_id": child_stable_id,
