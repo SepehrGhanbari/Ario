@@ -195,3 +195,22 @@ The exact English source messages and Persian translations are stored in the sep
 - Day 9 registry r24 SHA-256: `eace513335e8e0680da49f8ca2ac69aa67f40d2496b8e1c3a72f8d609ed994cc`.
 
 The Day 9 transcript, registry and runtime archive remain local and are not committed as runtime data. The method, tests, translation note and audit summary are durable repository artifacts. Exact internal memory from Run 22 is still unavailable; the continuation uses transcript-derived reconstruction.
+
+## Day 10 — differentiated tasks, 3B execution, and 7B runtime limitation
+
+Day 10 was executed in the existing world `ario-life-world-family-3agents-3b-20261228-22`; the original three branch IDs were retained. The primary 3B round produced three decisions and six peer deliveries. The refinement round produced three more decisions and six peer deliveries without advancing the life clock. Ages after the Day 10 clock advance: Ario 10, Ava 10, Aria-Lucia 6. No births or terminations occurred.
+
+Behavioral assessment: Ario did not deliver the requested experimental protocol in either 3B response; he restated that he would design one. Ava produced a more concrete greenhouse design with a control and two nutrient treatments, but sample size, allocation, baseline, and comparison method remained unspecified. Aria-Lucia did not create an evidence-linked archive catalogue; she named three themes and selected the observatory signal, substantially following the parents' topics. These are observed outputs, not evidence of stable personality traits or independent inner states.
+
+Six actual 3B messages (three primary and three refinement) were preserved with Persian translations, source event hashes, and quality notes in `docs/FIRST_GARDEN_DAY10_BILINGUAL_TRANSCRIPTS.md`. Translations are external annotations, not agent messages; source messages and the existing ledger were not rewritten.
+
+The `qwen2.5:7b` follow-up failed to produce a complete transcript. Attempt one ended with `OLLAMA_UNAVAILABLE:TimeoutError` at the 300-second request timeout. Attempt two raised the timeout to 600 seconds but remained without output for approximately 608 seconds; Ollama reported the model runner as `Stopping...`. The process was terminated, and no 7B output directory or decision set was created. This is a runtime/execution failure and cannot be used to judge 7B reasoning quality.
+
+No Day 11 was started. The next gate is to diagnose and obtain a bounded, auditable 7B test or explicitly document that this local hardware/runtime cannot complete it. Do not advance the simulated calendar merely to create another day.
+
+
+### Day 10 registry metadata correction
+
+The Day 10 source registry is r24 and the resulting registry snapshot is r25. Their SHA-256 values were checked against the exact registry files: r24 = eace513335e8e0680da49f8ca2ac69aa67f40d2496b8e1c3a72f8d609ed994cc; r25 = 0fcde29a7936e14335187abe328d6abfa1559000e6d3cff6234c7c514b78050c.
+
+The original Day 10 metadata used keys one version behind. The generator and the local summary.json / life-clock-audit.json now use source_registry_r24_sha256 and registry_r25_sha256. Only metadata key names changed; neither registry file nor any world-event ledger was modified. Runtime archives remain local and are not committed.
