@@ -46,7 +46,7 @@ jobs:
           python -m pip install --disable-pip-version-check --no-input kaggle
           kaggle --version
 
-      - name: Create private GPU-only probe metadata
+      - name: Create private T4 GPU probe metadata
         env:
           KAGGLE_KERNEL_ID: ${{ inputs.kaggle_kernel_id }}
         shell: bash
@@ -74,7 +74,7 @@ jobs:
               "is_private": "true",
               "enable_gpu": "true",
               "enable_internet": "false",
-              "machine_shape": "",
+              "machine_shape": "NvidiaTeslaT4",
               "dataset_sources": [],
               "competition_sources": [],
               "kernel_sources": [],
@@ -84,26 +84,29 @@ jobs:
               json.dumps(metadata, indent=2) + "\n",
               encoding="utf-8",
           )
-          print("Private, GPU-enabled, internet-disabled Kaggle metadata prepared.")
-          PY
+          print("Private, GPU-enabled, internet-disabled metadata prepared for NvidiaTeslaT4.")
 
-      - name: Push and launch the Kaggle probe
+      - name: Push and launch the Kaggle T4 probe
         env:
           KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
           KAGGLE_KERNEL_ID: ${{ inputs.kaggle_kernel_id }}
         shell: bash
         run: |
           set -euo pipefail
-          kaggle kernels push -p implementation/kaggle_gpu_probe --timeout 900
+          kaggle kernels push \
+            -p implementation/kaggle_gpu_probe \
+            --accelerator NvidiaTeslaT4 \
+            --timeout 900
 
       - name: Wait for the Kaggle run to finish
+        id: wait_kaggle
         env:
           KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
           KAGGLE_KERNEL_ID: ${{ inputs.kaggle_kernel_id }}
         shell: bash
         run: |
-          set -euo pipefail
-          completed=0
+          set -uo pipefail
+          kernel_state=timeout
           for attempt in $(seq 1 40); do
             set +e
             status="$(kaggle kernels status "$KAGGLE_KERNEL_ID" 2>&1)"
@@ -116,43 +119,88 @@ jobs:
                 sleep 15
                 continue
               fi
-              echo 'Could not read the Kaggle kernel status.' >&2
-              exit 1
+              kernel_state=status_query_error
+              break
             fi
 
             if grep -Eqi '(^|[^[:alpha:]])(COMPLETE|COMPLETED)([^[:alpha:]]|$)' <<<"$status"; then
-              completed=1
+              kernel_state=complete
               break
             fi
             if grep -Eqi '(^|[^[:alpha:]])(ERROR|FAILED|CANCELLED)([^[:alpha:]]|$)' <<<"$status"; then
-              echo 'Kaggle reports a failed or cancelled kernel run.' >&2
-              exit 1
+              kernel_state=failed
+              break
             fi
             sleep 30
           done
 
-          if [[ "$completed" != 1 ]]; then
-            echo 'Kaggle run did not reach COMPLETE within the 20-minute polling window.' >&2
-            exit 1
-          fi
+          echo "kernel_state=$kernel_state" >> "$GITHUB_OUTPUT"
+          echo "Kaggle kernel terminal classification: $kernel_state"
+          # Do not fail here: always attempt output retrieval and artifact preservation.
 
-      - name: Retrieve the probe result from Kaggle
+      - name: Retrieve probe output and Kaggle logs
+        if: always() && steps.wait_kaggle.outputs.kernel_state != ''
         env:
           KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
           KAGGLE_KERNEL_ID: ${{ inputs.kaggle_kernel_id }}
+          KERNEL_STATE: ${{ steps.wait_kaggle.outputs.kernel_state }}
         shell: bash
         run: |
-          set -euo pipefail
-          mkdir -p "$RUNNER_TEMP/kaggle-output"
+          set -uo pipefail
+          output_dir="$RUNNER_TEMP/kaggle-output"
+          mkdir -p "$output_dir"
+
+          set +e
           kaggle kernels output "$KAGGLE_KERNEL_ID" \
-            --path "$RUNNER_TEMP/kaggle-output" \
-            --force
-          test -s "$RUNNER_TEMP/kaggle-output/runner_probe.json"
+            --path "$output_dir" \
+            --force > "$output_dir/kaggle-output-fetch.log" 2>&1
+          fetch_code=$?
+          set -e
+          echo "Kaggle output retrieval exit code: $fetch_code"
+
+          python - <<'PY'
+          import json
+          import os
+          from pathlib import Path
+
+          output_dir = Path(os.environ["RUNNER_TEMP"]) / "kaggle-output"
+          probe_file = output_dir / "runner_probe.json"
+          fetch_log = output_dir / "kaggle-output-fetch.log"
+          diagnostics = {
+              "schema_version": "ario.kaggle_gpu_probe_diagnostics.v1",
+              "kernel_state": os.environ.get("KERNEL_STATE", "UNKNOWN"),
+              "output_fetch_exit_code": int(os.environ.get("FETCH_EXIT_CODE", "0")),
+              "runner_probe_present": probe_file.is_file() and probe_file.stat().st_size > 0,
+              "kaggle_output_fetch_log_present": fetch_log.is_file(),
+          }
+          (output_dir / "run_diagnostics.json").write_text(
+              json.dumps(diagnostics, indent=2) + "\n",
+              encoding="utf-8",
+          )
+          print(json.dumps(diagnostics, indent=2))
+          PY
+        env:
+          KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
+          KAGGLE_KERNEL_ID: ${{ inputs.kaggle_kernel_id }}
+          KERNEL_STATE: ${{ steps.wait_kaggle.outputs.kernel_state }}
+          RUNNER_TEMP: ${{ runner.temp }}
+          FETCH_EXIT_CODE: "0"
+
+      - name: Upload diagnostics, even when the GPU probe is held
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: ario-kaggle-gpu-probe-diagnostics-${{ github.run_id }}
+          path: ${{ runner.temp }}/kaggle-output/
+          if-no-files-found: warn
+          retention-days: 7
 
       - name: Validate and summarize the observed GPU
+        if: always()
         shell: bash
         env:
           PROBE_RESULT: ${{ runner.temp }}/kaggle-output/runner_probe.json
+          KERNEL_STATE: ${{ steps.wait_kaggle.outputs.kernel_state }}
         run: |
           set -euo pipefail
           python - <<'PY'
@@ -161,19 +209,35 @@ jobs:
           import sys
           from pathlib import Path
 
-          result = json.loads(Path(os.environ["PROBE_RESULT"]).read_text(encoding="utf-8"))
+          result_path = Path(os.environ["PROBE_RESULT"])
+          if not result_path.is_file() or result_path.stat().st_size == 0:
+              summary = [
+                  "## Ario Kaggle T4 GPU probe",
+                  "",
+                  f"- Kaggle kernel state: **{os.environ.get('KERNEL_STATE', 'UNKNOWN')}**",
+                  "- Probe result: **NOT_RETURNED**",
+                  "- Diagnostic files (if any) are attached as a workflow artifact.",
+                  "",
+              ]
+              with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as stream:
+                  stream.write("\n".join(summary))
+              raise SystemExit("Kaggle did not return runner_probe.json; diagnostics were preserved.")
+
+          result = json.loads(result_path.read_text(encoding="utf-8"))
           if result.get("schema_version") != "ario.kaggle_gpu_probe.v1":
               raise SystemExit("Unexpected or missing probe schema.")
 
           summary = [
-              "## Ario Kaggle GPU probe",
+              "## Ario Kaggle T4 GPU probe",
               "",
+              f"- Kaggle kernel state: **{os.environ.get('KERNEL_STATE', 'UNKNOWN')}**",
               f"- Probe status: **{result.get('probe_status', 'UNKNOWN')}**",
               f"- UTC observation: {result.get('observed_at_utc', 'UNKNOWN')}",
               f"- Runtime: {result.get('platform', 'UNKNOWN')}",
               f"- Python: {result.get('python', 'UNKNOWN')}",
               f"- CPU count: {result.get('cpu_count', 'UNKNOWN')}",
               f"- Host RAM: {result.get('ram', {})}",
+              f"- nvidia-smi diagnostic: {result.get('gpu_probe_error') or 'none'}",
               "",
               "### NVIDIA devices",
           ]
@@ -191,8 +255,10 @@ jobs:
           with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as stream:
               stream.write("\n".join(summary))
 
-          if result.get("probe_status") != "GPU_VISIBLE":
-              print("Kaggle orchestration completed, but GPU visibility is HOLD.")
+          if os.environ.get("KERNEL_STATE") != "complete":
+              raise SystemExit("Kaggle kernel did not reach COMPLETE; see uploaded diagnostics.")
+          if result.get("probe_status") != "GPU_VISIBLE" or not devices:
+              print("Kaggle run completed, but no NVIDIA GPU was visible. See uploaded diagnostics.")
               sys.exit(2)
           print(f"GPU probe passed: {len(devices)} NVIDIA device(s) observed.")
           PY
