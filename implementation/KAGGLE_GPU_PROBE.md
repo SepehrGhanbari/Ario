@@ -40,7 +40,7 @@ The workflow creates or updates a **private** Kaggle Kernel with the dedicated s
 
 ## Diagnostics and acceptance
 
-The workflow attempts to retrieve Kaggle outputs even when the kernel reports a failure or times out. It then uploads the available files as the Actions artifact `ario-kaggle-gpu-probe-diagnostics-<run-id>` before the final validation step. The artifact includes `runner_probe.json` when Kaggle produced it, Kaggle's output-fetch log, and `run_diagnostics.json`.
+The workflow attempts to retrieve Kaggle outputs even when the kernel reports a failure or times out. It then uploads the available files as the Actions artifact `ario-kaggle-gpu-probe-diagnostics-<run-id>` before the final validation step. The artifact includes `runner_probe.json` when Kaggle produced it, the Kaggle push and output-fetch transcripts, and `run_diagnostics.json`. If the push itself fails, the push transcript and fallback diagnostic record are still uploaded.
 
 - `GPU_VISIBLE`: Kaggle completed the kernel and the output artifact confirms one or more NVIDIA devices.
 - `HOLD_NO_GPU`: Kaggle ran the code but `nvidia-smi` did not report a usable NVIDIA GPU. This is not a successful GPU handshake.
