@@ -1,0 +1,5 @@
+experiment_id,setting,job_id,backend,shots,outcome_00,outcome_01,outcome_10,outcome_11,correlation_E,usage_RU,status,raw_counts_source
+ARIO-CHSH-001,A0B0,dcp9emks3rfc73biusog,ibm_kingston,256,114,18,17,107,0.7265625,0.04,Completed,OPERATOR_TRANSCRIBED_FROM_IBM_UI
+ARIO-CHSH-001,A0B1,dcp9tbm3bgfs73e16pqg,ibm_kingston,256,113,17,29,97,0.640625,0.04,Completed,OPERATOR_TRANSCRIBED_FROM_IBM_UI
+ARIO-CHSH-001,A1B0,dcp9vc4s3rfc73bivg4g,ibm_kingston,256,106,23,28,99,0.6015625,0.04,Completed,OPERATOR_TRANSCRIBED_FROM_IBM_UI
+ARIO-CHSH-001,A1B1,dcpa1lpkg2os73et2jvg,ibm_kingston,256,27,103,108,18,-0.6484375,0.04,Completed,OPERATOR_TRANSCRIBED_FROM_IBM_UI
