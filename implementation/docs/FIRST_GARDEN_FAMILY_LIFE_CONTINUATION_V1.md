@@ -142,3 +142,56 @@ runtime/replicable-world/ario-life-world-family-3agents-3b-20261228-22/continuat
 ### Repository artifact boundary
 
 The exact Run 22 source archive and the Day 8 continuation JSONL/transcript/registry files remain in the local Lab runtime directory and are not committed in this change. The continuation scripts require the exact Run 22 archive at the documented local path; a clean clone alone is not sufficient to replay the observed Day 8 run. The repository records the source-world ID, stable branch IDs, selected event hashes, final ledger hash, rules, code, and limitations, without pretending that untracked local runtime data is available to a reviewer.
+
+
+## Observed continuation result — Day 9
+
+**Status:** `SAME_WORLD_DAY09_COMPLETED`
+**World:** `ario-life-world-family-3agents-3b-20261228-22`
+**Model/backend:** `ario-planner:3b` via local Ollama
+
+The Day 9 continuation used the same three branch IDs, in this order:
+- `branch-0001` — Ario;
+- `branch-0002` — Ava;
+- `branch-0003` — Aria-Lucia.
+
+Three new model decisions were recorded. Each decision was immediately delivered to the other two active branches as `EXTERNAL_TESTIMONY`, for six peer-delivery events total. No new child was created. All three branches remained `ACTIVE`.
+
+### Day 9 life-clock result
+
+| Resident | Before Day 9 | After Day 9 |
+|---|---:|---:|
+| Ario | 8 | 9 |
+| Ava | 8 | 9 |
+| Aria-Lucia | 4 | 5 |
+
+Registry r23 was retained unchanged; a new r24 registry was created for Day 9. Automatic termination remained disabled. Aria-Lucia's maturity threshold remains 20 days since the recorded Day 4 birth, not 20 days since the world began.
+
+### Observed agent choices and quality
+
+**Ario:** proposed examining the unexplained three-note signal with the existing spectrograph, measuring frequency, duration, and change over time. He named a repeating pattern as significant. This is a proposed test plan only; no signal measurement was reported. His personal goal was to spend time observing the greenhouse plants.
+
+**Ava:** proposed inspecting soil nutrient levels and observing plant health. This is a distinct greenhouse responsibility. However, the answer also repeated much of Ario's spectrograph plan almost verbatim, and repeated the greenhouse personal-goal sentence. The response therefore shows partial task separation but weak content independence. No soil measurements or actual nutrient results were reported.
+
+**Aria-Lucia:** chose the shared archive as the main interest, proposing to categorize and organize accumulated documents and notes. This is a distinct starting project rather than simply adopting either parent's main role. The child then also asked about the greenhouse's contribution to the ecosystem. The child's choice is recorded as an expressed interest, not as evidence of personhood or consciousness.
+
+The messages' structured `consent_to_child` values were `NO` in this ordinary round, but for all three branches `consent_authority_applies=false`. These fields have no authority in Day 9 and are not a parental consent event or a decision about reproduction.
+
+### Persian translations
+
+The exact English source messages and Persian translations are stored in the separate research note `FIRST_GARDEN_DAY09_TRANSCRIPT_AND_TRANSLATION.md`. The runtime sidecar `translations-fa.json` references each original decision event hash and includes source-text hashes. The translation was added as an external annotation, not as an agent utterance; the source messages remain unchanged.
+
+### Final Day 9 audit
+
+- New model decisions: 3.
+- Peer message deliveries: 6.
+- New births: 0.
+- Active branches: 3 of 3.
+- Life registry: Ario 9, Ava 9, Aria-Lucia 5.
+- Final event count after translation annotation: 140.
+- Ledger hash-chain: valid.
+- Final ledger SHA-256: `346c0200a279c5b767367e29475ff708ee1ef00a1072be6f9f1e270edc680a7d`.
+- Day 8 registry r23 SHA-256: `885cb60aaa3ee3c229251e442bc5b78d1623120e37207b24f17ca0ea987134bf`.
+- Day 9 registry r24 SHA-256: `eace513335e8e0680da49f8ca2ac69aa67f40d2496b8e1c3a72f8d609ed994cc`.
+
+The Day 9 transcript, registry and runtime archive remain local and are not committed as runtime data. The method, tests, translation note and audit summary are durable repository artifacts. Exact internal memory from Run 22 is still unavailable; the continuation uses transcript-derived reconstruction.

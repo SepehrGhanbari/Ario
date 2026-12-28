@@ -811,3 +811,19 @@ def test_integrated_family_birth_gate_rejects_underage_before_creation(tmp_path)
         )
     assert len(world.branches) == 2
     assert registry.get("child-1") is None
+
+
+def test_day09_continuation_assigns_distinct_independent_life_tasks():
+    from continue_first_garden_day09 import build_tasks, ORDER
+
+    tasks = build_tasks()
+    assert set(tasks) == set(ORDER)
+    assert "three-note signal" in tasks["branch-0001"]
+    assert "instrument or existing record" in tasks["branch-0001"]
+    assert "GREENHOUSE" in tasks["branch-0002"]
+    assert "nutrient" in tasks["branch-0002"]
+    assert "shared archive" in tasks["branch-0003"]
+    assert "not a copy of either parent" in tasks["branch-0003"]
+    assert len(set(tasks.values())) == 3
+    assert all("Do not decide on another child today" in tasks[k] for k in ORDER[:2])
+    assert "Do not make any reproduction decision" in tasks["branch-0003"]
