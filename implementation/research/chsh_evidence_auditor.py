@@ -1,13 +1,14 @@
-"""Offline, research-only consistency auditor for a four-setting CHSH CSV.
+"""Offline, research-only CHSH CSV and integrity-pin auditor.
 
-This tool rechecks arithmetic and basic record consistency. It does not
-authenticate IBM job records, independently retrieve counts, certify a Bell
-test, or integrate with Ario runtime/trust/memory systems.
+Checks arithmetic and verifies that the input bytes match a caller-supplied
+SHA-256 pin. It does not authenticate IBM, independently retrieve results,
+certify a Bell test, or integrate with Ario runtime.
 """
 from __future__ import annotations
 
 import argparse
 import csv
+import hashlib
 import json
 import math
 import re
@@ -25,6 +26,7 @@ EXPECTED_SETTINGS = ("A0B0", "A0B1", "A1B0", "A1B1")
 EXPECTED_SOURCE = "OPERATOR_TRANSCRIBED_FROM_IBM_UI"
 JOB_ID_RE = re.compile(r"^[A-Za-z0-9]{12,64}$")
 INTEGER_RE = re.compile(r"^(0|[1-9][0-9]*)$")
+SHA256_RE = re.compile(r"^[0-9a-f]{64}$")
 
 
 class AuditInputError(ValueError):
@@ -54,20 +56,16 @@ def _as_fraction(value: Fraction) -> str:
     return f"{value.numerator}/{value.denominator}"
 
 
-def _load_rows(path: Path) -> list[dict[str, str]]:
-    try:
-        raw = path.read_bytes()
-    except OSError as exc:
-        raise AuditInputError(f"INPUT_UNREADABLE:{type(exc).__name__}") from None
+def _load_rows(raw: bytes) -> list[dict[str, str]]:
     if len(raw) > 65536:
         raise AuditInputError("INPUT_TOO_LARGE")
     try:
-        text = raw.decode("utf-8-sig")
+        content = raw.decode("utf-8-sig")
     except UnicodeDecodeError:
         raise AuditInputError("INPUT_NOT_UTF8") from None
 
     try:
-        reader = csv.DictReader(text.splitlines())
+        reader = csv.DictReader(content.splitlines())
         if reader.fieldnames is None:
             raise AuditInputError("MISSING_HEADER")
         if len(reader.fieldnames) != len(set(reader.fieldnames)):
@@ -86,14 +84,41 @@ def _load_rows(path: Path) -> list[dict[str, str]]:
     return rows
 
 
-def audit_csv(path: str | Path) -> dict[str, Any]:
-    """Validate counts and independently recompute E, S and shot-noise SE.
+def audit_csv(
+    path: str | Path,
+    expected_sha256: str | None = None,
+) -> dict[str, Any]:
+    """Check bytes against an external pin, then recompute data consistency.
 
-    PASS_PROCESS means internal consistency only. It is not an authentication
-    or scientific-certification verdict.
+    PASS_PROCESS means caller-pinned byte integrity plus internal consistency.
+    It is not source authentication, IBM verification, or scientific certification.
     """
     try:
-        rows = _load_rows(Path(path))
+        try:
+            raw = Path(path).read_bytes()
+        except OSError as exc:
+            raise AuditInputError(f"INPUT_UNREADABLE:{type(exc).__name__}") from None
+
+        actual_sha256 = hashlib.sha256(raw).hexdigest()
+        if expected_sha256 is None:
+            raise AuditInputError("EXPECTED_SHA256_PIN_REQUIRED")
+        if not isinstance(expected_sha256, str) or not SHA256_RE.fullmatch(expected_sha256):
+            raise AuditInputError("INVALID_EXPECTED_SHA256_PIN")
+        if actual_sha256 != expected_sha256:
+            return {
+                "schema": "ARIO-CHSH-EVIDENCE-AUDIT-0.2",
+                "status": "HOLD",
+                "reason": "SHA256_PIN_MISMATCH",
+                "authority": "NONE",
+                "content_integrity": "MISMATCH",
+                "expected_sha256": expected_sha256,
+                "actual_sha256": actual_sha256,
+                "source_authentication": "NOT_PERFORMED",
+                "bell_test_certification": "NOT_CERTIFIED",
+                "ario_runtime_integration": "NONE_RESEARCH_ONLY_STANDALONE_TOOL",
+            }
+
+        rows = _load_rows(raw)
         by_setting: dict[str, dict[str, Any]] = {}
         seen_jobs: set[str] = set()
         experiment_ids: set[str] = set()
@@ -168,21 +193,21 @@ def audit_csv(path: str | Path) -> dict[str, Any]:
             raise AuditInputError("MIXED_BACKENDS")
 
         ordered = [by_setting[name] for name in EXPECTED_SETTINGS]
-        e = [Fraction(item["correlation_fraction"]) for item in ordered]
-        s_value = e[0] + e[1] + e[2] - e[3]
+        correlations = [Fraction(item["correlation_fraction"]) for item in ordered]
+        s_value = correlations[0] + correlations[1] + correlations[2] - correlations[3]
         s_float = float(s_value)
         standard_error = math.sqrt(sum(
             (1.0 - float(value) ** 2) / item["shots"]
-            for value, item in zip(e, ordered)
+            for value, item in zip(correlations, ordered)
         ))
-        ci_low = s_float - 1.96 * standard_error
-        ci_high = s_float + 1.96 * standard_error
-
         return {
-            "schema": "ARIO-CHSH-EVIDENCE-AUDIT-0.1",
+            "schema": "ARIO-CHSH-EVIDENCE-AUDIT-0.2",
             "status": "PASS_PROCESS",
-            "reason": "COUNTS_AND_DERIVED_ARITHMETIC_INTERNALLY_CONSISTENT",
+            "reason": "PINNED_BYTES_MATCH_AND_COUNTS_AND_ARITHMETIC_INTERNALLY_CONSISTENT",
             "authority": "NONE",
+            "content_integrity": "MATCHES_CALLER_SUPPLIED_SHA256_PIN",
+            "expected_sha256": expected_sha256,
+            "actual_sha256": actual_sha256,
             "source_authentication": "NOT_PERFORMED",
             "raw_source": EXPECTED_SOURCE,
             "job_status_authentication": "NOT_PERFORMED_CSV_ASSERTION_ONLY",
@@ -199,14 +224,18 @@ def audit_csv(path: str | Path) -> dict[str, Any]:
                 "ideal_quantum_reference": 2.0 * math.sqrt(2.0),
                 "point_estimate_above_2": s_value > 2,
                 "shot_noise_standard_error_approx": standard_error,
-                "normal_95_percent_interval_approx": [ci_low, ci_high],
+                "normal_95_percent_interval_approx": [
+                    s_float - 1.96 * standard_error,
+                    s_float + 1.96 * standard_error,
+                ],
                 "uncertainty_scope": "SHOT_NOISE_ONLY; SYSTEMATIC_ERROR_AND_DRIFT_NOT_MODELED",
             },
             "bell_test_certification": "NOT_CERTIFIED_DEVICE_INDEPENDENT_OR_LOOPHOLE_FREE",
             "ario_runtime_integration": "NONE_RESEARCH_ONLY_STANDALONE_TOOL",
             "limitations": [
-                "CSV values are operator-transcribed inputs; source authenticity is not verified.",
-                "Job identifiers, statuses, backend metadata and RU values are checked for internal consistency only; no IBM API re-query is performed.",
+                "The SHA-256 pin must come from a separately retained/reviewed reference; a digest supplied alongside a changed file provides no independent tamper protection.",
+                "A matching digest proves byte equality to the supplied pin only, not that the pinned bytes originated from IBM.",
+                "Job identifiers, statuses, backend metadata and RU values are CSV assertions; no IBM API re-query is performed.",
                 "A point estimate above 2 is not by itself a loophole-free or device-independent Bell-test certification.",
                 "Shot-noise uncertainty excludes systematic error, calibration drift and possible cross-job effects.",
                 "No inference about Ario cognition, identity, memory or consciousness is supported.",
@@ -214,10 +243,11 @@ def audit_csv(path: str | Path) -> dict[str, Any]:
         }
     except AuditInputError as exc:
         return {
-            "schema": "ARIO-CHSH-EVIDENCE-AUDIT-0.1",
+            "schema": "ARIO-CHSH-EVIDENCE-AUDIT-0.2",
             "status": "HOLD",
             "reason": str(exc),
             "authority": "NONE",
+            "content_integrity": "NOT_ESTABLISHED",
             "source_authentication": "NOT_PERFORMED",
             "bell_test_certification": "NOT_CERTIFIED",
             "ario_runtime_integration": "NONE_RESEARCH_ONLY_STANDALONE_TOOL",
@@ -227,8 +257,13 @@ def audit_csv(path: str | Path) -> dict[str, Any]:
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("counts_csv", help="CHSH counts CSV to audit (read-only)")
+    parser.add_argument(
+        "--expected-sha256",
+        required=True,
+        help="SHA-256 pin copied from a separately retained/reviewed reference",
+    )
     args = parser.parse_args(argv)
-    result = audit_csv(args.counts_csv)
+    result = audit_csv(args.counts_csv, args.expected_sha256)
     print(json.dumps(result, ensure_ascii=False, sort_keys=True, indent=2))
     return 0 if result["status"] == "PASS_PROCESS" else 2
 
