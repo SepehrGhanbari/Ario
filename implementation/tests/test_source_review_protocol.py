@@ -41,8 +41,8 @@ def test_chunk_fixture_is_one_lf_line_at_the_read_budget(tmp_path):
     path = tmp_path / "budget.txt"
     _write(path, _chunk_line())
     raw = path.read_bytes()
-    assert raw == (b"x" * (MAX_READ_BYTES - 1)) + b"\\n"
-    assert b"\\r" not in raw
+    assert raw == (b"x" * (MAX_READ_BYTES - 1)) + b"\n"
+    assert b"\r" not in raw
     assert len(raw) == MAX_READ_BYTES
 
 def _pair_workspace(tmp_path: Path, impl_chunks: int, test_chunks: int, pair=None):
