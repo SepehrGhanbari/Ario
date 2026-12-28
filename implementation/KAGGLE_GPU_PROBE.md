@@ -12,6 +12,15 @@ The probe does **not** download or load Qwen, llama.cpp, CUDA libraries, or any 
 
 The GitHub-hosted runner is only the controller. The GPU workload runs in Kaggle, not on the owner's PC and not on a GitHub-hosted GPU runner.
 
+## Explicit GPU selection
+
+The workflow requests the Kaggle accelerator explicitly in both places:
+
+- Kernel metadata: `"enable_gpu": "true"` and `"machine_shape": "NvidiaTeslaT4"`.
+- Push command: `kaggle kernels push ... --accelerator NvidiaTeslaT4`.
+
+Kaggle's current CLI reference identifies `NvidiaTeslaT4` as the GPU T4 ×2 accelerator ID. This is a request to Kaggle, not proof that the account has quota or that the backend allocated the accelerator. The returned `runner_probe.json` remains the evidence for actual GPU visibility.
+
 ## One-time account setup
 
 1. Sign in to Kaggle and open [Kaggle API settings](https://www.kaggle.com/settings/api).
@@ -21,26 +30,28 @@ The GitHub-hosted runner is only the controller. The GPU workload runs in Kaggle
 
 The official Kaggle CLI supports `KAGGLE_API_TOKEN` as a non-interactive authentication source. The workflow passes it only to the Kaggle CLI steps; the probe process never receives it.
 
-## Run after this workflow is merged into the default branch
+## Run
 
 1. Open **Actions → Ario Kaggle GPU Probe (no model) → Run workflow**.
 2. For `kaggle_kernel_id`, enter `YOUR_KAGGLE_USERNAME/ario-gpu-probe-smoke`. Use your Kaggle username, not your GitHub username.
-3. Start the workflow and inspect its summary and logs.
+3. Start the workflow and inspect its summary and artifacts.
 
 The workflow creates or updates a **private** Kaggle Kernel with the dedicated slug `ario-gpu-probe-smoke`. Do not use that slug if it already belongs to a different kernel you need to preserve.
 
-## Expected outcomes
+## Diagnostics and acceptance
+
+The workflow attempts to retrieve Kaggle outputs even when the kernel reports a failure or times out. It then uploads the available files as the Actions artifact `ario-kaggle-gpu-probe-diagnostics-<run-id>` before the final validation step. The artifact includes `runner_probe.json` when Kaggle produced it, Kaggle's output-fetch log, and `run_diagnostics.json`.
 
 - `GPU_VISIBLE`: Kaggle completed the kernel and the output artifact confirms one or more NVIDIA devices.
 - `HOLD_NO_GPU`: Kaggle ran the code but `nvidia-smi` did not report a usable NVIDIA GPU. This is not a successful GPU handshake.
-- A push, status, timeout, or output-download error: the GitHub↔Kaggle orchestration path remains unverified.
+- Missing output, failed status lookup, a timeout, or a Kaggle worker failure: the workflow remains failed, but any available diagnostics are retained as an Actions artifact.
 
-GPU availability and quota are account- and capacity-dependent. This workflow makes no billing change and does not guarantee that Kaggle will assign a GPU.
+GPU availability and quota are account- and capacity-dependent. Explicitly selecting an accelerator does not guarantee allocation.
 
 ## Safety boundaries
 
 - The Kaggle Kernel is private.
-- GPU is requested; internet access is disabled.
+- GPU is explicitly requested; internet access is disabled.
 - No model or large file is downloaded.
 - No GitHub token is sent to Kaggle.
 - No GitHub issue or PR comment is created.
