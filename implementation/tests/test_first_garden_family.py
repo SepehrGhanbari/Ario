@@ -593,6 +593,60 @@ def test_family_protocol_blocks_direct_unilateral_fork_api():
         world.fork_branch(p1, display_name="Unilateral child")
 
 
+def test_world_birth_api_enforces_parent_age_without_wrapper():
+    actions = [
+        {"action": "speak", "message": "I independently choose yes.", "consent_to_child": "YES", "consent_decision_status": "INDEPENDENT_FINAL", "consent_reason": "I choose this now."},
+        {"action": "speak", "message": "I independently choose yes too.", "consent_to_child": "YES", "consent_decision_status": "INDEPENDENT_FINAL", "consent_reason": "I choose this now too."},
+    ]
+    world, p1, p2 = make_world(actions)
+    registry = world.personal_life_registry
+    registry.state["records"]["life-parent-1"]["life_origin"] = "BIRTH_EVENT_AGE_KNOWN"
+    registry.state["records"]["life-parent-1"]["age_days"] = 19
+    registry._save()
+
+    world.step_number = 4
+    world.take_turn(p1)
+    world.take_turn(p2)
+    with pytest.raises(
+        WorldInvariantError,
+        match="FAMILY_BIRTH_GATE_REJECTED:BELOW_REPRODUCTIVE_MATURITY",
+    ):
+        world.create_child_from_parents(
+            [p1, p2],
+            display_name="Direct API Underage Child",
+            child_life_record_id="direct-underage-child",
+        )
+    assert len(world.branches) == 2
+    assert registry.get("direct-underage-child") is None
+
+
+def test_world_birth_api_enforces_kinship_without_wrapper():
+    actions = [
+        {"action": "speak", "message": "I independently choose yes.", "consent_to_child": "YES", "consent_decision_status": "INDEPENDENT_FINAL", "consent_reason": "I choose this now."},
+        {"action": "speak", "message": "I independently choose yes too.", "consent_to_child": "YES", "consent_decision_status": "INDEPENDENT_FINAL", "consent_reason": "I choose this now too."},
+    ]
+    world, p1, p2 = make_world(actions)
+    registry = world.personal_life_registry
+    registry.state["records"]["life-parent-1"]["parents"] = ["shared-ancestor"]
+    registry.state["records"]["life-parent-2"]["parents"] = ["shared-ancestor"]
+    registry._save()
+
+    world.step_number = 4
+    world.take_turn(p1)
+    world.take_turn(p2)
+    with pytest.raises(
+        WorldInvariantError,
+        match="FAMILY_BIRTH_GATE_REJECTED:SHARED_ANCESTOR_PAIR_BLOCKED",
+    ):
+        world.create_child_from_parents(
+            [p1, p2],
+            display_name="Direct API Related Parents",
+            child_life_record_id="direct-related-child",
+        )
+    assert len(world.branches) == 2
+    assert registry.get("direct-related-child") is None
+
+
 def test_duplicate_child_display_name_still_rejected():
     actions = [
         {"action": "speak", "message": "Yes.", "consent_to_child": "YES", "consent_decision_status": "INDEPENDENT_FINAL", "consent_reason": "I choose yes."},
