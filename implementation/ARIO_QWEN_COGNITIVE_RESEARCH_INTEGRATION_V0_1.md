@@ -104,7 +104,7 @@ For the explicit execution route:
 - Ario's existing `_deliberative_recommendation`, `prepare_validated_workflow`, path checks and workflow parser validate the model report. Qwen cannot author tools, task IDs, stages, line ranges or executable actions.
 - The model-proposed review remains restricted to the approved `implementation/ario_workflow.py` / `implementation/tests/test_workflow_runtime.py` pair. Ario constructs the deterministic `read_text` actions.
 - Only after the owner-authored `/execute` command and a validated plan does the adapter call the existing `ario_workflow.run_workflow`, which delegates stages to `ario_agent.run_task`.
-- Ario appends one fixed regression stage, conditional on all source-review stages completing. That stage runs only the pre-existing allowlisted `test_workflow_runtime.py` through the Agent's `run_tests` tool. It is not model-authored.
+- Ario appends one fixed regression stage, conditional on all source-review stages completing. That stage runs only the three pre-existing allowlisted modules `test_planner_runtime.py`, `test_agent_runtime.py`, and `test_workflow_runtime.py` through the Agent's `run_tests` tool. These exercise the existing Planner, Agent and Workflow runtime contracts. The test module names and actions are added by Ario, not authored by Qwen.
 - The JSONL Agent/Workflow event ledger is hashed, counted and uploaded as a run artifact. The exact execution result is then passed back to the same pinned Qwen 14B CPU process for a second-stage review. The final answer includes the deterministic execution receipt as well as Qwen's analysis.
 - If execution stops, the actual failed stage and step remain visible. A successful test means only that the named Workflow regression module passed in that run; it is not proof of the whole Ario architecture.
 
@@ -136,7 +136,7 @@ The branch adds/extends tests for:
 - rejection of model-authored non-read-only actions;
 - owner-explicit execution gate;
 - deterministic handoff into Ario's existing Workflow and Agent runtime;
-- fixed regression-test stage, ledger generation, hashing and execution receipt;
+- fixed Planner/Agent/Workflow regression-test stage, ledger generation, hashing and execution receipt;
 - returning the actual Agent/Workflow observations to Qwen for post-execution analysis;
 - no repository writes and no execution from the plan-only route.
 
