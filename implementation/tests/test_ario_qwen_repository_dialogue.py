@@ -76,7 +76,8 @@ def test_explicit_qwen_plan_route_calls_existing_planner_and_keeps_memory(monkey
     assert "read-only workflow" in reply
     assert "NOT REQUESTED" in reply
     assert captured["model_url"] == "http://127.0.0.1:18080/v1/chat/completions"
-    assert "MEMORY_CONTEXT_SENTINEL" in captured["messages"][0]["content"]
+    planner_payload = json.loads(captured["messages"][0]["content"])
+    assert planner_payload["cognitive_dialogue_memory"] == "MEMORY_CONTEXT_SENTINEL"
     assert "matching the JSON schema below" in captured["system_prompt"]
     assert dialogue.SYSTEM_PROMPT == old_system
 
@@ -354,8 +355,9 @@ def test_explicit_execute_route_runs_ario_agent_then_returns_to_qwen(monkeypatch
 
     assert reason == "stop"
     assert len(captured) == 2
-    assert "ARIO_MEMORY_SENTINEL" in captured[0]["messages"][0]["content"]
-    assert "EXPLICIT_READ_ONLY_EXECUTION" in captured[0]["messages"][0]["content"]
+    planner_payload = json.loads(captured[0]["messages"][0]["content"])
+    assert planner_payload["cognitive_dialogue_memory"] == "ARIO_MEMORY_SENTINEL"
+    assert planner_payload["limits"]["owner_execution_request"] == "EXPLICIT_READ_ONLY_EXECUTION"
     assert captured[1]["system_prompt"] == repository_dialogue.EXECUTION_REVIEW_SYSTEM_PROMPT
     assert "actual_ario_execution" in captured[1]["messages"][0]["content"]
     assert "execution_memory_bridge" in captured[1]["messages"][0]["content"]
