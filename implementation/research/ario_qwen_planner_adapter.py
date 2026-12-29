@@ -319,11 +319,23 @@ def execute_readonly_plan(
         "task": {
             "task_id": f"ARIO-QWEN-WORKFLOW-TEST-{run_id}",
             "goal": "Run Ario's existing bounded Workflow runtime regression suite.",
-            "actions": [{
-                "step_id": f"workflow-regression-{run_id}",
-                "tool": "run_tests",
-                "test_module": "test_workflow_runtime.py",
-            }],
+            "actions": [
+                {
+                    "step_id": f"planner-regression-{run_id}",
+                    "tool": "run_tests",
+                    "test_module": "test_planner_runtime.py",
+                },
+                {
+                    "step_id": f"agent-regression-{run_id}",
+                    "tool": "run_tests",
+                    "test_module": "test_agent_runtime.py",
+                },
+                {
+                    "step_id": f"workflow-regression-{run_id}",
+                    "tool": "run_tests",
+                    "test_module": "test_workflow_runtime.py",
+                },
+            ],
         },
     }
     workflow["workflow_id"] = workflow_id
@@ -357,7 +369,12 @@ def execute_readonly_plan(
         "ledger_sha256": hashlib.sha256(ledger_bytes).hexdigest(),
         "ledger_event_count": len(ledger_events),
         "ledger_path": str(output_ledger),
-        "action_scope": ["read_text", "run_tests:test_workflow_runtime.py"],
+        "action_scope": [
+            "read_text",
+            "run_tests:test_planner_runtime.py",
+            "run_tests:test_agent_runtime.py",
+            "run_tests:test_workflow_runtime.py",
+        ],
         "repository_write_performed": False,
     }
 
