@@ -162,6 +162,83 @@ def test_planner_output_limit_fails_closed_without_workflow(monkeypatch):
     assert "NOT STARTED" in reply
 
 
+def test_planner_hold_diagnostic_is_persisted_without_raw_model_text(monkeypatch, tmp_path):
+    from research import ario_qwen_planner_adapter as planner_adapter
+
+    monkeypatch.setattr(
+        repository_dialogue.context_budget,
+        "preflight_prompt_tokens",
+        lambda *args, **kwargs: {"status": "WITHIN_BUDGET", "prompt_tokens": 100},
+    )
+    monkeypatch.setattr(
+        repository_dialogue,
+        "ORIGINAL_INFER",
+        lambda messages, model_url, *, system_prompt, response_format=None: (
+            _planner_response(), "stop"
+        ),
+    )
+    synthetic_diagnostic = {
+        "schema": "ARIO-QWEN-PLANNER-VALIDATION-DIAGNOSTIC/0.1",
+        "status": "HOLD",
+        "stage": "PLANNER_DELIBERATION",
+        "choice": {"state": "PAUSED_FOR_REVIEW", "reason": "UNRESOLVED_DECISION_CONTEXT"},
+        "deliberation": {
+            "status": "UNRESOLVED",
+            "kind": "ORDINARY",
+            "diagnostic": None,
+            "basis": {"status": "ABSENT"},
+            "decision_context": {
+                "status": "UNRESOLVED",
+                "diagnostic": "DECISION_CONTEXT_EVIDENCE_NOT_IN_SENT_CONTEXT",
+            },
+        },
+        "free_text_persisted": False,
+        "raw_model_response_persisted": False,
+        "workflow_created": False,
+        "execution_started": False,
+        "action_authorization": "NONE",
+    }
+
+    def fail_validation(*args, **kwargs):
+        raise planner_adapter.QwenPlannerError(
+            "HOLD_PLANNER_PAUSED_OR_DELIBERATION_UNRESOLVED",
+            diagnostic=synthetic_diagnostic,
+        )
+
+    monkeypatch.setattr(planner_adapter, "prepare_plan", fail_validation)
+    monkeypatch.setattr(
+        planner_adapter,
+        "execute_readonly_plan",
+        lambda *args, **kwargs: (_ for _ in ()).throw(
+            AssertionError("Plan-only validation must never execute a workflow")
+        ),
+    )
+    monkeypatch.setenv("GITHUB_RUN_ID", "987654")
+    monkeypatch.setenv("RUNNER_TEMP", str(tmp_path))
+
+    reply, reason = repository_dialogue._run_ario_planner(
+        "Review the workflow planner",
+        "http://127.0.0.1:18080/v1/chat/completions",
+    )
+
+    manifest_path = tmp_path / "ario-planner-context-987654.json"
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    assert reason == "stop"
+    assert "HOLD_PLANNER_PAUSED_OR_DELIBERATION_UNRESOLVED" in reply
+    assert "detailed bounded diagnostics" in reply.lower()
+    assert manifest["planner_validation"]["choice"]["reason"] == (
+        "UNRESOLVED_DECISION_CONTEXT"
+    )
+    assert manifest["planner_validation"]["deliberation"]["decision_context"]["diagnostic"] == (
+        "DECISION_CONTEXT_EVIDENCE_NOT_IN_SENT_CONTEXT"
+    )
+    assert manifest["planner_validation"]["raw_model_response_persisted"] is False
+    assert manifest["planner_validation"]["model_response"]["raw_response_persisted"] is False
+    assert manifest["planner_validation"]["workflow_created"] is False
+    assert manifest["planner_validation"]["execution_started"] is False
+    assert "HOLD_PLANNER_PLAN_READY" not in json.dumps(manifest)
+
+
 def test_planner_preflight_failure_holds_before_any_inference_or_execution(monkeypatch):
     def fail_preflight(*args, **kwargs):
         raise repository_dialogue.context_budget.PlannerContextPreflightError(
