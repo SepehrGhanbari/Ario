@@ -268,6 +268,27 @@ def test_explicit_execute_route_runs_ario_agent_then_returns_to_qwen(monkeypatch
         "ledger_event_count": 8,
         "ledger_sha256": "a" * 64,
         "repository_write_performed": False,
+        "execution_memory_bridge": {
+            "ledger_sha256_checked": "a" * 64,
+            "summary": {
+                "total_events_read": 8,
+                "steps_observed": 4,
+                "reported_task_finishes_count": 3,
+                "triggered_intentions_count": 0,
+            },
+            "source_attributions": 7,
+            "semantic_nodes": [{"node_id": "node-1", "status": "RECORDED"}],
+            "epistemic_contract": {
+                "step_report_source_type": "LEDGER_REPORT",
+                "step_report_veracity_state": "REPORTED_UNVERIFIED",
+                "semantic_node_status": "RECORDED",
+                "prospective_intentions_triggered": 0,
+                "not_independent_empirical_proof": True,
+            },
+            "snapshot_sha256": "b" * 64,
+            "snapshot_bytes": 2048,
+            "snapshot_path": "agent-events.cognitive-memory.json",
+        },
         "result": {
             "status": "COMPLETED",
             "stages": [
@@ -337,7 +358,10 @@ def test_explicit_execute_route_runs_ario_agent_then_returns_to_qwen(monkeypatch
     assert "EXPLICIT_READ_ONLY_EXECUTION" in captured[0]["messages"][0]["content"]
     assert captured[1]["system_prompt"] == repository_dialogue.EXECUTION_REVIEW_SYSTEM_PROMPT
     assert "actual_ario_execution" in captured[1]["messages"][0]["content"]
+    assert "execution_memory_bridge" in captured[1]["messages"][0]["content"]
+    assert "LEDGER_REPORT" in captured[1]["messages"][0]["content"]
     assert "8 passed" in captured[1]["messages"][0]["content"]
+    assert "EpistemicLedgerBridge audit" in reply
     assert "Ario Agent / Workflow execution receipt" in reply
     assert "ARIO-QWEN-EXEC-123" in reply
     assert "Ledger SHA-256" in reply
