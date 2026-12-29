@@ -213,7 +213,7 @@ def test_planner_system_prompt_and_dynamic_schema_are_separate(tmp_path):
     prompt = adapter.planner_system_prompt(observation)
     schema = adapter.planner_output_schema(observation)
 
-    assert "deliberation" in prompt
+    assert "deliberation" in json.dumps(schema)
     assert "reconsideration trigger" in prompt
     assert "response_format" in prompt
     assert "matching the JSON schema below" not in prompt
