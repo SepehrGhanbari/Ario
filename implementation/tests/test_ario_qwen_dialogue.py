@@ -282,6 +282,30 @@ def test_infer_sends_conversation_to_local_model_without_github_token(monkeypatc
     assert "GITHUB_TOKEN" not in repr(seen["payload"])
 
 
+def test_infer_preserves_bounded_local_http_error_body(monkeypatch):
+    import urllib.error
+
+    def fake_open(self, request, timeout=0):
+        raise urllib.error.HTTPError(
+            request.full_url,
+            400,
+            "Bad Request",
+            hdrs=None,
+            fp=__import__("io").BytesIO(
+                b'{"error":{"message":"request exceeds available context size"}}'
+            ),
+        )
+
+    monkeypatch.setattr("urllib.request.OpenerDirector.open", fake_open)
+    with pytest.raises(RuntimeError) as exc:
+        m.infer([{"role": "user", "content": "hello"}])
+    message = str(exc.value)
+    assert '"http_status": 400' in message
+    assert "exceeds available context size" in message
+    assert '"prompt_chars":' in message
+    assert '"max_tokens":' in message
+
+
 def test_run_posts_only_to_the_dedicated_issue_and_skips_duplicate(monkeypatch):
     row = event()
     calls = []

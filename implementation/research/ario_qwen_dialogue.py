@@ -421,7 +421,30 @@ def infer(
         with opener.open(request, timeout=7_200) as response:
             raw = response.read(1_000_000)
     except urllib.error.HTTPError as exc:
-        raise RuntimeError("local Qwen inference returned HTTP " + str(exc.code)) from None
+        # Preserve the bounded local-server diagnostic. Silently discarding the
+        # response body makes HTTP 400 indistinguishable from context overflow,
+        # malformed chat payloads, or other server-side request validation.
+        try:
+            error_body = exc.read(4_096).decode("utf-8", errors="replace")
+        except Exception:
+            error_body = "<unavailable>"
+        prompt_chars = sum(
+            len(str(message.get("content", "")))
+            for message in payload["messages"]
+            if isinstance(message, dict)
+        )
+        diagnostic = {
+            "http_status": int(exc.code),
+            "error_body": error_body[:4_096],
+            "prompt_chars": prompt_chars,
+            "system_prompt_chars": len(payload["messages"][0]["content"]),
+            "message_count": len(payload["messages"]),
+            "max_tokens": payload["max_tokens"],
+        }
+        raise RuntimeError(
+            "local Qwen inference failed: "
+            + json.dumps(diagnostic, ensure_ascii=False, sort_keys=True)
+        ) from None
     try:
         result = json.loads(raw.decode("utf-8"))
         choice = result["choices"][0]

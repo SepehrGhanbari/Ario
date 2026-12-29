@@ -157,8 +157,10 @@ jobs:
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: ario-agent-execution-and-memory-${{ github.run_id }}
-          path: ${{ runner.temp }}/ario-agent-execution-${{ github.run_id }}.*
+          name: ario-qwen-execution-diagnostics-${{ github.run_id }}
+          path: |
+            ${{ runner.temp }}/ario-agent-execution-${{ github.run_id }}.*
+            ${{ runner.temp }}/ario-qwen-dialogue/server.log
           if-no-files-found: ignore
           retention-days: 14
 
