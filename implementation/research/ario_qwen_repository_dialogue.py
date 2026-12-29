@@ -320,26 +320,20 @@ def infer_with_repository(
         execution_goal = planner_adapter.parse_execution_command(latest_prompt)
     except ValueError as exc:
         return (
-            "## Ario Planner · HOLD\\n"
-            f"No workflow was built. Diagnostic: \`{exc}\`\\n"
+            "## Ario Planner · HOLD\n"
+            f"No workflow was built. Diagnostic: `{exc}`\n"
             "Execution: NOT STARTED · Action authorization: NONE",
             "stop",
         )
     if planner_goal is not None and execution_goal is not None:
         return (
-            "## Ario Planner · HOLD\\n"
+            "## Ario Planner · HOLD\n"
             "Only one command may be supplied per turn: /plan or /execute. "
             "No workflow was built or executed.",
             "stop",
         )
     if execution_goal is not None:
-        return _run_ario_planner(
-            execution_goal,
-            model_url,
-            execute_requested=True,
-        )
-    if planner_goal is not None:
-        return _run_ario_planner(planner_goal, model_url)
+        return _run_ario_planner(execution_goal, model_url, execute_requested=True)
 
     if FAST_MEMORY_ABLATION_ON_MARKER in latest_prompt or FAST_MEMORY_ABLATION_OFF_MARKER in latest_prompt:
         if FAST_MEMORY_ABLATION_ON_MARKER in latest_prompt and FAST_MEMORY_ABLATION_OFF_MARKER in latest_prompt:
