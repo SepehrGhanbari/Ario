@@ -206,6 +206,11 @@ def _run_ario_planner(
             execute_requested=execute_requested,
         )
         messages = context_budget.planner_messages(payload)
+        system_prompt = planner_adapter.planner_system_prompt(observation)
+        preflight_messages = [
+            {"role": "system", "content": system_prompt},
+            *messages,
+        ]
         response_schema = planner_adapter.planner_output_schema(observation)
         response_format = context_budget.planner_response_format(response_schema)
     except context_budget.PlannerContextPreflightError as exc:
@@ -226,6 +231,16 @@ def _run_ario_planner(
                 manifest, run_id=run_id, runner_temp=runner_temp
             )
 
+    manifest["system_prompt_sha256"] = __import__("hashlib").sha256(
+        system_prompt.encode("utf-8")
+    ).hexdigest()
+    manifest["system_prompt_characters"] = len(system_prompt)
+    manifest["model_request_messages_sha256"] = __import__("hashlib").sha256(
+        json.dumps(
+            preflight_messages, ensure_ascii=False, sort_keys=True,
+            separators=(",", ":"),
+        ).encode("utf-8")
+    ).hexdigest()
     manifest["response_format_schema_sha256"] = __import__("hashlib").sha256(
         json.dumps(response_schema, ensure_ascii=False, sort_keys=True,
                    separators=(",", ":")).encode("utf-8")
@@ -238,7 +253,7 @@ def _run_ario_planner(
             "QWEN_CONTEXT_RESERVE_TOKENS", str(context_budget.DEFAULT_CONTEXT_RESERVE)
         ))
         preflight = context_budget.preflight_prompt_tokens(
-            messages,
+            preflight_messages,
             model_url,
             context_window=context_size,
             max_output_tokens=dialogue.MAX_OUTPUT_TOKENS,
@@ -275,7 +290,7 @@ def _run_ario_planner(
         reply, finish_reason = ORIGINAL_INFER(
             messages,
             model_url=model_url,
-            system_prompt=planner_adapter.planner_system_prompt(observation),
+            system_prompt=system_prompt,
             response_format=response_format,
         )
     except Exception as exc:
