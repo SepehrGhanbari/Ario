@@ -108,6 +108,8 @@ jobs:
           GITHUB_RUN_ID: ${{ github.run_id }}
           GITHUB_SHA: ${{ github.sha }}
           QWEN_API_URL: http://127.0.0.1:18080/v1/chat/completions
+          QWEN_CONTEXT_SIZE: "12288"
+          QWEN_CONTEXT_RESERVE_TOKENS: "512"
         run: |
           set -euo pipefail
           work="$RUNNER_TEMP/ario-qwen-dialogue"
@@ -122,7 +124,7 @@ jobs:
               -m qwen2.5-14b-instruct-q4_k_m-00001-of-00003.gguf \
               --host 127.0.0.1 \
               --port 18080 \
-              --ctx-size 12288 \
+              --ctx-size "$QWEN_CONTEXT_SIZE" \
               --parallel 1 \
               --batch-size 256 \
               --ubatch-size 128 \
@@ -160,6 +162,7 @@ jobs:
           name: ario-qwen-execution-diagnostics-${{ github.run_id }}
           path: |
             ${{ runner.temp }}/ario-agent-execution-${{ github.run_id }}.*
+            ${{ runner.temp }}/ario-planner-context-${{ github.run_id }}.json
             ${{ runner.temp }}/ario-qwen-dialogue/server.log
           if-no-files-found: ignore
           retention-days: 14
