@@ -7,6 +7,8 @@ write, repair, merge, or production action.
 """
 from __future__ import annotations
 
+import copy
+import hashlib
 import json
 import re
 from pathlib import Path
@@ -41,6 +43,21 @@ def parse_planner_command(prompt: str) -> str | None:
     goal = match.group(1).strip()
     if not goal or len(goal) > MAX_GOAL_CHARS:
         raise QwenPlannerError("HOLD_PLANNER_GOAL_EMPTY_OR_OVER_LIMIT")
+    return goal
+
+
+def parse_execution_command(prompt: str) -> str | None:
+    """Return a bounded explicit request to execute Ario's read-only review workflow."""
+    normalized = (prompt or "").strip()
+    if re.match(r"^/(?:execute|run-readonly)(?:\\s|$)", normalized, re.IGNORECASE):
+        match = EXECUTE_COMMAND.match(normalized)
+        if match is None:
+            raise QwenPlannerError("HOLD_EXECUTION_GOAL_EMPTY_OR_MISSING")
+    else:
+        return None
+    goal = match.group(1).strip()
+    if not goal or len(goal) > MAX_GOAL_CHARS:
+        raise QwenPlannerError("HOLD_EXECUTION_GOAL_EMPTY_OR_OVER_LIMIT")
     return goal
 
 
@@ -240,6 +257,107 @@ def prepare_plan(
         "execution_started": False,
         "action_authorization": "NONE",
         "claim_truth": "UNKNOWN",
+    }
+
+
+def execute_readonly_plan(
+    plan: dict[str, Any],
+    workspace: str | Path,
+    ledger_path: str | Path,
+    *,
+    owner_explicit_request: bool = False,
+    run_id: str,
+) -> dict[str, Any]:
+    """Execute only Ario's validated read_text plan plus its fixed workflow regression test.
+
+    This is deliberately separate from prepare_plan(): planning alone never
+    executes. The caller must present the owner-authored /execute command, and
+    this function rejects every model-authored action other than read_text.
+    The only extra action is a fixed, allowlisted test module added by Ario.
+    """
+    if owner_explicit_request is not True:
+        raise QwenPlannerError("HOLD_OWNER_EXECUTION_REQUEST_REQUIRED")
+    if not isinstance(run_id, str) or not run_id.isdigit():
+        raise QwenPlannerError("HOLD_EXECUTION_RUN_ID_INVALID")
+    if not isinstance(plan, dict) or plan.get("status") != "PLANNER_PLAN_READY":
+        raise QwenPlannerError("HOLD_EXECUTION_PLAN_NOT_READY")
+    if plan.get("workflow") is None or plan.get("execution_started") is not False:
+        raise QwenPlannerError("HOLD_EXECUTION_PLAN_STATE_INVALID")
+
+    workflow = copy.deepcopy(plan["workflow"])
+    stages = workflow.get("stages") if isinstance(workflow, dict) else None
+    if not isinstance(stages, list) or not stages:
+        raise QwenPlannerError("HOLD_EXECUTION_WORKFLOW_MISSING")
+
+    source_actions = []
+    for stage in stages:
+        if not isinstance(stage, dict) or not isinstance(stage.get("task"), dict):
+            raise QwenPlannerError("HOLD_EXECUTION_WORKFLOW_SHAPE_INVALID")
+        actions = stage["task"].get("actions")
+        if not isinstance(actions, list) or not actions:
+            raise QwenPlannerError("HOLD_EXECUTION_ACTIONS_MISSING")
+        source_actions.extend(actions)
+    if not source_actions or any(
+        not isinstance(action, dict) or action.get("tool") != "read_text"
+        for action in source_actions
+    ):
+        raise QwenPlannerError("HOLD_EXECUTION_MODEL_ACTION_NOT_READONLY")
+
+    from ario_workflow import MAX_WORKFLOW_STAGES, run_workflow
+
+    if len(stages) >= MAX_WORKFLOW_STAGES:
+        raise QwenPlannerError("HOLD_EXECUTION_WORKFLOW_STAGE_BOUND")
+    last_stage_id = stages[-1].get("stage_id")
+    if not isinstance(last_stage_id, str) or not last_stage_id:
+        raise QwenPlannerError("HOLD_EXECUTION_LAST_STAGE_ID_MISSING")
+
+    workflow_id = f"ARIO-QWEN-EXEC-{run_id}"
+    regression_stage = {
+        "stage_id": f"qwen-workflow-regression-{run_id}",
+        "when": {"stage_id": last_stage_id, "status": "COMPLETED"},
+        "task": {
+            "task_id": f"ARIO-QWEN-WORKFLOW-TEST-{run_id}",
+            "goal": "Run Ario's existing bounded Workflow runtime regression suite.",
+            "actions": [{
+                "step_id": f"workflow-regression-{run_id}",
+                "tool": "run_tests",
+                "test_module": "test_workflow_runtime.py",
+            }],
+        },
+    }
+    workflow["workflow_id"] = workflow_id
+    workflow["stages"].append(regression_stage)
+
+    output_ledger = Path(ledger_path).resolve()
+    if output_ledger.exists():
+        raise QwenPlannerError("HOLD_EXECUTION_LEDGER_ALREADY_EXISTS")
+
+    try:
+        result = run_workflow(workflow, workspace, output_ledger)
+    except (AgentRequestError, OSError, UnicodeError, ValueError) as exc:
+        raise QwenPlannerError("HOLD_ARIO_WORKFLOW_EXECUTION_FAILED") from exc
+
+    if not output_ledger.is_file():
+        raise QwenPlannerError("HOLD_EXECUTION_LEDGER_MISSING")
+    ledger_bytes = output_ledger.read_bytes()
+    try:
+        ledger_events = [
+            json.loads(line.decode("utf-8"))
+            for line in ledger_bytes.splitlines()
+            if line.strip()
+        ]
+    except (UnicodeError, json.JSONDecodeError) as exc:
+        raise QwenPlannerError("HOLD_EXECUTION_LEDGER_INVALID") from exc
+
+    return {
+        "workflow_id": workflow_id,
+        "status": result.get("status", "UNKNOWN"),
+        "result": result,
+        "ledger_sha256": hashlib.sha256(ledger_bytes).hexdigest(),
+        "ledger_event_count": len(ledger_events),
+        "ledger_path": str(output_ledger),
+        "action_scope": ["read_text", "run_tests:test_workflow_runtime.py"],
+        "repository_write_performed": False,
     }
 
 
