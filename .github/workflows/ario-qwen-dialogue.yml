@@ -62,7 +62,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          python -m pip install --disable-pip-version-check --no-input pypdf==5.9.0 pytest==9.1.1
+          python -m pip install --disable-pip-version-check --no-input -r implementation/requirements-research.txt pypdf==5.9.0
+          python -m pip check
 
       - name: Download pinned llama.cpp runtime and Qwen 14B weights
         shell: bash
