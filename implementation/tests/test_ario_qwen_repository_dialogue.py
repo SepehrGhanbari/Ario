@@ -148,6 +148,34 @@ def test_planner_output_limit_fails_closed_without_workflow(monkeypatch):
     assert "NOT STARTED" in reply
 
 
+def test_planner_preflight_failure_holds_before_any_inference_or_execution(monkeypatch):
+    def fail_preflight(*args, **kwargs):
+        raise repository_dialogue.context_budget.PlannerContextPreflightError(
+            "HOLD_PLANNER_CONTEXT_BUDGET",
+            {"prompt_tokens": 8_977, "context_window": 12_288},
+        )
+
+    def unexpected_infer(*args, **kwargs):
+        raise AssertionError("Inference must not run when preflight fails")
+
+    monkeypatch.setattr(
+        repository_dialogue.context_budget,
+        "preflight_prompt_tokens",
+        fail_preflight,
+    )
+    monkeypatch.setattr(repository_dialogue, "ORIGINAL_INFER", unexpected_infer)
+    reply, reason = repository_dialogue._run_ario_planner(
+        "Review the workflow planner",
+        "http://127.0.0.1:18080/v1/chat/completions",
+        execute_requested=True,
+    )
+
+    assert reason == "stop"
+    assert "HOLD_PLANNER_CONTEXT_BUDGET" in reply
+    assert "No chat-completion inference request was sent" in reply
+    assert "NOT STARTED" in reply
+
+
 
 def test_fast_memory_issue_only_route_skips_repository_retrieval_and_keeps_issue_memory(monkeypatch):
     captured = {}
