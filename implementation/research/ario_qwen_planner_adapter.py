@@ -2,8 +2,8 @@
 
 The model may report a deliberative choice and a narrow recommendation. Ario's
 existing Planner validates that report and deterministically creates a bounded
-read_text-only workflow. This adapter never executes a workflow or authorizes a
-write, repair, merge, or production action.
+read_text-only workflow. Execution is a separate, owner-explicit path that adds
+only one fixed allowlisted regression test; model-authored writes are rejected.
 """
 from __future__ import annotations
 
@@ -20,6 +20,7 @@ from ario_planner import PlannerChoiceEnded
 from bounded_json import loads_bounded
 
 PLANNER_COMMAND = re.compile(r"^/(?:plan|planner)\s+([\s\S]+)$", re.IGNORECASE)
+EXECUTE_COMMAND = re.compile(r"^/(?:execute|run-readonly)\s+([\s\S]+)$", re.IGNORECASE)
 MAX_GOAL_CHARS = ario_planner.MAX_GOAL_CHARS
 MAX_PLANNER_RESPONSE_BYTES = 64_000
 PLANNER_ALLOWED_PAIRS = (
@@ -49,7 +50,7 @@ def parse_planner_command(prompt: str) -> str | None:
 def parse_execution_command(prompt: str) -> str | None:
     """Return a bounded explicit request to execute Ario's read-only review workflow."""
     normalized = (prompt or "").strip()
-    if re.match(r"^/(?:execute|run-readonly)(?:\\s|$)", normalized, re.IGNORECASE):
+    if re.match(r"^/(?:execute|run-readonly)(?:\s|$)", normalized, re.IGNORECASE):
         match = EXECUTE_COMMAND.match(normalized)
         if match is None:
             raise QwenPlannerError("HOLD_EXECUTION_GOAL_EMPTY_OR_MISSING")
