@@ -266,15 +266,30 @@ def preflight_prompt_tokens(
     context_window: int = DEFAULT_CONTEXT_WINDOW,
     max_output_tokens: int = 2_800,
     reserve_tokens: int = DEFAULT_CONTEXT_RESERVE,
+    response_format: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
-    """Count the exact b12644 chat-template prompt and fail before inference."""
+    """Cross-check exact b12644 chat, template, and tokenizer input counts."""
     if not isinstance(messages, list) or not messages:
         raise PlannerContextPreflightError("HOLD_PLANNER_TOKEN_PREFLIGHT_UNAVAILABLE")
     if min(context_window, max_output_tokens, reserve_tokens) < 0:
         raise PlannerContextPreflightError("HOLD_PLANNER_TOKEN_PREFLIGHT_UNAVAILABLE")
+
+    # Match infer()'s actual Chat Completions request fields. Schema transport
+    # is included in server-side parsing, but schema text is not prompt text.
+    chat_payload: dict[str, Any] = {
+        "model": "ario-qwen-14b",
+        "messages": messages,
+        "temperature": 0.55,
+        "top_p": 0.9,
+        "max_tokens": max_output_tokens,
+        "stream": False,
+    }
+    if response_format is not None:
+        chat_payload["response_format"] = response_format
+
     templated = _post_json(
         _endpoint(model_url, "/apply-template"),
-        {"messages": messages},
+        chat_payload,
     )
     prompt = templated.get("prompt")
     if not isinstance(prompt, str) or not prompt:
@@ -282,11 +297,12 @@ def preflight_prompt_tokens(
             "HOLD_PLANNER_TOKEN_PREFLIGHT_UNAVAILABLE",
             {"endpoint": "apply-template", "reason": "prompt_missing"},
         )
+
     tokenized = _post_json(
         _endpoint(model_url, "/tokenize"),
         {
             "content": prompt,
-            "add_special": False,
+            "add_special": True,
             "parse_special": True,
         },
     )
@@ -296,7 +312,28 @@ def preflight_prompt_tokens(
             "HOLD_PLANNER_TOKEN_PREFLIGHT_UNAVAILABLE",
             {"endpoint": "tokenize", "reason": "tokens_missing_or_empty"},
         )
-    prompt_tokens = len(tokens)
+
+    counted = _post_json(
+        _endpoint(model_url, "/v1/chat/completions/input_tokens"),
+        chat_payload,
+    )
+    server_tokens = counted.get("input_tokens")
+    if type(server_tokens) is not int or server_tokens < 1:
+        raise PlannerContextPreflightError(
+            "HOLD_PLANNER_TOKEN_PREFLIGHT_UNAVAILABLE",
+            {"endpoint": "chat_completions_input_tokens", "reason": "input_tokens_invalid"},
+        )
+    tokenizer_tokens = len(tokens)
+    if tokenizer_tokens != server_tokens:
+        raise PlannerContextPreflightError(
+            "HOLD_PLANNER_TOKEN_COUNT_MISMATCH",
+            {
+                "tokenize_tokens": tokenizer_tokens,
+                "chat_completions_input_tokens": server_tokens,
+            },
+        )
+
+    prompt_tokens = server_tokens
     total_reserved = prompt_tokens + max_output_tokens + reserve_tokens
     result = {
         "status": "WITHIN_BUDGET" if total_reserved <= context_window else "OVER_BUDGET",
@@ -307,9 +344,19 @@ def preflight_prompt_tokens(
         "total_reserved_tokens": total_reserved,
         "remaining_tokens": context_window - total_reserved,
         "rendered_prompt_sha256": _sha256(prompt.encode("utf-8")),
+        "tokenizer_tokens": tokenizer_tokens,
+        "server_input_tokens": server_tokens,
         "tokenizer_endpoint": "/tokenize",
         "template_endpoint": "/apply-template",
-        "special_token_handling": {"add_special": False, "parse_special": True},
+        "server_count_endpoint": "/v1/chat/completions/input_tokens",
+        "special_token_handling": {"add_special": True, "parse_special": True},
+        "response_format_schema_sha256": (
+            _sha256(json.dumps(
+                response_format, ensure_ascii=False, sort_keys=True,
+                separators=(",", ":"),
+            ).encode("utf-8"))
+            if response_format is not None else None
+        ),
     }
     if total_reserved > context_window:
         raise PlannerContextPreflightError(
