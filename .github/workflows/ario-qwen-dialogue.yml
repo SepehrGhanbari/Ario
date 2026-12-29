@@ -62,7 +62,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          python -m pip install --disable-pip-version-check --no-input pypdf==5.9.0
+          python -m pip install --disable-pip-version-check --no-input -r implementation/requirements-research.txt pypdf==5.9.0
+          python -m pip check
 
       - name: Download pinned llama.cpp runtime and Qwen 14B weights
         shell: bash
@@ -152,6 +153,15 @@ jobs:
           cd implementation
           python -B -m research.ario_qwen_repository_dialogue
 
+      - name: Upload Ario Agent execution ledger
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: ario-agent-execution-and-memory-${{ github.run_id }}
+          path: ${{ runner.temp }}/ario-agent-execution-${{ github.run_id }}.*
+          if-no-files-found: ignore
+          retention-days: 14
+
       - name: Record model, runtime, and read-only retrieval identity
         if: always()
         shell: bash
@@ -164,6 +174,8 @@ jobs:
             echo '- Hugging Face revision: b466e1f8c07172155743e8e1307507d8a4f91fbd'
             echo '- Runtime: llama.cpp b12644; SHA-256 checked'
             echo '- Inference: local loopback endpoint; CPU-only'
+            echo '- Explicit /execute route: validated Ario Planner → read-only Ario Workflow/Agent → fixed workflow regression test → Qwen post-execution review'
+            echo '- Agent execution ledger: uploaded as a run artifact when /execute is requested'
             echo '- Retrieval: read-only default-branch file/document scan plus query-scoped GitHub issue/PR discussions and patches'
             echo '- Images: references discovered; pixels not interpreted by this text-only model'
           } >> "$GITHUB_STEP_SUMMARY"

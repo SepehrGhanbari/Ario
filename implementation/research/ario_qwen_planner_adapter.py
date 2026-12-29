@@ -1,12 +1,14 @@
-"""Qwen 14B adapter for Ario's existing plan-only engineering Planner.
+"""Qwen 14B adapter for Ario's validated Planner and owner-explicit read-only Agent/Workflow execution.
 
 The model may report a deliberative choice and a narrow recommendation. Ario's
 existing Planner validates that report and deterministically creates a bounded
-read_text-only workflow. This adapter never executes a workflow or authorizes a
-write, repair, merge, or production action.
+read_text-only workflow. Execution is a separate, owner-explicit path that adds
+only one fixed allowlisted regression test; model-authored writes are rejected.
 """
 from __future__ import annotations
 
+import copy
+import hashlib
 import json
 import re
 from pathlib import Path
@@ -18,6 +20,7 @@ from ario_planner import PlannerChoiceEnded
 from bounded_json import loads_bounded
 
 PLANNER_COMMAND = re.compile(r"^/(?:plan|planner)\s+([\s\S]+)$", re.IGNORECASE)
+EXECUTE_COMMAND = re.compile(r"^/(?:execute|run-readonly)\s+([\s\S]+)$", re.IGNORECASE)
 MAX_GOAL_CHARS = ario_planner.MAX_GOAL_CHARS
 MAX_PLANNER_RESPONSE_BYTES = 64_000
 PLANNER_ALLOWED_PAIRS = (
@@ -41,6 +44,21 @@ def parse_planner_command(prompt: str) -> str | None:
     goal = match.group(1).strip()
     if not goal or len(goal) > MAX_GOAL_CHARS:
         raise QwenPlannerError("HOLD_PLANNER_GOAL_EMPTY_OR_OVER_LIMIT")
+    return goal
+
+
+def parse_execution_command(prompt: str) -> str | None:
+    """Return a bounded explicit request to execute Ario's read-only review workflow."""
+    normalized = (prompt or "").strip()
+    if re.match(r"^/(?:execute|run-readonly)(?:\s|$)", normalized, re.IGNORECASE):
+        match = EXECUTE_COMMAND.match(normalized)
+        if match is None:
+            raise QwenPlannerError("HOLD_EXECUTION_GOAL_EMPTY_OR_MISSING")
+    else:
+        return None
+    goal = match.group(1).strip()
+    if not goal or len(goal) > MAX_GOAL_CHARS:
+        raise QwenPlannerError("HOLD_EXECUTION_GOAL_EMPTY_OR_OVER_LIMIT")
     return goal
 
 
@@ -240,6 +258,211 @@ def prepare_plan(
         "execution_started": False,
         "action_authorization": "NONE",
         "claim_truth": "UNKNOWN",
+    }
+
+
+def execute_readonly_plan(
+    plan: dict[str, Any],
+    workspace: str | Path,
+    ledger_path: str | Path,
+    *,
+    owner_explicit_request: bool = False,
+    run_id: str,
+) -> dict[str, Any]:
+    """Execute only Ario's validated read_text plan plus its fixed eight-module Planner/Agent/cognitive-memory regression suite.
+
+    This is deliberately separate from prepare_plan(): planning alone never
+    executes. The caller must present the owner-authored /execute command, and
+    this function rejects every model-authored action other than read_text.
+    The only extra action is a fixed, allowlisted test module added by Ario.
+    """
+    if owner_explicit_request is not True:
+        raise QwenPlannerError("HOLD_OWNER_EXECUTION_REQUEST_REQUIRED")
+    if not isinstance(run_id, str) or not run_id.isdigit():
+        raise QwenPlannerError("HOLD_EXECUTION_RUN_ID_INVALID")
+    if not isinstance(plan, dict) or plan.get("status") != "PLANNER_PLAN_READY":
+        raise QwenPlannerError("HOLD_EXECUTION_PLAN_NOT_READY")
+    if plan.get("workflow") is None or plan.get("execution_started") is not False:
+        raise QwenPlannerError("HOLD_EXECUTION_PLAN_STATE_INVALID")
+
+    workflow = copy.deepcopy(plan["workflow"])
+    stages = workflow.get("stages") if isinstance(workflow, dict) else None
+    if not isinstance(stages, list) or not stages:
+        raise QwenPlannerError("HOLD_EXECUTION_WORKFLOW_MISSING")
+
+    source_actions = []
+    for stage in stages:
+        if not isinstance(stage, dict) or not isinstance(stage.get("task"), dict):
+            raise QwenPlannerError("HOLD_EXECUTION_WORKFLOW_SHAPE_INVALID")
+        actions = stage["task"].get("actions")
+        if not isinstance(actions, list) or not actions:
+            raise QwenPlannerError("HOLD_EXECUTION_ACTIONS_MISSING")
+        source_actions.extend(actions)
+    if not source_actions or any(
+        not isinstance(action, dict) or action.get("tool") != "read_text"
+        for action in source_actions
+    ):
+        raise QwenPlannerError("HOLD_EXECUTION_MODEL_ACTION_NOT_READONLY")
+
+    from ario_workflow import MAX_WORKFLOW_STAGES, run_workflow
+
+    if len(stages) >= MAX_WORKFLOW_STAGES:
+        raise QwenPlannerError("HOLD_EXECUTION_WORKFLOW_STAGE_BOUND")
+    last_stage_id = stages[-1].get("stage_id")
+    if not isinstance(last_stage_id, str) or not last_stage_id:
+        raise QwenPlannerError("HOLD_EXECUTION_LAST_STAGE_ID_MISSING")
+
+    workflow_id = f"ARIO-QWEN-EXEC-{run_id}"
+    regression_stage = {
+        "stage_id": f"qwen-workflow-regression-{run_id}",
+        "when": {"stage_id": last_stage_id, "status": "COMPLETED"},
+        "task": {
+            "task_id": f"ARIO-QWEN-WORKFLOW-TEST-{run_id}",
+            "goal": "Run Ario's existing bounded Workflow runtime regression suite.",
+            "actions": [
+                {
+                    "step_id": f"planner-regression-{run_id}",
+                    "tool": "run_tests",
+                    "test_module": "test_planner_runtime.py",
+                },
+                {
+                    "step_id": f"agent-regression-{run_id}",
+                    "tool": "run_tests",
+                    "test_module": "test_agent_runtime.py",
+                },
+                {
+                    "step_id": f"workflow-regression-{run_id}",
+                    "tool": "run_tests",
+                    "test_module": "test_workflow_runtime.py",
+                },
+                {
+                    "step_id": f"qwen-memory-regression-{run_id}",
+                    "tool": "run_tests",
+                    "test_module": "test_ario_qwen_cognitive_memory.py",
+                },
+                {
+                    "step_id": f"cognitive-integration-regression-{run_id}",
+                    "tool": "run_tests",
+                    "test_module": "test_cognitive_memory_integration.py",
+                },
+                {
+                    "step_id": f"ledger-bridge-regression-{run_id}",
+                    "tool": "run_tests",
+                    "test_module": "test_ledger_memory_bridge.py",
+                },
+                {
+                    "step_id": f"memory-consolidation-regression-{run_id}",
+                    "tool": "run_tests",
+                    "test_module": "test_memory_consolidation.py",
+                },
+                {
+                    "step_id": f"working-memory-regression-{run_id}",
+                    "tool": "run_tests",
+                    "test_module": "test_working_memory.py",
+                },
+            ],
+        },
+    }
+    workflow["workflow_id"] = workflow_id
+    workflow["stages"].append(regression_stage)
+
+    output_ledger = Path(ledger_path).resolve()
+    if output_ledger.exists():
+        raise QwenPlannerError("HOLD_EXECUTION_LEDGER_ALREADY_EXISTS")
+
+    try:
+        result = run_workflow(workflow, workspace, output_ledger)
+    except (AgentRequestError, OSError, UnicodeError, ValueError) as exc:
+        raise QwenPlannerError("HOLD_ARIO_WORKFLOW_EXECUTION_FAILED") from exc
+
+    if not output_ledger.is_file():
+        raise QwenPlannerError("HOLD_EXECUTION_LEDGER_MISSING")
+    ledger_bytes = output_ledger.read_bytes()
+    try:
+        ledger_events = [
+            json.loads(line.decode("utf-8"))
+            for line in ledger_bytes.splitlines()
+            if line.strip()
+        ]
+    except (UnicodeError, json.JSONDecodeError) as exc:
+        raise QwenPlannerError("HOLD_EXECUTION_LEDGER_INVALID") from exc
+
+    ledger_sha256 = hashlib.sha256(ledger_bytes).hexdigest()
+    try:
+        from core.ledger_memory_bridge import EpistemicLedgerBridge
+        from core.memory_snapshot import encode_cognitive_memory_snapshot
+
+        execution_bridge = EpistemicLedgerBridge()
+        bridge_summary = execution_bridge.ingest_agent_ledger(
+            output_ledger,
+            expected_sha256=ledger_sha256,
+        )
+        cognitive_snapshot = encode_cognitive_memory_snapshot(
+            execution_bridge.engine,
+            execution_bridge.guard,
+        )
+    except (ImportError, OSError, ValueError, TypeError) as exc:
+        raise QwenPlannerError("HOLD_EXECUTION_LEDGER_MEMORY_BRIDGE_FAILED") from exc
+
+    cognitive_snapshot_sha256 = hashlib.sha256(cognitive_snapshot).hexdigest()
+    cognitive_snapshot_path = output_ledger.with_name(
+        output_ledger.stem + ".cognitive-memory.json"
+    )
+    if cognitive_snapshot_path.exists():
+        raise QwenPlannerError("HOLD_EXECUTION_MEMORY_SNAPSHOT_ALREADY_EXISTS")
+    try:
+        with cognitive_snapshot_path.open("xb") as snapshot_file:
+            snapshot_file.write(cognitive_snapshot)
+            snapshot_file.flush()
+    except OSError as exc:
+        raise QwenPlannerError("HOLD_EXECUTION_MEMORY_SNAPSHOT_WRITE_FAILED") from exc
+
+    semantic_nodes = [
+        {
+            "node_id": node.node_id,
+            "concept": node.concept,
+            "status": node.status.value,
+            "assertion": node.assertion[:1_000],
+            "source_event_hashes": list(node.source_event_hashes),
+        }
+        for node in execution_bridge.engine.nodes.values()
+    ]
+    return {
+        "workflow_id": workflow_id,
+        "status": result.get("status", "UNKNOWN"),
+        "result": result,
+        "ledger_sha256": ledger_sha256,
+        "ledger_event_count": len(ledger_events),
+        "ledger_path": str(output_ledger),
+        "execution_memory_bridge": {
+            "ledger_sha256_checked": ledger_sha256,
+            "summary": bridge_summary.to_dict(),
+            "source_attributions": len(execution_bridge.guard.attributions),
+            "semantic_nodes": semantic_nodes[:32],
+            "epistemic_contract": {
+                "task_goal_source_type": "EXTERNAL_TESTIMONY",
+                "step_report_source_type": "LEDGER_REPORT",
+                "step_report_veracity_state": "REPORTED_UNVERIFIED",
+                "semantic_node_status": "RECORDED",
+                "prospective_intentions_triggered": bridge_summary.triggered_intentions_count,
+                "not_independent_empirical_proof": True,
+            },
+            "snapshot_sha256": cognitive_snapshot_sha256,
+            "snapshot_bytes": len(cognitive_snapshot),
+            "snapshot_path": str(cognitive_snapshot_path),
+        },
+        "action_scope": [
+            "read_text",
+            "run_tests:test_planner_runtime.py",
+            "run_tests:test_agent_runtime.py",
+            "run_tests:test_workflow_runtime.py",
+            "run_tests:test_ario_qwen_cognitive_memory.py",
+            "run_tests:test_cognitive_memory_integration.py",
+            "run_tests:test_ledger_memory_bridge.py",
+            "run_tests:test_memory_consolidation.py",
+            "run_tests:test_working_memory.py",
+        ],
+        "repository_write_performed": False,
     }
 
 

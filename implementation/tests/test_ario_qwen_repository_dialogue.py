@@ -76,7 +76,8 @@ def test_explicit_qwen_plan_route_calls_existing_planner_and_keeps_memory(monkey
     assert "read-only workflow" in reply
     assert "NOT REQUESTED" in reply
     assert captured["model_url"] == "http://127.0.0.1:18080/v1/chat/completions"
-    assert "MEMORY_CONTEXT_SENTINEL" in captured["messages"][0]["content"]
+    planner_payload = json.loads(captured["messages"][0]["content"])
+    assert planner_payload["cognitive_dialogue_memory"] == "MEMORY_CONTEXT_SENTINEL"
     assert "matching the JSON schema below" in captured["system_prompt"]
     assert dialogue.SYSTEM_PROMPT == old_system
 
@@ -256,3 +257,114 @@ def test_fast_memory_ablation_on_and_off_differ_only_by_explicit_records(monkeyp
     assert "8028529358" not in captured[1]["messages"][0]["content"]
     assert all("MUST_NOT_REACH_EITHER_ARM" not in item["messages"][0]["content"] for item in captured)
     assert all("prior turn" not in item["messages"][0]["content"] for item in captured)
+
+
+def test_explicit_execute_route_runs_ario_agent_then_returns_to_qwen(monkeypatch, tmp_path):
+    from research import ario_qwen_planner_adapter as planner_adapter
+
+    captured = []
+    execution = {
+        "workflow_id": "ARIO-QWEN-EXEC-123",
+        "status": "COMPLETED",
+        "ledger_event_count": 8,
+        "ledger_sha256": "a" * 64,
+        "repository_write_performed": False,
+        "execution_memory_bridge": {
+            "ledger_sha256_checked": "a" * 64,
+            "summary": {
+                "total_events_read": 8,
+                "steps_observed": 4,
+                "reported_task_finishes_count": 3,
+                "triggered_intentions_count": 0,
+            },
+            "source_attributions": 7,
+            "semantic_nodes": [{"node_id": "node-1", "status": "RECORDED"}],
+            "epistemic_contract": {
+                "step_report_source_type": "LEDGER_REPORT",
+                "step_report_veracity_state": "REPORTED_UNVERIFIED",
+                "semantic_node_status": "RECORDED",
+                "prospective_intentions_triggered": 0,
+                "not_independent_empirical_proof": True,
+            },
+            "snapshot_sha256": "b" * 64,
+            "snapshot_bytes": 2048,
+            "snapshot_path": "agent-events.cognitive-memory.json",
+        },
+        "result": {
+            "status": "COMPLETED",
+            "stages": [
+                {
+                    "stage_id": "source-review",
+                    "status": "COMPLETED",
+                    "task_result": {
+                        "steps": [{
+                            "step_id": "source",
+                            "tool": "read_text",
+                            "status": "COMPLETED",
+                            "observation": {
+                                "path": "implementation/ario_workflow.py",
+                                "start_line": 1,
+                                "next_start_line": 3,
+                            },
+                        }]
+                    },
+                },
+                {
+                    "stage_id": "workflow-regression",
+                    "status": "COMPLETED",
+                    "task_result": {
+                        "steps": [{
+                            "step_id": "regression",
+                            "tool": "run_tests",
+                            "status": "COMPLETED",
+                            "observation": {"exit_code": 0, "stdout": "8 passed"},
+                        }]
+                    },
+                },
+            ],
+        },
+    }
+
+    def fake_infer(messages, model_url, *, system_prompt):
+        captured.append({
+            "messages": messages,
+            "model_url": model_url,
+            "system_prompt": system_prompt,
+        })
+        if len(captured) == 1:
+            return _planner_response(), "stop"
+        return "The executed workflow and its test result support a bounded review.", "stop"
+
+    monkeypatch.setattr(repository_dialogue, "ORIGINAL_INFER", fake_infer)
+    monkeypatch.setattr(
+        planner_adapter,
+        "execute_readonly_plan",
+        lambda *args, **kwargs: execution,
+    )
+    monkeypatch.setenv("GITHUB_RUN_ID", "123")
+    monkeypatch.setenv("RUNNER_TEMP", str(tmp_path))
+    old_memory = dialogue.CURRENT_COGNITIVE_MEMORY_CONTEXT
+    dialogue.CURRENT_COGNITIVE_MEMORY_CONTEXT = "ARIO_MEMORY_SENTINEL"
+    try:
+        reply, reason = repository_dialogue.infer_with_repository(
+            [{"role": "user", "content": "/execute review the Ario workflow runtime"}],
+            model_url="http://127.0.0.1:18080/v1/chat/completions",
+        )
+    finally:
+        dialogue.CURRENT_COGNITIVE_MEMORY_CONTEXT = old_memory
+
+    assert reason == "stop"
+    assert len(captured) == 2
+    planner_payload = json.loads(captured[0]["messages"][0]["content"])
+    assert planner_payload["cognitive_dialogue_memory"] == "ARIO_MEMORY_SENTINEL"
+    assert planner_payload["limits"]["owner_execution_request"] == "EXPLICIT_READ_ONLY_EXECUTION"
+    assert captured[1]["system_prompt"] == repository_dialogue.EXECUTION_REVIEW_SYSTEM_PROMPT
+    assert "actual_ario_execution" in captured[1]["messages"][0]["content"]
+    assert "execution_memory_bridge" in captured[1]["messages"][0]["content"]
+    assert "LEDGER_REPORT" in captured[1]["messages"][0]["content"]
+    assert "8 passed" in captured[1]["messages"][0]["content"]
+    assert "EpistemicLedgerBridge audit" in reply
+    assert "Ario Agent / Workflow execution receipt" in reply
+    assert "ARIO-QWEN-EXEC-123" in reply
+    assert "Ledger SHA-256" in reply
+    assert "Repository writes: NONE" in reply

@@ -24,6 +24,14 @@ After the workflow is merged into the default branch and enabled, open [Issue #5
 
 Wait for Qwen's reply before sending the next message. The workflow runs on `issue_comment` events, is scoped to Issue #574, and accepts invocations only from the `SepehrGhanbari` account. Replies appear as comments in the same issue.
 
+### Ario runtime commands
+
+- `/qwen /plan <goal>` asks Qwen to produce a Planner report. Ario validates it and returns a deterministic read-only proposal; it does not execute the proposal.
+- `/qwen /execute <goal>` is a separate, explicit owner request. Ario validates the Qwen Planner report, then runs only the bounded read-only source-review workflow and fixed Planner/Agent/Workflow regression tests through Ario's existing Workflow and Agent runtime. The actual JSONL execution ledger is retained as a run artifact, and the same Qwen 14B process reviews the returned observations.
+- A Planner STOP, missing/invalid evidence, failed validation, or failed earlier workflow stage prevents later stages from running. Model-generated write actions are not accepted.
+
+The `/execute` route is not general shell access and does not authorize repository edits, repairs, commits, PR changes, merges, trust activation, signing, secrets access or production operations. It activates only the bounded read-only review and its fixed tests. It is a real Planner → Workflow → Agent integration slice, not a claim that every conceptual or experimental Ario subsystem is active.
+
 ## Conversation continuity
 
 The workflow does not keep a model process alive between turns. Each invocation starts a fresh local Qwen server and reconstructs the conversation from the latest bounded issue comments. It includes up to 24 user/assistant messages and caps the combined history at 28,000 characters. Only owner comments beginning with `/qwen` and assistant comments carrying the dialogue marker are included. Unrelated comments are ignored.
