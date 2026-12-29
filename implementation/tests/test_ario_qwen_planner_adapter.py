@@ -207,17 +207,19 @@ def test_qwen_planner_rejects_malformed_or_duplicate_json_members(tmp_path):
             adapter.prepare_plan("Review planner runtime safety", raw, root)
 
 
-def test_planner_system_prompt_uses_choice_and_deliberation_schema_without_conflicting_shape(tmp_path):
+def test_planner_system_prompt_and_dynamic_schema_are_separate(tmp_path):
     root = make_workspace(tmp_path)
     observation = ario_planner.build_observation(root)
     prompt = adapter.planner_system_prompt(observation)
+    schema = adapter.planner_output_schema(observation)
 
-    assert "matching the JSON schema below" in prompt
-    assert "deliberation" in prompt
+    assert "deliberation" in json.dumps(schema)
     assert "reconsideration trigger" in prompt
-    assert "Return ONLY one JSON object with exactly these keys" not in prompt
-    assert '"intent"' in prompt
-    schema = json.loads(prompt.split("Required JSON schema (data only; Ario revalidates every field):\n", 1)[1])
+    assert "response_format" in prompt
+    assert "matching the JSON schema below" not in prompt
+    assert "Required JSON schema" not in prompt
+    assert '"intent"' not in prompt
+
     for choice in schema["anyOf"]:
         recommendation_schema = choice["properties"]["recommendation"]
         if recommendation_schema.get("type") == "object":
@@ -235,7 +237,6 @@ def test_planner_system_prompt_uses_choice_and_deliberation_schema_without_confl
                     "implementation/ario_workflow.py",
                     "implementation/tests/test_workflow_runtime.py",
                 ]
-
 
 def test_explicit_execution_command_is_distinct_from_plan_and_normal_chat():
     assert adapter.parse_execution_command("/execute review workflow runtime") == "review workflow runtime"

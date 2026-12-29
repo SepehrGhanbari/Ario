@@ -511,9 +511,14 @@ def test_infer_uses_per_call_system_prompt_without_mutating_default(monkeypatch)
     original = m.SYSTEM_PROMPT
     monkeypatch.setattr("urllib.request.OpenerDirector.open", fake_open)
 
+    response_format = {
+        "type": "json_schema",
+        "json_schema": {"name": "test", "strict": True, "schema": {"type": "object"}},
+    }
     reply, reason = m.infer(
         [{"role": "user", "content": "Plan"}],
         system_prompt="PER_CALL_PLANNER_SYSTEM",
+        response_format=response_format,
     )
 
     assert reply == "Planner response"
@@ -522,6 +527,7 @@ def test_infer_uses_per_call_system_prompt_without_mutating_default(monkeypatch)
         "role": "system",
         "content": "PER_CALL_PLANNER_SYSTEM",
     }
+    assert seen["payload"]["response_format"] == response_format
     assert m.SYSTEM_PROMPT == original
 
 

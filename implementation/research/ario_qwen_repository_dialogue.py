@@ -1,12 +1,14 @@
 """Qwen dialogue adapter with query-scoped, read-only GitHub retrieval."""
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import tempfile
 from pathlib import Path
 
 from . import ario_qwen_dialogue as dialogue
+from . import ario_qwen_context_budget as context_budget
 from . import ario_github_reader as reader
 
 REPOSITORY_SYSTEM_PROMPT = """You are Qwen2.5-14B-Instruct participating in a recorded research dialogue with Sepehr about Ario.
@@ -194,30 +196,118 @@ def _run_ario_planner(
             "stop",
         )
 
-    payload = {
-        "goal": goal,
-        "workspace_observation": observation,
-        "planning_context": observation["planning_context"],
-        "basis_examples": ario_planner._deliberation_basis_examples(observation),
-        "cognitive_dialogue_memory": dialogue.CURRENT_COGNITIVE_MEMORY_CONTEXT,
-        "limits": {
-            "approved_source_review_pairs": list(planner_adapter.PLANNER_ALLOWED_PAIRS),
-            "maximum_steps": ario_planner.MAX_STEPS,
-            "permitted_model_proposal_action": "read_text",
-            "owner_execution_request": (
-                "EXPLICIT_READ_ONLY_EXECUTION" if execute_requested else "NOT_REQUESTED"
-            ),
-            "execution_authority": (
-                "ONLY_ARIO_VALIDATED_READONLY_WORKFLOW_AND_FIXED_EIGHT_MODULE_REGRESSION_SUITE"
-                if execute_requested else "NONE"
-            ),
-        },
+    try:
+        payload, manifest = context_budget.build_planner_payload(
+            goal,
+            observation,
+            basis_examples=ario_planner._deliberation_basis_examples(observation),
+            cognitive_dialogue_memory=dialogue.CURRENT_COGNITIVE_MEMORY_CONTEXT,
+            allowed_pairs=planner_adapter.PLANNER_ALLOWED_PAIRS,
+            maximum_steps=ario_planner.MAX_STEPS,
+            execute_requested=execute_requested,
+        )
+        messages = context_budget.planner_messages(payload)
+        system_prompt = planner_adapter.planner_system_prompt(observation)
+        preflight_messages = [
+            {"role": "system", "content": system_prompt},
+            *messages,
+        ]
+        response_schema = planner_adapter.planner_output_schema(observation)
+        response_format = context_budget.planner_response_format(response_schema)
+    except context_budget.PlannerContextPreflightError as exc:
+        return (
+            "## Ario Planner · HOLD\n"
+            f"{exc.code}\n"
+            "The Planner request was not sent to Qwen. No plan or workflow was built.\n"
+            "Execution: NOT STARTED · Action authorization: NONE",
+            "stop",
+        )
+
+    run_id = os.environ.get("GITHUB_RUN_ID", "")
+    runner_temp = Path(os.environ.get("RUNNER_TEMP") or tempfile.gettempdir())
+
+    def persist_context_manifest() -> None:
+        if run_id.isdigit():
+            context_budget.write_context_manifest(
+                manifest, run_id=run_id, runner_temp=runner_temp
+            )
+
+    manifest["system_prompt_sha256"] = hashlib.sha256(
+        system_prompt.encode("utf-8")
+    ).hexdigest()
+    manifest["system_prompt_characters"] = len(system_prompt)
+    manifest["model_request_messages_sha256"] = hashlib.sha256(
+        json.dumps(
+            preflight_messages, ensure_ascii=False, sort_keys=True,
+            separators=(",", ":"),
+        ).encode("utf-8")
+    ).hexdigest()
+    manifest["response_format_schema_sha256"] = hashlib.sha256(
+        json.dumps(response_schema, ensure_ascii=False, sort_keys=True,
+                   separators=(",", ":")).encode("utf-8")
+    ).hexdigest()
+    try:
+        context_size = int(os.environ.get(
+            "QWEN_CONTEXT_SIZE", str(context_budget.DEFAULT_CONTEXT_WINDOW)
+        ))
+        reserve = int(os.environ.get(
+            "QWEN_CONTEXT_RESERVE_TOKENS", str(context_budget.DEFAULT_CONTEXT_RESERVE)
+        ))
+        preflight = context_budget.preflight_prompt_tokens(
+            preflight_messages,
+            model_url,
+            context_window=context_size,
+            max_output_tokens=dialogue.MAX_OUTPUT_TOKENS,
+            reserve_tokens=reserve,
+            response_format=response_format,
+        )
+    except (ValueError, context_budget.PlannerContextPreflightError) as exc:
+        code = (
+            exc.code if isinstance(exc, context_budget.PlannerContextPreflightError)
+            else "HOLD_PLANNER_TOKEN_PREFLIGHT_CONFIGURATION_INVALID"
+        )
+        diagnostic = (
+            exc.diagnostic if isinstance(exc, context_budget.PlannerContextPreflightError)
+            else {"error": str(exc)[:500]}
+        )
+        manifest["preflight"] = {
+            "status": "HOLD",
+            "code": code,
+            "diagnostic": diagnostic,
+        }
+        persist_context_manifest()
+        return (
+            "## Ario Planner · HOLD\n"
+            f"{code}\n"
+            "The exact pinned-server prompt preflight did not pass. "
+            "No chat-completion inference request was sent.\n"
+            f"Diagnostic: {json.dumps(diagnostic, ensure_ascii=False, sort_keys=True)}\n"
+            "Execution: NOT STARTED · Action authorization: NONE",
+            "stop",
+        )
+
+    manifest["preflight"] = {"status": "PASS", **preflight}
+    persist_context_manifest()
+    try:
+        reply, finish_reason = ORIGINAL_INFER(
+            messages,
+            model_url=model_url,
+            system_prompt=system_prompt,
+            response_format=response_format,
+        )
+    except Exception as exc:
+        manifest["inference"] = {
+            "status": "FAILED",
+            "error_type": type(exc).__name__,
+            "diagnostic": str(exc)[:4_096],
+        }
+        persist_context_manifest()
+        raise
+    manifest["inference"] = {
+        "status": "RESPONSE_RECEIVED",
+        "finish_reason": finish_reason,
     }
-    reply, finish_reason = ORIGINAL_INFER(
-        [{"role": "user", "content": json.dumps(payload, ensure_ascii=False)}],
-        model_url=model_url,
-        system_prompt=planner_adapter.planner_system_prompt(observation),
-    )
+    persist_context_manifest()
 
     if finish_reason == "length":
         return (

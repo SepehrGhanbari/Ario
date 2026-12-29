@@ -56,10 +56,28 @@ def _planner_response():
 
 def test_explicit_qwen_plan_route_calls_existing_planner_and_keeps_memory(monkeypatch):
     captured = {}
-    monkeypatch.setattr(repository_dialogue, "ORIGINAL_INFER", lambda messages, model_url, *, system_prompt: (
-        captured.update(messages=messages, model_url=model_url, system_prompt=system_prompt)
-        or (_planner_response(), "stop")
-    ))
+    preflight_capture = {}
+
+    def fake_preflight(messages, model_url, **kwargs):
+        preflight_capture["messages"] = messages
+        preflight_capture["model_url"] = model_url
+        preflight_capture["kwargs"] = kwargs
+        return {"status": "WITHIN_BUDGET", "prompt_tokens": 100}
+
+    monkeypatch.setattr(
+        repository_dialogue.context_budget,
+        "preflight_prompt_tokens",
+        fake_preflight,
+    )
+    monkeypatch.setattr(
+        repository_dialogue,
+        "ORIGINAL_INFER",
+        lambda messages, model_url, *, system_prompt, response_format=None: (
+            captured.update(messages=messages, model_url=model_url,
+                            system_prompt=system_prompt, response_format=response_format)
+            or (_planner_response(), "stop")
+        ),
+    )
     old_memory = dialogue.CURRENT_COGNITIVE_MEMORY_CONTEXT
     old_system = dialogue.SYSTEM_PROMPT
     dialogue.CURRENT_COGNITIVE_MEMORY_CONTEXT = "MEMORY_CONTEXT_SENTINEL"
@@ -78,7 +96,16 @@ def test_explicit_qwen_plan_route_calls_existing_planner_and_keeps_memory(monkey
     assert captured["model_url"] == "http://127.0.0.1:18080/v1/chat/completions"
     planner_payload = json.loads(captured["messages"][0]["content"])
     assert planner_payload["cognitive_dialogue_memory"] == "MEMORY_CONTEXT_SENTINEL"
-    assert "matching the JSON schema below" in captured["system_prompt"]
+    assert "workspace_observation" not in planner_payload
+    assert len(planner_payload["planning_context"]) == 4
+    assert captured["response_format"]["type"] == "json_schema"
+    assert '"intent"' not in captured["system_prompt"]
+    assert len(preflight_capture["messages"]) == 2
+    assert preflight_capture["messages"][0] == {
+        "role": "system", "content": captured["system_prompt"]
+    }
+    assert preflight_capture["messages"][1] == captured["messages"][0]
+    assert preflight_capture["model_url"] == captured["model_url"]
     assert dialogue.SYSTEM_PROMPT == old_system
 
 
@@ -116,9 +143,14 @@ def test_regular_repository_dialogue_uses_per_call_retrieval_prompt(monkeypatch)
 
 def test_planner_output_limit_fails_closed_without_workflow(monkeypatch):
     monkeypatch.setattr(
+        repository_dialogue.context_budget,
+        "preflight_prompt_tokens",
+        lambda *args, **kwargs: {"status": "WITHIN_BUDGET", "prompt_tokens": 100},
+    )
+    monkeypatch.setattr(
         repository_dialogue,
         "ORIGINAL_INFER",
-        lambda messages, model_url, *, system_prompt: ("{}", "length"),
+        lambda messages, model_url, *, system_prompt, response_format=None: ("{}", "length"),
     )
     reply, reason = repository_dialogue._run_ario_planner(
         "Review the workflow planner",
@@ -127,6 +159,34 @@ def test_planner_output_limit_fails_closed_without_workflow(monkeypatch):
     assert reason == "length"
     assert "HOLD" in reply
     assert "No workflow was built" in reply
+    assert "NOT STARTED" in reply
+
+
+def test_planner_preflight_failure_holds_before_any_inference_or_execution(monkeypatch):
+    def fail_preflight(*args, **kwargs):
+        raise repository_dialogue.context_budget.PlannerContextPreflightError(
+            "HOLD_PLANNER_CONTEXT_BUDGET",
+            {"prompt_tokens": 8_977, "context_window": 12_288},
+        )
+
+    def unexpected_infer(*args, **kwargs):
+        raise AssertionError("Inference must not run when preflight fails")
+
+    monkeypatch.setattr(
+        repository_dialogue.context_budget,
+        "preflight_prompt_tokens",
+        fail_preflight,
+    )
+    monkeypatch.setattr(repository_dialogue, "ORIGINAL_INFER", unexpected_infer)
+    reply, reason = repository_dialogue._run_ario_planner(
+        "Review the workflow planner",
+        "http://127.0.0.1:18080/v1/chat/completions",
+        execute_requested=True,
+    )
+
+    assert reason == "stop"
+    assert "HOLD_PLANNER_CONTEXT_BUDGET" in reply
+    assert "No chat-completion inference request was sent" in reply
     assert "NOT STARTED" in reply
 
 
@@ -263,6 +323,11 @@ def test_explicit_execute_route_runs_ario_agent_then_returns_to_qwen(monkeypatch
     from research import ario_qwen_planner_adapter as planner_adapter
 
     captured = []
+    monkeypatch.setattr(
+        repository_dialogue.context_budget,
+        "preflight_prompt_tokens",
+        lambda *args, **kwargs: {"status": "WITHIN_BUDGET", "prompt_tokens": 100},
+    )
     execution = {
         "workflow_id": "ARIO-QWEN-EXEC-123",
         "status": "COMPLETED",
@@ -325,11 +390,12 @@ def test_explicit_execute_route_runs_ario_agent_then_returns_to_qwen(monkeypatch
         },
     }
 
-    def fake_infer(messages, model_url, *, system_prompt):
+    def fake_infer(messages, model_url, *, system_prompt, response_format=None):
         captured.append({
             "messages": messages,
             "model_url": model_url,
             "system_prompt": system_prompt,
+            "response_format": response_format,
         })
         if len(captured) == 1:
             return _planner_response(), "stop"
