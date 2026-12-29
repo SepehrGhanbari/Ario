@@ -99,7 +99,7 @@ def planner_system_prompt(observation: dict[str, Any]) -> str:
     )[0].rstrip()
     return (
         base_prompt
-        + "\\n\\nYou are operating through the pinned Qwen2.5-14B dialogue, but this "
+        + "\n\nYou are operating through the pinned Qwen2.5-14B dialogue, but this "
           "is still Ario's existing Planner contract. Return exactly one JSON object. "
           "The llama.cpp server receives the matching dynamic JSON Schema separately "
           "through response_format; Ario independently validates every returned field. "
