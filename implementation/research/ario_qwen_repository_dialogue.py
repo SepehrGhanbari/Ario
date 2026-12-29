@@ -144,7 +144,6 @@ def _render_execution_receipt(execution: dict) -> str:
             f"- Cognitive snapshot SHA-256: {bridge.get('snapshot_sha256', 'UNKNOWN')}",
             "",
         ])
-    ]
     for stage in result.get("stages", []):
         task = stage.get("task_result") or {}
         lines.append(
