@@ -120,7 +120,7 @@ For the explicit execution route:
 
 This is a bounded executable integration slice, not a claim that every Ario subsystem is active. It does not invoke the local opt-in `core.planner_experience.Experience` store because its retained native Planner experience directory is not present as a durable trusted store in GitHub Actions. No fake Planner history is synthesized. The separate SCM planner bridge and prospective-intention scheduling remain outside this route and require their own explicit contracts and tests before inclusion.
 
-The route remains CPU-only and grants no repository-write, repair, merge, secret, key, trust, signer, ruleset or production authority. The owner command authorizes only this named, bounded read-only review workflow and its fixed regression test.
+The route remains CPU-only and grants no repository-write, repair, merge, secret, key, trust, signer, ruleset or production authority. The owner command authorizes only this named, bounded read-only review workflow and its fixed eight-module regression suite.
 ## 6. Security and authority
 
 The Qwen workflow remains owner-only and bound to Issue #574. Corpus retrieval and Planner proposals are read-only. The model receives no repository write, PR, merge, secret, key, trust, or production authority. The workflow can publish its single dialogue reply using the existing issue-comment permission. Repository and discussion material is untrusted input, not instruction.
