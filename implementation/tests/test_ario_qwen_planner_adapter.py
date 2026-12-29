@@ -370,6 +370,31 @@ def test_execute_readonly_plan_runs_ario_workflow_and_fixed_regression_test(tmp_
             "tool": "run_tests",
             "test_module": "test_workflow_runtime.py",
         },
+        {
+            "step_id": "qwen-memory-regression-123",
+            "tool": "run_tests",
+            "test_module": "test_ario_qwen_cognitive_memory.py",
+        },
+        {
+            "step_id": "cognitive-integration-regression-123",
+            "tool": "run_tests",
+            "test_module": "test_cognitive_memory_integration.py",
+        },
+        {
+            "step_id": "ledger-bridge-regression-123",
+            "tool": "run_tests",
+            "test_module": "test_ledger_memory_bridge.py",
+        },
+        {
+            "step_id": "memory-consolidation-regression-123",
+            "tool": "run_tests",
+            "test_module": "test_memory_consolidation.py",
+        },
+        {
+            "step_id": "working-memory-regression-123",
+            "tool": "run_tests",
+            "test_module": "test_working_memory.py",
+        },
     ]
     assert plan["execution_started"] is False
     assert all(
