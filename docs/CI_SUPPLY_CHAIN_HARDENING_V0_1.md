@@ -9,6 +9,7 @@
 ## Changes in this branch
 
 1. Replace floating @vN references in the inspected workflows with full upstream release commit SHAs, retaining human-readable release comments.
+   The updated actions are checkout v7.0.1, setup-python v7.1.0, and setup-go v7.1.0, all pinned to their full release commit SHAs. These releases use Node.js 24; GitHub's release notes require runner v2.327.1 or newer, and the observed runner reported v2.338.2. Previously pinned actions in workflows outside this focused change set are not mass-upgraded.
 2. Set persist-credentials: false for checkout steps in pull-request workflows that execute repository code. These jobs need source files, not a Git credential left in the worktree.
 3. Add a dependency-free policy checker and regression tests. The checker scans .github/workflows/**/*.yml and *.yaml; external uses: references must use a full 40-character commit SHA, Docker-based actions must use a SHA-256 image digest, and repository-local ./... actions remain allowed.
 4. Run the policy checker in the main implementation regression workflow so new floating action references fail CI.
