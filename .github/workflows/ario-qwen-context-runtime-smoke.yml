@@ -1,6 +1,16 @@
 name: Ario Qwen Planner Context Runtime Smoke (CPU)
 
 on:
+  pull_request:
+    branches: [main]
+    paths:
+      - '.github/workflows/ario-qwen-context-runtime-smoke.yml'
+      - '.github/workflows/ario-qwen-dialogue.yml'
+      - 'implementation/research/ario_qwen_context_budget.py'
+      - 'implementation/research/ario_qwen_dialogue.py'
+      - 'implementation/research/ario_qwen_planner_adapter.py'
+      - 'implementation/research/ario_qwen_repository_dialogue.py'
+      - 'implementation/ario_planner.py'
   workflow_dispatch:
 
 permissions:
