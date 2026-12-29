@@ -344,7 +344,7 @@ def test_explicit_execute_route_runs_ario_agent_then_returns_to_qwen(monkeypatch
     monkeypatch.setenv("GITHUB_RUN_ID", "123")
     monkeypatch.setenv("RUNNER_TEMP", str(tmp_path))
     old_memory = dialogue.CURRENT_COGNITIVE_MEMORY_CONTEXT
-    dialogue.CURRENT_COGNITIVE_MEMORY_CONTEXT = "ARGO_MEMORY_SENTINEL"
+    dialogue.CURRENT_COGNITIVE_MEMORY_CONTEXT = "ARIO_MEMORY_SENTINEL"
     try:
         reply, reason = repository_dialogue.infer_with_repository(
             [{"role": "user", "content": "/execute review the Ario workflow runtime"}],
@@ -356,7 +356,7 @@ def test_explicit_execute_route_runs_ario_agent_then_returns_to_qwen(monkeypatch
     assert reason == "stop"
     assert len(captured) == 2
     planner_payload = json.loads(captured[0]["messages"][0]["content"])
-    assert planner_payload["cognitive_dialogue_memory"] == "ARGO_MEMORY_SENTINEL"
+    assert planner_payload["cognitive_dialogue_memory"] == "ARIO_MEMORY_SENTINEL"
     assert planner_payload["limits"]["owner_execution_request"] == "EXPLICIT_READ_ONLY_EXECUTION"
     assert captured[1]["system_prompt"] == repository_dialogue.EXECUTION_REVIEW_SYSTEM_PROMPT
     assert "actual_ario_execution" in captured[1]["messages"][0]["content"]
