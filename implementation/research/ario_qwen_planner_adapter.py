@@ -362,13 +362,70 @@ def execute_readonly_plan(
     except (UnicodeError, json.JSONDecodeError) as exc:
         raise QwenPlannerError("HOLD_EXECUTION_LEDGER_INVALID") from exc
 
+    ledger_sha256 = hashlib.sha256(ledger_bytes).hexdigest()
+    try:
+        from core.ledger_memory_bridge import EpistemicLedgerBridge
+        from core.memory_snapshot import encode_cognitive_memory_snapshot
+
+        execution_bridge = EpistemicLedgerBridge()
+        bridge_summary = execution_bridge.ingest_agent_ledger(
+            output_ledger,
+            expected_sha256=ledger_sha256,
+        )
+        cognitive_snapshot = encode_cognitive_memory_snapshot(
+            execution_bridge.engine,
+            execution_bridge.guard,
+        )
+    except (ImportError, OSError, ValueError, TypeError) as exc:
+        raise QwenPlannerError("HOLD_EXECUTION_LEDGER_MEMORY_BRIDGE_FAILED") from exc
+
+    cognitive_snapshot_sha256 = hashlib.sha256(cognitive_snapshot).hexdigest()
+    cognitive_snapshot_path = output_ledger.with_name(
+        output_ledger.stem + ".cognitive-memory.json"
+    )
+    if cognitive_snapshot_path.exists():
+        raise QwenPlannerError("HOLD_EXECUTION_MEMORY_SNAPSHOT_ALREADY_EXISTS")
+    try:
+        with cognitive_snapshot_path.open("xb") as snapshot_file:
+            snapshot_file.write(cognitive_snapshot)
+            snapshot_file.flush()
+    except OSError as exc:
+        raise QwenPlannerError("HOLD_EXECUTION_MEMORY_SNAPSHOT_WRITE_FAILED") from exc
+
+    semantic_nodes = [
+        {
+            "node_id": node.node_id,
+            "concept": node.concept,
+            "status": node.status.value,
+            "assertion": node.assertion[:1_000],
+            "source_event_hashes": list(node.source_event_hashes),
+        }
+        for node in execution_bridge.engine.nodes.values()
+    ]
     return {
         "workflow_id": workflow_id,
         "status": result.get("status", "UNKNOWN"),
         "result": result,
-        "ledger_sha256": hashlib.sha256(ledger_bytes).hexdigest(),
+        "ledger_sha256": ledger_sha256,
         "ledger_event_count": len(ledger_events),
         "ledger_path": str(output_ledger),
+        "execution_memory_bridge": {
+            "ledger_sha256_checked": ledger_sha256,
+            "summary": bridge_summary.to_dict(),
+            "source_attributions": len(execution_bridge.guard.attributions),
+            "semantic_nodes": semantic_nodes[:32],
+            "epistemic_contract": {
+                "task_goal_source_type": "EXTERNAL_TESTIMONY",
+                "step_report_source_type": "LEDGER_REPORT",
+                "step_report_veracity_state": "REPORTED_UNVERIFIED",
+                "semantic_node_status": "RECORDED",
+                "prospective_intentions_triggered": bridge_summary.triggered_intentions_count,
+                "not_independent_empirical_proof": True,
+            },
+            "snapshot_sha256": cognitive_snapshot_sha256,
+            "snapshot_bytes": len(cognitive_snapshot),
+            "snapshot_path": str(cognitive_snapshot_path),
+        },
         "action_scope": [
             "read_text",
             "run_tests:test_planner_runtime.py",
