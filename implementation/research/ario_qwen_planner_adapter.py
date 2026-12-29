@@ -335,6 +335,31 @@ def execute_readonly_plan(
                     "tool": "run_tests",
                     "test_module": "test_workflow_runtime.py",
                 },
+                {
+                    "step_id": f"qwen-memory-regression-{run_id}",
+                    "tool": "run_tests",
+                    "test_module": "test_ario_qwen_cognitive_memory.py",
+                },
+                {
+                    "step_id": f"cognitive-integration-regression-{run_id}",
+                    "tool": "run_tests",
+                    "test_module": "test_cognitive_memory_integration.py",
+                },
+                {
+                    "step_id": f"ledger-bridge-regression-{run_id}",
+                    "tool": "run_tests",
+                    "test_module": "test_ledger_memory_bridge.py",
+                },
+                {
+                    "step_id": f"memory-consolidation-regression-{run_id}",
+                    "tool": "run_tests",
+                    "test_module": "test_memory_consolidation.py",
+                },
+                {
+                    "step_id": f"working-memory-regression-{run_id}",
+                    "tool": "run_tests",
+                    "test_module": "test_working_memory.py",
+                },
             ],
         },
     }
@@ -431,6 +456,11 @@ def execute_readonly_plan(
             "run_tests:test_planner_runtime.py",
             "run_tests:test_agent_runtime.py",
             "run_tests:test_workflow_runtime.py",
+            "run_tests:test_ario_qwen_cognitive_memory.py",
+            "run_tests:test_cognitive_memory_integration.py",
+            "run_tests:test_ledger_memory_bridge.py",
+            "run_tests:test_memory_consolidation.py",
+            "run_tests:test_working_memory.py",
         ],
         "repository_write_performed": False,
     }
