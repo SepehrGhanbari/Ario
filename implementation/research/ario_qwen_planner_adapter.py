@@ -62,8 +62,8 @@ def parse_execution_command(prompt: str) -> str | None:
     return goal
 
 
-def planner_system_prompt(observation: dict[str, Any]) -> str:
-    """Use Ario's Planner contract and its own structured deliberation validator."""
+def planner_output_schema(observation: dict[str, Any]) -> dict[str, Any]:
+    """Return the exact dynamic Planner schema enforced again by Ario."""
     schema = ario_planner._deliberation_output_schema(
         observation, prior_claim=None
     )
@@ -89,42 +89,43 @@ def planner_system_prompt(observation: dict[str, Any]) -> str:
             evidence_refs = context_shape["properties"].get("evidence_refs")
             if evidence_refs and "items" in evidence_refs:
                 evidence_refs["items"]["properties"]["path"]["enum"] = allowed_paths
+    return schema
+
+
+def planner_system_prompt(observation: dict[str, Any]) -> str:
+    """Keep Planner policy in prompt text and transport the schema out of band."""
     base_prompt = ario_planner.SYSTEM_PROMPT.split(
         "Return ONLY one JSON object with exactly these keys:", 1
     )[0].rstrip()
     return (
         base_prompt
-        + "\n\nYou are operating through the pinned Qwen2.5-14B dialogue, but this "
-          "is still Ario's existing Planner contract. Return exactly one JSON object "
-          "matching the JSON schema below. Do not use Markdown or code fences. "
-          "Do not invent paths, excerpts, test results, or prior actions. "
-          "The only permitted plan is the existing bounded read-only source review. "
-          "You may choose STOP; a STOP is a valid completed Planner choice and must "
-          "not be retried. If continuing, select one approved implementation/test "
-          "pair whose two exact paths are both present in planning_context and in "
-          "the allowed_source_review_pairs supplied with the request. "
-          "Ario, not you, constructs stage IDs, task IDs, step IDs, tools, line ranges, "
-          "and the workflow. Your recommendation is not an execution request. "
-          "Deliberation kind must be ORDINARY, DISSENT, INITIATIVE, or NO_USEFUL_WORK; "
-          "use null basis and null replacement_claim for ORDINARY, and use NO_USEFUL_WORK "
-          "only with STOP. DISSENT and INITIATIVE require a reason and an exact basis quote. "
-          "Deliberation evidence_refs and basis quotes must be exact substrings of "
-          "the named planning_context file. CONTINUE requires at least one current evidence_ref. "
-          "For conflicting evidence, use two exact distinct quotes and a comparison summary; "
-          "never invent competing opinion IDs. Otherwise competing_opinion_ids must be empty "
-          "and conflict_summary null. Target reversibility and impact describe the requested "
-          "underlying engineering change, not the Planner's read-only review. If evidence is "
-          "incomplete/unknown or the target is high-impact/irreversible, CONTINUE requires a "
-          "reconsideration trigger; HIGH inaction cost also requires a rationale. "
-          "The trigger requests reassessment and never authorizes a target change. "
-          "Keep source claims, estimates, and unknowns distinct. An uncertain report can "
-          "support only the bounded reversible read-only review. Do not claim that the "
-          "target engineering work has been performed. "
-        + "\n\nRequired JSON schema (data only; Ario revalidates every field):\n"
-        + json.dumps(schema, ensure_ascii=False, separators=(",", ":"))
+        + "\\n\\nYou are operating through the pinned Qwen2.5-14B dialogue, but this "
+          "is still Ario's existing Planner contract. Return exactly one JSON object. "
+          "The llama.cpp server receives the matching dynamic JSON Schema separately "
+          "through response_format; Ario independently validates every returned field. "
+          "Do not use Markdown or code fences. Do not invent paths, excerpts, test results, "
+          "or prior actions. The only permitted plan is the existing bounded read-only "
+          "source review. You may choose STOP; a STOP is a valid completed Planner choice "
+          "and must not be retried. If continuing, select one approved implementation/test "
+          "pair whose two exact paths are both present in planning_context and in the "
+          "allowed_source_review_pairs supplied with the request. Ario, not you, constructs "
+          "stage IDs, task IDs, step IDs, tools, line ranges, and the workflow. Your "
+          "recommendation is not an execution request. Deliberation kind must be ORDINARY, "
+          "DISSENT, INITIATIVE, or NO_USEFUL_WORK; use null basis and null replacement_claim "
+          "for ORDINARY, and use NO_USEFUL_WORK only with STOP. DISSENT and INITIATIVE require "
+          "a reason and an exact basis quote. Deliberation evidence_refs and basis quotes must "
+          "be exact substrings of the named planning_context file. CONTINUE requires at least "
+          "one current evidence_ref. For conflicting evidence, use two exact distinct quotes "
+          "and a comparison summary; never invent competing opinion IDs. Otherwise "
+          "competing_opinion_ids must be empty and conflict_summary null. Target reversibility "
+          "and impact describe the requested underlying engineering change, not the Planner's "
+          "read-only review. If evidence is incomplete/unknown or the target is high-impact/"
+          "irreversible, CONTINUE requires a reconsideration trigger; HIGH inaction cost also "
+          "requires a rationale. The trigger requests reassessment and never authorizes a target "
+          "change. Keep source claims, estimates, and unknowns distinct. An uncertain report "
+          "can support only the bounded reversible read-only review. Do not claim that the "
+          "target engineering work has been performed."
     )
-
-
 def _strict_object(pairs):
     result = {}
     for key, value in pairs:
