@@ -208,7 +208,7 @@ def _run_ario_planner(
                 "EXPLICIT_READ_ONLY_EXECUTION" if execute_requested else "NOT_REQUESTED"
             ),
             "execution_authority": (
-                "ONLY_ARIO_VALIDATED_READONLY_WORKFLOW_AND_FIXED_WORKFLOW_TEST"
+                "ONLY_ARIO_VALIDATED_READONLY_WORKFLOW_AND_FIXED_EIGHT_MODULE_REGRESSION_SUITE"
                 if execute_requested else "NONE"
             ),
         },
@@ -222,7 +222,7 @@ def _run_ario_planner(
     if finish_reason == "length":
         return (
             "## Ario Planner · HOLD\nThe Planner response reached the model output limit. "
-            "No workflow was built or executed.",
+            "No workflow was built or executed.\nExecution: NOT REQUESTED · NOT STARTED",
             finish_reason,
         )
     try:
@@ -352,6 +352,8 @@ def infer_with_repository(
         )
     if execution_goal is not None:
         return _run_ario_planner(execution_goal, model_url, execute_requested=True)
+    if planner_goal is not None:
+        return _run_ario_planner(planner_goal, model_url)
 
     if FAST_MEMORY_ABLATION_ON_MARKER in latest_prompt or FAST_MEMORY_ABLATION_OFF_MARKER in latest_prompt:
         if FAST_MEMORY_ABLATION_ON_MARKER in latest_prompt and FAST_MEMORY_ABLATION_OFF_MARKER in latest_prompt:
