@@ -7,7 +7,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from ario_agent import MAX_READ_BYTES, AgentRequestError, execute_action, inspect_execution_lock, inspect_task_history, parse_task, run_task
+from ario_agent import MAX_READ_BYTES, RUN_TEST_MODULES, AgentRequestError, execute_action, inspect_execution_lock, inspect_task_history, parse_task, run_task
 
 
 class BoundedAgentTests(unittest.TestCase):
@@ -112,10 +112,7 @@ class BoundedAgentTests(unittest.TestCase):
 
     @patch("ario_agent._run")
     def test_run_tests_selects_each_allowlisted_module_and_retains_selector(self, run):
-        modules = (
-            "test_agent_runtime.py", "test_m0_regression.py", "test_planner_runtime.py",
-            "test_runtime_cli.py", "test_workflow_runtime.py",
-        )
+        modules = tuple(RUN_TEST_MODULES)
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             (root / "implementation" / "tests").mkdir(parents=True)
