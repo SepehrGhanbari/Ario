@@ -315,11 +315,23 @@ def test_execute_readonly_plan_runs_ario_workflow_and_fixed_regression_test(tmp_
     )
     regression = stages[-1]
     assert regression["when"]["status"] == "COMPLETED"
-    assert regression["task"]["actions"] == [{
-        "step_id": "workflow-regression-123",
-        "tool": "run_tests",
-        "test_module": "test_workflow_runtime.py",
-    }]
+    assert regression["task"]["actions"] == [
+        {
+            "step_id": "planner-regression-123",
+            "tool": "run_tests",
+            "test_module": "test_planner_runtime.py",
+        },
+        {
+            "step_id": "agent-regression-123",
+            "tool": "run_tests",
+            "test_module": "test_agent_runtime.py",
+        },
+        {
+            "step_id": "workflow-regression-123",
+            "tool": "run_tests",
+            "test_module": "test_workflow_runtime.py",
+        },
+    ]
     assert plan["execution_started"] is False
     assert all(
         action["tool"] == "read_text"
