@@ -1,6 +1,7 @@
 """Qwen dialogue adapter with query-scoped, read-only GitHub retrieval."""
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import tempfile
@@ -231,17 +232,17 @@ def _run_ario_planner(
                 manifest, run_id=run_id, runner_temp=runner_temp
             )
 
-    manifest["system_prompt_sha256"] = __import__("hashlib").sha256(
+    manifest["system_prompt_sha256"] = hashlib.sha256(
         system_prompt.encode("utf-8")
     ).hexdigest()
     manifest["system_prompt_characters"] = len(system_prompt)
-    manifest["model_request_messages_sha256"] = __import__("hashlib").sha256(
+    manifest["model_request_messages_sha256"] = hashlib.sha256(
         json.dumps(
             preflight_messages, ensure_ascii=False, sort_keys=True,
             separators=(",", ":"),
         ).encode("utf-8")
     ).hexdigest()
-    manifest["response_format_schema_sha256"] = __import__("hashlib").sha256(
+    manifest["response_format_schema_sha256"] = hashlib.sha256(
         json.dumps(response_schema, ensure_ascii=False, sort_keys=True,
                    separators=(",", ":")).encode("utf-8")
     ).hexdigest()
@@ -307,7 +308,6 @@ def _run_ario_planner(
         "finish_reason": finish_reason,
     }
     persist_context_manifest()
-
 
     if finish_reason == "length":
         return (
