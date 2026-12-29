@@ -255,7 +255,7 @@ def test_execute_readonly_plan_runs_ario_workflow_and_fixed_regression_test(tmp_
     captured = {}
 
     def fake_run_workflow(payload, workspace, ledger_path):
-        captured["payload"] = payload
+        captured["payload"] = ario_workflow.parse_workflow(payload)
         captured["workspace"] = Path(workspace)
         captured["ledger_path"] = Path(ledger_path)
         captured["ledger_path"].write_text(
