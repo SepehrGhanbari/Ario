@@ -258,8 +258,35 @@ def test_execute_readonly_plan_runs_ario_workflow_and_fixed_regression_test(tmp_
         captured["payload"] = ario_workflow.parse_workflow(payload)
         captured["workspace"] = Path(workspace)
         captured["ledger_path"] = Path(ledger_path)
+        ledger_events = [
+            {"event": "WORKFLOW_STARTED", "workflow_id": payload["workflow_id"]},
+            {
+                "event": "TASK_STARTED",
+                "task_id": "source-review",
+                "goal": "Read the bounded workflow implementation source.",
+            },
+            {
+                "event": "STEP_OBSERVED",
+                "task_id": "source-review",
+                "step_id": "read-source",
+                "tool": "read_text",
+                "status": "SUCCEEDED",
+                "observation": {
+                    "ok": True,
+                    "path": "implementation/ario_workflow.py",
+                    "content": "def run_workflow(payload): pass",
+                },
+            },
+            {
+                "event": "TASK_FINISHED",
+                "task_id": "source-review",
+                "status": "COMPLETED",
+                "exit_code": 0,
+            },
+            {"event": "WORKFLOW_FINISHED", "workflow_id": payload["workflow_id"]},
+        ]
         captured["ledger_path"].write_text(
-            '{"event":"WORKFLOW_STARTED"}\n{"event":"WORKFLOW_FINISHED"}\n',
+            "".join(json.dumps(event, sort_keys=True) + "\n" for event in ledger_events),
             encoding="utf-8",
         )
         return {
@@ -304,9 +331,21 @@ def test_execute_readonly_plan_runs_ario_workflow_and_fixed_regression_test(tmp_
 
     assert execution["status"] == "COMPLETED"
     assert execution["workflow_id"] == "ARIO-QWEN-EXEC-123"
-    assert execution["ledger_event_count"] == 2
+    assert execution["ledger_event_count"] == 5
     assert len(execution["ledger_sha256"]) == 64
     assert execution["repository_write_performed"] is False
+    bridge = execution["execution_memory_bridge"]
+    assert bridge["summary"]["steps_observed"] == 1
+    assert bridge["summary"]["reported_task_finishes_count"] == 1
+    assert bridge["summary"]["triggered_intentions_count"] == 0
+    assert bridge["epistemic_contract"]["step_report_source_type"] == "LEDGER_REPORT"
+    assert bridge["epistemic_contract"]["step_report_veracity_state"] == "REPORTED_UNVERIFIED"
+    assert bridge["epistemic_contract"]["semantic_node_status"] == "RECORDED"
+    assert bridge["epistemic_contract"]["not_independent_empirical_proof"] is True
+    assert len(bridge["snapshot_sha256"]) == 64
+    snapshot = Path(bridge["snapshot_path"]).read_bytes()
+    assert len(snapshot) == bridge["snapshot_bytes"]
+    assert __import__("hashlib").sha256(snapshot).hexdigest() == bridge["snapshot_sha256"]
     stages = captured["payload"]["stages"]
     assert all(
         action["tool"] == "read_text"
