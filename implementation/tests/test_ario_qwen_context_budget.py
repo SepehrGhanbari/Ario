@@ -174,10 +174,10 @@ class FakeOpener:
         self.calls.append((request.full_url, body, timeout))
         if request.full_url.endswith("/apply-template"):
             assert set(body) == {"messages"}
-            return FakeResponse({"prompt": "<|im_start|>user\\nHello<|im_end|>\\n<|im_start|>assistant"})
+            return FakeResponse({"prompt": "<|im_start|>user\nHello<|im_end|>\n<|im_start|>assistant"})
         if request.full_url.endswith("/tokenize"):
             assert body == {
-                "content": "<|im_start|>user\\nHello<|im_end|>\\n<|im_start|>assistant",
+                "content": "<|im_start|>user\nHello<|im_end|>\n<|im_start|>assistant",
                 "add_special": False,
                 "parse_special": True,
             }
