@@ -77,7 +77,7 @@ EXECUTION_REVIEW_SYSTEM_PROMPT = """You are Qwen2.5-14B-Instruct completing a se
 
 Ario has already validated your Planner report, constructed a deterministic workflow, and executed it through Ario's own Workflow and Agent modules. The supplied execution result contains the actual returned observations for this run and the SHA-pinned, read-only EpistemicLedgerBridge audit of its JSONL event ledger. It includes:
 - bounded read_text observations of the selected implementation and test source files;
-- three fixed, allowlisted pytest runs of implementation/tests/test_planner_runtime.py, implementation/tests/test_agent_runtime.py, and implementation/tests/test_workflow_runtime.py, scheduled by Ario after the source-reading stages complete;
+- eight fixed, allowlisted pytest runs covering the Planner, Agent, Workflow, Qwen cognitive-dialogue memory, cognitive-memory integration, EpistemicLedgerBridge, memory consolidation, and working-memory modules, scheduled by Ario after the source-reading stages complete;
 - the ledger bridge's epistemic classification: task goals are EXTERNAL_TESTIMONY; replayed step reports are LEDGER_REPORT / REPORTED_UNVERIFIED; derived semantic nodes remain RECORDED; the bridge must report zero prospective-intention triggers.
 
 These bridge classifications preserve provenance but do not independently authenticate the execution or prove the observations true. The raw JSONL and derived cognitive-memory snapshot are retained as run artifacts with separate hashes. Dialogue comments are not ingested as tool-execution events.
@@ -123,7 +123,7 @@ def _render_execution_receipt(execution: dict) -> str:
         "## Ario Agent / Workflow execution receipt",
         f"- Workflow: {execution.get('workflow_id', 'UNKNOWN')}",
         f"- Runtime status: {execution.get('status', 'UNKNOWN')}",
-        "- Execution scope: read_text + fixed Planner/Agent/Workflow regression modules",
+        "- Execution scope: read_text + fixed Planner/Agent/Workflow/cognitive-memory regression modules",
         f"- Ledger events: {execution.get('ledger_event_count', 'UNKNOWN')}",
         f"- Ledger SHA-256: {execution.get('ledger_sha256', 'UNKNOWN')}",
         "- Repository writes: NONE",
