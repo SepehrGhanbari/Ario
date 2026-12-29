@@ -319,11 +319,34 @@ def _run_ario_planner(
         plan = planner_adapter.prepare_plan(goal, reply, workspace)
         rendered = planner_adapter.render_plan_report(plan)
     except planner_adapter.QwenPlannerError as exc:
+        code = getattr(exc, "code", None)
+        if type(code) is not str or not re.fullmatch(r"[A-Z][A-Z0-9_]{0,95}", code):
+            code = "HOLD_PLANNER_VALIDATION_FAILED"
+        planner_validation = getattr(exc, "diagnostic", None)
+        if type(planner_validation) is not dict:
+            planner_validation = {
+                "schema": "ARIO-QWEN-PLANNER-VALIDATION-DIAGNOSTIC/0.1",
+                "status": "HOLD",
+                "stage": "PLANNER_VALIDATION",
+                "code": code,
+                "detail_available": False,
+                "free_text_persisted": False,
+                "raw_model_response_persisted": False,
+                "workflow_created": False,
+                "execution_started": False,
+                "action_authorization": "NONE",
+            }
+        else:
+            planner_validation = dict(planner_validation)
+            planner_validation["code"] = code
+        manifest["planner_validation"] = planner_validation
+        persist_context_manifest()
         return (
             "## Ario Planner · HOLD\n"
             "The Qwen response did not pass Ario's existing Planner deliberation or workflow validation. "
             "No workflow was built and no action was executed.\n"
-            f"Diagnostic: {exc}\n"
+            f"Diagnostic: {code}\n"
+            "Detailed bounded diagnostics were retained in the per-run context manifest.\n"
             "Execution: NOT STARTED · Action authorization: NONE",
             finish_reason,
         )
