@@ -59,6 +59,7 @@ def _validated_excerpts(observation: dict[str, Any]) -> list[dict[str, Any]]:
             or path in seen_paths
             or not isinstance(content, str)
             or type(truncated) is not bool
+            or "source_sha256" not in row
             or (source_sha256 is not None and (
                 not isinstance(source_sha256, str)
                 or len(source_sha256) != 64
