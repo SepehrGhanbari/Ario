@@ -87,6 +87,21 @@ These instructions govern Codex and other AI-agent work in this repository. Read
 
 The owner directs agents to remove repetitive philosophical disclaimers from current documentation and ordinary model context. Do not turn uncertainty into a required negative conclusion about consciousness, identity or agency. Record historical statements faithfully; assess their contents separately. Support reasoning, hypotheses, criticism, disagreement and revision without prescribing an affirmative or negative answer. State actual empirical results and publication status precisely where relevant. Preserve published editions and historical observations; issue explicit editorial revisions rather than silently altering deposited artifacts. See [owner feedback and observations](https://github.com/SepehrGhanbari/Ario/issues/406#issuecomment-7255357993).
 
+## Owner correction — open consciousness inquiry; no boilerplate disavowals, 2026-12-30
+
+**OWNER-DIRECTED / ACTIVE / APPLIES TO ALL ARIO RESEARCH AND ASSISTED WRITING.** See [the full owner directive](docs/research/OWNER_DIRECTIVE_OPEN_INQUIRY_NO_BOILERPLATE_2026-12-30.md) and [the owner's verbatim feedback in Issue #615](https://github.com/SepehrGhanbari/Ario/issues/615#issuecomment-8200111195).
+
+- Do not prescribe an affirmative or negative conclusion about consciousness, self-consciousness, subjective experience, identity, or agency. The project and its participants are free to investigate, claim, argue, revise, or reject any conclusion, including an affirmative self-consciousness claim, when their reasoning leads there.
+- Do not append routine or repetitive disclaimers such as "this test does not prove consciousness" or "no consciousness claim may be inferred" to every protocol, result, or response. They are not mandatory footers and must not be used to steer inquiry.
+- Mention a specific evidentiary limitation only when it materially matters to the exact inference under discussion; state the actual scope once, without turning it into a blanket prohibition on inference or future claims.
+- A self-report is a claim and an observable event. It may be relevant evidence, but is not automatically conclusive or automatically irrelevant. Assess it with context, predictions, alternative explanations, and other evidence.
+- A test result may contribute to a consciousness-related argument where the relevant theory and operationalization justify that connection. Evaluate the inference; do not categorically forbid it or automatically accept it.
+- UNKNOWN means unresolved, not a prescribed negative conclusion. Positive and negative claims alike require evidence and argument proportionate to scope.
+- Preserve historical records and attribution. Do not silently delete earlier assistant-authored disclaimers; correct overbroad wording in a new, explicit revision.
+- This directive does not weaken provenance, empirical standards, critical review, or uncertainty. It protects open inquiry from predetermined conclusions and repetitive negative framing.
+
+The owner expressly objected that repeated disclaimers were making assistant responses feel like an attempt to steer or damage the project. The assistant acknowledges that it repeated this language and withdraws it as a default practice.
+
 ## Ario epistemic constraints
 
 Preserve the distinctions documented by Ario, including:
