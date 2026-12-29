@@ -258,6 +258,7 @@ def _run_ario_planner(
             context_window=context_size,
             max_output_tokens=dialogue.MAX_OUTPUT_TOKENS,
             reserve_tokens=reserve,
+            response_format=response_format,
         )
     except (ValueError, context_budget.PlannerContextPreflightError) as exc:
         code = (
