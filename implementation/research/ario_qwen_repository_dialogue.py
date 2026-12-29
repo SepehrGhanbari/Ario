@@ -123,7 +123,7 @@ def _render_execution_receipt(execution: dict) -> str:
         "## Ario Agent / Workflow execution receipt",
         f"- Workflow: {execution.get('workflow_id', 'UNKNOWN')}",
         f"- Runtime status: {execution.get('status', 'UNKNOWN')}",
-        "- Execution scope: read_text + fixed Planner/Agent/Workflow/cognitive-memory regression modules",
+        "- Execution scope: read_text + fixed eight-module Planner/Agent/Workflow/cognitive-memory regression suite",
         f"- Ledger events: {execution.get('ledger_event_count', 'UNKNOWN')}",
         f"- Ledger SHA-256: {execution.get('ledger_sha256', 'UNKNOWN')}",
         "- Repository writes: NONE",
