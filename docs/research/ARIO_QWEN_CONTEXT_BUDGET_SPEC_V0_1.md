@@ -179,15 +179,11 @@ Initial CPU-only baseline parameters:
 
 The initial acceptance ceiling is:
 
-[
-N_{prompt} le C - G - R = 8{,}976
-]
+`N_prompt <= C - G - R = 12,288 - 2,800 - 512 = 8,976 tokens`
 
 The reserve is an explicit design margin, not a measured property of the runner. The test suite must verify whether this margin is appropriate. The invariant is:
 
-[
-N_{prompt} + G + R le C
-]
+`N_prompt + G + R <= C`
 
 If this does not hold, return `HOLD_PLANNER_CONTEXT_BUDGET` before chat inference. Do not clip an excerpt, shorten memory, change context size, or retry automatically.
 
