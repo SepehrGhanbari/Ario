@@ -56,10 +56,18 @@ def _planner_response():
 
 def test_explicit_qwen_plan_route_calls_existing_planner_and_keeps_memory(monkeypatch):
     captured = {}
+    preflight_capture = {}
+
+    def fake_preflight(messages, model_url, **kwargs):
+        preflight_capture["messages"] = messages
+        preflight_capture["model_url"] = model_url
+        preflight_capture["kwargs"] = kwargs
+        return {"status": "WITHIN_BUDGET", "prompt_tokens": 100}
+
     monkeypatch.setattr(
         repository_dialogue.context_budget,
         "preflight_prompt_tokens",
-        lambda *args, **kwargs: {"status": "WITHIN_BUDGET", "prompt_tokens": 100},
+        fake_preflight,
     )
     monkeypatch.setattr(
         repository_dialogue,
@@ -92,6 +100,12 @@ def test_explicit_qwen_plan_route_calls_existing_planner_and_keeps_memory(monkey
     assert len(planner_payload["planning_context"]) == 4
     assert captured["response_format"]["type"] == "json_schema"
     assert '"intent"' not in captured["system_prompt"]
+    assert len(preflight_capture["messages"]) == 2
+    assert preflight_capture["messages"][0] == {
+        "role": "system", "content": captured["system_prompt"]
+    }
+    assert preflight_capture["messages"][1] == captured["messages"][0]
+    assert preflight_capture["model_url"] == captured["model_url"]
     assert dialogue.SYSTEM_PROMPT == old_system
 
 
