@@ -210,9 +210,9 @@ def _run_ario_planner(
         response_format = context_budget.planner_response_format(response_schema)
     except context_budget.PlannerContextPreflightError as exc:
         return (
-            "## Ario Planner · HOLD\\n"
-            f"{exc.code}\\n"
-            "The Planner request was not sent to Qwen. No plan or workflow was built.\\n"
+            "## Ario Planner · HOLD\n"
+            f"{exc.code}\n"
+            "The Planner request was not sent to Qwen. No plan or workflow was built.\n"
             "Execution: NOT STARTED · Action authorization: NONE",
             "stop",
         )
@@ -260,11 +260,11 @@ def _run_ario_planner(
         }
         persist_context_manifest()
         return (
-            "## Ario Planner · HOLD\\n"
-            f"{code}\\n"
+            "## Ario Planner · HOLD\n"
+            f"{code}\n"
             "The exact pinned-server prompt preflight did not pass. "
-            "No chat-completion inference request was sent.\\n"
-            f"Diagnostic: {json.dumps(diagnostic, ensure_ascii=False, sort_keys=True)}\\n"
+            "No chat-completion inference request was sent.\n"
+            f"Diagnostic: {json.dumps(diagnostic, ensure_ascii=False, sort_keys=True)}\n"
             "Execution: NOT STARTED · Action authorization: NONE",
             "stop",
         )
