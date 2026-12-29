@@ -418,7 +418,7 @@ def infer(
     )
     opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
     try:
-        with opener.open(request, timeout=2_400) as response:
+        with opener.open(request, timeout=7_200) as response:
             raw = response.read(1_000_000)
     except urllib.error.HTTPError as exc:
         raise RuntimeError("local Qwen inference returned HTTP " + str(exc.code)) from None
