@@ -1,4 +1,4 @@
-"""Qwen 14B adapter for Ario's existing plan-only engineering Planner.
+"""Qwen 14B adapter for Ario's validated Planner and owner-explicit read-only Agent/Workflow execution.
 
 The model may report a deliberative choice and a narrow recommendation. Ario's
 existing Planner validates that report and deterministically creates a bounded
@@ -269,7 +269,7 @@ def execute_readonly_plan(
     owner_explicit_request: bool = False,
     run_id: str,
 ) -> dict[str, Any]:
-    """Execute only Ario's validated read_text plan plus its fixed workflow regression test.
+    """Execute only Ario's validated read_text plan plus its fixed eight-module Planner/Agent/cognitive-memory regression suite.
 
     This is deliberately separate from prepare_plan(): planning alone never
     executes. The caller must present the owner-authored /execute command, and
