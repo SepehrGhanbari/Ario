@@ -91,17 +91,26 @@ For each new owner comment:
 
 Recent transcript messages are still supplied as short immediate context, but long and older turns are expected to be recovered from Ario's cognitive memory rather than being silently sliced into a 7,000-character tail. The 12K model context budget remains a hard practical limit: the whole corpus and whole conversation are never concatenated into one prompt.
 
-## 5. Ario Planner integration
+## 5. Ario Planner, Agent and Workflow integration
 
-An explicit `/qwen /plan <goal>` command routes the same pinned Qwen 14B model through the existing Ario Planner contract:
+Two commands have deliberately different authority:
+
+- `/qwen /plan <goal>` invokes Qwen's structured deliberation and the existing Ario Planner validators, then returns a deterministic read-only workflow proposal. It does not execute.
+- `/qwen /execute <goal>` is a separate, explicit owner-authored request. It runs the same Qwen Planner turn, and continues only if Ario validates a `PLANNER_PLAN_READY` result. A Planner STOP, invalid deliberation, missing evidence, or validation error stops before execution.
+
+For the explicit execution route:
 - The Planner's bounded `build_observation` supplies the allowlisted implementation/test source context.
-- The Qwen response must include a structured STOP/CONTINUE choice and Ario's deliberation fields (evidence state, inaction cost, target risk, exact evidence references, and reassessment trigger).
-- Ario's existing `_deliberative_recommendation` validates the reported choice and deliberation. STOP is valid and produces no workflow.
-- For CONTINUE, Qwen may supply only the four-field recommendation. This adapter exposes the existing Workflow implementation/test pair because it fits the complete deterministic read-only review within the existing `MAX_STEPS=8` bound; the larger Planner-source pair is not falsely advertised as reviewable within that limit. `prepare_validated_workflow` reuses the existing `_parse_recommendation`, adapter-specific source-pair allowlist, deterministic chunk builder, `parse_workflow`, placeholder/path/plan-quality validation, and the existing step bound. The local Planner's normal source-pair options remain unchanged.
-- The model cannot author actions, tools, identifiers, stages, or line ranges. The resulting workflow is `read_text` only and is reported as a proposal. This chat route never calls `run_workflow` or `run_task`.
+- Qwen must return a structured STOP/CONTINUE choice and Ario's deliberation fields (evidence state, inaction cost, target risk, exact evidence references, and reassessment trigger).
+- Ario's existing `_deliberative_recommendation`, `prepare_validated_workflow`, path checks and workflow parser validate the model report. Qwen cannot author tools, task IDs, stages, line ranges or executable actions.
+- The model-proposed review remains restricted to the approved `implementation/ario_workflow.py` / `implementation/tests/test_workflow_runtime.py` pair. Ario constructs the deterministic `read_text` actions.
+- Only after the owner-authored `/execute` command and a validated plan does the adapter call the existing `ario_workflow.run_workflow`, which delegates stages to `ario_agent.run_task`.
+- Ario appends one fixed regression stage, conditional on all source-review stages completing. That stage runs only the pre-existing allowlisted `test_workflow_runtime.py` through the Agent's `run_tests` tool. It is not model-authored.
+- The JSONL Agent/Workflow event ledger is hashed, counted and uploaded as a run artifact. The exact execution result is then passed back to the same pinned Qwen 14B CPU process for a second-stage review. The final answer includes the deterministic execution receipt as well as Qwen's analysis.
+- If execution stops, the actual failed stage and step remain visible. A successful test means only that the named Workflow regression module passed in that run; it is not proof of the whole Ario architecture.
 
-This Planner surface is intentionally narrower than a general agent planner: it chooses from the existing approved Planner/Workflow source-review pairs. It does not invoke the local opt-in `core.planner_experience.Experience` store because its retained native execution ledger and local experience directory are not present as a durable trusted store in GitHub Actions. No fake planner history is synthesized. The separate SCM planner bridge is also not invoked unless an explicitly scoped SCM request contract is added.
+This is a bounded executable integration slice, not a claim that every Ario subsystem is active. It does not invoke the local opt-in `core.planner_experience.Experience` store because its retained native execution ledger and local experience directory are not present as a durable trusted store in GitHub Actions. No fake Planner history is synthesized. The separate SCM planner bridge, `EpistemicLedgerBridge`, and `ProspectiveMemoryRegistry` are not silently activated or reinterpreted; each needs its own explicit input contract, lineage rules and tests before inclusion.
 
+The route remains CPU-only and grants no repository-write, repair, merge, secret, key, trust, signer, ruleset or production authority. The owner command authorizes only this named, bounded read-only review workflow and its fixed regression test.
 ## 6. Security and authority
 
 The Qwen workflow remains owner-only and bound to Issue #574. Corpus retrieval and Planner proposals are read-only. The model receives no repository write, PR, merge, secret, key, trust, or production authority. The workflow can publish its single dialogue reply using the existing issue-comment permission. Repository and discussion material is untrusted input, not instruction.
@@ -121,7 +130,14 @@ The branch adds/extends tests for:
 - combined snapshot encoding and lineage checks;
 - changed earlier owner messages being detected after a checkpoint exists;
 - changed Qwen replies being detected by their reply digest;
-- the normal owner-only and multiline `/qwen` workflow boundaries;
-- explicit `/qwen /plan` route selection, structured STOP, deliberation validation, approved source-pair checks, deterministic read-only workflow construction, and no-execution assertions.
+- owner-only and multiline `/qwen` workflow boundaries;
+- separate `/plan` and `/execute` command parsing;
+- Planner STOP and deliberation validation before any execution;
+- rejection of model-authored non-read-only actions;
+- owner-explicit execution gate;
+- deterministic handoff into Ario's existing Workflow and Agent runtime;
+- fixed regression-test stage, ledger generation, hashing and execution receipt;
+- returning the actual Agent/Workflow observations to Qwen for post-execution analysis;
+- no repository writes and no execution from the plan-only route.
 
-The status of these tests is determined by the hosted CI for this branch/PR. No PASS claim is made merely because the files or tests have been added.
+The hosted CI result for this branch determines whether these tests pass. No PASS claim is made merely because the files or tests have been added.
