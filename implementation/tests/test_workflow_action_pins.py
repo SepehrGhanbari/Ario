@@ -11,8 +11,8 @@ from research.check_workflow_action_pins import (
 @pytest.mark.parametrize(
     "reference",
     [
-        "actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
-        "actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065",
+        "actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+        "actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0",
         "owner/repo/path/to/action@0123456789abcdef0123456789abcdef01234567",
         "./.github/actions/local-check/action.yml",
         "docker://ghcr.io/example/action@sha256:" + "a" * 64,
@@ -50,7 +50,7 @@ def test_reports_only_mutable_uses_lines(tmp_path: Path):
         "  test:\n"
         "    steps:\n"
         "      - uses: actions/checkout@v4 # floating\n"
-        "      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065\n"
+        "      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0\n"
         "      - uses: ./.github/actions/local\n"
         "      # - uses: owner/repo@v1 (comment only)\n",
         encoding="utf-8",
