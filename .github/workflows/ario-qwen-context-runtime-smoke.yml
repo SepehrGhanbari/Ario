@@ -151,6 +151,7 @@ jobs:
               context_window=int(os.environ["QWEN_CONTEXT_SIZE"]),
               max_output_tokens=1,
               reserve_tokens=int(os.environ["QWEN_CONTEXT_RESERVE_TOKENS"]),
+              response_format=response_format,
           )
           request_payload = {
               "model": "ario-qwen-14b",
