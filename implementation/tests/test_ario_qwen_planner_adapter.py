@@ -235,3 +235,133 @@ def test_planner_system_prompt_uses_choice_and_deliberation_schema_without_confl
                     "implementation/ario_workflow.py",
                     "implementation/tests/test_workflow_runtime.py",
                 ]
+
+
+def test_explicit_execution_command_is_distinct_from_plan_and_normal_chat():
+    assert adapter.parse_execution_command("/execute review workflow runtime") == "review workflow runtime"
+    assert adapter.parse_execution_command("/RUN-READONLY inspect workflow tests") == "inspect workflow tests"
+    assert adapter.parse_execution_command("Please execute a read-only review.") is None
+    for incomplete in ("/execute", "/run-readonly", "/execute   "):
+        with __import__("pytest").raises(adapter.QwenPlannerError, match="EXECUTION_GOAL_EMPTY_OR_MISSING"):
+            adapter.parse_execution_command(incomplete)
+
+
+def test_execute_readonly_plan_runs_ario_workflow_and_fixed_regression_test(tmp_path, monkeypatch):
+    import ario_workflow
+
+    root = make_workspace(tmp_path)
+    response = json.dumps(context_for(root), ensure_ascii=False)
+    plan = adapter.prepare_plan("Review planner runtime safety", response, root)
+    captured = {}
+
+    def fake_run_workflow(payload, workspace, ledger_path):
+        captured["payload"] = payload
+        captured["workspace"] = Path(workspace)
+        captured["ledger_path"] = Path(ledger_path)
+        captured["ledger_path"].write_text(
+            '{"event":"WORKFLOW_STARTED"}\n{"event":"WORKFLOW_FINISHED"}\n',
+            encoding="utf-8",
+        )
+        return {
+            "workflow_id": payload["workflow_id"],
+            "status": "COMPLETED",
+            "stages": [
+                {
+                    "stage_id": "source-review",
+                    "status": "COMPLETED",
+                    "task_result": {
+                        "steps": [{
+                            "step_id": "read-source",
+                            "tool": "read_text",
+                            "status": "COMPLETED",
+                        }]
+                    },
+                },
+                {
+                    "stage_id": "qwen-workflow-regression-123",
+                    "status": "COMPLETED",
+                    "task_result": {
+                        "steps": [{
+                            "step_id": "workflow-regression-123",
+                            "tool": "run_tests",
+                            "status": "COMPLETED",
+                            "observation": {"exit_code": 0, "stdout": "8 passed"},
+                        }]
+                    },
+                },
+            ],
+        }
+
+    monkeypatch.setattr(ario_workflow, "run_workflow", fake_run_workflow)
+    ledger = tmp_path / "agent-events.jsonl"
+    execution = adapter.execute_readonly_plan(
+        plan,
+        root,
+        ledger,
+        owner_explicit_request=True,
+        run_id="123",
+    )
+
+    assert execution["status"] == "COMPLETED"
+    assert execution["workflow_id"] == "ARIO-QWEN-EXEC-123"
+    assert execution["ledger_event_count"] == 2
+    assert len(execution["ledger_sha256"]) == 64
+    assert execution["repository_write_performed"] is False
+    stages = captured["payload"]["stages"]
+    assert all(
+        action["tool"] == "read_text"
+        for stage in stages[:-1]
+        for action in stage["task"]["actions"]
+    )
+    regression = stages[-1]
+    assert regression["when"]["status"] == "COMPLETED"
+    assert regression["task"]["actions"] == [{
+        "step_id": "workflow-regression-123",
+        "tool": "run_tests",
+        "test_module": "test_workflow_runtime.py",
+    }]
+    assert plan["execution_started"] is False
+    assert all(
+        action["tool"] == "read_text"
+        for stage in plan["workflow"]["stages"]
+        for action in stage["task"]["actions"]
+    )
+
+
+def test_execute_readonly_plan_requires_owner_explicit_request(tmp_path):
+    root = make_workspace(tmp_path)
+    plan = adapter.prepare_plan(
+        "Review planner runtime safety",
+        json.dumps(context_for(root), ensure_ascii=False),
+        root,
+    )
+    with __import__("pytest").raises(
+        adapter.QwenPlannerError, match="OWNER_EXECUTION_REQUEST_REQUIRED"
+    ):
+        adapter.execute_readonly_plan(
+            plan,
+            root,
+            tmp_path / "agent-events.jsonl",
+            owner_explicit_request=False,
+            run_id="123",
+        )
+
+
+def test_execute_readonly_plan_rejects_model_authored_write_action(tmp_path):
+    root = make_workspace(tmp_path)
+    plan = adapter.prepare_plan(
+        "Review planner runtime safety",
+        json.dumps(context_for(root), ensure_ascii=False),
+        root,
+    )
+    plan["workflow"]["stages"][0]["task"]["actions"][0]["tool"] = "replace_text"
+    with __import__("pytest").raises(
+        adapter.QwenPlannerError, match="MODEL_ACTION_NOT_READONLY"
+    ):
+        adapter.execute_readonly_plan(
+            plan,
+            root,
+            tmp_path / "agent-events.jsonl",
+            owner_explicit_request=True,
+            run_id="123",
+        )
