@@ -53,24 +53,20 @@ def test_qwen_workflow_routes_multiline_commands_to_early_python_validation():
     assert preflight < model_download
 
 
-def test_qwen_workflow_requires_a_real_gpu_and_verifiable_cuda_offload():
+def test_qwen_workflow_is_explicitly_cpu_only():
     repository_root = Path(__file__).resolve().parents[2]
     workflow = (
         repository_root / ".github" / "workflows" / "ario-qwen-dialogue.yml"
     ).read_text(encoding="utf-8")
 
-    assert "GPU_RUNNER_LABEL: ${{ vars.ARIO_QWEN_GPU_RUNNER_LABEL }}" in workflow
-    assert "runs-on: ${{ vars.ARIO_QWEN_GPU_RUNNER_LABEL }}" in workflow
-    assert "ready=false" in workflow
-    assert "nvidia-smi --query-gpu=name,memory.total,driver_version" in workflow
-    assert "gpu_memory_mib < 14000" in workflow
-    assert "--n-gpu-layers 99" in workflow
-    assert "--verbose" in workflow
-    assert "--n-gpu-layers 0" not in workflow
-    assert "offloaded [1-9][0-9]*/[1-9][0-9]* layers to GPU" in workflow
-    assert "llama-b12644-bin-ubuntu-cuda-12.8-x64.tar.gz" in workflow
-    assert "cudart-llama-b12644-bin-ubuntu-cuda-12.8-x64.tar.gz" in workflow
-    assert "llama-b12644-bin-ubuntu-x64.tar.gz" not in workflow
+    assert "runs-on: ubuntu-latest" in workflow
+    assert "--n-gpu-layers 0" in workflow
+    assert "CPU-only" in workflow
+    assert "GPU_RUNNER_LABEL" not in workflow
+    assert "nvidia-smi" not in workflow
+    assert "CUDA-enabled" not in workflow
+    assert "cudart-" not in workflow
+    assert "llama-b12644-bin-ubuntu-cuda" not in workflow
 
 
 def test_validate_event_rejects_pull_request_even_if_number_matches():
