@@ -4,6 +4,7 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import re
 import tempfile
 from pathlib import Path
 
@@ -339,6 +340,11 @@ def _run_ario_planner(
         else:
             planner_validation = dict(planner_validation)
             planner_validation["code"] = code
+        planner_validation.setdefault("model_response", {
+            "sha256": hashlib.sha256(reply.encode("utf-8")).hexdigest(),
+            "bytes": len(reply.encode("utf-8")),
+            "raw_response_persisted": False,
+        })
         manifest["planner_validation"] = planner_validation
         persist_context_manifest()
         return (
