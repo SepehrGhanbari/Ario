@@ -126,6 +126,8 @@ def planner_system_prompt(observation: dict[str, Any]) -> str:
           "can support only the bounded reversible read-only review. Do not claim that the "
           "target engineering work has been performed."
     )
+
+
 def _strict_object(pairs):
     result = {}
     for key, value in pairs:
