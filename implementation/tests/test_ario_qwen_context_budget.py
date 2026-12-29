@@ -165,23 +165,29 @@ class FakeResponse:
 
 
 class FakeOpener:
-    def __init__(self, token_count):
+    def __init__(self, token_count, server_token_count=None):
         self.token_count = token_count
+        self.server_token_count = token_count if server_token_count is None else server_token_count
         self.calls = []
 
     def open(self, request, timeout=0):
         body = json.loads(request.data.decode("utf-8"))
         self.calls.append((request.full_url, body, timeout))
         if request.full_url.endswith("/apply-template"):
-            assert set(body) == {"messages"}
-            return FakeResponse({"prompt": "<|im_start|>user\nHello<|im_end|>\n<|im_start|>assistant"})
+            assert body["messages"] == [{"role": "user", "content": "Hello"}]
+            assert body["max_tokens"] == 2_800
+            return FakeResponse({"prompt": "<|im_start|>user\\nHello<|im_end|>\\n<|im_start|>assistant"})
         if request.full_url.endswith("/tokenize"):
             assert body == {
-                "content": "<|im_start|>user\nHello<|im_end|>\n<|im_start|>assistant",
-                "add_special": False,
+                "content": "<|im_start|>user\\nHello<|im_end|>\\n<|im_start|>assistant",
+                "add_special": True,
                 "parse_special": True,
             }
             return FakeResponse({"tokens": list(range(self.token_count))})
+        if request.full_url.endswith("/v1/chat/completions/input_tokens"):
+            assert body["messages"] == [{"role": "user", "content": "Hello"}]
+            assert body["max_tokens"] == 2_800
+            return FakeResponse({"input_tokens": self.server_token_count})
         raise AssertionError("unexpected endpoint: " + request.full_url)
 
 
@@ -202,7 +208,9 @@ def test_exact_llama_template_token_count_passes_at_8976(monkeypatch):
     assert [call[0].rsplit("/", 1)[-1] for call in fake.calls] == [
         "apply-template",
         "tokenize",
+        "input_tokens",
     ]
+    assert result["tokenizer_tokens"] == result["server_input_tokens"] == 8_976
 
 
 def test_exact_llama_template_token_count_holds_at_8977_before_completion(monkeypatch):
@@ -219,9 +227,27 @@ def test_exact_llama_template_token_count_holds_at_8977_before_completion(monkey
     assert exc.value.code == "HOLD_PLANNER_CONTEXT_BUDGET"
     assert exc.value.diagnostic["prompt_tokens"] == 8_977
     assert exc.value.diagnostic["total_reserved_tokens"] == 12_289
-    assert len(fake.calls) == 2
+    assert len(fake.calls) == 3
     assert all(not call[0].endswith("/v1/chat/completions") for call in fake.calls)
 
+
+
+def test_chat_token_count_mismatch_holds_before_inference(monkeypatch):
+    fake = FakeOpener(8_976, server_token_count=8_977)
+    monkeypatch.setattr("urllib.request.build_opener", lambda *args, **kwargs: fake)
+    with pytest.raises(budget.PlannerContextPreflightError) as exc:
+        budget.preflight_prompt_tokens(
+            [{"role": "user", "content": "Hello"}],
+            "http://127.0.0.1:18080/v1/chat/completions",
+            context_window=12_288,
+            max_output_tokens=2_800,
+            reserve_tokens=512,
+        )
+    assert exc.value.code == "HOLD_PLANNER_TOKEN_COUNT_MISMATCH"
+    assert exc.value.diagnostic == {
+        "tokenize_tokens": 8_976,
+        "chat_completions_input_tokens": 8_977,
+    }
 
 def test_tokenizer_failure_holds_without_fallback(monkeypatch):
     class FailingOpener:
