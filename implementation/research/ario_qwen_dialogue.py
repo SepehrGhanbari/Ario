@@ -397,6 +397,7 @@ def infer(
     model_url: str = DEFAULT_MODEL_URL,
     *,
     system_prompt: str | None = None,
+    response_format: dict[str, Any] | None = None,
 ) -> tuple[str, str]:
     """Call the pinned local model with an explicit per-call system prompt.
 
@@ -412,6 +413,8 @@ def infer(
         "max_tokens": MAX_OUTPUT_TOKENS,
         "stream": False,
     }
+    if response_format is not None:
+        payload["response_format"] = response_format
     request = urllib.request.Request(
         model_url, data=json.dumps(payload, ensure_ascii=False).encode("utf-8"),
         headers={"Content-Type": "application/json"}, method="POST",
