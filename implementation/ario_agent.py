@@ -34,6 +34,11 @@ RUN_TEST_MODULES = {
     "test_planner_runtime.py": "tests/test_planner_runtime.py",
     "test_runtime_cli.py": "tests/test_runtime_cli.py",
     "test_workflow_runtime.py": "tests/test_workflow_runtime.py",
+    "test_ario_qwen_cognitive_memory.py": "tests/test_ario_qwen_cognitive_memory.py",
+    "test_cognitive_memory_integration.py": "tests/test_cognitive_memory_integration.py",
+    "test_ledger_memory_bridge.py": "tests/test_ledger_memory_bridge.py",
+    "test_memory_consolidation.py": "tests/test_memory_consolidation.py",
+    "test_working_memory.py": "tests/test_working_memory.py",
 }
 
 
@@ -62,7 +67,7 @@ def _test_target(action: dict) -> str:
         raise AgentRequestError("test_module is valid only for run_tests")
     module = action["test_module"]
     if not isinstance(module, str) or module not in RUN_TEST_MODULES:
-        raise AgentRequestError("test_module must name one of the five allowlisted regression modules")
+        raise AgentRequestError("test_module must name an allowlisted regression module")
     return RUN_TEST_MODULES[module]
 
 
