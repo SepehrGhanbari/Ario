@@ -112,11 +112,11 @@ For the explicit execution route:
 - Ario's existing `_deliberative_recommendation`, `prepare_validated_workflow`, path checks and workflow parser validate the model report. Qwen cannot author tools, task IDs, stages, line ranges or executable actions.
 - The model-proposed review remains restricted to the approved `implementation/ario_workflow.py` / `implementation/tests/test_workflow_runtime.py` pair. Ario constructs the deterministic `read_text` actions.
 - Only after the owner-authored `/execute` command and a validated plan does the adapter call the existing `ario_workflow.run_workflow`, which delegates stages to `ario_agent.run_task`.
-- Ario appends one fixed regression stage, conditional on all source-review stages completing. That stage runs only the three pre-existing allowlisted modules `test_planner_runtime.py`, `test_agent_runtime.py`, and `test_workflow_runtime.py` through the Agent's `run_tests` tool. These exercise the existing Planner, Agent and Workflow runtime contracts. The test module names and actions are added by Ario, not authored by Qwen.
+- Ario appends one fixed regression stage, conditional on all source-review stages completing. That stage runs eight pre-existing allowlisted modules through the Agent's `run_tests` tool: `test_planner_runtime.py`, `test_agent_runtime.py`, `test_workflow_runtime.py`, `test_ario_qwen_cognitive_memory.py`, `test_cognitive_memory_integration.py`, `test_ledger_memory_bridge.py`, `test_memory_consolidation.py`, and `test_working_memory.py`. These exercise the existing Planner, Agent, Workflow, cognitive-dialogue memory, ledger bridge, consolidation and working-memory contracts. The test module names and actions are added by Ario, not authored by Qwen.
 - The JSONL Agent/Workflow event ledger is hashed and replayed through `EpistemicLedgerBridge` with the expected SHA-256 pin. Its source attribution and semantic nodes preserve `EXTERNAL_TESTIMONY`, `LEDGER_REPORT / REPORTED_UNVERIFIED`, and `RECORDED` states; no task-finish report triggers a prospective intention.
 - The validated combined cognitive-memory snapshot and raw Agent ledger are uploaded as separate run artifacts with 14-day retention. They remain run-scoped evidence, not a durable service.
 - The exact execution result and bridge audit summary are then passed back to the same pinned Qwen 14B CPU process for a second-stage review. The final answer includes the deterministic execution receipt, bridge summary and snapshot hash as well as Qwen's analysis.
-- If execution stops, the actual failed stage and step remain visible. A passing Planner, Agent or Workflow test module establishes only that module's test result in that run; it is not proof of the whole Ario architecture.
+- If execution stops, the actual failed stage and step remain visible. A passing test module establishes only that module's test result in that run; it is not proof of the whole Ario architecture.
 
 This is a bounded executable integration slice, not a claim that every Ario subsystem is active. It does not invoke the local opt-in `core.planner_experience.Experience` store because its retained native Planner experience directory is not present as a durable trusted store in GitHub Actions. No fake Planner history is synthesized. The separate SCM planner bridge and prospective-intention scheduling remain outside this route and require their own explicit contracts and tests before inclusion.
 
@@ -146,7 +146,7 @@ The branch adds/extends tests for:
 - rejection of model-authored non-read-only actions;
 - owner-explicit execution gate;
 - deterministic handoff into Ario's existing Workflow and Agent runtime;
-- fixed Planner/Agent/Workflow regression-test stage, ledger generation, hashing and execution receipt;
+- fixed eight-module Planner/Agent/Workflow/cognitive-memory regression stage, ledger generation, hashing and execution receipt;
 - SHA-pinned EpistemicLedgerBridge ingestion of Agent JSONL events;
 - preservation of EXTERNAL_TESTIMONY, LEDGER_REPORT / REPORTED_UNVERIFIED and RECORDED statuses;
 - proof that task-finish reports do not trigger prospective intentions;
