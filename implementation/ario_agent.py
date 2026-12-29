@@ -67,7 +67,7 @@ def _test_target(action: dict) -> str:
         raise AgentRequestError("test_module is valid only for run_tests")
     module = action["test_module"]
     if not isinstance(module, str) or module not in RUN_TEST_MODULES:
-        raise AgentRequestError("test_module must name an allowlisted regression module")
+        raise AgentRequestError("test_module must name one of the allowlisted regression modules")
     return RUN_TEST_MODULES[module]
 
 
