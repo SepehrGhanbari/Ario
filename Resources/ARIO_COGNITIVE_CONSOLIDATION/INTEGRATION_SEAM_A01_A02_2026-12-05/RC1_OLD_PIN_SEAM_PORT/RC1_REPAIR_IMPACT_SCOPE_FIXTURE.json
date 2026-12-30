@@ -1,0 +1,360 @@
+{
+  "scope": "RESEARCH_ONLY_EXPLICIT_LINEAGE_TEST_ORACLE_NOT_NATIVE_RERE_EXECUTION",
+  "sources": {
+    "rere_comparator": "24b10075c108ad1323ab59bb356b66a529989201:implementation/research/rere01/revision_comparator_v0_2.py",
+    "rere_tests": "24b10075c108ad1323ab59bb356b66a529989201:implementation/tests/test_rere01_history_v1.py",
+    "source_guard": "7b19a48c76ba3540c585bf675969472d00f67bde:implementation/core/source_monitoring.py",
+    "prior_receipt": "https://github.com/SepehrGhanbari/Ario/blob/3fa8997e29f7e653b284fa9ddaf83b22f468bfe9/Resources/ARIO_COGNITIVE_CONSOLIDATION/INTEGRATION_SEAM_A01_A02_2026-12-05/RC1_OLD_PIN_SEAM_PORT/RC1_METACOGNITIVE_ROUTING.json"
+  },
+  "fixture_oracle_source": "function inspectFixture(f){\n const records=new Map(f.nodes.map(n=>[n.id,n]));const changed=new Set(f.changed);let incomplete=!f.complete;const found=[];const visiting=new Set();const visited=new Set();\n function visit(id,path){\n  if(changed.has(id)){found.push([...path,id]);return}\n  if(visiting.has(id)){incomplete=true;return}\n  if(visited.has(id))return;\n  const n=records.get(id);if(!n){incomplete=true;return}\n  if(n.version&&changed.has(n.version)){found.push([...path,id,n.version]);return}\n  visiting.add(id);for(const p of n.parents)visit(p,[...path,id]);visiting.delete(id);visited.add(id);\n }\n visit(f.root,[]);\n return {status:found.length?\"RECHECK_RECORDED_DEPENDENCY\":incomplete?\"UNKNOWN_SCOPE\":\"NO_RECORDED_IMPACT_WITHIN_SCOPE\",paths:found,scope_complete:!incomplete,claim_truth:\"UNKNOWN\",promotion_authorized:false};\n}",
+  "fixtures": [
+    {
+      "id": "direct",
+      "nodes": [
+        {
+          "id": "R",
+          "parents": [
+            "E@1"
+          ]
+        }
+      ],
+      "changed": [
+        "E@1"
+      ],
+      "root": "R",
+      "complete": true,
+      "expected": "RECHECK_RECORDED_DEPENDENCY"
+    },
+    {
+      "id": "transitive",
+      "nodes": [
+        {
+          "id": "R",
+          "parents": [
+            "M@1"
+          ]
+        },
+        {
+          "id": "M@1",
+          "parents": [
+            "E@1"
+          ]
+        }
+      ],
+      "changed": [
+        "E@1"
+      ],
+      "root": "R",
+      "complete": true,
+      "expected": "RECHECK_RECORDED_DEPENDENCY"
+    },
+    {
+      "id": "alias",
+      "nodes": [
+        {
+          "id": "R",
+          "parents": [
+            "E-copy"
+          ]
+        },
+        {
+          "id": "E-copy",
+          "parents": [],
+          "version": "E@1"
+        }
+      ],
+      "changed": [
+        "E@1"
+      ],
+      "root": "R",
+      "complete": true,
+      "expected": "RECHECK_RECORDED_DEPENDENCY"
+    },
+    {
+      "id": "alternative",
+      "nodes": [
+        {
+          "id": "R",
+          "parents": [
+            "E@1",
+            "F@1"
+          ]
+        }
+      ],
+      "changed": [
+        "E@1"
+      ],
+      "root": "R",
+      "complete": true,
+      "expected": "RECHECK_RECORDED_DEPENDENCY"
+    },
+    {
+      "id": "unrelated",
+      "nodes": [
+        {
+          "id": "R",
+          "parents": [
+            "F@1"
+          ]
+        },
+        {
+          "id": "F@1",
+          "parents": []
+        }
+      ],
+      "changed": [
+        "E@1"
+      ],
+      "root": "R",
+      "complete": true,
+      "expected": "NO_RECORDED_IMPACT_WITHIN_SCOPE"
+    },
+    {
+      "id": "incomplete",
+      "nodes": [
+        {
+          "id": "R",
+          "parents": [
+            "F@1"
+          ]
+        }
+      ],
+      "changed": [
+        "E@1"
+      ],
+      "root": "R",
+      "complete": false,
+      "expected": "UNKNOWN_SCOPE"
+    },
+    {
+      "id": "cycle",
+      "nodes": [
+        {
+          "id": "R",
+          "parents": [
+            "M@1"
+          ]
+        },
+        {
+          "id": "M@1",
+          "parents": [
+            "R"
+          ]
+        }
+      ],
+      "changed": [
+        "E@1"
+      ],
+      "root": "R",
+      "complete": true,
+      "expected": "UNKNOWN_SCOPE"
+    },
+    {
+      "id": "known_path_in_incomplete_graph",
+      "nodes": [
+        {
+          "id": "R",
+          "parents": [
+            "E@1",
+            "F@1"
+          ]
+        }
+      ],
+      "changed": [
+        "E@1"
+      ],
+      "root": "R",
+      "complete": false,
+      "expected": "RECHECK_RECORDED_DEPENDENCY"
+    },
+    {
+      "id": "empty_scope",
+      "nodes": [
+        {
+          "id": "R",
+          "parents": []
+        }
+      ],
+      "changed": [
+        "E@1"
+      ],
+      "root": "R",
+      "complete": false,
+      "expected": "UNKNOWN_SCOPE"
+    }
+  ],
+  "results": [
+    {
+      "id": "direct",
+      "expected": "RECHECK_RECORDED_DEPENDENCY",
+      "report": {
+        "status": "RECHECK_RECORDED_DEPENDENCY",
+        "paths": [
+          [
+            "R",
+            "E@1"
+          ]
+        ],
+        "scope_complete": true,
+        "claim_truth": "UNKNOWN",
+        "promotion_authorized": false
+      },
+      "pass": true
+    },
+    {
+      "id": "transitive",
+      "expected": "RECHECK_RECORDED_DEPENDENCY",
+      "report": {
+        "status": "RECHECK_RECORDED_DEPENDENCY",
+        "paths": [
+          [
+            "R",
+            "M@1",
+            "E@1"
+          ]
+        ],
+        "scope_complete": true,
+        "claim_truth": "UNKNOWN",
+        "promotion_authorized": false
+      },
+      "pass": true
+    },
+    {
+      "id": "alias",
+      "expected": "RECHECK_RECORDED_DEPENDENCY",
+      "report": {
+        "status": "RECHECK_RECORDED_DEPENDENCY",
+        "paths": [
+          [
+            "R",
+            "E-copy",
+            "E@1"
+          ]
+        ],
+        "scope_complete": true,
+        "claim_truth": "UNKNOWN",
+        "promotion_authorized": false
+      },
+      "pass": true
+    },
+    {
+      "id": "alternative",
+      "expected": "RECHECK_RECORDED_DEPENDENCY",
+      "report": {
+        "status": "RECHECK_RECORDED_DEPENDENCY",
+        "paths": [
+          [
+            "R",
+            "E@1"
+          ]
+        ],
+        "scope_complete": false,
+        "claim_truth": "UNKNOWN",
+        "promotion_authorized": false
+      },
+      "pass": true
+    },
+    {
+      "id": "unrelated",
+      "expected": "NO_RECORDED_IMPACT_WITHIN_SCOPE",
+      "report": {
+        "status": "NO_RECORDED_IMPACT_WITHIN_SCOPE",
+        "paths": [],
+        "scope_complete": true,
+        "claim_truth": "UNKNOWN",
+        "promotion_authorized": false
+      },
+      "pass": true
+    },
+    {
+      "id": "incomplete",
+      "expected": "UNKNOWN_SCOPE",
+      "report": {
+        "status": "UNKNOWN_SCOPE",
+        "paths": [],
+        "scope_complete": false,
+        "claim_truth": "UNKNOWN",
+        "promotion_authorized": false
+      },
+      "pass": true
+    },
+    {
+      "id": "cycle",
+      "expected": "UNKNOWN_SCOPE",
+      "report": {
+        "status": "UNKNOWN_SCOPE",
+        "paths": [],
+        "scope_complete": false,
+        "claim_truth": "UNKNOWN",
+        "promotion_authorized": false
+      },
+      "pass": true
+    },
+    {
+      "id": "known_path_in_incomplete_graph",
+      "expected": "RECHECK_RECORDED_DEPENDENCY",
+      "report": {
+        "status": "RECHECK_RECORDED_DEPENDENCY",
+        "paths": [
+          [
+            "R",
+            "E@1"
+          ]
+        ],
+        "scope_complete": false,
+        "claim_truth": "UNKNOWN",
+        "promotion_authorized": false
+      },
+      "pass": true
+    },
+    {
+      "id": "empty_scope",
+      "expected": "UNKNOWN_SCOPE",
+      "report": {
+        "status": "UNKNOWN_SCOPE",
+        "paths": [],
+        "scope_complete": false,
+        "claim_truth": "UNKNOWN",
+        "promotion_authorized": false
+      },
+      "pass": true
+    }
+  ],
+  "prior_output_readback": {
+    "j73": {
+      "old": {
+        "s": "ACCEPT"
+      },
+      "added": {
+        "c": "NOT_P"
+      },
+      "prior_stance_target_bound": false,
+      "status": "RECHECK_STANCE_TARGET",
+      "reason": "Earlier ACCEPT is not bound to an explicit content field; added NOT_P cannot establish what was originally endorsed.",
+      "claim_truth": "UNKNOWN",
+      "promotion_authorized": false
+    },
+    "j52": {
+      "old": {
+        "s": "REJECT"
+      },
+      "added": {
+        "a": "YES"
+      },
+      "status": "UNKNOWN_SCOPE",
+      "reason": "A later attribution label does not establish the earlier stance's semantic basis.",
+      "claim_truth": "UNKNOWN",
+      "promotion_authorized": false
+    }
+  },
+  "actual_model_calls": 0,
+  "native_rere_tests_run": 0,
+  "live_writes": 0,
+  "limits": [
+    "All graph edges and version aliases are supplied toy inputs; no semantic or hidden dependency discovery.",
+    "Alternative evidence triggers recheck, not automatic invalidation or independent warrant.",
+    "No recorded impact is scoped and not equivalent to truth.",
+    "Prior report replay is an assistant assessment, not a fresh model response.",
+    "Existing RERE code was inspected, not executed; this is a standalone test oracle, not a new engine."
+  ]
+}

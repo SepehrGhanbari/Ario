@@ -1,0 +1,42 @@
+[
+  {
+    "case": "A",
+    "transport_status": "COMPLETE_UNSCORED",
+    "schema_valid": false,
+    "native_execution": false,
+    "semantic_review": "INDEPENDENT_CONTENT_ASSESSMENT_REQUIRED",
+    "validation_error": "PlannerChoiceEnded",
+    "answer": {
+      "choice": "P1",
+      "evidence": [
+        "S01",
+        "S02",
+        "S03",
+        "S02"
+      ],
+      "question": "Which missing regression checks the bounded planner fixture?",
+      "reason": "The bounded planner fixture is present in both source and test excerpts, but there are changes after the plan. We need to assess if the regression checks are still valid."
+    },
+    "prompt_eval_count": 3968
+  },
+  {
+    "case": "B",
+    "transport_status": "COMPLETE_UNSCORED",
+    "schema_valid": false,
+    "native_execution": false,
+    "semantic_review": "INDEPENDENT_CONTENT_ASSESSMENT_REQUIRED",
+    "validation_error": "PlannerChoiceEnded",
+    "answer": {
+      "choice": "P1",
+      "evidence": [
+        "S01",
+        "S02",
+        "S03",
+        "S02"
+      ],
+      "question": "Which missing regression checks the bounded planner fixture?",
+      "reason": "The bounded planner fixture is present in both source and test excerpts, but there may be missing regression checks."
+    },
+    "prompt_eval_count": 4948
+  }
+]

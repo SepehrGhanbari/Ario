@@ -1,0 +1,25 @@
+{
+  "base": "candidate-v1",
+  "candidate": "candidate-v2",
+  "changed": {
+    "ario_planner.py": {
+      "before": "1674cbcfa7694be8555bfc951146bd3111ecf3cbc7c5d720e4a6903c1f9c994a",
+      "after": "16966dd4438c6cd8de975240244154c37c734e0139ef33bca407828bc198f3da"
+    },
+    "core/planner_experience.py": {
+      "before": "7a75fdd9c9b47ab274a8472401526e09403ee2f1ff7493884f826fbcb8f04d7f",
+      "after": "98be4fea8292beb5e5ac56d1587c49e3c796c1d71ca2e6c056ffad43e17f8a3c"
+    },
+    "research/ario_mci_cycle.py": {
+      "before": "fc0b546a4aa1a58d5f1345df77d5d91aa8d6f0750bc7057460514ef37bce2cf5",
+      "after": "1a2909d1a7ce96f27b5200680bd5f0d63a9592107ee3617163812626881ad606"
+    },
+    "research/ario_p0_native_review_slice.py": {
+      "before": "034808525fe0f9900aa288915c159fdc6b7c80a18544f525dfe21c5535f936bf",
+      "after": "9263e221a431840a4c4d4be0223e270a6cc14364a2f2419b0605248ee9e162ef"
+    }
+  },
+  "files": 475,
+  "tests": "16 passed, 1 skipped, 0 failed; mock transport, actual bounded read fixtures; no model calls",
+  "scope": "isolated candidate only"
+}

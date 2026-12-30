@@ -1,0 +1,22 @@
+{
+  "status": "ISOLATED_SEAM_CANDIDATE_CREATED",
+  "base": "f8d3d1143c85d7b0bc5b52dd4f631299537eeea7",
+  "files": {
+    "implementation\\core\\planner_experience.py": {
+      "original_sha256": "e7af1213ef18ef1181083bfd1942579440901d3c187ce872e27f7989e6caf5a4",
+      "original_git_blob": "678695266608f7dfa4a156b26946dbcb303f88b9",
+      "candidate_sha256": "8ad32febf0fcdfb5f37e28dab1e346dc536e1342d9aa8c3bf916a46d90d12fe1",
+      "candidate_git_blob": "ba7bb9461a9d0eef5153a52aff5c0fe8739ef674",
+      "inverse_exact": true
+    },
+    "implementation\\ario_planner.py": {
+      "original_sha256": "d583c0979e20b1359a8828f9138d49382f0b29afdcb528ee7dd95ab34682002b",
+      "original_git_blob": "9533c1a0385237e6a01b840626dd39726aa468bc",
+      "candidate_sha256": "b131b2fb1576a8942cb5dc77a3e25e409e7a881f76c368d9b72f60f4fe41efe9",
+      "candidate_git_blob": "d3124097d70762417a294ea3581a0591556cd938",
+      "inverse_exact": true
+    }
+  },
+  "patch_sha256": "af479f8de4fe212d134cd3df20b98b9888e5adfcacbb48e1e8fc79ae8cad49a5",
+  "patch_bytes": 8182
+}

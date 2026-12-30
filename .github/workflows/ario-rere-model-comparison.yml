@@ -1,0 +1,116 @@
+name: Ario RERE 7B vs 14B bounded research comparison
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+    paths:
+      - '.github/workflows/ario-rere-model-comparison.yml'
+      - 'implementation/research/rere_model_comparison_20261209/**'
+  workflow_dispatch:
+    inputs:
+      phase:
+        description: Select bounded research comparison phase
+        type: choice
+        options: [staged, trajectory, original]
+        default: staged
+permissions:
+  contents: read
+concurrency:
+  group: ario-rere-model-comparison-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  compare:
+    if: github.repository == 'SepehrGhanbari/Ario' && (github.event_name == 'workflow_dispatch' || (github.event.pull_request.number == 513 && github.event.pull_request.head.repo.full_name == github.repository))
+    runs-on: ubuntu-latest
+    timeout-minutes: 100
+    strategy:
+      fail-fast: false
+      matrix:
+        model: ${{ fromJSON(inputs.phase == 'original' && '["7b","14b"]' || '["14b"]') }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Fetch verified CPU runtime and pinned model shards
+        env:
+          MODEL: ${{ matrix.model }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/ario-compare/runtime"
+          cd "$RUNNER_TEMP/ario-compare"
+          curl -fsSL --max-time 300 --retry 2 -o runtime.tar.gz 'https://github.com/ggml-org/llama.cpp/releases/download/b12644/llama-b12644-bin-ubuntu-x64.tar.gz'
+          echo '7cff30bdd348bd2cf1b999e9323c97491d77dab4f5ce129629f590d75f9e6756  runtime.tar.gz' | sha256sum -c -
+          tar -xzf runtime.tar.gz -C runtime
+          free -m
+          df -h .
+          fetch() {
+            local file="$1" hash="$2" revision="$3"
+            curl -fsSL --max-time 1200 --retry 2 -o "$file" "https://huggingface.co/Qwen/Qwen2.5-${MODEL^^}-Instruct-GGUF/resolve/$revision/$file"
+            echo "$hash  $file" | sha256sum -c -
+          }
+          if test "$MODEL" = 14b; then
+            test "$(df -Pk . | awk 'NR==2 {print $4}')" -ge 10500000
+            fetch qwen2.5-14b-instruct-q4_k_m-00001-of-00003.gguf a09ea5e7b1eafb1b30b241726c3cc3c905c96f14ad41e246ffa5f44e53904f68 b466e1f8c07172155743e8e1307507d8a4f91fbd
+            fetch qwen2.5-14b-instruct-q4_k_m-00002-of-00003.gguf 21b9457d079680d284e90ef69607c4b2d8ef64a09d4729cb7b5e1357bdba41ae b466e1f8c07172155743e8e1307507d8a4f91fbd
+            fetch qwen2.5-14b-instruct-q4_k_m-00003-of-00003.gguf c8d37006760a387a35216e070e6664d7da927f10be8eb870fef2e3d4833d9976 b466e1f8c07172155743e8e1307507d8a4f91fbd
+          else
+            fetch qwen2.5-7b-instruct-q4_k_m-00001-of-00002.gguf dfce12e3862a5283ccfb88221b48480e58745165de856439950d0f22590580db 293ca9a
+            fetch qwen2.5-7b-instruct-q4_k_m-00002-of-00002.gguf 539cf93f78e887edea1c04e2d7d8cdaca9d01dae9c9025bcb8accbe29df3d72a 293ca9a
+          fi
+      - name: Run fixed prompts on local CPU server
+        env:
+          MODEL: ${{ matrix.model }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/ario-compare"
+          server="$(find runtime -type f -name llama-server -print -quit)"
+          test -n "$server"
+          model="$(find . -maxdepth 1 -name '*00001-of-*.gguf' -print -quit)"
+          test -n "$model"
+          phase="${{ inputs.phase || 'staged' }}"
+          context=4096
+          extra=()
+          if test "$phase" = staged; then
+            context=16384
+            extra+=(--no-context-shift)
+            export ARIO_STAGED_CONTEXT="$context"
+          fi
+          LD_LIBRARY_PATH="$(dirname "$server")" "$server" -m "$model" --host 127.0.0.1 --port 18080 --ctx-size "$context" --parallel 1 --batch-size 256 --ubatch-size 128 --alias ario-compare --threads 4 --n-gpu-layers 0 "${extra[@]}" > server.log 2>&1 &
+          pid=$!
+          log="$PWD/server.log"
+          trap 'rc=$?; if test "$rc" != 0; then tail -80 "$log" || true; fi; kill "$pid" 2>/dev/null || true; exit "$rc"' EXIT
+          ready=0
+          for i in $(seq 1 180); do
+            if curl -fsS http://127.0.0.1:18080/health >/dev/null 2>&1; then ready=1; break; fi
+            kill -0 "$pid" || break
+            sleep 2
+          done
+          if test "$ready" != 1; then tail -40 server.log; exit 1; fi
+          free -m
+          if test "$phase" = staged; then grep -E "n_ctx|KV buffer|compute buffer" "$log" | tail -20 || true; fi
+          if test "$phase" = staged; then
+            base="$RUNNER_TEMP/ario-trajectory-candidate"
+            folder="$GITHUB_WORKSPACE/implementation/research/rere_model_comparison_20261209/staged"
+            mkdir -p "$base/implementation/local_live_memory"
+            for file in ario_live_v09_1.py planner_ledger_reader.py; do
+              curl -fsSL --max-time 90 -o "$base/implementation/local_live_memory/$file" "https://raw.githubusercontent.com/SepehrGhanbari/Ario/f8d3d1143c85d7b0bc5b52dd4f631299537eeea7/implementation/local_live_memory/$file"
+            done
+            cd "$base"
+            echo '2931a1cf4b71a6e2374695e8c5f7fbec25ca978881f8897509f7127de2a75178  implementation/local_live_memory/ario_live_v09_1.py' | sha256sum -c -
+            echo 'cdf386f697633510aef3122f63006766cc73b64f8db8f90c1434463449e9d718  implementation/local_live_memory/planner_ledger_reader.py' | sha256sum -c -
+            echo "9c5affc9ca934822d9296b5eaefdb1b8dac1e787746e24fc655230816a05400b  $folder/trajectory-review.patch" | sha256sum -c -
+            git -c core.autocrlf=false apply --check "$folder/trajectory-review.patch"
+            git -c core.autocrlf=false apply "$folder/trajectory-review.patch"
+            python -B "$folder/staged_run.py" "$MODEL"
+          else
+            python -B "$GITHUB_WORKSPACE/implementation/research/rere_model_comparison_20261209/run.py" "$MODEL" "$phase"
+          fi
+      - name: Upload unscored exact requests and responses
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: rere-model-comparison-${{ matrix.model }}
+          path: ${{ runner.temp }}/rere-comparison-${{ matrix.model }}/
+          if-no-files-found: warn
+          retention-days: 14
