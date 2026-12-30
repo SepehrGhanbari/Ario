@@ -1,4 +1,7 @@
 import json
+import hashlib
+
+import pytest
 from pathlib import Path
 
 import ario_planner
@@ -396,15 +399,21 @@ def test_fast_memory_ablation_on_and_off_differ_only_by_explicit_records(monkeyp
     assert all("prior turn" not in item["messages"][0]["content"] for item in captured)
 
 
-def test_explicit_execute_route_runs_ario_agent_then_returns_to_qwen(monkeypatch, tmp_path):
+@pytest.mark.parametrize("mode", ["success", "token_hold", "character_hold", "inference_hold", "completion_hold"])
+def test_explicit_execute_route_runs_ario_agent_then_returns_to_qwen(monkeypatch, tmp_path, mode):
     from research import ario_qwen_planner_adapter as planner_adapter
 
     captured = []
-    monkeypatch.setattr(
-        repository_dialogue.context_budget,
-        "preflight_prompt_tokens",
-        lambda *args, **kwargs: {"status": "WITHIN_BUDGET", "prompt_tokens": 100},
-    )
+    preflights = []
+    calls = []
+    def fake_preflight(messages, *args, **kwargs):
+        preflights.append((messages, kwargs))
+        if len(preflights) == 2 and mode == "token_hold":
+            raise repository_dialogue.context_budget.PlannerContextPreflightError(
+                "HOLD_PLANNER_CONTEXT_BUDGET", {"prompt_tokens": 99999}
+            )
+        return {"status": "WITHIN_BUDGET", "prompt_tokens": 100}
+    monkeypatch.setattr(repository_dialogue.context_budget, "preflight_prompt_tokens", fake_preflight)
     execution = {
         "workflow_id": "ARIO-QWEN-EXEC-123",
         "status": "COMPLETED",
@@ -447,6 +456,8 @@ def test_explicit_execute_route_runs_ario_agent_then_returns_to_qwen(monkeypatch
                                 "path": "implementation/ario_workflow.py",
                                 "start_line": 1,
                                 "next_start_line": 3,
+                                "truncated": False,
+                                "content": "def specimen():\n    return 1\n" if mode != "character_hold" else "x" * 30_001,
                             },
                         }]
                     },
@@ -476,13 +487,15 @@ def test_explicit_execute_route_runs_ario_agent_then_returns_to_qwen(monkeypatch
         })
         if len(captured) == 1:
             return _planner_response(), "stop"
-        return "The executed workflow and its test result support a bounded review.", "stop"
+        if mode == "inference_hold":
+            raise RuntimeError("simulated review transport failure")
+        return "The executed workflow and its test result support a bounded review.", ("length" if mode == "completion_hold" else "stop")
 
     monkeypatch.setattr(repository_dialogue, "ORIGINAL_INFER", fake_infer)
     monkeypatch.setattr(
         planner_adapter,
         "execute_readonly_plan",
-        lambda *args, **kwargs: execution,
+        lambda *args, **kwargs: (calls.append(True) or execution),
     )
     monkeypatch.setenv("GITHUB_RUN_ID", "123")
     monkeypatch.setenv("RUNNER_TEMP", str(tmp_path))
@@ -497,7 +510,25 @@ def test_explicit_execute_route_runs_ario_agent_then_returns_to_qwen(monkeypatch
         dialogue.CURRENT_COGNITIVE_MEMORY_CONTEXT = old_memory
 
     assert reason == "stop"
-    assert len(captured) == 2
+    assert len(calls) == 1
+    assert len(captured) == (2 if mode in ("success", "inference_hold", "completion_hold") else 1)
+    assert len(preflights) == (1 if mode == "character_hold" else 2)
+    manifest = json.loads((tmp_path / "ario-planner-context-123.json").read_text())
+    if mode != "success":
+        assert "Qwen post-execution review · HOLD" in reply
+        assert "Ario Agent / Workflow execution receipt" in reply
+        assert "COMPLETED" in reply
+        assert "NOT REQUESTED" not in reply
+        assert manifest["execution_review"]["status"] == "HOLD"
+        return
+    assert manifest["execution_review"]["status"] == "RESPONSE_RECEIVED"
+    assert manifest["execution_review"]["completion_integrity"] == "PASS"
+    assert preflights[1][0] == [
+        {"role": "system", "content": captured[1]["system_prompt"]}, *captured[1]["messages"]
+    ]
+    assert "prior_dialogue_memory" in manifest["execution_review"]
+    assert "ARIO_MEMORY_SENTINEL" not in captured[1]["messages"][0]["content"]
+    assert "def specimen():\n    return 1\n" in captured[1]["messages"][0]["content"]
     planner_payload = json.loads(captured[0]["messages"][0]["content"])
     assert planner_payload["cognitive_dialogue_memory"] == "ARIO_MEMORY_SENTINEL"
     assert planner_payload["limits"]["owner_execution_request"] == "EXPLICIT_READ_ONLY_EXECUTION"
@@ -511,3 +542,27 @@ def test_explicit_execute_route_runs_ario_agent_then_returns_to_qwen(monkeypatch
     assert "ARIO-QWEN-EXEC-123" in reply
     assert "Ledger SHA-256" in reply
     assert "Repository writes: NONE" in reply
+
+
+def test_execution_review_preserves_source_framing_and_unknown_fields():
+    read = {"step_id": "read", "tool": "read_text", "status": "SUCCEEDED",
+            "observation": {"path": "implementation/ario_workflow.py", "start_line": 9,
+                            "next_start_line": 10, "truncated": True, "content": "line\n"}}
+    test = {"step_id": "test", "tool": "run_tests", "status": "FAILED",
+            "observation": {"exit_code": 1, "stdout": "private prefix\n1 failed\n", "stderr": ""}}
+    execution = {"workflow_id": "ARIO-QWEN-EXEC-42", "status": "STOPPED",
+                 "result": {"stages": [{"stage_id": "stage", "status": "STOPPED",
+                                        "task_result": {"steps": [read, test]}}]}}
+    packet, manifest = repository_dialogue._execution_review_packet("review", execution)
+    assert packet.endswith("\n[S1]\nline\n")
+    assert "STOPPED" in packet and '"FAILED",1,"1 failed",0' in packet
+    assert "private prefix" not in packet
+    assert manifest["source_spans"][0][-1] == hashlib.sha256(b"line\n").hexdigest()
+    assert manifest["test_stream_bindings"][0][2] == hashlib.sha256(b"private prefix\n1 failed\n").hexdigest()
+    assert manifest["ledger_sha256"] is None
+    read["observation"]["content"] = "[S1]"
+    with pytest.raises(ValueError, match="HOLD_EXECUTION_REVIEW_SOURCE_MARKER_COLLISION"):
+        repository_dialogue._execution_review_packet("review", execution)
+    del read["observation"]["content"]
+    with pytest.raises(ValueError, match="HOLD_EXECUTION_REVIEW_SOURCE_CONTENT_MISSING"):
+        repository_dialogue._execution_review_packet("review", execution)

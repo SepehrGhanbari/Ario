@@ -577,14 +577,15 @@ def execute_readonly_plan(
     }
 
 
-def render_plan_report(plan: dict[str, Any]) -> str:
+def render_plan_report(plan: dict[str, Any], *, execute_requested: bool = False) -> str:
     """Render a clear human-readable Planner decision without implying execution."""
     status = plan.get("status")
     lines = [
         "## Ario Planner · Qwen 14B",
         f"**Status:** {status}",
         f"**Goal:** {plan.get('goal', '')}",
-        "**Execution:** NOT REQUESTED · NOT STARTED",
+        ("**Execution:** REQUESTED · NOT STARTED (plan-stage snapshot)"
+         if execute_requested else "**Execution:** NOT REQUESTED · NOT STARTED"),
         "**Action authorization:** NONE",
         "**Claim truth:** UNKNOWN",
     ]
