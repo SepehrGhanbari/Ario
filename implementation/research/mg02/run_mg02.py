@@ -80,8 +80,9 @@ def http_json(path, payload, timeout=180, capture=None):
 
 class BridgeHTTP:
     """Wire-only adapter, no reasoning, no output repair, no execution."""
-    def __init__(self, out):
+    def __init__(self, out, presentation_transform=None):
         self.out = out
+        self.presentation_transform = presentation_transform
         self.label = ""
         self.calls = 0
         self.last = None
@@ -112,7 +113,14 @@ class BridgeHTTP:
                     folder = parent.out / "wire" / parent.label
                     folder.mkdir(parents=True, exist_ok=False)
                     (folder / "native_request.json").write_bytes(raw)
-                    payload = {"model": MODEL, "messages": request["messages"],
+                    messages = request["messages"]
+                    if parent.presentation_transform is not None:
+                        messages = parent.presentation_transform(parent.label, copy.deepcopy(messages))
+                        if (not isinstance(messages, list) or len(messages) != len(request["messages"])
+                                or any(a != b for a,b in zip(messages[1:], request["messages"][1:]))
+                                or messages[0]["role"] != request["messages"][0]["role"]):
+                            raise ValueError("presentation intervention changed non-system data")
+                    payload = {"model": MODEL, "messages": messages,
                                "temperature": 0, "seed": SEED, "top_p": 1,
                                "max_tokens": MAX_OUTPUT, "stream": False,
                                "cache_prompt": False,
@@ -184,6 +192,8 @@ def make_workspace(root, family, priorities=None):
             "equipment": ["sensor calibration", "instrument timeout"],
             "seals": ["seal pressure", "seal temperature"],
             "inventory": ["stock count", "lot reconciliation"],
+            "valves": ["flow boundary", "valve seal"],
+            "shipment": ["shipping label", "shipment weight"],
         }[family]
         for i, (implementation, test) in enumerate(PAIRS):
             # Synthetic *stimuli*, not the imported Runtime. Same allowed paths,
