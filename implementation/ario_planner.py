@@ -1934,7 +1934,7 @@ def request_plan(
             report["model_transport_receipt"] = {
                 "status": "HOST_ADAPTER_REPORTED_NOT_PROVEN_MODEL_USE",
                 "sha256": hashlib.sha256(receipt_bytes).hexdigest(),
-                "record": json.loads(receipt_bytes),
+                "record": loads_bounded(receipt_bytes.decode("utf-8"), object_pairs_hook=_inspection_unique_pairs),
             }
         if respect_choice:
             report["response_sha256"] = hashlib.sha256(raw).hexdigest()
