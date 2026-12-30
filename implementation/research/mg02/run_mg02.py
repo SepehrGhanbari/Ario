@@ -61,7 +61,7 @@ def dump(path, value):
                                 default=str, allow_nan=False).encode("utf-8") + b"\n")
 
 
-def http_json(path, payload, timeout=180):
+def http_json(path, payload, timeout=180, capture=None):
     request = urllib.request.Request(BASE + path, data=canonical(payload),
                                      headers={"Content-Type": "application/json"}, method="POST")
     opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
@@ -69,6 +69,8 @@ def http_json(path, payload, timeout=180):
         raw = reply.read(8_000_001)
     if len(raw) > 8_000_000:
         raise ValueError("oversize llama response")
+    if capture is not None:
+        capture.write_bytes(raw)
     return loads_bounded(raw.decode("utf-8"))
 
 
@@ -111,7 +113,7 @@ class BridgeHTTP:
                                "max_tokens": MAX_OUTPUT, "stream": False,
                                "cache_prompt": False,
                                "response_format": planner_response_format(request["format"])}
-                    dump(folder / "llama_request.json", payload)
+                    (folder / "llama_request.json").write_bytes(canonical(payload))
                     parent.last = {"label": parent.label, "native_sha256": hash_bytes(raw),
                                    "llama_request_sha256": hash_bytes(canonical(payload))}
                     template = http_json("/apply-template", payload)
@@ -124,7 +126,8 @@ class BridgeHTTP:
                     if count != len(tokens) or count + MAX_OUTPUT + RESERVE > CTX:
                         raise ValueError("exact preflight mismatch or context HOLD")
                     started = time.monotonic()
-                    actual = http_json("/v1/chat/completions", payload, timeout=300)
+                    actual = http_json("/v1/chat/completions", payload, timeout=300,
+                                       capture=folder / "llama_response.raw.json")
                     dump(folder / "llama_response.json", actual)
                     chosen = actual["choices"][0]
                     finish = chosen.get("finish_reason")
