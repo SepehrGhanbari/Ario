@@ -5,7 +5,7 @@ from research import ario_semantic_critique
 
 
 def test_guidance_allows_positive_negative_and_open_conclusions():
-    text = guidance.OPEN_INQUIRY_GUIDANCE
+    text = " ".join(guidance.OPEN_INQUIRY_GUIDANCE.split())
     assert "affirmative, negative, or agnostic conclusion" in text
     assert "positive or negative hypotheses" in text
     assert "When the argument and evidence support an affirmative conclusion" in text
@@ -14,7 +14,7 @@ def test_guidance_allows_positive_negative_and_open_conclusions():
 
 
 def test_guidance_rejects_routine_disclaimer_insertion_not_specific_evidence_limits():
-    text = guidance.OPEN_INQUIRY_GUIDANCE
+    text = " ".join(guidance.OPEN_INQUIRY_GUIDANCE.split())
     assert "Do not append formulaic disclaimers" in text
     assert "when it materially affects the specific claim" in text
     assert "state precisely what the limitation does and does not affect" in text
