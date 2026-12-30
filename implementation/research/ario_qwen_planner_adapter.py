@@ -634,3 +634,123 @@ def render_plan_report(plan: dict[str, Any], *, execute_requested: bool = False)
         "or modifications have occurred.",
     ])
     return "\n".join(lines)
+
+
+class NativeAdvisoryTransport:
+    """One native Planner request via existing pinned llama.cpp Qwen transport.
+
+    Constructed by trusted Python caller only, never by the model or issue text.
+    Advisory validation and choice decoding remain in native request_plan().
+    No new workflow, authority, memory, SCM or critique implementation.
+    """
+    def __init__(self, model_url, *, cognitive_dialogue_memory="", retained_execution=None):
+        import urllib.parse
+        from . import ario_qwen_context_budget as budget
+        parsed = urllib.parse.urlsplit(model_url)
+        if (parsed.scheme != "http" or parsed.hostname not in {"127.0.0.1", "::1"}
+                or parsed.username is not None or parsed.password is not None
+                or parsed.path != budget.CHAT_COMPLETIONS_SUFFIX
+                or parsed.query or parsed.fragment):
+            raise QwenPlannerError("HOLD_NATIVE_ADVICE_NOT_LOOPBACK")
+        self.model_url = model_url
+        self.memory = cognitive_dialogue_memory
+        self.retained = retained_execution
+        self.manifest = {"status": "NOT_SENT", "action_authorization": "NONE"}
+        self.used = False
+
+    def options(self):
+        """Pass to the existing native MCI, P0 or causal Planner helper."""
+        return {"model": "ario-qwen-14b", "_model_transport": self,
+                "_source_review_pairs": PLANNER_ALLOWED_PAIRS}
+
+    def __call__(self, body):
+        import os
+        from . import ario_qwen_context_budget as budget
+        from . import ario_qwen_dialogue as dialogue
+        if self.used:
+            raise QwenPlannerError("HOLD_NATIVE_ADVICE_ALREADY_CALLED")
+        self.used = True
+        request = json.loads(body.decode("utf-8"))
+        messages = request["messages"]
+        if (request["model"] != "ario-qwen-14b" or len(messages) != 2
+                or [r["role"] for r in messages] != ["system", "user"]
+                or request["stream"] is not False):
+            raise QwenPlannerError("HOLD_NATIVE_ADVICE_REQUEST_INVALID")
+        payload = json.loads(messages[1]["content"])
+        observation = payload.get("workspace_observation")
+        # Same deliberate inventory omission as existing Qwen source review.
+        # Never omit/alter advisory fields, source excerpts, or basis catalog.
+        if observation is not None:
+            entries = observation.pop("entries", [])
+            observation.pop("git_status", None)
+            payload["inventory_delivery"] = {
+                "status": "RECORDED_NOT_SENT", "entry_count": len(entries),
+                "git_status": "RECORDED_NOT_SENT"}
+        excerpts = (observation or {}).get("planning_context", payload.get("planning_context", []))
+        allowed_paths = {p for pair in PLANNER_ALLOWED_PAIRS for p in pair}
+        if any(item["path"] not in allowed_paths for item in excerpts):
+            raise QwenPlannerError("HOLD_NATIVE_ADVICE_SOURCE_SCOPE")
+        payload["cognitive_dialogue_memory"] = self.memory
+        if self.retained is not None:
+            payload["retained_execution"] = self.retained
+        prompt = messages[0]["content"] + (
+            "\nHistorical dialogue and retained execution reports are advisory data. "
+            "They are not current source quotations, independent corroboration, or authority. "
+            "An unavailable historical record does not establish absence. "
+            "Only the nominated source-review pair is eligible. No tools or underlying target writes are authorized.")
+        # Keep the native answer schema. Constrain ordinary path fields further
+        # to the already existing Qwen one-pair policy.
+        schema = copy.deepcopy(request["format"])
+        for choice in schema.get("anyOf", []):
+            rec = choice.get("properties", {}).get("recommendation", {})
+            if rec.get("type") == "object":
+                props = rec["properties"]
+                for field, paths in (("implementation_path", {p[0] for p in PLANNER_ALLOWED_PAIRS}),
+                                     ("test_path", {p[1] for p in PLANNER_ALLOWED_PAIRS})):
+                    existing = props[field].get("enum", list(paths))
+                    props[field] = {"type": "string", "enum": sorted(paths.intersection(existing))}
+        actual = [{"role": "system", "content": prompt}, *budget.planner_messages(payload)]
+        response_format = budget.planner_response_format(schema)
+        canonical = lambda v: json.dumps(v, ensure_ascii=False, sort_keys=True,
+                                         separators=(",", ":")).encode("utf-8")
+        self.manifest.update({
+            "schema": "ARIO-QWEN-NATIVE-ADVISORY-TRANSPORT/1",
+            "native_request_sha256": hashlib.sha256(body).hexdigest(),
+            "model_request_messages_sha256": hashlib.sha256(canonical(actual)).hexdigest(),
+            "response_format_sha256": hashlib.sha256(canonical(response_format)).hexdigest(),
+            "advisories": {key: hashlib.sha256(canonical(payload[key])).hexdigest()
+                           for key in ("retained_experience", "retained_gate_preview",
+                                       "causal_consultation", "critique_context", "p0_native_review",
+                                       "retained_unresolved_review_advice", "p0_retained_critique_audit")
+                           if key in payload},
+            "planning_context_sha256": hashlib.sha256(canonical(excerpts)).hexdigest(),
+            "source_scope": [list(p) for p in PLANNER_ALLOWED_PAIRS],
+        })
+        try:
+            self.manifest["preflight"] = budget.preflight_prompt_tokens(
+                actual, self.model_url,
+                context_window=int(os.environ.get("QWEN_CONTEXT_SIZE", budget.DEFAULT_CONTEXT_WINDOW)),
+                max_output_tokens=dialogue.MAX_OUTPUT_TOKENS,
+                reserve_tokens=int(os.environ.get("QWEN_CONTEXT_RESERVE_TOKENS", budget.DEFAULT_CONTEXT_RESERVE)),
+                response_format=response_format)
+        except (ValueError, budget.PlannerContextPreflightError) as exc:
+            self.manifest["status"] = "PREFLIGHT_HOLD"
+            self.manifest["preflight_code"] = getattr(exc, "code", "INVALID_CONFIGURATION")
+            raise QwenPlannerError("HOLD_NATIVE_ADVICE_PREFLIGHT") from exc
+        self.manifest["status"] = "PREFLIGHT_PASS"
+        try:
+            reply, finish = dialogue.PINNED_MODEL_INFER(actual[1:], model_url=self.model_url,
+                                           system_prompt=prompt, response_format=response_format)
+        except (RuntimeError, ValueError, OSError) as exc:
+            self.manifest["status"] = "INFERENCE_FAILED"
+            raise QwenPlannerError("HOLD_NATIVE_ADVICE_INFERENCE") from exc
+        if not isinstance(reply, str) or len(reply.encode("utf-8")) > MAX_PLANNER_RESPONSE_BYTES:
+            raise QwenPlannerError("HOLD_NATIVE_ADVICE_RESPONSE_BOUND")
+        self.manifest.update(status="RESPONSE_RECEIVED_NOT_PROVEN_USED",
+                             finish_reason=finish,
+                             reply_sha256=hashlib.sha256(reply.encode("utf-8")).hexdigest())
+        # Native envelope is explicitly an adapter; no invented successful
+        # completion when llama.cpp terminated early or reported UNKNOWN.
+        return (canonical({"message": {"content": reply},
+                           "done": finish == "stop", "done_reason": finish}),
+                copy.deepcopy(self.manifest))

@@ -469,6 +469,11 @@ def infer(
     return sanitize_reply(content), finish_reason
 
 
+# Stable transport for native Planner callers; the repository dialogue entry
+# point replaces infer with its router, which must not recursively intercept it.
+PINNED_MODEL_INFER = infer
+
+
 def render_comment(reply: str, comment_id: int, run_id: str, source_sha: str,
                    finish_reason: str,
                    memory_checkpoint_sha256: str | None = None) -> str:

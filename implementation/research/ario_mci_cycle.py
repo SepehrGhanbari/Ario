@@ -120,7 +120,8 @@ def run_step(*, goal, workspace, ledger, experience_dir,
              critique_store=None, critique_snapshot=None, critique_subject=None,
              critique_refs=None, critique_query=None, prior_critique_choice=None, prior_critique_choices=(),
              revise=False, model=planner.DEFAULT_MODEL,
-             ollama_url=planner.DEFAULT_OLLAMA_URL, timeout=300):
+             ollama_url=planner.DEFAULT_OLLAMA_URL, timeout=300,
+             _model_transport=None, _source_review_pairs=None):
     """One bounded native attempt; return explicit choice/decision/outcome IDs.
 
     Caller explicitly nominates the report snapshot and prior outcome. A
@@ -248,7 +249,8 @@ def run_step(*, goal, workspace, ledger, experience_dir,
                 p0_native_review=review, causal_consultation=value,
                 critique_context=critique_bundle, prior_critique_assessment=previous_assessment,
                 _planning_observation=planning_observation, _rere_review_advice=rere_advice,
-                _p0_critique_handoff=p0_handoff, _p0_compact_review=p0_compact_review)
+                _p0_critique_handoff=p0_handoff, _p0_compact_review=p0_compact_review,
+                _model_transport=_model_transport, _source_review_pairs=_source_review_pairs)
         except planner.PlannerChoiceEnded as exc:
             choice.update(exc.report)
             return save_choice(exc.report["state"])
