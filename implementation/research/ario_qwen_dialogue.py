@@ -33,6 +33,7 @@ DEFAULT_MODEL_URL = "http://127.0.0.1:18080/v1/chat/completions"
 # One GitHub Actions process handles one serialized issue turn.
 # The memory bridge is populated from the retained issue-comment event ledger.
 CURRENT_COGNITIVE_MEMORY_CONTEXT = ""
+CURRENT_RETAINED_EXECUTION = None
 
 MAX_API_BYTES = 8_000_000
 MAX_DIALOGUE_COMMENT_PAGES = 51
@@ -536,7 +537,7 @@ def render_hold_comment(comment_id: int, run_id: str, source_sha: str,
 
 def run(event: dict[str, Any], token: str, run_id: str, source_sha: str,
         model_url: str = DEFAULT_MODEL_URL) -> str:
-    global CURRENT_COGNITIVE_MEMORY_CONTEXT
+    global CURRENT_COGNITIVE_MEMORY_CONTEXT, CURRENT_RETAINED_EXECUTION
     issue_number, comment_id, _ = validate_event(event)
     comments = fetch_all_dialogue_comments(token)
     if already_replied(comments, comment_id):
@@ -567,10 +568,20 @@ def run(event: dict[str, Any], token: str, run_id: str, source_sha: str,
         sort_keys=True,
     ))
     CURRENT_COGNITIVE_MEMORY_CONTEXT = memory_context
+    from .ario_qwen_planner_adapter import parse_planner_command, parse_execution_command
+    from .ario_qwen_retained_execution import load_prior
     try:
+        try:
+            planning = (parse_planner_command(messages[-1]["content"]) is not None
+                        or parse_execution_command(messages[-1]["content"]) is not None)
+        except ValueError:
+            planning = False  # Existing route owns malformed-command handling.
+        if planning:
+            CURRENT_RETAINED_EXECUTION = load_prior(comments, event["comment"], comment_id, token)
         reply, finish_reason = infer(messages, model_url)
     finally:
         CURRENT_COGNITIVE_MEMORY_CONTEXT = ""
+        CURRENT_RETAINED_EXECUTION = None
 
     completion_errors = validate_generated_completion(reply, finish_reason)
     if completion_errors:
