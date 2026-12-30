@@ -180,6 +180,93 @@ def test_qwen_planner_rejects_evidence_from_outside_selected_pair(tmp_path):
         )
 
 
+def test_planner_choice_diagnostic_preserves_codes_without_free_text():
+    report = {
+        "state": "PAUSED_FOR_REVIEW",
+        "reason": "UNRESOLVED_DECISION_CONTEXT",
+        "reported_reason": "MODEL_PRIVATE_REASON_SHOULD_NOT_BE_STORED",
+        "deliberation": {
+            "status": "UNRESOLVED",
+            "kind": "ORDINARY",
+            "diagnostic": None,
+            "basis": None,
+            "decision_context": {
+                "status": "UNRESOLVED",
+                "diagnostic": "DECISION_CONTEXT_EVIDENCE_NOT_IN_SENT_CONTEXT",
+                "evidence_state": "SUFFICIENT",
+                "inaction_cost": "LOW",
+                "target_reversibility": "NOT_APPLICABLE",
+                "target_impact": "LOW",
+                "evidence_refs": [{
+                    "path": "implementation/ario_workflow.py",
+                    "quote": "MODEL_PRIVATE_EXACT_QUOTE_SHOULD_NOT_BE_STORED",
+                }],
+                "conflict_summary": "MODEL_PRIVATE_CONFLICT_TEXT_SHOULD_NOT_BE_STORED",
+            },
+        },
+    }
+
+    diagnostic = adapter.planner_choice_diagnostic(report)
+    serialized = json.dumps(diagnostic, ensure_ascii=False)
+
+    assert diagnostic["choice"]["reason"] == "UNRESOLVED_DECISION_CONTEXT"
+    assert diagnostic["deliberation"]["status"] == "UNRESOLVED"
+    assert diagnostic["deliberation"]["decision_context"]["diagnostic"] == (
+        "DECISION_CONTEXT_EVIDENCE_NOT_IN_SENT_CONTEXT"
+    )
+    assert diagnostic["deliberation"]["decision_context"]["evidence_refs"][0]["quote"]["sha256"]
+    assert diagnostic["free_text_persisted"] is False
+    assert diagnostic["raw_model_response_persisted"] is False
+    assert "MODEL_PRIVATE_REASON_SHOULD_NOT_BE_STORED" not in serialized
+    assert "MODEL_PRIVATE_EXACT_QUOTE_SHOULD_NOT_BE_STORED" not in serialized
+    assert "MODEL_PRIVATE_CONFLICT_TEXT_SHOULD_NOT_BE_STORED" not in serialized
+
+
+def test_prepare_plan_attaches_bounded_diagnostic_when_deliberation_pauses(tmp_path, monkeypatch):
+    root = make_workspace(tmp_path)
+    diagnostic_report = {
+        "state": "PAUSED_FOR_REVIEW",
+        "reason": "UNRESOLVED_DECISION_CONTEXT",
+        "deliberation": {
+            "status": "UNRESOLVED",
+            "kind": "ORDINARY",
+            "basis": None,
+            "diagnostic": None,
+            "decision_context": {
+                "status": "UNRESOLVED",
+                "diagnostic": "DECISION_CONTEXT_EVIDENCE_NOT_IN_SENT_CONTEXT",
+                "evidence_state": "SUFFICIENT",
+                "inaction_cost": "LOW",
+                "target_reversibility": "NOT_APPLICABLE",
+                "target_impact": "LOW",
+                "evidence_refs": [],
+            },
+        },
+    }
+
+    def pause(*args, report, **kwargs):
+        report.update(diagnostic_report)
+        raise ario_planner.PlannerChoiceEnded(dict(report))
+
+    monkeypatch.setattr(ario_planner, "_deliberative_recommendation", pause)
+    with __import__("pytest").raises(
+        adapter.QwenPlannerError, match="HOLD_PLANNER_PAUSED_OR_DELIBERATION_UNRESOLVED"
+    ) as caught:
+        adapter.prepare_plan(
+            "Review planner runtime safety",
+            json.dumps({"intent": "CONTINUE", "reason": "Use current evidence."}),
+            root,
+        )
+
+    assert caught.value.code == "HOLD_PLANNER_PAUSED_OR_DELIBERATION_UNRESOLVED"
+    assert caught.value.diagnostic["choice"]["reason"] == "UNRESOLVED_DECISION_CONTEXT"
+    assert caught.value.diagnostic["deliberation"]["decision_context"]["diagnostic"] == (
+        "DECISION_CONTEXT_EVIDENCE_NOT_IN_SENT_CONTEXT"
+    )
+    assert caught.value.diagnostic["workflow_created"] is False
+    assert caught.value.diagnostic["execution_started"] is False
+
+
 def test_qwen_planner_rejects_missing_current_source_quote(tmp_path):
     root = make_workspace(tmp_path)
     proposal = context_for(root)

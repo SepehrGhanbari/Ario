@@ -29,7 +29,107 @@ PLANNER_ALLOWED_PAIRS = (
 
 
 class QwenPlannerError(ValueError):
-    """Fail-closed Qwen-to-Ario Planner handoff error."""
+    """Fail-closed Qwen-to-Ario Planner handoff error with optional safe diagnostics."""
+
+    def __init__(self, code: str, *, diagnostic: dict[str, Any] | None = None):
+        super().__init__(code)
+        self.code = code
+        self.diagnostic = diagnostic
+
+
+def planner_choice_diagnostic(report: dict[str, Any]) -> dict[str, Any]:
+    """Extract bounded, non-free-text Planner diagnostics from a paused choice.
+
+    This deliberately excludes model-authored reasons, exact source quotations,
+    replacement claims, conflict summaries, and reconsideration-trigger text.
+    It records only validator states/codes plus hashes and lengths of quotations.
+    """
+    allowed_paths = {path for pair in PLANNER_ALLOWED_PAIRS for path in pair}
+    states = {"PAUSED_FOR_REVIEW", "STOPPED_BY_AGENT_OUTPUT", "RUNNING"}
+    kinds = {"ORDINARY", "DISSENT", "CORRECTION", "INITIATIVE", "NO_USEFUL_WORK"}
+    evidence_states = {"SUFFICIENT", "INCOMPLETE", "CONFLICTING", "UNKNOWN"}
+    inaction_costs = {"LOW", "MATERIAL", "HIGH", "UNKNOWN"}
+    reversibilities = {"REVERSIBLE", "COSTLY_TO_REVERSE", "IRREVERSIBLE", "NOT_APPLICABLE"}
+    impacts = {"LOW", "MODERATE", "HIGH", "CRITICAL", "UNKNOWN"}
+
+    def selected(value, allowed):
+        return value if type(value) is str and value in allowed else None
+
+    def diagnostic_code(value):
+        return value if type(value) is str and re.fullmatch(r"[A-Z][A-Z0-9_]{0,79}", value) else None
+
+    def quote_fingerprint(value):
+        if type(value) is not str:
+            return None
+        raw = value.encode("utf-8")
+        return {"characters": len(value), "sha256": hashlib.sha256(raw).hexdigest()}
+
+    deliberation = report.get("deliberation")
+    if type(deliberation) is not dict:
+        deliberation = {}
+    decision_context = deliberation.get("decision_context")
+    if type(decision_context) is not dict:
+        decision_context = {}
+
+    basis = deliberation.get("basis")
+    if basis is None:
+        basis_info = {"status": "ABSENT"}
+    elif type(basis) is dict:
+        path = basis.get("path")
+        quote = basis.get("quote")
+        basis_info = {
+            "status": "PRESENT",
+            "path": path if type(path) is str and path in allowed_paths else "OUTSIDE_ALLOWED_PAIR",
+            "quote": quote_fingerprint(quote),
+        }
+    else:
+        basis_info = {"status": "INVALID_SHAPE"}
+
+    evidence_refs = decision_context.get("evidence_refs")
+    safe_refs = []
+    if type(evidence_refs) is list:
+        for item in evidence_refs[:4]:
+            if type(item) is not dict:
+                safe_refs.append({"status": "INVALID_SHAPE"})
+                continue
+            path = item.get("path")
+            quote = item.get("quote")
+            safe_refs.append({
+                "path": path if type(path) is str and path in allowed_paths else "OUTSIDE_ALLOWED_PAIR",
+                "quote": quote_fingerprint(quote),
+            })
+
+    return {
+        "schema": "ARIO-QWEN-PLANNER-VALIDATION-DIAGNOSTIC/0.1",
+        "status": "HOLD",
+        "stage": "PLANNER_DELIBERATION",
+        "choice": {
+            "state": selected(report.get("state"), states),
+            "reason": diagnostic_code(report.get("reason")),
+        },
+        "deliberation": {
+            "status": diagnostic_code(deliberation.get("status")),
+            "kind": selected(deliberation.get("kind"), kinds),
+            "diagnostic": diagnostic_code(deliberation.get("diagnostic")),
+            "basis": basis_info,
+            "decision_context": {
+                "status": diagnostic_code(decision_context.get("status")),
+                "diagnostic": diagnostic_code(decision_context.get("diagnostic")),
+                "evidence_state": selected(decision_context.get("evidence_state"), evidence_states),
+                "inaction_cost": selected(decision_context.get("inaction_cost"), inaction_costs),
+                "target_reversibility": selected(
+                    decision_context.get("target_reversibility"), reversibilities
+                ),
+                "target_impact": selected(decision_context.get("target_impact"), impacts),
+                "evidence_refs": safe_refs,
+            },
+        },
+        "free_text_persisted": False,
+        "raw_model_response_persisted": False,
+        "workflow_created": False,
+        "execution_started": False,
+        "action_authorization": "NONE",
+    }
 
 
 def parse_planner_command(prompt: str) -> str | None:
@@ -191,8 +291,16 @@ def prepare_plan(
             stopped.get("state") != "STOPPED_BY_AGENT_OUTPUT"
             or stopped.get("reason") != "AUTHORITATIVE_STOP"
         ):
+            diagnostic = planner_choice_diagnostic(stopped)
+            response_bytes = reply.encode("utf-8")
+            diagnostic["model_response"] = {
+                "sha256": hashlib.sha256(response_bytes).hexdigest(),
+                "bytes": len(response_bytes),
+                "raw_response_persisted": False,
+            }
             raise QwenPlannerError(
-                "HOLD_PLANNER_PAUSED_OR_DELIBERATION_UNRESOLVED"
+                "HOLD_PLANNER_PAUSED_OR_DELIBERATION_UNRESOLVED",
+                diagnostic=diagnostic,
             ) from exc
         return {
             "status": "PLANNER_STOPPED",
