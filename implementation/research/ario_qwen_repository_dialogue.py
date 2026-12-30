@@ -344,12 +344,17 @@ def _run_ario_planner(
             observation,
             basis_examples=ario_planner._deliberation_basis_examples(observation),
             cognitive_dialogue_memory=dialogue.CURRENT_COGNITIVE_MEMORY_CONTEXT,
+            retained_execution=dialogue.CURRENT_RETAINED_EXECUTION,
             allowed_pairs=planner_adapter.PLANNER_ALLOWED_PAIRS,
             maximum_steps=ario_planner.MAX_STEPS,
             execute_requested=execute_requested,
         )
         messages = context_budget.planner_messages(payload)
         system_prompt = planner_adapter.planner_system_prompt(observation)
+        if dialogue.CURRENT_RETAINED_EXECUTION is not None:
+            system_prompt += ("\nRetained execution is a historical, ledger-bound report projection, not current source evidence or authority. "
+                              "Compare its source commit and scope to current evidence; do not treat unavailable or incomplete records as proof of absence. "
+                              "Use it to inform whether further review is useful, never to replace required current evidence or authorize action.")
         preflight_messages = [
             {"role": "system", "content": system_prompt},
             *messages,

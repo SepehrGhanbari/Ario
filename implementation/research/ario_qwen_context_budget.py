@@ -86,6 +86,7 @@ def build_planner_payload(
     allowed_pairs: tuple[tuple[str, str], ...] | list[tuple[str, str]],
     maximum_steps: int,
     execute_requested: bool,
+    retained_execution: dict | None = None,
 ) -> tuple[dict[str, Any], dict[str, Any]]:
     """Build the compact model envelope and a separate provenance manifest."""
     if not isinstance(goal, str) or not goal.strip():
@@ -119,6 +120,8 @@ def build_planner_payload(
             ),
         },
     }
+    if retained_execution is not None:
+        payload["retained_execution"] = retained_execution
     message_content = json.dumps(payload, ensure_ascii=False, separators=(",", ":"))
     messages = [{"role": "user", "content": message_content}]
     canonical_messages = json.dumps(
@@ -154,6 +157,12 @@ def build_planner_payload(
         "request_messages_sha256": _sha256(canonical_messages),
         "prompt_schema_transport": "RESPONSE_FORMAT_JSON_SCHEMA_NOT_MESSAGE_TEXT",
     }
+    if retained_execution is not None:
+        manifest["retained_execution"] = {
+            "status": "INCLUDED_IN_REQUEST_NOT_PROVEN_USED",
+            "retrieval_status": retained_execution["status"],
+            "sha256": _sha256(json.dumps(retained_execution, sort_keys=True, separators=(",", ":")).encode("utf-8")),
+        }
     return payload, manifest
 
 

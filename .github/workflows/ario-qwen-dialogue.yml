@@ -26,6 +26,7 @@ jobs:
       contents: read
       issues: write
       pull-requests: read
+      actions: read # Read only the nominated prior execution artifact.
     steps:
       - name: Check out the default-branch research snapshot
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
