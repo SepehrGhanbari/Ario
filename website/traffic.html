@@ -1,56 +1,37 @@
 <!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Ario — Public GitHub traffic snapshot</title>
-<meta name="description" content="Dated, bounded and non-identifying GitHub repository traffic summary. Not live or all-time.">
-<link rel="canonical" href="https://ario-research-independent.vercel.app/traffic.html">
-</head>
-<body>
-<main>
-<p><a href="/">Ario project home</a> · <a href="/progress.html">Research progress and evidence</a></p>
-<h1>Ario GitHub traffic — historical snapshot</h1>
-<p><strong>Newer public dashboard:</strong> <a href="https://ario-public-traffic.vercel.app/">Ario public traffic charts and observed totals</a> (dated published snapshot; not real-time).</p>
-<p><strong>Frozen snapshot, NOT a live dashboard.</strong> Captured 2026-11-04T11:49:03.529562Z UTC. Data covers the recorded UTC days 2026-10-21 through 2026-11-03. These are not all-time numbers.</p>
-<section aria-label="Observed totals">
-<h2>Observed GitHub activity</h2>
-<p>Repository clones (events): <strong>1,871</strong></p>
-<p>Page views: <strong>213</strong></p>
-<p>Observed UTC days: <strong>14</strong></p>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Ario — GitHub traffic archive</title><meta name="description" content="Bilingual cumulative recorded GitHub activity, monthly charts and coverage limitations."><link rel="canonical" href="https://ario-research-independent.vercel.app/traffic.html"></head><body><main>
+<nav aria-label="Navigation"><a href="/">Ario project home / خانه</a> · <a href="#en">English</a> · <a href="#fa" lang="fa">فارسی</a> · <a href="/progress.html">Research progress</a></nav>
+<h1>Ario GitHub traffic / آمار گیت‌هاب آریو</h1>
+<section lang="en" id="en">
+<h2>Cumulative Ario GitHub traffic</h2>
+<p>Latest recorded UTC day: 29 December 2026. Dated snapshot, not live.</p>
+<h3>Reconciled daily archive (70 days)</h3>
+<p>Repository clone events: <strong>87,933</strong> · Page views: <strong>1,942</strong></p>
+<p>Continuous coverage from 21 October to 29 December 2026; daily sums reconcile with the monthly report.</p>
+<h3>Separate historical report</h3>
+<p>Report dated 13 October 2026 (conversation transcription of an owner screenshot; exact UTC endpoints unknown and original screenshot not independently inspected). Clones: <strong>2,527</strong> · Views: <strong>135</strong>.</p>
+<p>Arithmetic sum of the two sources (daily archive + historical transcription; not an independently verified lifetime total): <strong>90,460 clones</strong> · <strong>2,077 views</strong>.</p>
+<h3>Monthly charts</h3>
+<figure><figcaption>Clone events — recorded daily data, 2026</figcaption><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 145" width="360" height="145" role="img" aria-label="Clone events"><title>Clone events</title><text x="4" y="22" font-size="12" fill="currentColor">Oct</text><rect x="72" y="8" width="3" height="20" fill="#2563eb"/><text x="268" y="22" font-size="12" fill="currentColor">947</text><text x="4" y="63" font-size="12" fill="currentColor">Nov</text><rect x="72" y="49" width="190" height="20" fill="#2563eb"/><text x="268" y="63" font-size="12" fill="currentColor">56,066</text><text x="4" y="104" font-size="12" fill="currentColor">Dec</text><rect x="72" y="90" width="105" height="20" fill="#2563eb"/><text x="268" y="104" font-size="12" fill="currentColor">30,920</text></svg></figure><figure><figcaption>Page views — recorded daily data, 2026</figcaption><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 145" width="360" height="145" role="img" aria-label="Page views"><title>Page views</title><text x="4" y="22" font-size="12" fill="currentColor">Oct</text><rect x="72" y="8" width="18" height="20" fill="#16856e"/><text x="268" y="22" font-size="12" fill="currentColor">98</text><text x="4" y="63" font-size="12" fill="currentColor">Nov</text><rect x="72" y="49" width="190" height="20" fill="#16856e"/><text x="268" y="63" font-size="12" fill="currentColor">1,035</text><text x="4" y="104" font-size="12" fill="currentColor">Dec</text><rect x="72" y="90" width="149" height="20" fill="#16856e"/><text x="268" y="104" font-size="12" fill="currentColor">809</text></svg></figure>
+<table><caption>Recorded daily buckets only; historical transcription excluded.</caption><thead><tr><th scope="col">UTC month</th><th scope="col">Observed days</th><th scope="col">Clones</th><th scope="col">Views</th></tr></thead><tbody><tr><th scope="row">2026-10</th><td>11</td><td>947</td><td>98</td></tr><tr><th scope="row">2026-11</th><td>30</td><td>56,066</td><td>1,035</td></tr><tr><th scope="row">2026-12</th><td>29</td><td>30,920</td><td>809</td></tr></tbody></table>
+<h3>Coverage and interpretation</h3>
+<p>Coverage before 21 October is incomplete, and this edition has no data after 29 December. Clones are repository retrieval events, not people or users; automation may contribute. Data comes from the owner's private GitHub Traffic API archive; arithmetic reconciliation is not an independent audit.</p>
 </section>
-<section>
-<h2>Daily reported counts</h2>
-<table>
-<caption>UTC buckets supplied by GitHub in the archived rolling 14-day window; not independently audited.</caption>
-<thead><tr><th scope="col">UTC day</th><th scope="col">Clones</th><th scope="col">Page views</th></tr></thead>
-<tbody><tr><th scope="row">2026-10-21</th><td>0</td><td>0</td></tr>
-<tr><th scope="row">2026-10-22</th><td>4</td><td>0</td></tr>
-<tr><th scope="row">2026-10-23</th><td>300</td><td>9</td></tr>
-<tr><th scope="row">2026-10-24</th><td>167</td><td>11</td></tr>
-<tr><th scope="row">2026-10-25</th><td>36</td><td>21</td></tr>
-<tr><th scope="row">2026-10-26</th><td>54</td><td>19</td></tr>
-<tr><th scope="row">2026-10-27</th><td>119</td><td>12</td></tr>
-<tr><th scope="row">2026-10-28</th><td>88</td><td>4</td></tr>
-<tr><th scope="row">2026-10-29</th><td>82</td><td>9</td></tr>
-<tr><th scope="row">2026-10-30</th><td>15</td><td>4</td></tr>
-<tr><th scope="row">2026-10-31</th><td>82</td><td>9</td></tr>
-<tr><th scope="row">2026-11-01</th><td>133</td><td>38</td></tr>
-<tr><th scope="row">2026-11-02</th><td>28</td><td>44</td></tr>
-<tr><th scope="row">2026-11-03</th><td>763</td><td>33</td></tr></tbody>
-</table>
+<hr>
+<section lang="fa" dir="rtl" id="fa">
+<h2>ترافیک تجمعی گیت‌هاب آریو</h2>
+<p>آخرین روز ثبت‌شده: ۲۹ دسامبر ۲۰۲۶ (UTC). تصویر آماری تاریخ‌دار، نه داشبورد لحظه‌ای.</p>
+<h3>آرشیو روزانهٔ معتبرسازی‌شده (۷۰ روز)</h3>
+<p>کلون‌ها: <strong>87,933</strong> · بازدید صفحات: <strong>1,942</strong></p>
+<p>پوشش پیوسته از ۲۱ اکتبر تا ۲۹ دسامبر ۲۰۲۶؛ جمع روزانه با گزارش ماهانه تطبیق داده شد.</p>
+<h3>گزارش تاریخی جداگانه</h3>
+<p>گزارش ۱۳ اکتبر ۲۰۲۶ (رونویسی گفت‌وگو از تصویر مالک؛ بازهٔ دقیق روزها مشخص نیست و تصویر اصلی مستقلاً بررسی نشده است). کلون: <strong>2,527</strong> · بازدید: <strong>135</strong>.</p>
+<p>جمع حسابی دو منبع (آرشیو روزانه + رونویسی تاریخی؛ نه مجموع مستقل تأییدشدهٔ تمام عمر): <strong>90,460 کلون</strong> · <strong>2,077 بازدید</strong>.</p>
+<h3>نمودار ماهانه</h3>
+<figure><figcaption>کلون‌ها — دادهٔ روزانهٔ ثبت‌شده، ۲۰۲۶</figcaption><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 145" width="360" height="145" role="img" aria-label="کلون‌ها"><title>کلون‌ها</title><text x="4" y="22" font-size="12" fill="currentColor">اکتبر</text><rect x="72" y="8" width="3" height="20" fill="#2563eb"/><text x="268" y="22" font-size="12" fill="currentColor">947</text><text x="4" y="63" font-size="12" fill="currentColor">نوامبر</text><rect x="72" y="49" width="190" height="20" fill="#2563eb"/><text x="268" y="63" font-size="12" fill="currentColor">56,066</text><text x="4" y="104" font-size="12" fill="currentColor">دسامبر</text><rect x="72" y="90" width="105" height="20" fill="#2563eb"/><text x="268" y="104" font-size="12" fill="currentColor">30,920</text></svg></figure><figure><figcaption>بازدیدها — دادهٔ روزانهٔ ثبت‌شده، ۲۰۲۶</figcaption><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 145" width="360" height="145" role="img" aria-label="بازدیدها"><title>بازدیدها</title><text x="4" y="22" font-size="12" fill="currentColor">اکتبر</text><rect x="72" y="8" width="18" height="20" fill="#16856e"/><text x="268" y="22" font-size="12" fill="currentColor">98</text><text x="4" y="63" font-size="12" fill="currentColor">نوامبر</text><rect x="72" y="49" width="190" height="20" fill="#16856e"/><text x="268" y="63" font-size="12" fill="currentColor">1,035</text><text x="4" y="104" font-size="12" fill="currentColor">دسامبر</text><rect x="72" y="90" width="149" height="20" fill="#16856e"/><text x="268" y="104" font-size="12" fill="currentColor">809</text></svg></figure>
+<table><caption>فقط روزهای ثبت‌شده؛ گزارش تاریخی در این جدول وارد نشده است.</caption><thead><tr><th scope="col">ماه</th><th scope="col">روزهای ثبت‌شده</th><th scope="col">کلون</th><th scope="col">بازدید</th></tr></thead><tbody><tr><th scope="row">2026-10</th><td>11</td><td>947</td><td>98</td></tr><tr><th scope="row">2026-11</th><td>30</td><td>56,066</td><td>1,035</td></tr><tr><th scope="row">2026-12</th><td>29</td><td>30,920</td><td>809</td></tr></tbody></table>
+<h3>محدودیت پوشش و تفسیر</h3>
+<p>پوشش پیش از ۲۱ اکتبر ناقص است و برای روزهای پس از ۲۹ دسامبر داده‌ای در این نسخه وجود ندارد. کلون رویداد دریافت مخزن است، نه تعداد افراد یا کاربران؛ اتوماسیون نیز می‌تواند در آن سهم داشته باشد. داده‌ها از آرشیو خصوصی مالک بر اساس GitHub Traffic API استخراج شده‌اند؛ تطبیق حسابی به معنای ممیزی مستقل نیست.</p>
 </section>
-<section>
-<h2>What these numbers do and do not mean</h2>
-<p>Clones are retrieval events, not people or verified software users. Page views do not identify individuals. Automation may contribute to traffic, but this aggregate does not attribute identity, origin, or intent.</p>
-<p>Numbers are transcribed from a private, owner-maintained capture of GitHub's Traffic API. Original raw snapshots remain private. No private referrer or popular-path lists, review comments, tokens, or personal information are published.</p>
-<p>Historical evidence outside this captured period is incomplete and is not added here. No claim of independent historical attestation, an all-time audience count, adoption, or causal effect of a release is made.</p>
-</section>
-<section lang="fa" dir="rtl">
-<h2>خلاصهٔ فارسی</h2>
-<p><a href="https://ario-public-traffic.vercel.app/">داشبورد عمومی جدید آمار آریو</a> شامل نمودار روزانه و جمع کل ثبت‌شده است؛ نمایش لحظه‌ای نیست.</p>
-<p>این صفحه فقط یک تصویر آماری ثابت از ۱۴ روز ثبت‌شده است؛ به‌روزرسانی زنده یا آمار تمام عمر آریو نیست. تعداد کلون و بازدید، تعداد انسان‌ها یا استفاده‌کنندگان واقعی را اثبات نمی‌کند.</p>
-</section>
-<p><a href="https://github.com/SepehrGhanbari/Ario">Source project on GitHub</a> · <a href="/">Back to Ario</a></p>
-</main>
-</body></html>
+<p><a href="https://github.com/SepehrGhanbari/Ario">Source project</a> · <a href="https://ario-public-traffic.vercel.app/">Earlier public dashboard / داشبورد پیشین</a> · <a href="/">Back to Ario</a></p>
+</main></body></html>
