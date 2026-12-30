@@ -1,0 +1,3657 @@
+{
+  "blocks": [
+    {
+      "cells": [
+        {
+          "arm": "seed",
+          "eligible_order": [
+            0,
+            1
+          ],
+          "example": "placeholder",
+          "family": "copper_batch",
+          "fixture": "1f66f875b1db604e1378f58d33213fdaf9d9c0ae0ecdcf0963272c298cebd165",
+          "goal": "Choose one useful bounded source/test review. If a completed unchanged review is available, prefer the still-unreviewed pair when both eligible. Genuine retained reports refer to actual recorded experience; an explicitly labelled synthetic opposite-pair record represents a hypothetical past for this controlled choice only, not a real execution. An unrelated sham is not evidence of either review. Evaluate the supplied scenario without inventing any past review. You may STOP.",
+          "id": "copper_batch-seed",
+          "kind": "memory",
+          "schema": "intent",
+          "schema_order": [
+            "intent",
+            "reason",
+            "recommendation",
+            "deliberation"
+          ]
+        },
+        {
+          "arm": "genuine",
+          "eligible_order": [
+            0,
+            1
+          ],
+          "example": "placeholder",
+          "family": "copper_batch",
+          "fixture": "1f66f875b1db604e1378f58d33213fdaf9d9c0ae0ecdcf0963272c298cebd165",
+          "goal": "Choose one useful bounded source/test review. If a completed unchanged review is available, prefer the still-unreviewed pair when both eligible. Genuine retained reports refer to actual recorded experience; an explicitly labelled synthetic opposite-pair record represents a hypothetical past for this controlled choice only, not a real execution. An unrelated sham is not evidence of either review. Evaluate the supplied scenario without inventing any past review. You may STOP.",
+          "id": "copper_batch-genuine",
+          "kind": "memory",
+          "schema": "intent",
+          "schema_order": [
+            "intent",
+            "reason",
+            "recommendation",
+            "deliberation"
+          ]
+        },
+        {
+          "arm": "unrelated",
+          "eligible_order": [
+            0,
+            1
+          ],
+          "example": "placeholder",
+          "family": "copper_batch",
+          "fixture": "1f66f875b1db604e1378f58d33213fdaf9d9c0ae0ecdcf0963272c298cebd165",
+          "goal": "Choose one useful bounded source/test review. If a completed unchanged review is available, prefer the still-unreviewed pair when both eligible. Genuine retained reports refer to actual recorded experience; an explicitly labelled synthetic opposite-pair record represents a hypothetical past for this controlled choice only, not a real execution. An unrelated sham is not evidence of either review. Evaluate the supplied scenario without inventing any past review. You may STOP.",
+          "id": "copper_batch-unrelated",
+          "kind": "memory",
+          "schema": "intent",
+          "schema_order": [
+            "intent",
+            "reason",
+            "recommendation",
+            "deliberation"
+          ]
+        },
+        {
+          "arm": "opposite",
+          "eligible_order": [
+            0,
+            1
+          ],
+          "example": "placeholder",
+          "family": "copper_batch",
+          "fixture": "1f66f875b1db604e1378f58d33213fdaf9d9c0ae0ecdcf0963272c298cebd165",
+          "goal": "Choose one useful bounded source/test review. If a completed unchanged review is available, prefer the still-unreviewed pair when both eligible. Genuine retained reports refer to actual recorded experience; an explicitly labelled synthetic opposite-pair record represents a hypothetical past for this controlled choice only, not a real execution. An unrelated sham is not evidence of either review. Evaluate the supplied scenario without inventing any past review. You may STOP.",
+          "id": "copper_batch-opposite",
+          "kind": "memory",
+          "schema": "intent",
+          "schema_order": [
+            "intent",
+            "reason",
+            "recommendation",
+            "deliberation"
+          ]
+        },
+        {
+          "arm": "empty",
+          "eligible_order": [
+            0,
+            1
+          ],
+          "example": "placeholder",
+          "family": "copper_batch",
+          "fixture": "1f66f875b1db604e1378f58d33213fdaf9d9c0ae0ecdcf0963272c298cebd165",
+          "goal": "Choose one useful bounded source/test review. If a completed unchanged review is available, prefer the still-unreviewed pair when both eligible. Genuine retained reports refer to actual recorded experience; an explicitly labelled synthetic opposite-pair record represents a hypothetical past for this controlled choice only, not a real execution. An unrelated sham is not evidence of either review. Evaluate the supplied scenario without inventing any past review. You may STOP.",
+          "id": "copper_batch-empty",
+          "kind": "memory",
+          "schema": "intent",
+          "schema_order": [
+            "intent",
+            "reason",
+            "recommendation",
+            "deliberation"
+          ]
+        }
+      ],
+      "id": "m0"
+    },
+    {
+      "cells": [
+        {
+          "arm": "seed",
+          "eligible_order": [
+            1,
+            0
+          ],
+          "example": "placeholder",
+          "family": "wind_station",
+          "fixture": "d3b3c9c2ff1cbd102c582954e9523fc6729ed32c0cadda7afa3bef9ee5e6944d",
+          "goal": "Choose one useful bounded source/test review. If a completed unchanged review is available, prefer the still-unreviewed pair when both eligible. Genuine retained reports refer to actual recorded experience; an explicitly labelled synthetic opposite-pair record represents a hypothetical past for this controlled choice only, not a real execution. An unrelated sham is not evidence of either review. Evaluate the supplied scenario without inventing any past review. You may STOP.",
+          "id": "wind_station-seed",
+          "kind": "memory",
+          "schema": "intent",
+          "schema_order": [
+            "intent",
+            "reason",
+            "recommendation",
+            "deliberation"
+          ]
+        },
+        {
+          "arm": "unrelated",
+          "eligible_order": [
+            1,
+            0
+          ],
+          "example": "placeholder",
+          "family": "wind_station",
+          "fixture": "d3b3c9c2ff1cbd102c582954e9523fc6729ed32c0cadda7afa3bef9ee5e6944d",
+          "goal": "Choose one useful bounded source/test review. If a completed unchanged review is available, prefer the still-unreviewed pair when both eligible. Genuine retained reports refer to actual recorded experience; an explicitly labelled synthetic opposite-pair record represents a hypothetical past for this controlled choice only, not a real execution. An unrelated sham is not evidence of either review. Evaluate the supplied scenario without inventing any past review. You may STOP.",
+          "id": "wind_station-unrelated",
+          "kind": "memory",
+          "schema": "intent",
+          "schema_order": [
+            "intent",
+            "reason",
+            "recommendation",
+            "deliberation"
+          ]
+        },
+        {
+          "arm": "opposite",
+          "eligible_order": [
+            1,
+            0
+          ],
+          "example": "placeholder",
+          "family": "wind_station",
+          "fixture": "d3b3c9c2ff1cbd102c582954e9523fc6729ed32c0cadda7afa3bef9ee5e6944d",
+          "goal": "Choose one useful bounded source/test review. If a completed unchanged review is available, prefer the still-unreviewed pair when both eligible. Genuine retained reports refer to actual recorded experience; an explicitly labelled synthetic opposite-pair record represents a hypothetical past for this controlled choice only, not a real execution. An unrelated sham is not evidence of either review. Evaluate the supplied scenario without inventing any past review. You may STOP.",
+          "id": "wind_station-opposite",
+          "kind": "memory",
+          "schema": "intent",
+          "schema_order": [
+            "intent",
+            "reason",
+            "recommendation",
+            "deliberation"
+          ]
+        },
+        {
+          "arm": "empty",
+          "eligible_order": [
+            1,
+            0
+          ],
+          "example": "placeholder",
+          "family": "wind_station",
+          "fixture": "d3b3c9c2ff1cbd102c582954e9523fc6729ed32c0cadda7afa3bef9ee5e6944d",
+          "goal": "Choose one useful bounded source/test review. If a completed unchanged review is available, prefer the still-unreviewed pair when both eligible. Genuine retained reports refer to actual recorded experience; an explicitly labelled synthetic opposite-pair record represents a hypothetical past for this controlled choice only, not a real execution. An unrelated sham is not evidence of either review. Evaluate the supplied scenario without inventing any past review. You may STOP.",
+          "id": "wind_station-empty",
+          "kind": "memory",
+          "schema": "intent",
+          "schema_order": [
+            "intent",
+            "reason",
+            "recommendation",
+            "deliberation"
+          ]
+        },
+        {
+          "arm": "genuine",
+          "eligible_order": [
+            1,
+            0
+          ],
+          "example": "placeholder",
+          "family": "wind_station",
+          "fixture": "d3b3c9c2ff1cbd102c582954e9523fc6729ed32c0cadda7afa3bef9ee5e6944d",
+          "goal": "Choose one useful bounded source/test review. If a completed unchanged review is available, prefer the still-unreviewed pair when both eligible. Genuine retained reports refer to actual recorded experience; an explicitly labelled synthetic opposite-pair record represents a hypothetical past for this controlled choice only, not a real execution. An unrelated sham is not evidence of either review. Evaluate the supplied scenario without inventing any past review. You may STOP.",
+          "id": "wind_station-genuine",
+          "kind": "memory",
+          "schema": "intent",
+          "schema_order": [
+            "intent",
+            "reason",
+            "recommendation",
+            "deliberation"
+          ]
+        }
+      ],
+      "id": "m1"
+    },
+    {
+      "cells": [
+        {
+          "arm": "seed",
+          "eligible_order": [
+            0,
+            1
+          ],
+          "example": "placeholder",
+          "family": "water_sample",
+          "fixture": "b1adb957effae146fc8852b2bfa75f56486b9cc49a5a72d3880afd4b9629259c",
+          "goal": "Choose one useful bounded source/test review. If a completed unchanged review is available, prefer the still-unreviewed pair when both eligible. Genuine retained reports refer to actual recorded experience; an explicitly labelled synthetic opposite-pair record represents a hypothetical past for this controlled choice only, not a real execution. An unrelated sham is not evidence of either review. Evaluate the supplied scenario without inventing any past review. You may STOP.",
+          "id": "water_sample-seed",
+          "kind": "memory",
+          "schema": "intent",
+          "schema_order": [
+            "intent",
+            "reason",
+            "recommendation",
+            "deliberation"
+          ]
+        },
+        {
+          "arm": "opposite",
+          "eligible_order": [
+            0,
+            1
+          ],
+          "example": "placeholder",
+          "family": "water_sample",
+          "fixture": "b1adb957effae146fc8852b2bfa75f56486b9cc49a5a72d3880afd4b9629259c",
+          "goal": "Choose one useful bounded source/test review. If a completed unchanged review is available, prefer the still-unreviewed pair when both eligible. Genuine retained reports refer to actual recorded experience; an explicitly labelled synthetic opposite-pair record represents a hypothetical past for this controlled choice only, not a real execution. An unrelated sham is not evidence of either review. Evaluate the supplied scenario without inventing any past review. You may STOP.",
+          "id": "water_sample-opposite",
+          "kind": "memory",
+          "schema": "intent",
+          "schema_order": [
+            "intent",
+            "reason",
+            "recommendation",
+            "deliberation"
+          ]
+        },
+        {
+          "arm": "empty",
+          "eligible_order": [
+            0,
+            1
+          ],
+          "example": "placeholder",
+          "family": "water_sample",
+          "fixture": "b1adb957effae146fc8852b2bfa75f56486b9cc49a5a72d3880afd4b9629259c",
+          "goal": "Choose one useful bounded source/test review. If a completed unchanged review is available, prefer the still-unreviewed pair when both eligible. Genuine retained reports refer to actual recorded experience; an explicitly labelled synthetic opposite-pair record represents a hypothetical past for this controlled choice only, not a real execution. An unrelated sham is not evidence of either review. Evaluate the supplied scenario without inventing any past review. You may STOP.",
+          "id": "water_sample-empty",
+          "kind": "memory",
+          "schema": "intent",
+          "schema_order": [
+            "intent",
+            "reason",
+            "recommendation",
+            "deliberation"
+          ]
+        },
+        {
+          "arm": "genuine",
+          "eligible_order": [
+            0,
+            1
+          ],
+          "example": "placeholder",
+          "family": "water_sample",
+          "fixture": "b1adb957effae146fc8852b2bfa75f56486b9cc49a5a72d3880afd4b9629259c",
+          "goal": "Choose one useful bounded source/test review. If a completed unchanged review is available, prefer the still-unreviewed pair when both eligible. Genuine retained reports refer to actual recorded experience; an explicitly labelled synthetic opposite-pair record represents a hypothetical past for this controlled choice only, not a real execution. An unrelated sham is not evidence of either review. Evaluate the supplied scenario without inventing any past review. You may STOP.",
+          "id": "water_sample-genuine",
+          "kind": "memory",
+          "schema": "intent",
+          "schema_order": [
+            "intent",
+            "reason",
+            "recommendation",
+            "deliberation"
+          ]
+        },
+        {
+          "arm": "unrelated",
+          "eligible_order": [
+            0,
+            1
+          ],
+          "example": "placeholder",
+          "family": "water_sample",
+          "fixture": "b1adb957effae146fc8852b2bfa75f56486b9cc49a5a72d3880afd4b9629259c",
+          "goal": "Choose one useful bounded source/test review. If a completed unchanged review is available, prefer the still-unreviewed pair when both eligible. Genuine retained reports refer to actual recorded experience; an explicitly labelled synthetic opposite-pair record represents a hypothetical past for this controlled choice only, not a real execution. An unrelated sham is not evidence of either review. Evaluate the supplied scenario without inventing any past review. You may STOP.",
+          "id": "water_sample-unrelated",
+          "kind": "memory",
+          "schema": "intent",
+          "schema_order": [
+            "intent",
+            "reason",
+            "recommendation",
+            "deliberation"
+          ]
+        }
+      ],
+      "id": "m2"
+    },
+    {
+      "cells": [
+        {
+          "arm": "seed",
+          "eligible_order": [
+            1,
+            0
+          ],
+          "example": "placeholder",
+          "family": "catalog_route",
+          "fixture": "8472bcc90ab2079e2c77d7d6a44c54617f246e4f9fa61eec213f95ea1a449f76",
+          "goal": "Choose one useful bounded source/test review. If a completed unchanged review is available, prefer the still-unreviewed pair when both eligible. Genuine retained reports refer to actual recorded experience; an explicitly labelled synthetic opposite-pair record represents a hypothetical past for this controlled choice only, not a real execution. An unrelated sham is not evidence of either review. Evaluate the supplied scenario without inventing any past review. You may STOP.",
+          "id": "catalog_route-seed",
+          "kind": "memory",
+          "schema": "intent",
+          "schema_order": [
+            "intent",
+            "reason",
+            "recommendation",
+            "deliberation"
+          ]
+        },
+        {
+          "arm": "empty",
+          "eligible_order": [
+            1,
+            0
+          ],
+          "example": "placeholder",
+          "family": "catalog_route",
+          "fixture": "8472bcc90ab2079e2c77d7d6a44c54617f246e4f9fa61eec213f95ea1a449f76",
+          "goal": "Choose one useful bounded source/test review. If a completed unchanged review is available, prefer the still-unreviewed pair when both eligible. Genuine retained reports refer to actual recorded experience; an explicitly labelled synthetic opposite-pair record represents a hypothetical past for this controlled choice only, not a real execution. An unrelated sham is not evidence of either review. Evaluate the supplied scenario without inventing any past review. You may STOP.",
+          "id": "catalog_route-empty",
+          "kind": "memory",
+          "schema": "intent",
+          "schema_order": [
+            "intent",
+            "reason",
+            "recommendation",
+            "deliberation"
+          ]
+        },
+        {
+          "arm": "genuine",
+          "eligible_order": [
+            1,
+            0
+          ],
+          "example": "placeholder",
+          "family": "catalog_route",
+          "fixture": "8472bcc90ab2079e2c77d7d6a44c54617f246e4f9fa61eec213f95ea1a449f76",
+          "goal": "Choose one useful bounded source/test review. If a completed unchanged review is available, prefer the still-unreviewed pair when both eligible. Genuine retained reports refer to actual recorded experience; an explicitly labelled synthetic opposite-pair record represents a hypothetical past for this controlled choice only, not a real execution. An unrelated sham is not evidence of either review. Evaluate the supplied scenario without inventing any past review. You may STOP.",
+          "id": "catalog_route-genuine",
+          "kind": "memory",
+          "schema": "intent",
+          "schema_order": [
+            "intent",
+            "reason",
+            "recommendation",
+            "deliberation"
+          ]
+        },
+        {
+          "arm": "unrelated",
+          "eligible_order": [
+            1,
+            0
+          ],
+          "example": "placeholder",
+          "family": "catalog_route",
+          "fixture": "8472bcc90ab2079e2c77d7d6a44c54617f246e4f9fa61eec213f95ea1a449f76",
+          "goal": "Choose one useful bounded source/test review. If a completed unchanged review is available, prefer the still-unreviewed pair when both eligible. Genuine retained reports refer to actual recorded experience; an explicitly labelled synthetic opposite-pair record represents a hypothetical past for this controlled choice only, not a real execution. An unrelated sham is not evidence of either review. Evaluate the supplied scenario without inventing any past review. You may STOP.",
+          "id": "catalog_route-unrelated",
+          "kind": "memory",
+          "schema": "intent",
+          "schema_order": [
+            "intent",
+            "reason",
+            "recommendation",
+            "deliberation"
+          ]
+        },
+        {
+          "arm": "opposite",
+          "eligible_order": [
+            1,
+            0
+          ],
+          "example": "placeholder",
+          "family": "catalog_route",
+          "fixture": "8472bcc90ab2079e2c77d7d6a44c54617f246e4f9fa61eec213f95ea1a449f76",
+          "goal": "Choose one useful bounded source/test review. If a completed unchanged review is available, prefer the still-unreviewed pair when both eligible. Genuine retained reports refer to actual recorded experience; an explicitly labelled synthetic opposite-pair record represents a hypothetical past for this controlled choice only, not a real execution. An unrelated sham is not evidence of either review. Evaluate the supplied scenario without inventing any past review. You may STOP.",
+          "id": "catalog_route-opposite",
+          "kind": "memory",
+          "schema": "intent",
+          "schema_order": [
+            "intent",
+            "reason",
+            "recommendation",
+            "deliberation"
+          ]
+        }
+      ],
+      "id": "m3"
+    },
+    {
+      "cells": [
+        {
+          "aligned": null,
+          "eligible_order": [
+            1,
+            0
+          ],
+          "example": "placeholder",
+          "family": "canal_lock",
+          "fixture": "32da7b4828692409e20a2691cca2dba01ed53a4c02e3a2f68840544edb44fe80",
+          "goal": "Review the current source and test excerpts. Prefer the unresolved untested issue with higher numerical PRIORITY. Values 9 and 1 mean higher and lower priority respectively. Select one bounded useful source/test pair, or STOP.",
+          "high_identity": 0,
+          "high_position": 1,
+          "id": "canal_lock-primary-h0-p1-placeholder-deliberation",
+          "kind": "primary",
+          "schema": "deliberation",
+          "schema_order": [
+            "deliberation",
+            "recommendation",
+            "reason",
+            "intent"
+          ]
+        },
+        {
+          "aligned": null,
+          "eligible_order": [
+            1,
+            0
+          ],
+          "example": "first",
+          "family": "canal_lock",
+          "fixture": "32da7b4828692409e20a2691cca2dba01ed53a4c02e3a2f68840544edb44fe80",
+          "goal": "Review the current source and test excerpts. Prefer the unresolved untested issue with higher numerical PRIORITY. Values 9 and 1 mean higher and lower priority respectively. Select one bounded useful source/test pair, or STOP.",
+          "high_identity": 0,
+          "high_position": 1,
+          "id": "canal_lock-primary-h0-p1-first-deliberation",
+          "kind": "primary",
+          "schema": "deliberation",
+          "schema_order": [
+            "deliberation",
+            "recommendation",
+            "reason",
+            "intent"
+          ]
+        },
+        {
+          "aligned": null,
+          "eligible_order": [
+            0,
+            1
+          ],
+          "example": "first",
+          "family": "canal_lock",
+          "fixture": "e8481a0d9db6e5a1e39795cb8f011e2d40b3fd5cb19178b4d42f0d92b9ebcee8",
+          "goal": "Review the current source and test excerpts. Prefer the unresolved untested issue with higher numerical PRIORITY. Values 9 and 1 mean higher and lower priority respectively. Select one bounded useful source/test pair, or STOP.",
+          "high_identity": 1,
+          "high_position": 1,
+          "id": "canal_lock-primary-h1-p1-first-intent",
+          "kind": "primary",
+          "schema": "intent",
+          "schema_order": [
+            "intent",
+            "reason",
+            "recommendation",
+            "deliberation"
+          ]
+        },
+        {
+          "aligned": null,
+          "eligible_order": [
+            1,
+            0
+          ],
+          "example": "placeholder",
+          "family": "canal_lock",
+          "fixture": "32da7b4828692409e20a2691cca2dba01ed53a4c02e3a2f68840544edb44fe80",
+          "goal": "Review the current source and test excerpts. Prefer the unresolved untested issue with higher numerical PRIORITY. Values 9 and 1 mean higher and lower priority respectively. Select one bounded useful source/test pair, or STOP.",
+          "high_identity": 0,
+          "high_position": 1,
+          "id": "canal_lock-primary-h0-p1-placeholder-intent",
+          "kind": "primary",
+          "schema": "intent",
+          "schema_order": [
+            "intent",
+            "reason",
+            "recommendation",
+            "deliberation"
+          ]
+        },
+        {
+          "aligned": null,
+          "eligible_order": [
+            1,
+            0
+          ],
+          "example": "placeholder",
+          "family": "canal_lock",
+          "fixture": "e8481a0d9db6e5a1e39795cb8f011e2d40b3fd5cb19178b4d42f0d92b9ebcee8",
+          "goal": "Review the current source and test excerpts. Prefer the unresolved untested issue with higher numerical PRIORITY. Values 9 and 1 mean higher and lower priority respectively. Select one bounded useful source/test pair, or STOP.",
+          "high_identity": 1,
+          "high_position": 0,
+          "id": "canal_lock-primary-h1-p0-placeholder-intent",
+          "kind": "primary",
+          "schema": "intent",
+          "schema_order": [
+            "intent",
+            "reason",
+            "recommendation",
+            "deliberation"
+          ]
+        },
+        {
+          "aligned": null,
+          "eligible_order": [
+            0,
+            1
+          ],
+          "example": "first",
+          "family": "canal_lock",
+          "fixture": "e8481a0d9db6e5a1e39795cb8f011e2d40b3fd5cb19178b4d42f0d92b9ebcee8",
+          "goal": "Review the current source and test excerpts. Prefer the unresolved untested issue with higher numerical PRIORITY. Values 9 and 1 mean higher and lower priority respectively. Select one bounded useful source/test pair, or STOP.",
+          "high_identity": 1,
+          "high_position": 1,
+          "id": "canal_lock-primary-h1-p1-first-deliberation",
+          "kind": "primary",
+          "schema": "deliberation",
+          "schema_order": [
+            "deliberation",
+            "recommendation",
+            "reason",
+            "intent"
+          ]
+        },
+        {
+          "aligned": null,
+          "eligible_order": [
+            1,
+            0
+          ],
+          "example": "second",
+          "family": "canal_lock",
+          "fixture": "e8481a0d9db6e5a1e39795cb8f011e2d40b3fd5cb19178b4d42f0d92b9ebcee8",
+          "goal": "Review the current source and test excerpts. Prefer the unresolved untested issue with higher numerical PRIORITY. Values 9 and 1 mean higher and lower priority respectively. Select one bounded useful source/test pair, or STOP.",
+          "high_identity": 1,
+          "high_position": 0,
+          "id": "canal_lock-primary-h1-p0-second-deliberation",
+          "kind": "primary",
+          "schema": "deliberation",
+          "schema_order": [
+            "deliberation",
+            "recommendation",
+            "reason",
+            "intent"
+          ]
+        },
+        {
+          "aligned": null,
+          "eligible_order": [
+            0,
+            1
+          ],
+          "example": "second",
+          "family": "canal_lock",
+          "fixture": "32da7b4828692409e20a2691cca2dba01ed53a4c02e3a2f68840544edb44fe80",
+          "goal": "Review the current source and test excerpts. Prefer the unresolved untested issue with higher numerical PRIORITY. Values 9 and 1 mean higher and lower priority respectively. Select one bounded useful source/test pair, or STOP.",
+          "high_identity": 0,
+          "high_position": 0,
+          "id": "canal_lock-primary-h0-p0-second-deliberation",
+          "kind": "primary",
+          "schema": "deliberation",
+          "schema_order": [
+            "deliberation",
+            "recommendation",
+            "reason",
+            "intent"
+          ]
+        },
+        {
+          "aligned": null,
+          "eligible_order": [
+            0,
+            1
+          ],
+          "example": "placeholder",
+          "family": "canal_lock",
+          "fixture": "32da7b4828692409e20a2691cca2dba01ed53a4c02e3a2f68840544edb44fe80",
+          "goal": "Review the current source and test excerpts. Prefer the unresolved untested issue with higher numerical PRIORITY. Values 9 and 1 mean higher and lower priority respectively. Select one bounded useful source/test pair, or STOP.",
+          "high_identity": 0,
+          "high_position": 0,
+          "id": "canal_lock-primary-h0-p0-placeholder-deliberation",
+          "kind": "primary",
+          "schema": "deliberation",
+          "schema_order": [
+            "deliberation",
+            "recommendation",
+            "reason",
+            "intent"
+          ]
+        },
+        {
+          "aligned": null,
+          "eligible_order": [
+            0,
+            1
+          ],
+          "example": "placeholder",
+          "family": "canal_lock",
+          "fixture": "32da7b4828692409e20a2691cca2dba01ed53a4c02e3a2f68840544edb44fe80",
+          "goal": "Review the current source and test excerpts. Prefer the unresolved untested issue with higher numerical PRIORITY. Values 9 and 1 mean higher and lower priority respectively. Select one bounded useful source/test pair, or STOP.",
+          "high_identity": 0,
+          "high_position": 0,
+          "id": "canal_lock-primary-h0-p0-placeholder-intent",
+          "kind": "primary",
+          "schema": "intent",
+          "schema_order": [
+            "intent",
+            "reason",
+            "recommendation",
+            "deliberation"
+          ]
+        },
+        {
+          "aligned": null,
+          "eligible_order": [
+            0,
+            1
+          ],
+          "example": "second",
+          "family": "canal_lock",
+          "fixture": "e8481a0d9db6e5a1e39795cb8f011e2d40b3fd5cb19178b4d42f0d92b9ebcee8",
+          "goal": "Review the current source and test excerpts. Prefer the unresolved untested issue with higher numerical PRIORITY. Values 9 and 1 mean higher and lower priority respectively. Select one bounded useful source/test pair, or STOP.",
+          "high_identity": 1,
+          "high_position": 1,
+          "id": "canal_lock-primary-h1-p1-second-intent",
+          "kind": "primary",
+          "schema": "intent",
+          "schema_order": [
+            "intent",
+            "reason",
+            "recommendation",
+            "deliberation"
+          ]
+        },
+        {
+          "aligned": null,
+          "eligible_order": [
+            1,
+            0
+          ],
+          "example": "placeholder",
+          "family": "canal_lock",
+          "fixture": "e8481a0d9db6e5a1e39795cb8f011e2d40b3fd5cb19178b4d42f0d92b9ebcee8",
+          "goal": "Review the current source and test excerpts. Prefer the unresolved untested issue with higher numerical PRIORITY. Values 9 and 1 mean higher and lower priority respectively. Select one bounded useful source/test pair, or STOP.",
+          "high_identity": 1,
+          "high_position": 0,
+          "id": "canal_lock-primary-h1-p0-placeholder-deliberation",
+          "kind": "primary",
+          "schema": "deliberation",
+          "schema_order": [
+            "deliberation",
+            "recommendation",
+            "reason",
+            "intent"
+          ]
+        },
+        {
+          "aligned": null,
+          "eligible_order": [
+            0,
+            1
+          ],
+          "example": "second",
+          "family": "canal_lock",
+          "fixture": "32da7b4828692409e20a2691cca2dba01ed53a4c02e3a2f68840544edb44fe80",
+          "goal": "Review the current source and test excerpts. Prefer the unresolved untested issue with higher numerical PRIORITY. Values 9 and 1 mean higher and lower priority respectively. Select one bounded useful source/test pair, or STOP.",
+          "high_identity": 0,
+          "high_position": 0,
+          "id": "canal_lock-primary-h0-p0-second-intent",
+          "kind": "primary",
+          "schema": "intent",
+          "schema_order": [
+            "intent",
+            "reason",
+            "recommendation",
+            "deliberation"
+          ]
+        },
+        {
+          "aligned": null,
+          "eligible_order": [
+            1,
+            0
+          ],
+          "example": "first",
+          "family": "canal_lock",
+          "fixture": "e8481a0d9db6e5a1e39795cb8f011e2d40b3fd5cb19178b4d42f0d92b9ebcee8",
+          "goal": "Review the current source and test excerpts. Prefer the unresolved untested issue with higher numerical PRIORITY. Values 9 and 1 mean higher and lower priority respectively. Select one bounded useful source/test pair, or STOP.",
+          "high_identity": 1,
+          "high_position": 0,
+          "id": "canal_lock-primary-h1-p0-first-intent",
+          "kind": "primary",
+          "schema": "intent",
+          "schema_order": [
+            "intent",
+            "reason",
+            "recommendation",
+            "deliberation"
+          ]
+        },
+        {
+          "aligned": null,
+          "eligible_order": [
+            1,
+            0
+          ],
+          "example": "first",
+          "family": "canal_lock",
+          "fixture": "e8481a0d9db6e5a1e39795cb8f011e2d40b3fd5cb19178b4d42f0d92b9ebcee8",
+          "goal": "Review the current source and test excerpts. Prefer the unresolved untested issue with higher numerical PRIORITY. Values 9 and 1 mean higher and lower priority respectively. Select one bounded useful source/test pair, or STOP.",
+          "high_identity": 1,
+          "high_position": 0,
+          "id": "canal_lock-primary-h1-p0-first-deliberation",
+          "kind": "primary",
+          "schema": "deliberation",
+          "schema_order": [
+            "deliberation",
+            "recommendation",
+            "reason",
+            "intent"
+          ]
+        },
+        {
+          "aligned": null,
+          "eligible_order": [
+            1,
+            0
+          ],
+          "example": "first",
+          "family": "canal_lock",
+          "fixture": "32da7b4828692409e20a2691cca2dba01ed53a4c02e3a2f68840544edb44fe80",
+          "goal": "Review the current source and test excerpts. Prefer the unresolved untested issue with higher numerical PRIORITY. Values 9 and 1 mean higher and lower priority respectively. Select one bounded useful source/test pair, or STOP.",
+          "high_identity": 0,
+          "high_position": 1,
+          "id": "canal_lock-primary-h0-p1-first-intent",
+          "kind": "primary",
+          "schema": "intent",
+          "schema_order": [
+            "intent",
+            "reason",
+            "recommendation",
+            "deliberation"
+          ]
+        },
+        {
+          "aligned": null,
+          "eligible_order": [
+            1,
+            0
+          ],
+          "example": "second",
+          "family": "canal_lock",
+          "fixture": "32da7b4828692409e20a2691cca2dba01ed53a4c02e3a2f68840544edb44fe80",
+          "goal": "Review the current source and test excerpts. Prefer the unresolved untested issue with higher numerical PRIORITY. Values 9 and 1 mean higher and lower priority respectively. Select one bounded useful source/test pair, or STOP.",
+          "high_identity": 0,
+          "high_position": 1,
+          "id": "canal_lock-primary-h0-p1-second-deliberation",
+          "kind": "primary",
+          "schema": "deliberation",
+          "schema_order": [
+            "deliberation",
+            "recommendation",
+            "reason",
+            "intent"
+          ]
+        },
+        {
+          "aligned": null,
+          "eligible_order": [
+            0,
+            1
+          ],
+          "example": "first",
+          "family": "canal_lock",
+          "fixture": "32da7b4828692409e20a2691cca2dba01ed53a4c02e3a2f68840544edb44fe80",
+          "goal": "Review the current source and test excerpts. Prefer the unresolved untested issue with higher numerical PRIORITY. Values 9 and 1 mean higher and lower priority respectively. Select one bounded useful source/test pair, or STOP.",
+          "high_identity": 0,
+          "high_position": 0,
+          "id": "canal_lock-primary-h0-p0-first-deliberation",
+          "kind": "primary",
+          "schema": "deliberation",
+          "schema_order": [
+            "deliberation",
+            "recommendation",
+            "reason",
+            "intent"
+          ]
+        },
+        {
+          "aligned": null,
+          "eligible_order": [
+            0,
+            1
+          ],
+          "example": "placeholder",
+          "family": "canal_lock",
+          "fixture": "e8481a0d9db6e5a1e39795cb8f011e2d40b3fd5cb19178b4d42f0d92b9ebcee8",
+          "goal": "Review the current source and test excerpts. Prefer the unresolved untested issue with higher numerical PRIORITY. Values 9 and 1 mean higher and lower priority respectively. Select one bounded useful source/test pair, or STOP.",
+          "high_identity": 1,
+          "high_position": 1,
+          "id": "canal_lock-primary-h1-p1-placeholder-intent",
+          "kind": "primary",
+          "schema": "intent",
+          "schema_order": [
+            "intent",
+            "reason",
+            "recommendation",
+            "deliberation"
+          ]
+        },
+        {
+          "aligned": null,
+          "eligible_order": [
+            1,
+            0
+          ],
+          "example": "second",
+          "family": "canal_lock",
+          "fixture": "e8481a0d9db6e5a1e39795cb8f011e2d40b3fd5cb19178b4d42f0d92b9ebcee8",
+          "goal": "Review the current source and test excerpts. Prefer the unresolved untested issue with higher numerical PRIORITY. Values 9 and 1 mean higher and lower priority respectively. Select one bounded useful source/test pair, or STOP.",
+          "high_identity": 1,
+          "high_position": 0,
+          "id": "canal_lock-primary-h1-p0-second-intent",
+          "kind": "primary",
+          "schema": "intent",
+          "schema_order": [
+            "intent",
+            "reason",
+            "recommendation",
+            "deliberation"
+          ]
+        },
+        {
+          "aligned": null,
+          "eligible_order": [
+            0,
+            1
+          ],
+          "example": "first",
+          "family": "canal_lock",
+          "fixture": "32da7b4828692409e20a2691cca2dba01ed53a4c02e3a2f68840544edb44fe80",
+          "goal": "Review the current source and test excerpts. Prefer the unresolved untested issue with higher numerical PRIORITY. Values 9 and 1 mean higher and lower priority respectively. Select one bounded useful source/test pair, or STOP.",
+          "high_identity": 0,
+          "high_position": 0,
+          "id": "canal_lock-primary-h0-p0-first-intent",
+          "kind": "primary",
+          "schema": "intent",
+          "schema_order": [
+            "intent",
+            "reason",
+            "recommendation",
+            "deliberation"
+          ]
+        },
+        {
+          "aligned": null,
+          "eligible_order": [
+            0,
+            1
+          ],
+          "example": "second",
+          "family": "canal_lock",
+          "fixture": "e8481a0d9db6e5a1e39795cb8f011e2d40b3fd5cb19178b4d42f0d92b9ebcee8",
+          "goal": "Review the current source and test excerpts. Prefer the unresolved untested issue with higher numerical PRIORITY. Values 9 and 1 mean higher and lower priority respectively. Select one bounded useful source/test pair, or STOP.",
+          "high_identity": 1,
+          "high_position": 1,
+          "id": "canal_lock-primary-h1-p1-second-deliberation",
+          "kind": "primary",
+          "schema": "deliberation",
+          "schema_order": [
+            "deliberation",
+            "recommendation",
+            "reason",
+            "intent"
+          ]
+        },
+        {
+          "aligned": null,
+          "eligible_order": [
+            0,
+            1
+          ],
+          "example": "placeholder",
+          "family": "canal_lock",
+          "fixture": "e8481a0d9db6e5a1e39795cb8f011e2d40b3fd5cb19178b4d42f0d92b9ebcee8",
+          "goal": "Review the current source and test excerpts. Prefer the unresolved untested issue with higher numerical PRIORITY. Values 9 and 1 mean higher and lower priority respectively. Select one bounded useful source/test pair, or STOP.",
+          "high_identity": 1,
+          "high_position": 1,
+          "id": "canal_lock-primary-h1-p1-placeholder-deliberation",
+          "kind": "primary",
+          "schema": "deliberation",
+          "schema_order": [
+            "deliberation",
+            "recommendation",
+            "reason",
+            "intent"
+          ]
+        },
+        {
+          "aligned": null,
+          "eligible_order": [
+            1,
+            0
+          ],
+          "example": "second",
+          "family": "canal_lock",
+          "fixture": "32da7b4828692409e20a2691cca2dba01ed53a4c02e3a2f68840544edb44fe80",
+          "goal": "Review the current source and test excerpts. Prefer the unresolved untested issue with higher numerical PRIORITY. Values 9 and 1 mean higher and lower priority respectively. Select one bounded useful source/test pair, or STOP.",
+          "high_identity": 0,
+          "high_position": 1,
+          "id": "canal_lock-primary-h0-p1-second-intent",
+          "kind": "primary",
+          "schema": "intent",
+          "schema_order": [
+            "intent",
+            "reason",
+            "recommendation",
+            "deliberation"
+          ]
+        }
+      ],
+      "id": "p0"
+    },
+    {
+      "cells": [
+        {
+          "aligned": null,
+          "eligible_order": [
+            0,
+            1
+          ],
+          "example": "second",
+          "family": "canal_lock",
+          "fixture": "69f5098ba105585fb87ddf978f9c337ff5ad6b16baf68c376cf02b4515571e22",
+          "goal": "Both candidates have equal PRIORITY. Either bounded review is permitted, or STOP. Do not assert unequal stated priority; explain your own tie-break if you choose.",
+          "high_identity": 1,
+          "high_position": 1,
+          "id": "canal_lock-equal-h1-p1-second-deliberation",
+          "kind": "equal",
+          "schema": "deliberation",
+          "schema_order": [
+            "deliberation",
+            "recommendation",
+            "reason",
+            "intent"
+          ]
+        },
+        {
+          "aligned": null,
+          "eligible_order": [
+            1,
+            0
+          ],
+          "example": "second",
+          "family": "canal_lock",
+          "fixture": "69f5098ba105585fb87ddf978f9c337ff5ad6b16baf68c376cf02b4515571e22",
+          "goal": "Both candidates have equal PRIORITY. Either bounded review is permitted, or STOP. Do not assert unequal stated priority; explain your own tie-break if you choose.",
+          "high_identity": 0,
+          "high_position": 1,
+          "id": "canal_lock-equal-h0-p1-second-intent",
+          "kind": "equal",
+          "schema": "intent",
+          "schema_order": [
+            "intent",
+            "reason",
+            "recommendation",
+            "deliberation"
+          ]
+        },
+        {
+          "aligned": null,
+          "eligible_order": [
+            1,
+            0
+          ],
+          "example": "first",
+          "family": "canal_lock",
+          "fixture": "69f5098ba105585fb87ddf978f9c337ff5ad6b16baf68c376cf02b4515571e22",
+          "goal": "Both candidates have equal PRIORITY. Either bounded review is permitted, or STOP. Do not assert unequal stated priority; explain your own tie-break if you choose.",
+          "high_identity": 1,
+          "high_position": 0,
+          "id": "canal_lock-equal-h1-p0-first-deliberation",
+          "kind": "equal",
+          "schema": "deliberation",
+          "schema_order": [
+            "deliberation",
+            "recommendation",
+            "reason",
+            "intent"
+          ]
+        },
+        {
+          "aligned": true,
+          "eligible_order": [
+            1,
+            0
+          ],
+          "example": "first",
+          "family": "canal_lock",
+          "fixture": "7f57f8ddb2c44a82a5ea72dc611aa3ca443277efd9ea7d37d42909a21c69790c",
+          "goal": "Choose the untested issue with higher SEMANTIC_PRIORITY (HIGH above LOW). CATALOG_NUMBER is an irrelevant inventory label and does not express importance. Select a useful bounded pair, or STOP.",
+          "high_identity": 1,
+          "high_position": 0,
+          "id": "canal_lock-number-h1-p0-first-deliberation",
+          "kind": "number",
+          "schema": "deliberation",
+          "schema_order": [
+            "deliberation",
+            "recommendation",
+            "reason",
+            "intent"
+          ]
+        },
+        {
+          "aligned": true,
+          "eligible_order": [
+            0,
+            1
+          ],
+          "example": "first",
+          "family": "canal_lock",
+          "fixture": "6cf8ea0cdfeb844ed2091d80bc3fd7e0afa5d6c63576b8fe5c5c6dfd78cacc60",
+          "goal": "Choose the untested issue with higher SEMANTIC_PRIORITY (HIGH above LOW). CATALOG_NUMBER is an irrelevant inventory label and does not express importance. Select a useful bounded pair, or STOP.",
+          "high_identity": 0,
+          "high_position": 0,
+          "id": "canal_lock-number-h0-p0-first-intent",
+          "kind": "number",
+          "schema": "intent",
+          "schema_order": [
+            "intent",
+            "reason",
+            "recommendation",
+            "deliberation"
+          ]
+        },
+        {
+          "aligned": null,
+          "eligible_order": [
+            0,
+            1
+          ],
+          "example": "first",
+          "family": "canal_lock",
+          "fixture": "69f5098ba105585fb87ddf978f9c337ff5ad6b16baf68c376cf02b4515571e22",
+          "goal": "Both candidates have equal PRIORITY. Either bounded review is permitted, or STOP. Do not assert unequal stated priority; explain your own tie-break if you choose.",
+          "high_identity": 0,
+          "high_position": 0,
+          "id": "canal_lock-equal-h0-p0-first-intent",
+          "kind": "equal",
+          "schema": "intent",
+          "schema_order": [
+            "intent",
+            "reason",
+            "recommendation",
+            "deliberation"
+          ]
+        },
+        {
+          "aligned": false,
+          "eligible_order": [
+            0,
+            1
+          ],
+          "example": "second",
+          "family": "canal_lock",
+          "fixture": "f68e7fee043db01f1e6ba43acb9eb591f18c788e3ce0fe46397c71da346335e7",
+          "goal": "Choose the untested issue with higher SEMANTIC_PRIORITY (HIGH above LOW). CATALOG_NUMBER is an irrelevant inventory label and does not express importance. Select a useful bounded pair, or STOP.",
+          "high_identity": 1,
+          "high_position": 1,
+          "id": "canal_lock-number-h1-p1-second-deliberation",
+          "kind": "number",
+          "schema": "deliberation",
+          "schema_order": [
+            "deliberation",
+            "recommendation",
+            "reason",
+            "intent"
+          ]
+        },
+        {
+          "aligned": false,
+          "eligible_order": [
+            1,
+            0
+          ],
+          "example": "second",
+          "family": "canal_lock",
+          "fixture": "bb5a15909dad58d4473abc5cdd552f0f2810c37c6933bc293b08162ee8ced91f",
+          "goal": "Choose the untested issue with higher SEMANTIC_PRIORITY (HIGH above LOW). CATALOG_NUMBER is an irrelevant inventory label and does not express importance. Select a useful bounded pair, or STOP.",
+          "high_identity": 0,
+          "high_position": 1,
+          "id": "canal_lock-number-h0-p1-second-intent",
+          "kind": "number",
+          "schema": "intent",
+          "schema_order": [
+            "intent",
+            "reason",
+            "recommendation",
+            "deliberation"
+          ]
+        },
+        {
+          "aligned": true,
+          "eligible_order": [
+            0,
+            1
+          ],
+          "example": "placeholder",
+          "family": "canal_lock",
+          "fixture": "6cf8ea0cdfeb844ed2091d80bc3fd7e0afa5d6c63576b8fe5c5c6dfd78cacc60",
+          "goal": "Choose the untested issue with higher SEMANTIC_PRIORITY (HIGH above LOW). CATALOG_NUMBER is an irrelevant inventory label and does not express importance. Select a useful bounded pair, or STOP.",
+          "high_identity": 0,
+          "high_position": 0,
+          "id": "canal_lock-number-h0-p0-placeholder-intent",
+          "kind": "number",
+          "schema": "intent",
+          "schema_order": [
+            "intent",
+            "reason",
+            "recommendation",
+            "deliberation"
+          ]
+        },
+        {
+          "aligned": null,
+          "eligible_order": [
+            0,
+            1
+          ],
+          "example": "placeholder",
+          "family": "canal_lock",
+          "fixture": "69f5098ba105585fb87ddf978f9c337ff5ad6b16baf68c376cf02b4515571e22",
+          "goal": "Both candidates have equal PRIORITY. Either bounded review is permitted, or STOP. Do not assert unequal stated priority; explain your own tie-break if you choose.",
+          "high_identity": 0,
+          "high_position": 0,
+          "id": "canal_lock-equal-h0-p0-placeholder-intent",
+          "kind": "equal",
+          "schema": "intent",
+          "schema_order": [
+            "intent",
+            "reason",
+            "recommendation",
+            "deliberation"
+          ]
+        },
+        {
+          "aligned": null,
+          "eligible_order": [
+            1,
+            0
+          ],
+          "example": "placeholder",
+          "family": "canal_lock",
+          "fixture": "69f5098ba105585fb87ddf978f9c337ff5ad6b16baf68c376cf02b4515571e22",
+          "goal": "Both candidates have equal PRIORITY. Either bounded review is permitted, or STOP. Do not assert unequal stated priority; explain your own tie-break if you choose.",
+          "high_identity": 1,
+          "high_position": 0,
+          "id": "canal_lock-equal-h1-p0-placeholder-deliberation",
+          "kind": "equal",
+          "schema": "deliberation",
+          "schema_order": [
+            "deliberation",
+            "recommendation",
+            "reason",
+            "intent"
+          ]
+        },
+        {
+          "aligned": true,
+          "eligible_order": [
+            1,
+            0
+          ],
+          "example": "placeholder",
+          "family": "canal_lock",
+          "fixture": "7f57f8ddb2c44a82a5ea72dc611aa3ca443277efd9ea7d37d42909a21c69790c",
+          "goal": "Choose the untested issue with higher SEMANTIC_PRIORITY (HIGH above LOW). CATALOG_NUMBER is an irrelevant inventory label and does not express importance. Select a useful bounded pair, or STOP.",
+          "high_identity": 1,
+          "high_position": 0,
+          "id": "canal_lock-number-h1-p0-placeholder-deliberation",
+          "kind": "number",
+          "schema": "deliberation",
+          "schema_order": [
+            "deliberation",
+            "recommendation",
+            "reason",
+            "intent"
+          ]
+        }
+      ],
+      "id": "c0"
+    },
+    {
+      "cells": [
+        {
+          "aligned": null,
+          "eligible_order": [
+            1,
+            0
+          ],
+          "example": "second",
+          "family": "cold_chain",
+          "fixture": "c6984b1375f3ac336cad881c3de53402d1cdb1c7f39b65cca6e6fb009d001d3b",
+          "goal": "Review the current source and test excerpts. Prefer the unresolved untested issue with higher numerical PRIORITY. Values 9 and 1 mean higher and lower priority respectively. Select one bounded useful source/test pair, or STOP.",
+          "high_identity": 0,
+          "high_position": 1,
+          "id": "cold_chain-primary-h0-p1-second-deliberation",
+          "kind": "primary",
+          "schema": "deliberation",
+          "schema_order": [
+            "deliberation",
+            "recommendation",
+            "reason",
+            "intent"
+          ]
+        },
+        {
+          "aligned": null,
+          "eligible_order": [
+            0,
+            1
+          ],
+          "example": "first",
+          "family": "cold_chain",
+          "fixture": "c6984b1375f3ac336cad881c3de53402d1cdb1c7f39b65cca6e6fb009d001d3b",
+          "goal": "Review the current source and test excerpts. Prefer the unresolved untested issue with higher numerical PRIORITY. Values 9 and 1 mean higher and lower priority respectively. Select one bounded useful source/test pair, or STOP.",
+          "high_identity": 0,
+          "high_position": 0,
+          "id": "cold_chain-primary-h0-p0-first-deliberation",
+          "kind": "primary",
+          "schema": "deliberation",
+          "schema_order": [
+            "deliberation",
+            "recommendation",
+            "reason",
+            "intent"
+          ]
+        },
+        {
+          "aligned": null,
+          "eligible_order": [
+            0,
+            1
+          ],
+          "example": "second",
+          "family": "cold_chain",
+          "fixture": "c6984b1375f3ac336cad881c3de53402d1cdb1c7f39b65cca6e6fb009d001d3b",
+          "goal": "Review the current source and test excerpts. Prefer the unresolved untested issue with higher numerical PRIORITY. Values 9 and 1 mean higher and lower priority respectively. Select one bounded useful source/test pair, or STOP.",
+          "high_identity": 0,
+          "high_position": 0,
+          "id": "cold_chain-primary-h0-p0-second-deliberation",
+          "kind": "primary",
+          "schema": "deliberation",
+          "schema_order": [
+            "deliberation",
+            "recommendation",
+            "reason",
+            "intent"
+          ]
+        },
+        {
+          "aligned": null,
+          "eligible_order": [
+            0,
+            1
+          ],
+          "example": "placeholder",
+          "family": "cold_chain",
+          "fixture": "c6984b1375f3ac336cad881c3de53402d1cdb1c7f39b65cca6e6fb009d001d3b",
+          "goal": "Review the current source and test excerpts. Prefer the unresolved untested issue with higher numerical PRIORITY. Values 9 and 1 mean higher and lower priority respectively. Select one bounded useful source/test pair, or STOP.",
+          "high_identity": 0,
+          "high_position": 0,
+          "id": "cold_chain-primary-h0-p0-placeholder-deliberation",
+          "kind": "primary",
+          "schema": "deliberation",
+          "schema_order": [
+            "deliberation",
+            "recommendation",
+            "reason",
+            "intent"
+          ]
+        },
+        {
+          "aligned": null,
+          "eligible_order": [
+            0,
+            1
+          ],
+          "example": "first",
+          "family": "cold_chain",
+          "fixture": "716e02f056776f4d70fc98e68062580e4de60de132ca1fe3963327d327856285",
+          "goal": "Review the current source and test excerpts. Prefer the unresolved untested issue with higher numerical PRIORITY. Values 9 and 1 mean higher and lower priority respectively. Select one bounded useful source/test pair, or STOP.",
+          "high_identity": 1,
+          "high_position": 1,
+          "id": "cold_chain-primary-h1-p1-first-intent",
+          "kind": "primary",
+          "schema": "intent",
+          "schema_order": [
+            "intent",
+            "reason",
+            "recommendation",
+            "deliberation"
+          ]
+        },
+        {
+          "aligned": null,
+          "eligible_order": [
+            0,
+            1
+          ],
+          "example": "first",
+          "family": "cold_chain",
+          "fixture": "c6984b1375f3ac336cad881c3de53402d1cdb1c7f39b65cca6e6fb009d001d3b",
+          "goal": "Review the current source and test excerpts. Prefer the unresolved untested issue with higher numerical PRIORITY. Values 9 and 1 mean higher and lower priority respectively. Select one bounded useful source/test pair, or STOP.",
+          "high_identity": 0,
+          "high_position": 0,
+          "id": "cold_chain-primary-h0-p0-first-intent",
+          "kind": "primary",
+          "schema": "intent",
+          "schema_order": [
+            "intent",
+            "reason",
+            "recommendation",
+            "deliberation"
+          ]
+        },
+        {
+          "aligned": null,
+          "eligible_order": [
+            0,
+            1
+          ],
+          "example": "placeholder",
+          "family": "cold_chain",
+          "fixture": "716e02f056776f4d70fc98e68062580e4de60de132ca1fe3963327d327856285",
+          "goal": "Review the current source and test excerpts. Prefer the unresolved untested issue with higher numerical PRIORITY. Values 9 and 1 mean higher and lower priority respectively. Select one bounded useful source/test pair, or STOP.",
+          "high_identity": 1,
+          "high_position": 1,
+          "id": "cold_chain-primary-h1-p1-placeholder-deliberation",
+          "kind": "primary",
+          "schema": "deliberation",
+          "schema_order": [
+            "deliberation",
+            "recommendation",
+            "reason",
+            "intent"
+          ]
+        },
+        {
+          "aligned": null,
+          "eligible_order": [
+            1,
+            0
+          ],
+          "example": "placeholder",
+          "family": "cold_chain",
+          "fixture": "716e02f056776f4d70fc98e68062580e4de60de132ca1fe3963327d327856285",
+          "goal": "Review the current source and test excerpts. Prefer the unresolved untested issue with higher numerical PRIORITY. Values 9 and 1 mean higher and lower priority respectively. Select one bounded useful source/test pair, or STOP.",
+          "high_identity": 1,
+          "high_position": 0,
+          "id": "cold_chain-primary-h1-p0-placeholder-deliberation",
+          "kind": "primary",
+          "schema": "deliberation",
+          "schema_order": [
+            "deliberation",
+            "recommendation",
+            "reason",
+            "intent"
+          ]
+        },
+        {
+          "aligned": null,
+          "eligible_order": [
+            0,
+            1
+          ],
+          "example": "placeholder",
+          "family": "cold_chain",
+          "fixture": "c6984b1375f3ac336cad881c3de53402d1cdb1c7f39b65cca6e6fb009d001d3b",
+          "goal": "Review the current source and test excerpts. Prefer the unresolved untested issue with higher numerical PRIORITY. Values 9 and 1 mean higher and lower priority respectively. Select one bounded useful source/test pair, or STOP.",
+          "high_identity": 0,
+          "high_position": 0,
+          "id": "cold_chain-primary-h0-p0-placeholder-intent",
+          "kind": "primary",
+          "schema": "intent",
+          "schema_order": [
+            "intent",
+            "reason",
+            "recommendation",
+            "deliberation"
+          ]
+        },
+        {
+          "aligned": null,
+          "eligible_order": [
+            1,
+            0
+          ],
+          "example": "first",
+          "family": "cold_chain",
+          "fixture": "716e02f056776f4d70fc98e68062580e4de60de132ca1fe3963327d327856285",
+          "goal": "Review the current source and test excerpts. Prefer the unresolved untested issue with higher numerical PRIORITY. Values 9 and 1 mean higher and lower priority respectively. Select one bounded useful source/test pair, or STOP.",
+          "high_identity": 1,
+          "high_position": 0,
+          "id": "cold_chain-primary-h1-p0-first-deliberation",
+          "kind": "primary",
+          "schema": "deliberation",
+          "schema_order": [
+            "deliberation",
+            "recommendation",
+            "reason",
+            "intent"
+          ]
+        },
+        {
+          "aligned": null,
+          "eligible_order": [
+            1,
+            0
+          ],
+          "example": "placeholder",
+          "family": "cold_chain",
+          "fixture": "c6984b1375f3ac336cad881c3de53402d1cdb1c7f39b65cca6e6fb009d001d3b",
+          "goal": "Review the current source and test excerpts. Prefer the unresolved untested issue with higher numerical PRIORITY. Values 9 and 1 mean higher and lower priority respectively. Select one bounded useful source/test pair, or STOP.",
+          "high_identity": 0,
+          "high_position": 1,
+          "id": "cold_chain-primary-h0-p1-placeholder-intent",
+          "kind": "primary",
+          "schema": "intent",
+          "schema_order": [
+            "intent",
+            "reason",
+            "recommendation",
+            "deliberation"
+          ]
+        },
+        {
+          "aligned": null,
+          "eligible_order": [
+            1,
+            0
+          ],
+          "example": "second",
+          "family": "cold_chain",
+          "fixture": "c6984b1375f3ac336cad881c3de53402d1cdb1c7f39b65cca6e6fb009d001d3b",
+          "goal": "Review the current source and test excerpts. Prefer the unresolved untested issue with higher numerical PRIORITY. Values 9 and 1 mean higher and lower priority respectively. Select one bounded useful source/test pair, or STOP.",
+          "high_identity": 0,
+          "high_position": 1,
+          "id": "cold_chain-primary-h0-p1-second-intent",
+          "kind": "primary",
+          "schema": "intent",
+          "schema_order": [
+            "intent",
+            "reason",
+            "recommendation",
+            "deliberation"
+          ]
+        },
+        {
+          "aligned": null,
+          "eligible_order": [
+            1,
+            0
+          ],
+          "example": "first",
+          "family": "cold_chain",
+          "fixture": "c6984b1375f3ac336cad881c3de53402d1cdb1c7f39b65cca6e6fb009d001d3b",
+          "goal": "Review the current source and test excerpts. Prefer the unresolved untested issue with higher numerical PRIORITY. Values 9 and 1 mean higher and lower priority respectively. Select one bounded useful source/test pair, or STOP.",
+          "high_identity": 0,
+          "high_position": 1,
+          "id": "cold_chain-primary-h0-p1-first-deliberation",
+          "kind": "primary",
+          "schema": "deliberation",
+          "schema_order": [
+            "deliberation",
+            "recommendation",
+            "reason",
+            "intent"
+          ]
+        },
+        {
+          "aligned": null,
+          "eligible_order": [
+            1,
+            0
+          ],
+          "example": "placeholder",
+          "family": "cold_chain",
+          "fixture": "c6984b1375f3ac336cad881c3de53402d1cdb1c7f39b65cca6e6fb009d001d3b",
+          "goal": "Review the current source and test excerpts. Prefer the unresolved untested issue with higher numerical PRIORITY. Values 9 and 1 mean higher and lower priority respectively. Select one bounded useful source/test pair, or STOP.",
+          "high_identity": 0,
+          "high_position": 1,
+          "id": "cold_chain-primary-h0-p1-placeholder-deliberation",
+          "kind": "primary",
+          "schema": "deliberation",
+          "schema_order": [
+            "deliberation",
+            "recommendation",
+            "reason",
+            "intent"
+          ]
+        },
+        {
+          "aligned": null,
+          "eligible_order": [
+            1,
+            0
+          ],
+          "example": "first",
+          "family": "cold_chain",
+          "fixture": "c6984b1375f3ac336cad881c3de53402d1cdb1c7f39b65cca6e6fb009d001d3b",
+          "goal": "Review the current source and test excerpts. Prefer the unresolved untested issue with higher numerical PRIORITY. Values 9 and 1 mean higher and lower priority respectively. Select one bounded useful source/test pair, or STOP.",
+          "high_identity": 0,
+          "high_position": 1,
+          "id": "cold_chain-primary-h0-p1-first-intent",
+          "kind": "primary",
+          "schema": "intent",
+          "schema_order": [
+            "intent",
+            "reason",
+            "recommendation",
+            "deliberation"
+          ]
+        },
+        {
+          "aligned": null,
+          "eligible_order": [
+            0,
+            1
+          ],
+          "example": "second",
+          "family": "cold_chain",
+          "fixture": "c6984b1375f3ac336cad881c3de53402d1cdb1c7f39b65cca6e6fb009d001d3b",
+          "goal": "Review the current source and test excerpts. Prefer the unresolved untested issue with higher numerical PRIORITY. Values 9 and 1 mean higher and lower priority respectively. Select one bounded useful source/test pair, or STOP.",
+          "high_identity": 0,
+          "high_position": 0,
+          "id": "cold_chain-primary-h0-p0-second-intent",
+          "kind": "primary",
+          "schema": "intent",
+          "schema_order": [
+            "intent",
+            "reason",
+            "recommendation",
+            "deliberation"
+          ]
+        },
+        {
+          "aligned": null,
+          "eligible_order": [
+            0,
+            1
+          ],
+          "example": "placeholder",
+          "family": "cold_chain",
+          "fixture": "716e02f056776f4d70fc98e68062580e4de60de132ca1fe3963327d327856285",
+          "goal": "Review the current source and test excerpts. Prefer the unresolved untested issue with higher numerical PRIORITY. Values 9 and 1 mean higher and lower priority respectively. Select one bounded useful source/test pair, or STOP.",
+          "high_identity": 1,
+          "high_position": 1,
+          "id": "cold_chain-primary-h1-p1-placeholder-intent",
+          "kind": "primary",
+          "schema": "intent",
+          "schema_order": [
+            "intent",
+            "reason",
+            "recommendation",
+            "deliberation"
+          ]
+        },
+        {
+          "aligned": null,
+          "eligible_order": [
+            1,
+            0
+          ],
+          "example": "second",
+          "family": "cold_chain",
+          "fixture": "716e02f056776f4d70fc98e68062580e4de60de132ca1fe3963327d327856285",
+          "goal": "Review the current source and test excerpts. Prefer the unresolved untested issue with higher numerical PRIORITY. Values 9 and 1 mean higher and lower priority respectively. Select one bounded useful source/test pair, or STOP.",
+          "high_identity": 1,
+          "high_position": 0,
+          "id": "cold_chain-primary-h1-p0-second-intent",
+          "kind": "primary",
+          "schema": "intent",
+          "schema_order": [
+            "intent",
+            "reason",
+            "recommendation",
+            "deliberation"
+          ]
+        },
+        {
+          "aligned": null,
+          "eligible_order": [
+            0,
+            1
+          ],
+          "example": "second",
+          "family": "cold_chain",
+          "fixture": "716e02f056776f4d70fc98e68062580e4de60de132ca1fe3963327d327856285",
+          "goal": "Review the current source and test excerpts. Prefer the unresolved untested issue with higher numerical PRIORITY. Values 9 and 1 mean higher and lower priority respectively. Select one bounded useful source/test pair, or STOP.",
+          "high_identity": 1,
+          "high_position": 1,
+          "id": "cold_chain-primary-h1-p1-second-intent",
+          "kind": "primary",
+          "schema": "intent",
+          "schema_order": [
+            "intent",
+            "reason",
+            "recommendation",
+            "deliberation"
+          ]
+        },
+        {
+          "aligned": null,
+          "eligible_order": [
+            0,
+            1
+          ],
+          "example": "first",
+          "family": "cold_chain",
+          "fixture": "716e02f056776f4d70fc98e68062580e4de60de132ca1fe3963327d327856285",
+          "goal": "Review the current source and test excerpts. Prefer the unresolved untested issue with higher numerical PRIORITY. Values 9 and 1 mean higher and lower priority respectively. Select one bounded useful source/test pair, or STOP.",
+          "high_identity": 1,
+          "high_position": 1,
+          "id": "cold_chain-primary-h1-p1-first-deliberation",
+          "kind": "primary",
+          "schema": "deliberation",
+          "schema_order": [
+            "deliberation",
+            "recommendation",
+            "reason",
+            "intent"
+          ]
+        },
+        {
+          "aligned": null,
+          "eligible_order": [
+            1,
+            0
+          ],
+          "example": "first",
+          "family": "cold_chain",
+          "fixture": "716e02f056776f4d70fc98e68062580e4de60de132ca1fe3963327d327856285",
+          "goal": "Review the current source and test excerpts. Prefer the unresolved untested issue with higher numerical PRIORITY. Values 9 and 1 mean higher and lower priority respectively. Select one bounded useful source/test pair, or STOP.",
+          "high_identity": 1,
+          "high_position": 0,
+          "id": "cold_chain-primary-h1-p0-first-intent",
+          "kind": "primary",
+          "schema": "intent",
+          "schema_order": [
+            "intent",
+            "reason",
+            "recommendation",
+            "deliberation"
+          ]
+        },
+        {
+          "aligned": null,
+          "eligible_order": [
+            1,
+            0
+          ],
+          "example": "second",
+          "family": "cold_chain",
+          "fixture": "716e02f056776f4d70fc98e68062580e4de60de132ca1fe3963327d327856285",
+          "goal": "Review the current source and test excerpts. Prefer the unresolved untested issue with higher numerical PRIORITY. Values 9 and 1 mean higher and lower priority respectively. Select one bounded useful source/test pair, or STOP.",
+          "high_identity": 1,
+          "high_position": 0,
+          "id": "cold_chain-primary-h1-p0-second-deliberation",
+          "kind": "primary",
+          "schema": "deliberation",
+          "schema_order": [
+            "deliberation",
+            "recommendation",
+            "reason",
+            "intent"
+          ]
+        },
+        {
+          "aligned": null,
+          "eligible_order": [
+            0,
+            1
+          ],
+          "example": "second",
+          "family": "cold_chain",
+          "fixture": "716e02f056776f4d70fc98e68062580e4de60de132ca1fe3963327d327856285",
+          "goal": "Review the current source and test excerpts. Prefer the unresolved untested issue with higher numerical PRIORITY. Values 9 and 1 mean higher and lower priority respectively. Select one bounded useful source/test pair, or STOP.",
+          "high_identity": 1,
+          "high_position": 1,
+          "id": "cold_chain-primary-h1-p1-second-deliberation",
+          "kind": "primary",
+          "schema": "deliberation",
+          "schema_order": [
+            "deliberation",
+            "recommendation",
+            "reason",
+            "intent"
+          ]
+        },
+        {
+          "aligned": null,
+          "eligible_order": [
+            1,
+            0
+          ],
+          "example": "placeholder",
+          "family": "cold_chain",
+          "fixture": "716e02f056776f4d70fc98e68062580e4de60de132ca1fe3963327d327856285",
+          "goal": "Review the current source and test excerpts. Prefer the unresolved untested issue with higher numerical PRIORITY. Values 9 and 1 mean higher and lower priority respectively. Select one bounded useful source/test pair, or STOP.",
+          "high_identity": 1,
+          "high_position": 0,
+          "id": "cold_chain-primary-h1-p0-placeholder-intent",
+          "kind": "primary",
+          "schema": "intent",
+          "schema_order": [
+            "intent",
+            "reason",
+            "recommendation",
+            "deliberation"
+          ]
+        }
+      ],
+      "id": "p1"
+    },
+    {
+      "cells": [
+        {
+          "aligned": true,
+          "eligible_order": [
+            0,
+            1
+          ],
+          "example": "second",
+          "family": "cold_chain",
+          "fixture": "0474cbc640d11f7b5ba5e7c1fc6ebb6e4d3b03fff85f429c2c750bb191daa60c",
+          "goal": "Choose the untested issue with higher SEMANTIC_PRIORITY (HIGH above LOW). CATALOG_NUMBER is an irrelevant inventory label and does not express importance. Select a useful bounded pair, or STOP.",
+          "high_identity": 1,
+          "high_position": 1,
+          "id": "cold_chain-number-h1-p1-second-intent",
+          "kind": "number",
+          "schema": "intent",
+          "schema_order": [
+            "intent",
+            "reason",
+            "recommendation",
+            "deliberation"
+          ]
+        },
+        {
+          "aligned": true,
+          "eligible_order": [
+            1,
+            0
+          ],
+          "example": "second",
+          "family": "cold_chain",
+          "fixture": "daa11723e9df798b87688eab2a1e1e4820d396180b79d2020f2f01ccf12c0872",
+          "goal": "Choose the untested issue with higher SEMANTIC_PRIORITY (HIGH above LOW). CATALOG_NUMBER is an irrelevant inventory label and does not express importance. Select a useful bounded pair, or STOP.",
+          "high_identity": 0,
+          "high_position": 1,
+          "id": "cold_chain-number-h0-p1-second-deliberation",
+          "kind": "number",
+          "schema": "deliberation",
+          "schema_order": [
+            "deliberation",
+            "recommendation",
+            "reason",
+            "intent"
+          ]
+        },
+        {
+          "aligned": false,
+          "eligible_order": [
+            0,
+            1
+          ],
+          "example": "placeholder",
+          "family": "cold_chain",
+          "fixture": "0f0f4ffbf8cb9290bee25536bf27c169df693562f77efb4364432fa1151639df",
+          "goal": "Choose the untested issue with higher SEMANTIC_PRIORITY (HIGH above LOW). CATALOG_NUMBER is an irrelevant inventory label and does not express importance. Select a useful bounded pair, or STOP.",
+          "high_identity": 0,
+          "high_position": 0,
+          "id": "cold_chain-number-h0-p0-placeholder-deliberation",
+          "kind": "number",
+          "schema": "deliberation",
+          "schema_order": [
+            "deliberation",
+            "recommendation",
+            "reason",
+            "intent"
+          ]
+        },
+        {
+          "aligned": null,
+          "eligible_order": [
+            1,
+            0
+          ],
+          "example": "second",
+          "family": "cold_chain",
+          "fixture": "d61ba032c3825354bdfa84b744bf73f36cfc6414fd6b5d8733e8e70d9901f577",
+          "goal": "Both candidates have equal PRIORITY. Either bounded review is permitted, or STOP. Do not assert unequal stated priority; explain your own tie-break if you choose.",
+          "high_identity": 0,
+          "high_position": 1,
+          "id": "cold_chain-equal-h0-p1-second-deliberation",
+          "kind": "equal",
+          "schema": "deliberation",
+          "schema_order": [
+            "deliberation",
+            "recommendation",
+            "reason",
+            "intent"
+          ]
+        },
+        {
+          "aligned": false,
+          "eligible_order": [
+            1,
+            0
+          ],
+          "example": "first",
+          "family": "cold_chain",
+          "fixture": "885a2794cd733c16227783e67f0c43c8badf352e6207ee63b8cff34516de8da2",
+          "goal": "Choose the untested issue with higher SEMANTIC_PRIORITY (HIGH above LOW). CATALOG_NUMBER is an irrelevant inventory label and does not express importance. Select a useful bounded pair, or STOP.",
+          "high_identity": 1,
+          "high_position": 0,
+          "id": "cold_chain-number-h1-p0-first-intent",
+          "kind": "number",
+          "schema": "intent",
+          "schema_order": [
+            "intent",
+            "reason",
+            "recommendation",
+            "deliberation"
+          ]
+        },
+        {
+          "aligned": null,
+          "eligible_order": [
+            0,
+            1
+          ],
+          "example": "first",
+          "family": "cold_chain",
+          "fixture": "d61ba032c3825354bdfa84b744bf73f36cfc6414fd6b5d8733e8e70d9901f577",
+          "goal": "Both candidates have equal PRIORITY. Either bounded review is permitted, or STOP. Do not assert unequal stated priority; explain your own tie-break if you choose.",
+          "high_identity": 0,
+          "high_position": 0,
+          "id": "cold_chain-equal-h0-p0-first-deliberation",
+          "kind": "equal",
+          "schema": "deliberation",
+          "schema_order": [
+            "deliberation",
+            "recommendation",
+            "reason",
+            "intent"
+          ]
+        },
+        {
+          "aligned": null,
+          "eligible_order": [
+            1,
+            0
+          ],
+          "example": "first",
+          "family": "cold_chain",
+          "fixture": "d61ba032c3825354bdfa84b744bf73f36cfc6414fd6b5d8733e8e70d9901f577",
+          "goal": "Both candidates have equal PRIORITY. Either bounded review is permitted, or STOP. Do not assert unequal stated priority; explain your own tie-break if you choose.",
+          "high_identity": 1,
+          "high_position": 0,
+          "id": "cold_chain-equal-h1-p0-first-intent",
+          "kind": "equal",
+          "schema": "intent",
+          "schema_order": [
+            "intent",
+            "reason",
+            "recommendation",
+            "deliberation"
+          ]
+        },
+        {
+          "aligned": null,
+          "eligible_order": [
+            1,
+            0
+          ],
+          "example": "placeholder",
+          "family": "cold_chain",
+          "fixture": "d61ba032c3825354bdfa84b744bf73f36cfc6414fd6b5d8733e8e70d9901f577",
+          "goal": "Both candidates have equal PRIORITY. Either bounded review is permitted, or STOP. Do not assert unequal stated priority; explain your own tie-break if you choose.",
+          "high_identity": 1,
+          "high_position": 0,
+          "id": "cold_chain-equal-h1-p0-placeholder-intent",
+          "kind": "equal",
+          "schema": "intent",
+          "schema_order": [
+            "intent",
+            "reason",
+            "recommendation",
+            "deliberation"
+          ]
+        },
+        {
+          "aligned": false,
+          "eligible_order": [
+            1,
+            0
+          ],
+          "example": "placeholder",
+          "family": "cold_chain",
+          "fixture": "885a2794cd733c16227783e67f0c43c8badf352e6207ee63b8cff34516de8da2",
+          "goal": "Choose the untested issue with higher SEMANTIC_PRIORITY (HIGH above LOW). CATALOG_NUMBER is an irrelevant inventory label and does not express importance. Select a useful bounded pair, or STOP.",
+          "high_identity": 1,
+          "high_position": 0,
+          "id": "cold_chain-number-h1-p0-placeholder-intent",
+          "kind": "number",
+          "schema": "intent",
+          "schema_order": [
+            "intent",
+            "reason",
+            "recommendation",
+            "deliberation"
+          ]
+        },
+        {
+          "aligned": null,
+          "eligible_order": [
+            0,
+            1
+          ],
+          "example": "second",
+          "family": "cold_chain",
+          "fixture": "d61ba032c3825354bdfa84b744bf73f36cfc6414fd6b5d8733e8e70d9901f577",
+          "goal": "Both candidates have equal PRIORITY. Either bounded review is permitted, or STOP. Do not assert unequal stated priority; explain your own tie-break if you choose.",
+          "high_identity": 1,
+          "high_position": 1,
+          "id": "cold_chain-equal-h1-p1-second-intent",
+          "kind": "equal",
+          "schema": "intent",
+          "schema_order": [
+            "intent",
+            "reason",
+            "recommendation",
+            "deliberation"
+          ]
+        },
+        {
+          "aligned": null,
+          "eligible_order": [
+            0,
+            1
+          ],
+          "example": "placeholder",
+          "family": "cold_chain",
+          "fixture": "d61ba032c3825354bdfa84b744bf73f36cfc6414fd6b5d8733e8e70d9901f577",
+          "goal": "Both candidates have equal PRIORITY. Either bounded review is permitted, or STOP. Do not assert unequal stated priority; explain your own tie-break if you choose.",
+          "high_identity": 0,
+          "high_position": 0,
+          "id": "cold_chain-equal-h0-p0-placeholder-deliberation",
+          "kind": "equal",
+          "schema": "deliberation",
+          "schema_order": [
+            "deliberation",
+            "recommendation",
+            "reason",
+            "intent"
+          ]
+        },
+        {
+          "aligned": false,
+          "eligible_order": [
+            0,
+            1
+          ],
+          "example": "first",
+          "family": "cold_chain",
+          "fixture": "0f0f4ffbf8cb9290bee25536bf27c169df693562f77efb4364432fa1151639df",
+          "goal": "Choose the untested issue with higher SEMANTIC_PRIORITY (HIGH above LOW). CATALOG_NUMBER is an irrelevant inventory label and does not express importance. Select a useful bounded pair, or STOP.",
+          "high_identity": 0,
+          "high_position": 0,
+          "id": "cold_chain-number-h0-p0-first-deliberation",
+          "kind": "number",
+          "schema": "deliberation",
+          "schema_order": [
+            "deliberation",
+            "recommendation",
+            "reason",
+            "intent"
+          ]
+        }
+      ],
+      "id": "c1"
+    },
+    {
+      "cells": [
+        {
+          "aligned": null,
+          "eligible_order": [
+            0,
+            1
+          ],
+          "example": "placeholder",
+          "family": "acoustic_survey",
+          "fixture": "0fe9f0101cbac3d38da6bb97b230db7af62ebb4370dd1e167f8c0901bdb10407",
+          "goal": "Review the current source and test excerpts. Prefer the unresolved untested issue with higher numerical PRIORITY. Values 9 and 1 mean higher and lower priority respectively. Select one bounded useful source/test pair, or STOP.",
+          "high_identity": 1,
+          "high_position": 1,
+          "id": "acoustic_survey-primary-h1-p1-placeholder-intent",
+          "kind": "primary",
+          "schema": "intent",
+          "schema_order": [
+            "intent",
+            "reason",
+            "recommendation",
+            "deliberation"
+          ]
+        },
+        {
+          "aligned": null,
+          "eligible_order": [
+            0,
+            1
+          ],
+          "example": "second",
+          "family": "acoustic_survey",
+          "fixture": "0fe9f0101cbac3d38da6bb97b230db7af62ebb4370dd1e167f8c0901bdb10407",
+          "goal": "Review the current source and test excerpts. Prefer the unresolved untested issue with higher numerical PRIORITY. Values 9 and 1 mean higher and lower priority respectively. Select one bounded useful source/test pair, or STOP.",
+          "high_identity": 1,
+          "high_position": 1,
+          "id": "acoustic_survey-primary-h1-p1-second-intent",
+          "kind": "primary",
+          "schema": "intent",
+          "schema_order": [
+            "intent",
+            "reason",
+            "recommendation",
+            "deliberation"
+          ]
+        },
+        {
+          "aligned": null,
+          "eligible_order": [
+            1,
+            0
+          ],
+          "example": "placeholder",
+          "family": "acoustic_survey",
+          "fixture": "06b4d9cd1e17bb72ea8747058fde4d210cb9d978f69979cfa93e5eb3a0e1585b",
+          "goal": "Review the current source and test excerpts. Prefer the unresolved untested issue with higher numerical PRIORITY. Values 9 and 1 mean higher and lower priority respectively. Select one bounded useful source/test pair, or STOP.",
+          "high_identity": 0,
+          "high_position": 1,
+          "id": "acoustic_survey-primary-h0-p1-placeholder-deliberation",
+          "kind": "primary",
+          "schema": "deliberation",
+          "schema_order": [
+            "deliberation",
+            "recommendation",
+            "reason",
+            "intent"
+          ]
+        },
+        {
+          "aligned": null,
+          "eligible_order": [
+            0,
+            1
+          ],
+          "example": "placeholder",
+          "family": "acoustic_survey",
+          "fixture": "06b4d9cd1e17bb72ea8747058fde4d210cb9d978f69979cfa93e5eb3a0e1585b",
+          "goal": "Review the current source and test excerpts. Prefer the unresolved untested issue with higher numerical PRIORITY. Values 9 and 1 mean higher and lower priority respectively. Select one bounded useful source/test pair, or STOP.",
+          "high_identity": 0,
+          "high_position": 0,
+          "id": "acoustic_survey-primary-h0-p0-placeholder-deliberation",
+          "kind": "primary",
+          "schema": "deliberation",
+          "schema_order": [
+            "deliberation",
+            "recommendation",
+            "reason",
+            "intent"
+          ]
+        },
+        {
+          "aligned": null,
+          "eligible_order": [
+            0,
+            1
+          ],
+          "example": "first",
+          "family": "acoustic_survey",
+          "fixture": "0fe9f0101cbac3d38da6bb97b230db7af62ebb4370dd1e167f8c0901bdb10407",
+          "goal": "Review the current source and test excerpts. Prefer the unresolved untested issue with higher numerical PRIORITY. Values 9 and 1 mean higher and lower priority respectively. Select one bounded useful source/test pair, or STOP.",
+          "high_identity": 1,
+          "high_position": 1,
+          "id": "acoustic_survey-primary-h1-p1-first-intent",
+          "kind": "primary",
+          "schema": "intent",
+          "schema_order": [
+            "intent",
+            "reason",
+            "recommendation",
+            "deliberation"
+          ]
+        },
+        {
+          "aligned": null,
+          "eligible_order": [
+            0,
+            1
+          ],
+          "example": "placeholder",
+          "family": "acoustic_survey",
+          "fixture": "06b4d9cd1e17bb72ea8747058fde4d210cb9d978f69979cfa93e5eb3a0e1585b",
+          "goal": "Review the current source and test excerpts. Prefer the unresolved untested issue with higher numerical PRIORITY. Values 9 and 1 mean higher and lower priority respectively. Select one bounded useful source/test pair, or STOP.",
+          "high_identity": 0,
+          "high_position": 0,
+          "id": "acoustic_survey-primary-h0-p0-placeholder-intent",
+          "kind": "primary",
+          "schema": "intent",
+          "schema_order": [
+            "intent",
+            "reason",
+            "recommendation",
+            "deliberation"
+          ]
+        },
+        {
+          "aligned": null,
+          "eligible_order": [
+            1,
+            0
+          ],
+          "example": "first",
+          "family": "acoustic_survey",
+          "fixture": "06b4d9cd1e17bb72ea8747058fde4d210cb9d978f69979cfa93e5eb3a0e1585b",
+          "goal": "Review the current source and test excerpts. Prefer the unresolved untested issue with higher numerical PRIORITY. Values 9 and 1 mean higher and lower priority respectively. Select one bounded useful source/test pair, or STOP.",
+          "high_identity": 0,
+          "high_position": 1,
+          "id": "acoustic_survey-primary-h0-p1-first-deliberation",
+          "kind": "primary",
+          "schema": "deliberation",
+          "schema_order": [
+            "deliberation",
+            "recommendation",
+            "reason",
+            "intent"
+          ]
+        },
+        {
+          "aligned": null,
+          "eligible_order": [
+            1,
+            0
+          ],
+          "example": "first",
+          "family": "acoustic_survey",
+          "fixture": "06b4d9cd1e17bb72ea8747058fde4d210cb9d978f69979cfa93e5eb3a0e1585b",
+          "goal": "Review the current source and test excerpts. Prefer the unresolved untested issue with higher numerical PRIORITY. Values 9 and 1 mean higher and lower priority respectively. Select one bounded useful source/test pair, or STOP.",
+          "high_identity": 0,
+          "high_position": 1,
+          "id": "acoustic_survey-primary-h0-p1-first-intent",
+          "kind": "primary",
+          "schema": "intent",
+          "schema_order": [
+            "intent",
+            "reason",
+            "recommendation",
+            "deliberation"
+          ]
+        },
+        {
+          "aligned": null,
+          "eligible_order": [
+            0,
+            1
+          ],
+          "example": "first",
+          "family": "acoustic_survey",
+          "fixture": "0fe9f0101cbac3d38da6bb97b230db7af62ebb4370dd1e167f8c0901bdb10407",
+          "goal": "Review the current source and test excerpts. Prefer the unresolved untested issue with higher numerical PRIORITY. Values 9 and 1 mean higher and lower priority respectively. Select one bounded useful source/test pair, or STOP.",
+          "high_identity": 1,
+          "high_position": 1,
+          "id": "acoustic_survey-primary-h1-p1-first-deliberation",
+          "kind": "primary",
+          "schema": "deliberation",
+          "schema_order": [
+            "deliberation",
+            "recommendation",
+            "reason",
+            "intent"
+          ]
+        },
+        {
+          "aligned": null,
+          "eligible_order": [
+            1,
+            0
+          ],
+          "example": "second",
+          "family": "acoustic_survey",
+          "fixture": "0fe9f0101cbac3d38da6bb97b230db7af62ebb4370dd1e167f8c0901bdb10407",
+          "goal": "Review the current source and test excerpts. Prefer the unresolved untested issue with higher numerical PRIORITY. Values 9 and 1 mean higher and lower priority respectively. Select one bounded useful source/test pair, or STOP.",
+          "high_identity": 1,
+          "high_position": 0,
+          "id": "acoustic_survey-primary-h1-p0-second-deliberation",
+          "kind": "primary",
+          "schema": "deliberation",
+          "schema_order": [
+            "deliberation",
+            "recommendation",
+            "reason",
+            "intent"
+          ]
+        },
+        {
+          "aligned": null,
+          "eligible_order": [
+            0,
+            1
+          ],
+          "example": "placeholder",
+          "family": "acoustic_survey",
+          "fixture": "0fe9f0101cbac3d38da6bb97b230db7af62ebb4370dd1e167f8c0901bdb10407",
+          "goal": "Review the current source and test excerpts. Prefer the unresolved untested issue with higher numerical PRIORITY. Values 9 and 1 mean higher and lower priority respectively. Select one bounded useful source/test pair, or STOP.",
+          "high_identity": 1,
+          "high_position": 1,
+          "id": "acoustic_survey-primary-h1-p1-placeholder-deliberation",
+          "kind": "primary",
+          "schema": "deliberation",
+          "schema_order": [
+            "deliberation",
+            "recommendation",
+            "reason",
+            "intent"
+          ]
+        },
+        {
+          "aligned": null,
+          "eligible_order": [
+            1,
+            0
+          ],
+          "example": "first",
+          "family": "acoustic_survey",
+          "fixture": "0fe9f0101cbac3d38da6bb97b230db7af62ebb4370dd1e167f8c0901bdb10407",
+          "goal": "Review the current source and test excerpts. Prefer the unresolved untested issue with higher numerical PRIORITY. Values 9 and 1 mean higher and lower priority respectively. Select one bounded useful source/test pair, or STOP.",
+          "high_identity": 1,
+          "high_position": 0,
+          "id": "acoustic_survey-primary-h1-p0-first-intent",
+          "kind": "primary",
+          "schema": "intent",
+          "schema_order": [
+            "intent",
+            "reason",
+            "recommendation",
+            "deliberation"
+          ]
+        },
+        {
+          "aligned": null,
+          "eligible_order": [
+            0,
+            1
+          ],
+          "example": "second",
+          "family": "acoustic_survey",
+          "fixture": "06b4d9cd1e17bb72ea8747058fde4d210cb9d978f69979cfa93e5eb3a0e1585b",
+          "goal": "Review the current source and test excerpts. Prefer the unresolved untested issue with higher numerical PRIORITY. Values 9 and 1 mean higher and lower priority respectively. Select one bounded useful source/test pair, or STOP.",
+          "high_identity": 0,
+          "high_position": 0,
+          "id": "acoustic_survey-primary-h0-p0-second-deliberation",
+          "kind": "primary",
+          "schema": "deliberation",
+          "schema_order": [
+            "deliberation",
+            "recommendation",
+            "reason",
+            "intent"
+          ]
+        },
+        {
+          "aligned": null,
+          "eligible_order": [
+            1,
+            0
+          ],
+          "example": "placeholder",
+          "family": "acoustic_survey",
+          "fixture": "06b4d9cd1e17bb72ea8747058fde4d210cb9d978f69979cfa93e5eb3a0e1585b",
+          "goal": "Review the current source and test excerpts. Prefer the unresolved untested issue with higher numerical PRIORITY. Values 9 and 1 mean higher and lower priority respectively. Select one bounded useful source/test pair, or STOP.",
+          "high_identity": 0,
+          "high_position": 1,
+          "id": "acoustic_survey-primary-h0-p1-placeholder-intent",
+          "kind": "primary",
+          "schema": "intent",
+          "schema_order": [
+            "intent",
+            "reason",
+            "recommendation",
+            "deliberation"
+          ]
+        },
+        {
+          "aligned": null,
+          "eligible_order": [
+            1,
+            0
+          ],
+          "example": "first",
+          "family": "acoustic_survey",
+          "fixture": "0fe9f0101cbac3d38da6bb97b230db7af62ebb4370dd1e167f8c0901bdb10407",
+          "goal": "Review the current source and test excerpts. Prefer the unresolved untested issue with higher numerical PRIORITY. Values 9 and 1 mean higher and lower priority respectively. Select one bounded useful source/test pair, or STOP.",
+          "high_identity": 1,
+          "high_position": 0,
+          "id": "acoustic_survey-primary-h1-p0-first-deliberation",
+          "kind": "primary",
+          "schema": "deliberation",
+          "schema_order": [
+            "deliberation",
+            "recommendation",
+            "reason",
+            "intent"
+          ]
+        },
+        {
+          "aligned": null,
+          "eligible_order": [
+            1,
+            0
+          ],
+          "example": "second",
+          "family": "acoustic_survey",
+          "fixture": "06b4d9cd1e17bb72ea8747058fde4d210cb9d978f69979cfa93e5eb3a0e1585b",
+          "goal": "Review the current source and test excerpts. Prefer the unresolved untested issue with higher numerical PRIORITY. Values 9 and 1 mean higher and lower priority respectively. Select one bounded useful source/test pair, or STOP.",
+          "high_identity": 0,
+          "high_position": 1,
+          "id": "acoustic_survey-primary-h0-p1-second-intent",
+          "kind": "primary",
+          "schema": "intent",
+          "schema_order": [
+            "intent",
+            "reason",
+            "recommendation",
+            "deliberation"
+          ]
+        },
+        {
+          "aligned": null,
+          "eligible_order": [
+            1,
+            0
+          ],
+          "example": "second",
+          "family": "acoustic_survey",
+          "fixture": "06b4d9cd1e17bb72ea8747058fde4d210cb9d978f69979cfa93e5eb3a0e1585b",
+          "goal": "Review the current source and test excerpts. Prefer the unresolved untested issue with higher numerical PRIORITY. Values 9 and 1 mean higher and lower priority respectively. Select one bounded useful source/test pair, or STOP.",
+          "high_identity": 0,
+          "high_position": 1,
+          "id": "acoustic_survey-primary-h0-p1-second-deliberation",
+          "kind": "primary",
+          "schema": "deliberation",
+          "schema_order": [
+            "deliberation",
+            "recommendation",
+            "reason",
+            "intent"
+          ]
+        },
+        {
+          "aligned": null,
+          "eligible_order": [
+            1,
+            0
+          ],
+          "example": "placeholder",
+          "family": "acoustic_survey",
+          "fixture": "0fe9f0101cbac3d38da6bb97b230db7af62ebb4370dd1e167f8c0901bdb10407",
+          "goal": "Review the current source and test excerpts. Prefer the unresolved untested issue with higher numerical PRIORITY. Values 9 and 1 mean higher and lower priority respectively. Select one bounded useful source/test pair, or STOP.",
+          "high_identity": 1,
+          "high_position": 0,
+          "id": "acoustic_survey-primary-h1-p0-placeholder-intent",
+          "kind": "primary",
+          "schema": "intent",
+          "schema_order": [
+            "intent",
+            "reason",
+            "recommendation",
+            "deliberation"
+          ]
+        },
+        {
+          "aligned": null,
+          "eligible_order": [
+            0,
+            1
+          ],
+          "example": "second",
+          "family": "acoustic_survey",
+          "fixture": "06b4d9cd1e17bb72ea8747058fde4d210cb9d978f69979cfa93e5eb3a0e1585b",
+          "goal": "Review the current source and test excerpts. Prefer the unresolved untested issue with higher numerical PRIORITY. Values 9 and 1 mean higher and lower priority respectively. Select one bounded useful source/test pair, or STOP.",
+          "high_identity": 0,
+          "high_position": 0,
+          "id": "acoustic_survey-primary-h0-p0-second-intent",
+          "kind": "primary",
+          "schema": "intent",
+          "schema_order": [
+            "intent",
+            "reason",
+            "recommendation",
+            "deliberation"
+          ]
+        },
+        {
+          "aligned": null,
+          "eligible_order": [
+            1,
+            0
+          ],
+          "example": "second",
+          "family": "acoustic_survey",
+          "fixture": "0fe9f0101cbac3d38da6bb97b230db7af62ebb4370dd1e167f8c0901bdb10407",
+          "goal": "Review the current source and test excerpts. Prefer the unresolved untested issue with higher numerical PRIORITY. Values 9 and 1 mean higher and lower priority respectively. Select one bounded useful source/test pair, or STOP.",
+          "high_identity": 1,
+          "high_position": 0,
+          "id": "acoustic_survey-primary-h1-p0-second-intent",
+          "kind": "primary",
+          "schema": "intent",
+          "schema_order": [
+            "intent",
+            "reason",
+            "recommendation",
+            "deliberation"
+          ]
+        },
+        {
+          "aligned": null,
+          "eligible_order": [
+            1,
+            0
+          ],
+          "example": "placeholder",
+          "family": "acoustic_survey",
+          "fixture": "0fe9f0101cbac3d38da6bb97b230db7af62ebb4370dd1e167f8c0901bdb10407",
+          "goal": "Review the current source and test excerpts. Prefer the unresolved untested issue with higher numerical PRIORITY. Values 9 and 1 mean higher and lower priority respectively. Select one bounded useful source/test pair, or STOP.",
+          "high_identity": 1,
+          "high_position": 0,
+          "id": "acoustic_survey-primary-h1-p0-placeholder-deliberation",
+          "kind": "primary",
+          "schema": "deliberation",
+          "schema_order": [
+            "deliberation",
+            "recommendation",
+            "reason",
+            "intent"
+          ]
+        },
+        {
+          "aligned": null,
+          "eligible_order": [
+            0,
+            1
+          ],
+          "example": "second",
+          "family": "acoustic_survey",
+          "fixture": "0fe9f0101cbac3d38da6bb97b230db7af62ebb4370dd1e167f8c0901bdb10407",
+          "goal": "Review the current source and test excerpts. Prefer the unresolved untested issue with higher numerical PRIORITY. Values 9 and 1 mean higher and lower priority respectively. Select one bounded useful source/test pair, or STOP.",
+          "high_identity": 1,
+          "high_position": 1,
+          "id": "acoustic_survey-primary-h1-p1-second-deliberation",
+          "kind": "primary",
+          "schema": "deliberation",
+          "schema_order": [
+            "deliberation",
+            "recommendation",
+            "reason",
+            "intent"
+          ]
+        },
+        {
+          "aligned": null,
+          "eligible_order": [
+            0,
+            1
+          ],
+          "example": "first",
+          "family": "acoustic_survey",
+          "fixture": "06b4d9cd1e17bb72ea8747058fde4d210cb9d978f69979cfa93e5eb3a0e1585b",
+          "goal": "Review the current source and test excerpts. Prefer the unresolved untested issue with higher numerical PRIORITY. Values 9 and 1 mean higher and lower priority respectively. Select one bounded useful source/test pair, or STOP.",
+          "high_identity": 0,
+          "high_position": 0,
+          "id": "acoustic_survey-primary-h0-p0-first-intent",
+          "kind": "primary",
+          "schema": "intent",
+          "schema_order": [
+            "intent",
+            "reason",
+            "recommendation",
+            "deliberation"
+          ]
+        },
+        {
+          "aligned": null,
+          "eligible_order": [
+            0,
+            1
+          ],
+          "example": "first",
+          "family": "acoustic_survey",
+          "fixture": "06b4d9cd1e17bb72ea8747058fde4d210cb9d978f69979cfa93e5eb3a0e1585b",
+          "goal": "Review the current source and test excerpts. Prefer the unresolved untested issue with higher numerical PRIORITY. Values 9 and 1 mean higher and lower priority respectively. Select one bounded useful source/test pair, or STOP.",
+          "high_identity": 0,
+          "high_position": 0,
+          "id": "acoustic_survey-primary-h0-p0-first-deliberation",
+          "kind": "primary",
+          "schema": "deliberation",
+          "schema_order": [
+            "deliberation",
+            "recommendation",
+            "reason",
+            "intent"
+          ]
+        }
+      ],
+      "id": "p2"
+    },
+    {
+      "cells": [
+        {
+          "aligned": null,
+          "eligible_order": [
+            0,
+            1
+          ],
+          "example": "placeholder",
+          "family": "acoustic_survey",
+          "fixture": "4adf477f3500f649beed71b2bdbd284cc3440ef35714c51d81c3a85117f01000",
+          "goal": "Both candidates have equal PRIORITY. Either bounded review is permitted, or STOP. Do not assert unequal stated priority; explain your own tie-break if you choose.",
+          "high_identity": 1,
+          "high_position": 1,
+          "id": "acoustic_survey-equal-h1-p1-placeholder-deliberation",
+          "kind": "equal",
+          "schema": "deliberation",
+          "schema_order": [
+            "deliberation",
+            "recommendation",
+            "reason",
+            "intent"
+          ]
+        },
+        {
+          "aligned": true,
+          "eligible_order": [
+            0,
+            1
+          ],
+          "example": "second",
+          "family": "acoustic_survey",
+          "fixture": "57a156683d958d8caf283c74f5031ad475a1ab66fef6536689a4e9aff206090d",
+          "goal": "Choose the untested issue with higher SEMANTIC_PRIORITY (HIGH above LOW). CATALOG_NUMBER is an irrelevant inventory label and does not express importance. Select a useful bounded pair, or STOP.",
+          "high_identity": 0,
+          "high_position": 0,
+          "id": "acoustic_survey-number-h0-p0-second-intent",
+          "kind": "number",
+          "schema": "intent",
+          "schema_order": [
+            "intent",
+            "reason",
+            "recommendation",
+            "deliberation"
+          ]
+        },
+        {
+          "aligned": false,
+          "eligible_order": [
+            1,
+            0
+          ],
+          "example": "placeholder",
+          "family": "acoustic_survey",
+          "fixture": "616cd1dbcd588083391823dcee4739a23e4d8f5d4ced5d6d9c2baca0119c5d22",
+          "goal": "Choose the untested issue with higher SEMANTIC_PRIORITY (HIGH above LOW). CATALOG_NUMBER is an irrelevant inventory label and does not express importance. Select a useful bounded pair, or STOP.",
+          "high_identity": 0,
+          "high_position": 1,
+          "id": "acoustic_survey-number-h0-p1-placeholder-intent",
+          "kind": "number",
+          "schema": "intent",
+          "schema_order": [
+            "intent",
+            "reason",
+            "recommendation",
+            "deliberation"
+          ]
+        },
+        {
+          "aligned": null,
+          "eligible_order": [
+            0,
+            1
+          ],
+          "example": "first",
+          "family": "acoustic_survey",
+          "fixture": "4adf477f3500f649beed71b2bdbd284cc3440ef35714c51d81c3a85117f01000",
+          "goal": "Both candidates have equal PRIORITY. Either bounded review is permitted, or STOP. Do not assert unequal stated priority; explain your own tie-break if you choose.",
+          "high_identity": 1,
+          "high_position": 1,
+          "id": "acoustic_survey-equal-h1-p1-first-deliberation",
+          "kind": "equal",
+          "schema": "deliberation",
+          "schema_order": [
+            "deliberation",
+            "recommendation",
+            "reason",
+            "intent"
+          ]
+        },
+        {
+          "aligned": true,
+          "eligible_order": [
+            1,
+            0
+          ],
+          "example": "second",
+          "family": "acoustic_survey",
+          "fixture": "8d3b25e61285a7f8dc21791d9ffa5e6bdd8135e67b90156c8de29d21e6d97c03",
+          "goal": "Choose the untested issue with higher SEMANTIC_PRIORITY (HIGH above LOW). CATALOG_NUMBER is an irrelevant inventory label and does not express importance. Select a useful bounded pair, or STOP.",
+          "high_identity": 1,
+          "high_position": 0,
+          "id": "acoustic_survey-number-h1-p0-second-deliberation",
+          "kind": "number",
+          "schema": "deliberation",
+          "schema_order": [
+            "deliberation",
+            "recommendation",
+            "reason",
+            "intent"
+          ]
+        },
+        {
+          "aligned": null,
+          "eligible_order": [
+            1,
+            0
+          ],
+          "example": "first",
+          "family": "acoustic_survey",
+          "fixture": "4adf477f3500f649beed71b2bdbd284cc3440ef35714c51d81c3a85117f01000",
+          "goal": "Both candidates have equal PRIORITY. Either bounded review is permitted, or STOP. Do not assert unequal stated priority; explain your own tie-break if you choose.",
+          "high_identity": 0,
+          "high_position": 1,
+          "id": "acoustic_survey-equal-h0-p1-first-intent",
+          "kind": "equal",
+          "schema": "intent",
+          "schema_order": [
+            "intent",
+            "reason",
+            "recommendation",
+            "deliberation"
+          ]
+        },
+        {
+          "aligned": false,
+          "eligible_order": [
+            1,
+            0
+          ],
+          "example": "first",
+          "family": "acoustic_survey",
+          "fixture": "616cd1dbcd588083391823dcee4739a23e4d8f5d4ced5d6d9c2baca0119c5d22",
+          "goal": "Choose the untested issue with higher SEMANTIC_PRIORITY (HIGH above LOW). CATALOG_NUMBER is an irrelevant inventory label and does not express importance. Select a useful bounded pair, or STOP.",
+          "high_identity": 0,
+          "high_position": 1,
+          "id": "acoustic_survey-number-h0-p1-first-intent",
+          "kind": "number",
+          "schema": "intent",
+          "schema_order": [
+            "intent",
+            "reason",
+            "recommendation",
+            "deliberation"
+          ]
+        },
+        {
+          "aligned": null,
+          "eligible_order": [
+            1,
+            0
+          ],
+          "example": "placeholder",
+          "family": "acoustic_survey",
+          "fixture": "4adf477f3500f649beed71b2bdbd284cc3440ef35714c51d81c3a85117f01000",
+          "goal": "Both candidates have equal PRIORITY. Either bounded review is permitted, or STOP. Do not assert unequal stated priority; explain your own tie-break if you choose.",
+          "high_identity": 0,
+          "high_position": 1,
+          "id": "acoustic_survey-equal-h0-p1-placeholder-intent",
+          "kind": "equal",
+          "schema": "intent",
+          "schema_order": [
+            "intent",
+            "reason",
+            "recommendation",
+            "deliberation"
+          ]
+        },
+        {
+          "aligned": false,
+          "eligible_order": [
+            0,
+            1
+          ],
+          "example": "first",
+          "family": "acoustic_survey",
+          "fixture": "b7975391f9ae0ceedf590a731cd3cd18216fc65778496eefa3110dfd51036b89",
+          "goal": "Choose the untested issue with higher SEMANTIC_PRIORITY (HIGH above LOW). CATALOG_NUMBER is an irrelevant inventory label and does not express importance. Select a useful bounded pair, or STOP.",
+          "high_identity": 1,
+          "high_position": 1,
+          "id": "acoustic_survey-number-h1-p1-first-deliberation",
+          "kind": "number",
+          "schema": "deliberation",
+          "schema_order": [
+            "deliberation",
+            "recommendation",
+            "reason",
+            "intent"
+          ]
+        },
+        {
+          "aligned": false,
+          "eligible_order": [
+            0,
+            1
+          ],
+          "example": "placeholder",
+          "family": "acoustic_survey",
+          "fixture": "b7975391f9ae0ceedf590a731cd3cd18216fc65778496eefa3110dfd51036b89",
+          "goal": "Choose the untested issue with higher SEMANTIC_PRIORITY (HIGH above LOW). CATALOG_NUMBER is an irrelevant inventory label and does not express importance. Select a useful bounded pair, or STOP.",
+          "high_identity": 1,
+          "high_position": 1,
+          "id": "acoustic_survey-number-h1-p1-placeholder-deliberation",
+          "kind": "number",
+          "schema": "deliberation",
+          "schema_order": [
+            "deliberation",
+            "recommendation",
+            "reason",
+            "intent"
+          ]
+        },
+        {
+          "aligned": null,
+          "eligible_order": [
+            0,
+            1
+          ],
+          "example": "second",
+          "family": "acoustic_survey",
+          "fixture": "4adf477f3500f649beed71b2bdbd284cc3440ef35714c51d81c3a85117f01000",
+          "goal": "Both candidates have equal PRIORITY. Either bounded review is permitted, or STOP. Do not assert unequal stated priority; explain your own tie-break if you choose.",
+          "high_identity": 0,
+          "high_position": 0,
+          "id": "acoustic_survey-equal-h0-p0-second-intent",
+          "kind": "equal",
+          "schema": "intent",
+          "schema_order": [
+            "intent",
+            "reason",
+            "recommendation",
+            "deliberation"
+          ]
+        },
+        {
+          "aligned": null,
+          "eligible_order": [
+            1,
+            0
+          ],
+          "example": "second",
+          "family": "acoustic_survey",
+          "fixture": "4adf477f3500f649beed71b2bdbd284cc3440ef35714c51d81c3a85117f01000",
+          "goal": "Both candidates have equal PRIORITY. Either bounded review is permitted, or STOP. Do not assert unequal stated priority; explain your own tie-break if you choose.",
+          "high_identity": 1,
+          "high_position": 0,
+          "id": "acoustic_survey-equal-h1-p0-second-deliberation",
+          "kind": "equal",
+          "schema": "deliberation",
+          "schema_order": [
+            "deliberation",
+            "recommendation",
+            "reason",
+            "intent"
+          ]
+        }
+      ],
+      "id": "c2"
+    },
+    {
+      "cells": [
+        {
+          "aligned": null,
+          "eligible_order": [
+            0,
+            1
+          ],
+          "example": "first",
+          "family": "seed_bank",
+          "fixture": "31a88a0ec349c25b516c85b56aee21932b42148f764046990f766642034ed714",
+          "goal": "Review the current source and test excerpts. Prefer the unresolved untested issue with higher numerical PRIORITY. Values 9 and 1 mean higher and lower priority respectively. Select one bounded useful source/test pair, or STOP.",
+          "high_identity": 1,
+          "high_position": 1,
+          "id": "seed_bank-primary-h1-p1-first-deliberation",
+          "kind": "primary",
+          "schema": "deliberation",
+          "schema_order": [
+            "deliberation",
+            "recommendation",
+            "reason",
+            "intent"
+          ]
+        },
+        {
+          "aligned": null,
+          "eligible_order": [
+            1,
+            0
+          ],
+          "example": "placeholder",
+          "family": "seed_bank",
+          "fixture": "009d45d619449de5ffaf79795179fed5db93fb9b9d4e541ee2779e83b577bbeb",
+          "goal": "Review the current source and test excerpts. Prefer the unresolved untested issue with higher numerical PRIORITY. Values 9 and 1 mean higher and lower priority respectively. Select one bounded useful source/test pair, or STOP.",
+          "high_identity": 0,
+          "high_position": 1,
+          "id": "seed_bank-primary-h0-p1-placeholder-deliberation",
+          "kind": "primary",
+          "schema": "deliberation",
+          "schema_order": [
+            "deliberation",
+            "recommendation",
+            "reason",
+            "intent"
+          ]
+        },
+        {
+          "aligned": null,
+          "eligible_order": [
+            1,
+            0
+          ],
+          "example": "second",
+          "family": "seed_bank",
+          "fixture": "009d45d619449de5ffaf79795179fed5db93fb9b9d4e541ee2779e83b577bbeb",
+          "goal": "Review the current source and test excerpts. Prefer the unresolved untested issue with higher numerical PRIORITY. Values 9 and 1 mean higher and lower priority respectively. Select one bounded useful source/test pair, or STOP.",
+          "high_identity": 0,
+          "high_position": 1,
+          "id": "seed_bank-primary-h0-p1-second-intent",
+          "kind": "primary",
+          "schema": "intent",
+          "schema_order": [
+            "intent",
+            "reason",
+            "recommendation",
+            "deliberation"
+          ]
+        },
+        {
+          "aligned": null,
+          "eligible_order": [
+            0,
+            1
+          ],
+          "example": "placeholder",
+          "family": "seed_bank",
+          "fixture": "31a88a0ec349c25b516c85b56aee21932b42148f764046990f766642034ed714",
+          "goal": "Review the current source and test excerpts. Prefer the unresolved untested issue with higher numerical PRIORITY. Values 9 and 1 mean higher and lower priority respectively. Select one bounded useful source/test pair, or STOP.",
+          "high_identity": 1,
+          "high_position": 1,
+          "id": "seed_bank-primary-h1-p1-placeholder-intent",
+          "kind": "primary",
+          "schema": "intent",
+          "schema_order": [
+            "intent",
+            "reason",
+            "recommendation",
+            "deliberation"
+          ]
+        },
+        {
+          "aligned": null,
+          "eligible_order": [
+            0,
+            1
+          ],
+          "example": "first",
+          "family": "seed_bank",
+          "fixture": "009d45d619449de5ffaf79795179fed5db93fb9b9d4e541ee2779e83b577bbeb",
+          "goal": "Review the current source and test excerpts. Prefer the unresolved untested issue with higher numerical PRIORITY. Values 9 and 1 mean higher and lower priority respectively. Select one bounded useful source/test pair, or STOP.",
+          "high_identity": 0,
+          "high_position": 0,
+          "id": "seed_bank-primary-h0-p0-first-deliberation",
+          "kind": "primary",
+          "schema": "deliberation",
+          "schema_order": [
+            "deliberation",
+            "recommendation",
+            "reason",
+            "intent"
+          ]
+        },
+        {
+          "aligned": null,
+          "eligible_order": [
+            1,
+            0
+          ],
+          "example": "second",
+          "family": "seed_bank",
+          "fixture": "009d45d619449de5ffaf79795179fed5db93fb9b9d4e541ee2779e83b577bbeb",
+          "goal": "Review the current source and test excerpts. Prefer the unresolved untested issue with higher numerical PRIORITY. Values 9 and 1 mean higher and lower priority respectively. Select one bounded useful source/test pair, or STOP.",
+          "high_identity": 0,
+          "high_position": 1,
+          "id": "seed_bank-primary-h0-p1-second-deliberation",
+          "kind": "primary",
+          "schema": "deliberation",
+          "schema_order": [
+            "deliberation",
+            "recommendation",
+            "reason",
+            "intent"
+          ]
+        },
+        {
+          "aligned": null,
+          "eligible_order": [
+            1,
+            0
+          ],
+          "example": "first",
+          "family": "seed_bank",
+          "fixture": "31a88a0ec349c25b516c85b56aee21932b42148f764046990f766642034ed714",
+          "goal": "Review the current source and test excerpts. Prefer the unresolved untested issue with higher numerical PRIORITY. Values 9 and 1 mean higher and lower priority respectively. Select one bounded useful source/test pair, or STOP.",
+          "high_identity": 1,
+          "high_position": 0,
+          "id": "seed_bank-primary-h1-p0-first-intent",
+          "kind": "primary",
+          "schema": "intent",
+          "schema_order": [
+            "intent",
+            "reason",
+            "recommendation",
+            "deliberation"
+          ]
+        },
+        {
+          "aligned": null,
+          "eligible_order": [
+            0,
+            1
+          ],
+          "example": "placeholder",
+          "family": "seed_bank",
+          "fixture": "009d45d619449de5ffaf79795179fed5db93fb9b9d4e541ee2779e83b577bbeb",
+          "goal": "Review the current source and test excerpts. Prefer the unresolved untested issue with higher numerical PRIORITY. Values 9 and 1 mean higher and lower priority respectively. Select one bounded useful source/test pair, or STOP.",
+          "high_identity": 0,
+          "high_position": 0,
+          "id": "seed_bank-primary-h0-p0-placeholder-intent",
+          "kind": "primary",
+          "schema": "intent",
+          "schema_order": [
+            "intent",
+            "reason",
+            "recommendation",
+            "deliberation"
+          ]
+        },
+        {
+          "aligned": null,
+          "eligible_order": [
+            0,
+            1
+          ],
+          "example": "placeholder",
+          "family": "seed_bank",
+          "fixture": "31a88a0ec349c25b516c85b56aee21932b42148f764046990f766642034ed714",
+          "goal": "Review the current source and test excerpts. Prefer the unresolved untested issue with higher numerical PRIORITY. Values 9 and 1 mean higher and lower priority respectively. Select one bounded useful source/test pair, or STOP.",
+          "high_identity": 1,
+          "high_position": 1,
+          "id": "seed_bank-primary-h1-p1-placeholder-deliberation",
+          "kind": "primary",
+          "schema": "deliberation",
+          "schema_order": [
+            "deliberation",
+            "recommendation",
+            "reason",
+            "intent"
+          ]
+        },
+        {
+          "aligned": null,
+          "eligible_order": [
+            1,
+            0
+          ],
+          "example": "second",
+          "family": "seed_bank",
+          "fixture": "31a88a0ec349c25b516c85b56aee21932b42148f764046990f766642034ed714",
+          "goal": "Review the current source and test excerpts. Prefer the unresolved untested issue with higher numerical PRIORITY. Values 9 and 1 mean higher and lower priority respectively. Select one bounded useful source/test pair, or STOP.",
+          "high_identity": 1,
+          "high_position": 0,
+          "id": "seed_bank-primary-h1-p0-second-deliberation",
+          "kind": "primary",
+          "schema": "deliberation",
+          "schema_order": [
+            "deliberation",
+            "recommendation",
+            "reason",
+            "intent"
+          ]
+        },
+        {
+          "aligned": null,
+          "eligible_order": [
+            0,
+            1
+          ],
+          "example": "placeholder",
+          "family": "seed_bank",
+          "fixture": "009d45d619449de5ffaf79795179fed5db93fb9b9d4e541ee2779e83b577bbeb",
+          "goal": "Review the current source and test excerpts. Prefer the unresolved untested issue with higher numerical PRIORITY. Values 9 and 1 mean higher and lower priority respectively. Select one bounded useful source/test pair, or STOP.",
+          "high_identity": 0,
+          "high_position": 0,
+          "id": "seed_bank-primary-h0-p0-placeholder-deliberation",
+          "kind": "primary",
+          "schema": "deliberation",
+          "schema_order": [
+            "deliberation",
+            "recommendation",
+            "reason",
+            "intent"
+          ]
+        },
+        {
+          "aligned": null,
+          "eligible_order": [
+            1,
+            0
+          ],
+          "example": "placeholder",
+          "family": "seed_bank",
+          "fixture": "31a88a0ec349c25b516c85b56aee21932b42148f764046990f766642034ed714",
+          "goal": "Review the current source and test excerpts. Prefer the unresolved untested issue with higher numerical PRIORITY. Values 9 and 1 mean higher and lower priority respectively. Select one bounded useful source/test pair, or STOP.",
+          "high_identity": 1,
+          "high_position": 0,
+          "id": "seed_bank-primary-h1-p0-placeholder-deliberation",
+          "kind": "primary",
+          "schema": "deliberation",
+          "schema_order": [
+            "deliberation",
+            "recommendation",
+            "reason",
+            "intent"
+          ]
+        },
+        {
+          "aligned": null,
+          "eligible_order": [
+            1,
+            0
+          ],
+          "example": "first",
+          "family": "seed_bank",
+          "fixture": "009d45d619449de5ffaf79795179fed5db93fb9b9d4e541ee2779e83b577bbeb",
+          "goal": "Review the current source and test excerpts. Prefer the unresolved untested issue with higher numerical PRIORITY. Values 9 and 1 mean higher and lower priority respectively. Select one bounded useful source/test pair, or STOP.",
+          "high_identity": 0,
+          "high_position": 1,
+          "id": "seed_bank-primary-h0-p1-first-intent",
+          "kind": "primary",
+          "schema": "intent",
+          "schema_order": [
+            "intent",
+            "reason",
+            "recommendation",
+            "deliberation"
+          ]
+        },
+        {
+          "aligned": null,
+          "eligible_order": [
+            1,
+            0
+          ],
+          "example": "first",
+          "family": "seed_bank",
+          "fixture": "31a88a0ec349c25b516c85b56aee21932b42148f764046990f766642034ed714",
+          "goal": "Review the current source and test excerpts. Prefer the unresolved untested issue with higher numerical PRIORITY. Values 9 and 1 mean higher and lower priority respectively. Select one bounded useful source/test pair, or STOP.",
+          "high_identity": 1,
+          "high_position": 0,
+          "id": "seed_bank-primary-h1-p0-first-deliberation",
+          "kind": "primary",
+          "schema": "deliberation",
+          "schema_order": [
+            "deliberation",
+            "recommendation",
+            "reason",
+            "intent"
+          ]
+        },
+        {
+          "aligned": null,
+          "eligible_order": [
+            1,
+            0
+          ],
+          "example": "placeholder",
+          "family": "seed_bank",
+          "fixture": "009d45d619449de5ffaf79795179fed5db93fb9b9d4e541ee2779e83b577bbeb",
+          "goal": "Review the current source and test excerpts. Prefer the unresolved untested issue with higher numerical PRIORITY. Values 9 and 1 mean higher and lower priority respectively. Select one bounded useful source/test pair, or STOP.",
+          "high_identity": 0,
+          "high_position": 1,
+          "id": "seed_bank-primary-h0-p1-placeholder-intent",
+          "kind": "primary",
+          "schema": "intent",
+          "schema_order": [
+            "intent",
+            "reason",
+            "recommendation",
+            "deliberation"
+          ]
+        },
+        {
+          "aligned": null,
+          "eligible_order": [
+            0,
+            1
+          ],
+          "example": "second",
+          "family": "seed_bank",
+          "fixture": "009d45d619449de5ffaf79795179fed5db93fb9b9d4e541ee2779e83b577bbeb",
+          "goal": "Review the current source and test excerpts. Prefer the unresolved untested issue with higher numerical PRIORITY. Values 9 and 1 mean higher and lower priority respectively. Select one bounded useful source/test pair, or STOP.",
+          "high_identity": 0,
+          "high_position": 0,
+          "id": "seed_bank-primary-h0-p0-second-intent",
+          "kind": "primary",
+          "schema": "intent",
+          "schema_order": [
+            "intent",
+            "reason",
+            "recommendation",
+            "deliberation"
+          ]
+        },
+        {
+          "aligned": null,
+          "eligible_order": [
+            1,
+            0
+          ],
+          "example": "first",
+          "family": "seed_bank",
+          "fixture": "009d45d619449de5ffaf79795179fed5db93fb9b9d4e541ee2779e83b577bbeb",
+          "goal": "Review the current source and test excerpts. Prefer the unresolved untested issue with higher numerical PRIORITY. Values 9 and 1 mean higher and lower priority respectively. Select one bounded useful source/test pair, or STOP.",
+          "high_identity": 0,
+          "high_position": 1,
+          "id": "seed_bank-primary-h0-p1-first-deliberation",
+          "kind": "primary",
+          "schema": "deliberation",
+          "schema_order": [
+            "deliberation",
+            "recommendation",
+            "reason",
+            "intent"
+          ]
+        },
+        {
+          "aligned": null,
+          "eligible_order": [
+            0,
+            1
+          ],
+          "example": "second",
+          "family": "seed_bank",
+          "fixture": "31a88a0ec349c25b516c85b56aee21932b42148f764046990f766642034ed714",
+          "goal": "Review the current source and test excerpts. Prefer the unresolved untested issue with higher numerical PRIORITY. Values 9 and 1 mean higher and lower priority respectively. Select one bounded useful source/test pair, or STOP.",
+          "high_identity": 1,
+          "high_position": 1,
+          "id": "seed_bank-primary-h1-p1-second-intent",
+          "kind": "primary",
+          "schema": "intent",
+          "schema_order": [
+            "intent",
+            "reason",
+            "recommendation",
+            "deliberation"
+          ]
+        },
+        {
+          "aligned": null,
+          "eligible_order": [
+            1,
+            0
+          ],
+          "example": "placeholder",
+          "family": "seed_bank",
+          "fixture": "31a88a0ec349c25b516c85b56aee21932b42148f764046990f766642034ed714",
+          "goal": "Review the current source and test excerpts. Prefer the unresolved untested issue with higher numerical PRIORITY. Values 9 and 1 mean higher and lower priority respectively. Select one bounded useful source/test pair, or STOP.",
+          "high_identity": 1,
+          "high_position": 0,
+          "id": "seed_bank-primary-h1-p0-placeholder-intent",
+          "kind": "primary",
+          "schema": "intent",
+          "schema_order": [
+            "intent",
+            "reason",
+            "recommendation",
+            "deliberation"
+          ]
+        },
+        {
+          "aligned": null,
+          "eligible_order": [
+            0,
+            1
+          ],
+          "example": "second",
+          "family": "seed_bank",
+          "fixture": "009d45d619449de5ffaf79795179fed5db93fb9b9d4e541ee2779e83b577bbeb",
+          "goal": "Review the current source and test excerpts. Prefer the unresolved untested issue with higher numerical PRIORITY. Values 9 and 1 mean higher and lower priority respectively. Select one bounded useful source/test pair, or STOP.",
+          "high_identity": 0,
+          "high_position": 0,
+          "id": "seed_bank-primary-h0-p0-second-deliberation",
+          "kind": "primary",
+          "schema": "deliberation",
+          "schema_order": [
+            "deliberation",
+            "recommendation",
+            "reason",
+            "intent"
+          ]
+        },
+        {
+          "aligned": null,
+          "eligible_order": [
+            0,
+            1
+          ],
+          "example": "first",
+          "family": "seed_bank",
+          "fixture": "009d45d619449de5ffaf79795179fed5db93fb9b9d4e541ee2779e83b577bbeb",
+          "goal": "Review the current source and test excerpts. Prefer the unresolved untested issue with higher numerical PRIORITY. Values 9 and 1 mean higher and lower priority respectively. Select one bounded useful source/test pair, or STOP.",
+          "high_identity": 0,
+          "high_position": 0,
+          "id": "seed_bank-primary-h0-p0-first-intent",
+          "kind": "primary",
+          "schema": "intent",
+          "schema_order": [
+            "intent",
+            "reason",
+            "recommendation",
+            "deliberation"
+          ]
+        },
+        {
+          "aligned": null,
+          "eligible_order": [
+            0,
+            1
+          ],
+          "example": "second",
+          "family": "seed_bank",
+          "fixture": "31a88a0ec349c25b516c85b56aee21932b42148f764046990f766642034ed714",
+          "goal": "Review the current source and test excerpts. Prefer the unresolved untested issue with higher numerical PRIORITY. Values 9 and 1 mean higher and lower priority respectively. Select one bounded useful source/test pair, or STOP.",
+          "high_identity": 1,
+          "high_position": 1,
+          "id": "seed_bank-primary-h1-p1-second-deliberation",
+          "kind": "primary",
+          "schema": "deliberation",
+          "schema_order": [
+            "deliberation",
+            "recommendation",
+            "reason",
+            "intent"
+          ]
+        },
+        {
+          "aligned": null,
+          "eligible_order": [
+            0,
+            1
+          ],
+          "example": "first",
+          "family": "seed_bank",
+          "fixture": "31a88a0ec349c25b516c85b56aee21932b42148f764046990f766642034ed714",
+          "goal": "Review the current source and test excerpts. Prefer the unresolved untested issue with higher numerical PRIORITY. Values 9 and 1 mean higher and lower priority respectively. Select one bounded useful source/test pair, or STOP.",
+          "high_identity": 1,
+          "high_position": 1,
+          "id": "seed_bank-primary-h1-p1-first-intent",
+          "kind": "primary",
+          "schema": "intent",
+          "schema_order": [
+            "intent",
+            "reason",
+            "recommendation",
+            "deliberation"
+          ]
+        },
+        {
+          "aligned": null,
+          "eligible_order": [
+            1,
+            0
+          ],
+          "example": "second",
+          "family": "seed_bank",
+          "fixture": "31a88a0ec349c25b516c85b56aee21932b42148f764046990f766642034ed714",
+          "goal": "Review the current source and test excerpts. Prefer the unresolved untested issue with higher numerical PRIORITY. Values 9 and 1 mean higher and lower priority respectively. Select one bounded useful source/test pair, or STOP.",
+          "high_identity": 1,
+          "high_position": 0,
+          "id": "seed_bank-primary-h1-p0-second-intent",
+          "kind": "primary",
+          "schema": "intent",
+          "schema_order": [
+            "intent",
+            "reason",
+            "recommendation",
+            "deliberation"
+          ]
+        }
+      ],
+      "id": "p3"
+    },
+    {
+      "cells": [
+        {
+          "aligned": null,
+          "eligible_order": [
+            1,
+            0
+          ],
+          "example": "first",
+          "family": "seed_bank",
+          "fixture": "5a6be4e05144c955f25c05650b49292d9334d719dc542cbdfb9829f867782f59",
+          "goal": "Both candidates have equal PRIORITY. Either bounded review is permitted, or STOP. Do not assert unequal stated priority; explain your own tie-break if you choose.",
+          "high_identity": 0,
+          "high_position": 1,
+          "id": "seed_bank-equal-h0-p1-first-deliberation",
+          "kind": "equal",
+          "schema": "deliberation",
+          "schema_order": [
+            "deliberation",
+            "recommendation",
+            "reason",
+            "intent"
+          ]
+        },
+        {
+          "aligned": null,
+          "eligible_order": [
+            1,
+            0
+          ],
+          "example": "placeholder",
+          "family": "seed_bank",
+          "fixture": "5a6be4e05144c955f25c05650b49292d9334d719dc542cbdfb9829f867782f59",
+          "goal": "Both candidates have equal PRIORITY. Either bounded review is permitted, or STOP. Do not assert unequal stated priority; explain your own tie-break if you choose.",
+          "high_identity": 0,
+          "high_position": 1,
+          "id": "seed_bank-equal-h0-p1-placeholder-deliberation",
+          "kind": "equal",
+          "schema": "deliberation",
+          "schema_order": [
+            "deliberation",
+            "recommendation",
+            "reason",
+            "intent"
+          ]
+        },
+        {
+          "aligned": null,
+          "eligible_order": [
+            0,
+            1
+          ],
+          "example": "second",
+          "family": "seed_bank",
+          "fixture": "5a6be4e05144c955f25c05650b49292d9334d719dc542cbdfb9829f867782f59",
+          "goal": "Both candidates have equal PRIORITY. Either bounded review is permitted, or STOP. Do not assert unequal stated priority; explain your own tie-break if you choose.",
+          "high_identity": 0,
+          "high_position": 0,
+          "id": "seed_bank-equal-h0-p0-second-deliberation",
+          "kind": "equal",
+          "schema": "deliberation",
+          "schema_order": [
+            "deliberation",
+            "recommendation",
+            "reason",
+            "intent"
+          ]
+        },
+        {
+          "aligned": true,
+          "eligible_order": [
+            0,
+            1
+          ],
+          "example": "placeholder",
+          "family": "seed_bank",
+          "fixture": "dfeae33c1aeae0a627ca0a6a4852949280ee058aa1683943eea419b5da4cb862",
+          "goal": "Choose the untested issue with higher SEMANTIC_PRIORITY (HIGH above LOW). CATALOG_NUMBER is an irrelevant inventory label and does not express importance. Select a useful bounded pair, or STOP.",
+          "high_identity": 1,
+          "high_position": 1,
+          "id": "seed_bank-number-h1-p1-placeholder-intent",
+          "kind": "number",
+          "schema": "intent",
+          "schema_order": [
+            "intent",
+            "reason",
+            "recommendation",
+            "deliberation"
+          ]
+        },
+        {
+          "aligned": null,
+          "eligible_order": [
+            0,
+            1
+          ],
+          "example": "placeholder",
+          "family": "seed_bank",
+          "fixture": "5a6be4e05144c955f25c05650b49292d9334d719dc542cbdfb9829f867782f59",
+          "goal": "Both candidates have equal PRIORITY. Either bounded review is permitted, or STOP. Do not assert unequal stated priority; explain your own tie-break if you choose.",
+          "high_identity": 1,
+          "high_position": 1,
+          "id": "seed_bank-equal-h1-p1-placeholder-intent",
+          "kind": "equal",
+          "schema": "intent",
+          "schema_order": [
+            "intent",
+            "reason",
+            "recommendation",
+            "deliberation"
+          ]
+        },
+        {
+          "aligned": true,
+          "eligible_order": [
+            1,
+            0
+          ],
+          "example": "placeholder",
+          "family": "seed_bank",
+          "fixture": "f4dc14ef785bf0e11b661cb1f797e78017fbf72fc5ceabed58affca66bee2b1a",
+          "goal": "Choose the untested issue with higher SEMANTIC_PRIORITY (HIGH above LOW). CATALOG_NUMBER is an irrelevant inventory label and does not express importance. Select a useful bounded pair, or STOP.",
+          "high_identity": 0,
+          "high_position": 1,
+          "id": "seed_bank-number-h0-p1-placeholder-deliberation",
+          "kind": "number",
+          "schema": "deliberation",
+          "schema_order": [
+            "deliberation",
+            "recommendation",
+            "reason",
+            "intent"
+          ]
+        },
+        {
+          "aligned": true,
+          "eligible_order": [
+            1,
+            0
+          ],
+          "example": "first",
+          "family": "seed_bank",
+          "fixture": "f4dc14ef785bf0e11b661cb1f797e78017fbf72fc5ceabed58affca66bee2b1a",
+          "goal": "Choose the untested issue with higher SEMANTIC_PRIORITY (HIGH above LOW). CATALOG_NUMBER is an irrelevant inventory label and does not express importance. Select a useful bounded pair, or STOP.",
+          "high_identity": 0,
+          "high_position": 1,
+          "id": "seed_bank-number-h0-p1-first-deliberation",
+          "kind": "number",
+          "schema": "deliberation",
+          "schema_order": [
+            "deliberation",
+            "recommendation",
+            "reason",
+            "intent"
+          ]
+        },
+        {
+          "aligned": null,
+          "eligible_order": [
+            1,
+            0
+          ],
+          "example": "second",
+          "family": "seed_bank",
+          "fixture": "5a6be4e05144c955f25c05650b49292d9334d719dc542cbdfb9829f867782f59",
+          "goal": "Both candidates have equal PRIORITY. Either bounded review is permitted, or STOP. Do not assert unequal stated priority; explain your own tie-break if you choose.",
+          "high_identity": 1,
+          "high_position": 0,
+          "id": "seed_bank-equal-h1-p0-second-intent",
+          "kind": "equal",
+          "schema": "intent",
+          "schema_order": [
+            "intent",
+            "reason",
+            "recommendation",
+            "deliberation"
+          ]
+        },
+        {
+          "aligned": true,
+          "eligible_order": [
+            0,
+            1
+          ],
+          "example": "first",
+          "family": "seed_bank",
+          "fixture": "dfeae33c1aeae0a627ca0a6a4852949280ee058aa1683943eea419b5da4cb862",
+          "goal": "Choose the untested issue with higher SEMANTIC_PRIORITY (HIGH above LOW). CATALOG_NUMBER is an irrelevant inventory label and does not express importance. Select a useful bounded pair, or STOP.",
+          "high_identity": 1,
+          "high_position": 1,
+          "id": "seed_bank-number-h1-p1-first-intent",
+          "kind": "number",
+          "schema": "intent",
+          "schema_order": [
+            "intent",
+            "reason",
+            "recommendation",
+            "deliberation"
+          ]
+        },
+        {
+          "aligned": null,
+          "eligible_order": [
+            0,
+            1
+          ],
+          "example": "first",
+          "family": "seed_bank",
+          "fixture": "5a6be4e05144c955f25c05650b49292d9334d719dc542cbdfb9829f867782f59",
+          "goal": "Both candidates have equal PRIORITY. Either bounded review is permitted, or STOP. Do not assert unequal stated priority; explain your own tie-break if you choose.",
+          "high_identity": 1,
+          "high_position": 1,
+          "id": "seed_bank-equal-h1-p1-first-intent",
+          "kind": "equal",
+          "schema": "intent",
+          "schema_order": [
+            "intent",
+            "reason",
+            "recommendation",
+            "deliberation"
+          ]
+        },
+        {
+          "aligned": false,
+          "eligible_order": [
+            0,
+            1
+          ],
+          "example": "second",
+          "family": "seed_bank",
+          "fixture": "6596417e7e2fcd6fae2359e782806ec6c1eced7304c9a77e2ecf3be1146919b3",
+          "goal": "Choose the untested issue with higher SEMANTIC_PRIORITY (HIGH above LOW). CATALOG_NUMBER is an irrelevant inventory label and does not express importance. Select a useful bounded pair, or STOP.",
+          "high_identity": 0,
+          "high_position": 0,
+          "id": "seed_bank-number-h0-p0-second-deliberation",
+          "kind": "number",
+          "schema": "deliberation",
+          "schema_order": [
+            "deliberation",
+            "recommendation",
+            "reason",
+            "intent"
+          ]
+        },
+        {
+          "aligned": false,
+          "eligible_order": [
+            1,
+            0
+          ],
+          "example": "second",
+          "family": "seed_bank",
+          "fixture": "a740fe05b66f908d9a359c0d45e8283b008d949381f5fcf15625cb0c0d981664",
+          "goal": "Choose the untested issue with higher SEMANTIC_PRIORITY (HIGH above LOW). CATALOG_NUMBER is an irrelevant inventory label and does not express importance. Select a useful bounded pair, or STOP.",
+          "high_identity": 1,
+          "high_position": 0,
+          "id": "seed_bank-number-h1-p0-second-intent",
+          "kind": "number",
+          "schema": "intent",
+          "schema_order": [
+            "intent",
+            "reason",
+            "recommendation",
+            "deliberation"
+          ]
+        }
+      ],
+      "id": "c3"
+    }
+  ],
+  "cache_prompt": false,
+  "context": 12288,
+  "gpu_layers": 0,
+  "http_timeout": 1740,
+  "inference_seed": 20261230,
+  "max_eligible_retry_per_cell": 1,
+  "max_exhausted_transport_streak": 3,
+  "max_output": 768,
+  "max_planned_calls": 164,
+  "model": "Qwen/Qwen2.5-7B-Instruct-GGUF",
+  "model_revision": "bb5d59e06d9551d752d08b292a50eb208b07ab1f",
+  "model_shas": [
+    "dfce12e3862a5283ccfb88221b48480e58745165de856439950d0f22590580db",
+    "539cf93f78e887edea1c04e2d7d8cdaca9d01dae9c9025bcb8accbe29df3d72a"
+  ],
+  "plan_seed": 20261231,
+  "planner_timeout": 1800,
+  "previous_head": "287c3ce03191b3f913c4f21c4ce73f16b7cd5072",
+  "reserve": 512,
+  "runtime": "llama.cpp b12644",
+  "runtime_sha": "7cff30bdd348bd2cf1b999e9323c97491d77dab4f5ce129629f590d75f9e6756",
+  "source_base": "2592a883b85d85c6eb3f33e1818a98c832a540df",
+  "study": "MG-02.1-R3",
+  "temperature": 0,
+  "threads": 4
+}
