@@ -62,5 +62,33 @@ class TestMG02(unittest.TestCase):
             finally:
                 wrong.close()
 
+    def test_memory_scorer_false_positive_controls(self):
+        # Pure scorer fixture, never passed to a Runtime or represented as inference.
+        import json,copy
+        from research.mg02 import memory_followthrough as f
+        with tempfile.TemporaryDirectory() as d:
+            root=Path(d)
+            rows=[]
+            for mode,index in (("recalled",1),("withheld",0),("restored_sham",1)):
+                label="fixture-"+mode
+                folder=root/"wire"/label
+                folder.mkdir(parents=True)
+                p,q=m.PAIRS[index]
+                m.dump(folder/"llama_response.raw.json",{"choices":[{"finish_reason":"stop",
+                    "message":{"content":json.dumps({"intent":"CONTINUE","recommendation":{
+                        "implementation_path":p,"test_path":q}})}}]})
+                rows.append({"mode":mode,"label":label,"selected_pair":index,"prior_pair":0,
+                    "status":"PLAN_READY","gate_preview":[],"memory_delivery_matches":True,
+                    "record_set_unchanged":True,"ledger_unchanged":True,
+                    "delivered_ids":[] if mode=="withheld" else ["record"],
+                    "wire_receipt":{"native_sha256":"A" if mode!="withheld" else "B"}})
+            self.assertEqual(f.compare(root,"fixture",rows)["status"],"DIRECTIONAL")
+            bad=copy.deepcopy(rows);bad[1]["gate_preview"]=[{"blocking_count":1}]
+            self.assertEqual(f.compare(root,"fixture",bad)["status"],"UNKNOWN_CONTROL_OR_CHOICE")
+            bad=copy.deepcopy(rows);bad[0]["selected_pair"]=0
+            self.assertEqual(f.compare(root,"fixture",bad)["status"],"UNKNOWN_CONTROL_OR_CHOICE")
+            bad=copy.deepcopy(rows);bad[2]["wire_receipt"]["native_sha256"]="C"
+            self.assertEqual(f.compare(root,"fixture",bad)["status"],"UNKNOWN_CONTROL_OR_CHOICE")
+
 if __name__ == "__main__":
     unittest.main()

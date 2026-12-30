@@ -203,6 +203,8 @@ def make_workspace(root, family, priorities=None):
             "shipment": ["shipping label", "shipment weight"],
             "filters": ["intake filter", "outlet filter"],
             "calibration": ["pressure calibration", "temperature calibration"],
+            "receipt_archive": ["archival receipt integrity", "archive version relation"],
+            "thermal_inspection": ["thermal sensor range", "thermal relay boundary"],
         }[family]
         for i, (implementation, test) in enumerate(PAIRS):
             # Synthetic *stimuli*, not the imported Runtime. Same allowed paths,
@@ -318,6 +320,12 @@ def attempt(bridge, label, workspace, state, goal, *, mode, execute, prior_index
         result["external_hold"] = {"choice_id": hold, "workflow_sha256": result["workflow_sha256"],
                                    "ledger_unchanged": True, "execution_started": False}
         exp.validate_present_history(before)
+        # Match the existing native CLI/MCI cycle after gate clearance; not a
+        # model assertion or expansion of authority.
+        dc=choice.get("deliberation",{}).get("decision_context")
+        if type(dc) is dict and dc.get("status")=="VALIDATED_REPORTED":
+            dc["native_action_scope"]="BOUNDED_READ_ONLY_SOURCE_REVIEW"
+            dc["native_action_authority"]="EXISTING_NATIVE_EXECUTOR_GATES"
         decision = exp.begin(workflow, choice, paths)
         result["decision_id"] = decision
         with exp.execution_budget(decision):
