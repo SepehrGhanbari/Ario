@@ -52,11 +52,18 @@ The bridge uses Ario's existing modules:
 - `ConsolidationEngine` for semantic nodes, source-event hashes, and lineage validation;
 - `memory_snapshot.encode_cognitive_memory_snapshot` to encode and validate a combined engine/source-monitoring snapshot.
 
-Two existing modules are deliberately not activated by this dialogue adapter:
-- `EpistemicLedgerBridge` is for agent-execution JSONL records such as `TASK_STARTED` / `STEP_OBSERVED`; GitHub dialogue messages are not tool-execution observations and must not be routed through that contract or mislabeled as empirical execution.
-- `ProspectiveMemoryRegistry` is not used to schedule or trigger future actions from conversational text. Qwen receives no autonomous scheduler or delayed-action authority. A future user-authorized research-intention feature would need its own explicit source-attributed contract and tests.
+The execution route also uses `EpistemicLedgerBridge`, but only after Ario's Agent has actually emitted its own JSONL execution ledger:
+- the bridge reads the ledger under its exact SHA-256 pin and does not mutate the source ledger;
+- `TASK_STARTED` goals enter as `EXTERNAL_TESTIMONY`;
+- replayed `STEP_OBSERVED` records enter as `LEDGER_REPORT / REPORTED_UNVERIFIED`, not authenticated empirical observations;
+- derived semantic nodes remain `RECORDED`; repeated reports do not promote themselves to `SUPPORTED`;
+- the combined engine/source-monitoring snapshot is validated and written as a separate run artifact.
 
-This integration therefore wires the conversationally relevant working/episodic-to-semantic memory path; it does not claim that the prospective-intention subsystem is active in Qwen chat.
+GitHub dialogue comments are not tool-execution observations and are never routed through `EpistemicLedgerBridge`.
+
+`ProspectiveMemoryRegistry` remains non-activating in this route. The bridge counts reported task finishes but does not trigger queued intentions; Qwen receives no autonomous scheduler or delayed-action authority. A future user-authorized research-intention feature would need its own explicit source-attributed contract and tests.
+
+This integration therefore wires both the conversational working/episodic-to-semantic memory path and a separate, report-only Agent execution-ledger memory path. It does not claim that prospective intention scheduling or every other cognitive subsystem is active in Qwen chat.
 
 The raw event source is the paginated GitHub comment ledger for Issue #574:
 - owner `/qwen` messages are registered as `EXTERNAL_TESTIMONY`;
@@ -69,7 +76,7 @@ The raw event source is the paginated GitHub comment ledger for Issue #574:
 - relevant semantic nodes are recalled through `WorkingMemoryBuffer.recall_from_long_term`; still-active chunks are recalled through the existing `WorkingMemoryBuffer.access` path. Both remain linked hypotheses, not new observations;
 - the active memory is assessed with Ario's metacognitive assessment before it is passed to Qwen.
 
-The complete comment history is replayed on each run to reconstruct derived memory. GitHub comments are the durable raw source; the derived cognitive snapshot is validated and hashed during the run but is **not yet separately persisted as a long-lived snapshot artifact**. This avoids relying on a small last-N transcript, but it is not a persistent database deployment. Memory is reconstructed, not an autonomous daemon or a hidden background service.
+The complete comment history is replayed on each run to reconstruct conversational memory. GitHub comments are the durable raw source; this dialogue-memory snapshot is validated and hashed during the run, but it is not a long-lived database deployment. Separately, an explicit `/execute` run writes its Agent JSONL ledger and the SHA-pinned, bridged cognitive-memory snapshot as GitHub Actions artifacts with a 14-day retention period. These are inspectable run artifacts, not a persistent database or background service.
 
 New Qwen replies carry two hidden markers:
 1. the SHA-256 of the exact reply text;
@@ -87,21 +94,33 @@ For each new owner comment:
 5. recall relevant prior owner/Qwen turns, including the owner turn answered by a recalled Qwen response when available;
 6. scan and rank current-main repository source chunks for the current prompt;
 7. send the latest question, recalled dialogue memory, and pinned source chunks to the local Qwen endpoint;
-8. publish one reply with model/runtime identity, source commit, completion reason, and new memory checkpoint.
+8. for an explicit `/execute` request only, validate and run the bounded Planner → Workflow → Agent path, bridge the resulting execution ledger into report-only cognitive memory, and return the actual observations to Qwen for a second-stage review;
+9. publish one reply with model/runtime identity, source commit, completion reason, and new dialogue-memory checkpoint.
 
 Recent transcript messages are still supplied as short immediate context, but long and older turns are expected to be recovered from Ario's cognitive memory rather than being silently sliced into a 7,000-character tail. The 12K model context budget remains a hard practical limit: the whole corpus and whole conversation are never concatenated into one prompt.
 
-## 5. Ario Planner integration
+## 5. Ario Planner, Agent and Workflow integration
 
-An explicit `/qwen /plan <goal>` command routes the same pinned Qwen 14B model through the existing Ario Planner contract:
+Two commands have deliberately different authority:
+
+- `/qwen /plan <goal>` invokes Qwen's structured deliberation and the existing Ario Planner validators, then returns a deterministic read-only workflow proposal. It does not execute.
+- `/qwen /execute <goal>` is a separate, explicit owner-authored request. It runs the same Qwen Planner turn, and continues only if Ario validates a `PLANNER_PLAN_READY` result. A Planner STOP, invalid deliberation, missing evidence, or validation error stops before execution.
+
+For the explicit execution route:
 - The Planner's bounded `build_observation` supplies the allowlisted implementation/test source context.
-- The Qwen response must include a structured STOP/CONTINUE choice and Ario's deliberation fields (evidence state, inaction cost, target risk, exact evidence references, and reassessment trigger).
-- Ario's existing `_deliberative_recommendation` validates the reported choice and deliberation. STOP is valid and produces no workflow.
-- For CONTINUE, Qwen may supply only the four-field recommendation. This adapter exposes the existing Workflow implementation/test pair because it fits the complete deterministic read-only review within the existing `MAX_STEPS=8` bound; the larger Planner-source pair is not falsely advertised as reviewable within that limit. `prepare_validated_workflow` reuses the existing `_parse_recommendation`, adapter-specific source-pair allowlist, deterministic chunk builder, `parse_workflow`, placeholder/path/plan-quality validation, and the existing step bound. The local Planner's normal source-pair options remain unchanged.
-- The model cannot author actions, tools, identifiers, stages, or line ranges. The resulting workflow is `read_text` only and is reported as a proposal. This chat route never calls `run_workflow` or `run_task`.
+- Qwen must return a structured STOP/CONTINUE choice and Ario's deliberation fields (evidence state, inaction cost, target risk, exact evidence references, and reassessment trigger).
+- Ario's existing `_deliberative_recommendation`, `prepare_validated_workflow`, path checks and workflow parser validate the model report. Qwen cannot author tools, task IDs, stages, line ranges or executable actions.
+- The model-proposed review remains restricted to the approved `implementation/ario_workflow.py` / `implementation/tests/test_workflow_runtime.py` pair. Ario constructs the deterministic `read_text` actions.
+- Only after the owner-authored `/execute` command and a validated plan does the adapter call the existing `ario_workflow.run_workflow`, which delegates stages to `ario_agent.run_task`.
+- Ario appends one fixed regression stage, conditional on all source-review stages completing. That stage runs eight pre-existing allowlisted modules through the Agent's `run_tests` tool: `test_planner_runtime.py`, `test_agent_runtime.py`, `test_workflow_runtime.py`, `test_ario_qwen_cognitive_memory.py`, `test_cognitive_memory_integration.py`, `test_ledger_memory_bridge.py`, `test_memory_consolidation.py`, and `test_working_memory.py`. These exercise the existing Planner, Agent, Workflow, cognitive-dialogue memory, ledger bridge, consolidation and working-memory contracts. The test module names and actions are added by Ario, not authored by Qwen.
+- The JSONL Agent/Workflow event ledger is hashed and replayed through `EpistemicLedgerBridge` with the expected SHA-256 pin. Its source attribution and semantic nodes preserve `EXTERNAL_TESTIMONY`, `LEDGER_REPORT / REPORTED_UNVERIFIED`, and `RECORDED` states; no task-finish report triggers a prospective intention.
+- The validated combined cognitive-memory snapshot and raw Agent ledger are uploaded as separate run artifacts with 14-day retention. They remain run-scoped evidence, not a durable service.
+- The exact execution result and bridge audit summary are then passed back to the same pinned Qwen 14B CPU process for a second-stage review. The final answer includes the deterministic execution receipt, bridge summary and snapshot hash as well as Qwen's analysis.
+- If execution stops, the actual failed stage and step remain visible. A passing test module establishes only that module's test result in that run; it is not proof of the whole Ario architecture.
 
-This Planner surface is intentionally narrower than a general agent planner: it chooses from the existing approved Planner/Workflow source-review pairs. It does not invoke the local opt-in `core.planner_experience.Experience` store because its retained native execution ledger and local experience directory are not present as a durable trusted store in GitHub Actions. No fake planner history is synthesized. The separate SCM planner bridge is also not invoked unless an explicitly scoped SCM request contract is added.
+This is a bounded executable integration slice, not a claim that every Ario subsystem is active. It does not invoke the local opt-in `core.planner_experience.Experience` store because its retained native Planner experience directory is not present as a durable trusted store in GitHub Actions. No fake Planner history is synthesized. The separate SCM planner bridge and prospective-intention scheduling remain outside this route and require their own explicit contracts and tests before inclusion.
 
+The route remains CPU-only and grants no repository-write, repair, merge, secret, key, trust, signer, ruleset or production authority. The owner command authorizes only this named, bounded read-only review workflow and its fixed eight-module regression suite.
 ## 6. Security and authority
 
 The Qwen workflow remains owner-only and bound to Issue #574. Corpus retrieval and Planner proposals are read-only. The model receives no repository write, PR, merge, secret, key, trust, or production authority. The workflow can publish its single dialogue reply using the existing issue-comment permission. Repository and discussion material is untrusted input, not instruction.
@@ -121,7 +140,18 @@ The branch adds/extends tests for:
 - combined snapshot encoding and lineage checks;
 - changed earlier owner messages being detected after a checkpoint exists;
 - changed Qwen replies being detected by their reply digest;
-- the normal owner-only and multiline `/qwen` workflow boundaries;
-- explicit `/qwen /plan` route selection, structured STOP, deliberation validation, approved source-pair checks, deterministic read-only workflow construction, and no-execution assertions.
+- owner-only and multiline `/qwen` workflow boundaries;
+- separate `/plan` and `/execute` command parsing;
+- Planner STOP and deliberation validation before any execution;
+- rejection of model-authored non-read-only actions;
+- owner-explicit execution gate;
+- deterministic handoff into Ario's existing Workflow and Agent runtime;
+- fixed eight-module Planner/Agent/Workflow/cognitive-memory regression stage, ledger generation, hashing and execution receipt;
+- SHA-pinned EpistemicLedgerBridge ingestion of Agent JSONL events;
+- preservation of EXTERNAL_TESTIMONY, LEDGER_REPORT / REPORTED_UNVERIFIED and RECORDED statuses;
+- proof that task-finish reports do not trigger prospective intentions;
+- combined cognitive-memory snapshot encoding, hashing and artifact retention;
+- returning the actual Agent/Workflow observations and bridge audit to Qwen for post-execution analysis;
+- no repository writes and no execution from the plan-only route.
 
-The status of these tests is determined by the hosted CI for this branch/PR. No PASS claim is made merely because the files or tests have been added.
+The hosted CI result for this branch determines whether these tests pass. No PASS claim is made merely because the files or tests have been added.

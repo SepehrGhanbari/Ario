@@ -1,12 +1,14 @@
-"""Qwen 14B adapter for Ario's existing plan-only engineering Planner.
+"""Qwen 14B adapter for Ario's validated Planner and owner-explicit read-only Agent/Workflow execution.
 
 The model may report a deliberative choice and a narrow recommendation. Ario's
 existing Planner validates that report and deterministically creates a bounded
-read_text-only workflow. This adapter never executes a workflow or authorizes a
-write, repair, merge, or production action.
+read_text-only workflow. Execution is a separate, owner-explicit path that adds
+only one fixed allowlisted regression test; model-authored writes are rejected.
 """
 from __future__ import annotations
 
+import copy
+import hashlib
 import json
 import re
 from pathlib import Path
@@ -18,6 +20,7 @@ from ario_planner import PlannerChoiceEnded
 from bounded_json import loads_bounded
 
 PLANNER_COMMAND = re.compile(r"^/(?:plan|planner)\s+([\s\S]+)$", re.IGNORECASE)
+EXECUTE_COMMAND = re.compile(r"^/(?:execute|run-readonly)\s+([\s\S]+)$", re.IGNORECASE)
 MAX_GOAL_CHARS = ario_planner.MAX_GOAL_CHARS
 MAX_PLANNER_RESPONSE_BYTES = 64_000
 PLANNER_ALLOWED_PAIRS = (
@@ -26,7 +29,107 @@ PLANNER_ALLOWED_PAIRS = (
 
 
 class QwenPlannerError(ValueError):
-    """Fail-closed Qwen-to-Ario Planner handoff error."""
+    """Fail-closed Qwen-to-Ario Planner handoff error with optional safe diagnostics."""
+
+    def __init__(self, code: str, *, diagnostic: dict[str, Any] | None = None):
+        super().__init__(code)
+        self.code = code
+        self.diagnostic = diagnostic
+
+
+def planner_choice_diagnostic(report: dict[str, Any]) -> dict[str, Any]:
+    """Extract bounded, non-free-text Planner diagnostics from a paused choice.
+
+    This deliberately excludes model-authored reasons, exact source quotations,
+    replacement claims, conflict summaries, and reconsideration-trigger text.
+    It records only validator states/codes plus hashes and lengths of quotations.
+    """
+    allowed_paths = {path for pair in PLANNER_ALLOWED_PAIRS for path in pair}
+    states = {"PAUSED_FOR_REVIEW", "STOPPED_BY_AGENT_OUTPUT", "RUNNING"}
+    kinds = {"ORDINARY", "DISSENT", "CORRECTION", "INITIATIVE", "NO_USEFUL_WORK"}
+    evidence_states = {"SUFFICIENT", "INCOMPLETE", "CONFLICTING", "UNKNOWN"}
+    inaction_costs = {"LOW", "MATERIAL", "HIGH", "UNKNOWN"}
+    reversibilities = {"REVERSIBLE", "COSTLY_TO_REVERSE", "IRREVERSIBLE", "NOT_APPLICABLE"}
+    impacts = {"LOW", "MODERATE", "HIGH", "CRITICAL", "UNKNOWN"}
+
+    def selected(value, allowed):
+        return value if type(value) is str and value in allowed else None
+
+    def diagnostic_code(value):
+        return value if type(value) is str and re.fullmatch(r"[A-Z][A-Z0-9_]{0,79}", value) else None
+
+    def quote_fingerprint(value):
+        if type(value) is not str:
+            return None
+        raw = value.encode("utf-8")
+        return {"characters": len(value), "sha256": hashlib.sha256(raw).hexdigest()}
+
+    deliberation = report.get("deliberation")
+    if type(deliberation) is not dict:
+        deliberation = {}
+    decision_context = deliberation.get("decision_context")
+    if type(decision_context) is not dict:
+        decision_context = {}
+
+    basis = deliberation.get("basis")
+    if basis is None:
+        basis_info = {"status": "ABSENT"}
+    elif type(basis) is dict:
+        path = basis.get("path")
+        quote = basis.get("quote")
+        basis_info = {
+            "status": "PRESENT",
+            "path": path if type(path) is str and path in allowed_paths else "OUTSIDE_ALLOWED_PAIR",
+            "quote": quote_fingerprint(quote),
+        }
+    else:
+        basis_info = {"status": "INVALID_SHAPE"}
+
+    evidence_refs = decision_context.get("evidence_refs")
+    safe_refs = []
+    if type(evidence_refs) is list:
+        for item in evidence_refs[:4]:
+            if type(item) is not dict:
+                safe_refs.append({"status": "INVALID_SHAPE"})
+                continue
+            path = item.get("path")
+            quote = item.get("quote")
+            safe_refs.append({
+                "path": path if type(path) is str and path in allowed_paths else "OUTSIDE_ALLOWED_PAIR",
+                "quote": quote_fingerprint(quote),
+            })
+
+    return {
+        "schema": "ARIO-QWEN-PLANNER-VALIDATION-DIAGNOSTIC/0.1",
+        "status": "HOLD",
+        "stage": "PLANNER_DELIBERATION",
+        "choice": {
+            "state": selected(report.get("state"), states),
+            "reason": diagnostic_code(report.get("reason")),
+        },
+        "deliberation": {
+            "status": diagnostic_code(deliberation.get("status")),
+            "kind": selected(deliberation.get("kind"), kinds),
+            "diagnostic": diagnostic_code(deliberation.get("diagnostic")),
+            "basis": basis_info,
+            "decision_context": {
+                "status": diagnostic_code(decision_context.get("status")),
+                "diagnostic": diagnostic_code(decision_context.get("diagnostic")),
+                "evidence_state": selected(decision_context.get("evidence_state"), evidence_states),
+                "inaction_cost": selected(decision_context.get("inaction_cost"), inaction_costs),
+                "target_reversibility": selected(
+                    decision_context.get("target_reversibility"), reversibilities
+                ),
+                "target_impact": selected(decision_context.get("target_impact"), impacts),
+                "evidence_refs": safe_refs,
+            },
+        },
+        "free_text_persisted": False,
+        "raw_model_response_persisted": False,
+        "workflow_created": False,
+        "execution_started": False,
+        "action_authorization": "NONE",
+    }
 
 
 def parse_planner_command(prompt: str) -> str | None:
@@ -44,8 +147,23 @@ def parse_planner_command(prompt: str) -> str | None:
     return goal
 
 
-def planner_system_prompt(observation: dict[str, Any]) -> str:
-    """Use Ario's Planner contract and its own structured deliberation validator."""
+def parse_execution_command(prompt: str) -> str | None:
+    """Return a bounded explicit request to execute Ario's read-only review workflow."""
+    normalized = (prompt or "").strip()
+    if re.match(r"^/(?:execute|run-readonly)(?:\s|$)", normalized, re.IGNORECASE):
+        match = EXECUTE_COMMAND.match(normalized)
+        if match is None:
+            raise QwenPlannerError("HOLD_EXECUTION_GOAL_EMPTY_OR_MISSING")
+    else:
+        return None
+    goal = match.group(1).strip()
+    if not goal or len(goal) > MAX_GOAL_CHARS:
+        raise QwenPlannerError("HOLD_EXECUTION_GOAL_EMPTY_OR_OVER_LIMIT")
+    return goal
+
+
+def planner_output_schema(observation: dict[str, Any]) -> dict[str, Any]:
+    """Return the exact dynamic Planner schema enforced again by Ario."""
     schema = ario_planner._deliberation_output_schema(
         observation, prior_claim=None
     )
@@ -71,39 +189,42 @@ def planner_system_prompt(observation: dict[str, Any]) -> str:
             evidence_refs = context_shape["properties"].get("evidence_refs")
             if evidence_refs and "items" in evidence_refs:
                 evidence_refs["items"]["properties"]["path"]["enum"] = allowed_paths
+    return schema
+
+
+def planner_system_prompt(observation: dict[str, Any]) -> str:
+    """Keep Planner policy in prompt text and transport the schema out of band."""
     base_prompt = ario_planner.SYSTEM_PROMPT.split(
         "Return ONLY one JSON object with exactly these keys:", 1
     )[0].rstrip()
     return (
         base_prompt
         + "\n\nYou are operating through the pinned Qwen2.5-14B dialogue, but this "
-          "is still Ario's existing Planner contract. Return exactly one JSON object "
-          "matching the JSON schema below. Do not use Markdown or code fences. "
-          "Do not invent paths, excerpts, test results, or prior actions. "
-          "The only permitted plan is the existing bounded read-only source review. "
-          "You may choose STOP; a STOP is a valid completed Planner choice and must "
-          "not be retried. If continuing, select one approved implementation/test "
-          "pair whose two exact paths are both present in planning_context and in "
-          "the allowed_source_review_pairs supplied with the request. "
-          "Ario, not you, constructs stage IDs, task IDs, step IDs, tools, line ranges, "
-          "and the workflow. Your recommendation is not an execution request. "
-          "Deliberation kind must be ORDINARY, DISSENT, INITIATIVE, or NO_USEFUL_WORK; "
-          "use null basis and null replacement_claim for ORDINARY, and use NO_USEFUL_WORK "
-          "only with STOP. DISSENT and INITIATIVE require a reason and an exact basis quote. "
-          "Deliberation evidence_refs and basis quotes must be exact substrings of "
-          "the named planning_context file. CONTINUE requires at least one current evidence_ref. "
-          "For conflicting evidence, use two exact distinct quotes and a comparison summary; "
-          "never invent competing opinion IDs. Otherwise competing_opinion_ids must be empty "
-          "and conflict_summary null. Target reversibility and impact describe the requested "
-          "underlying engineering change, not the Planner's read-only review. If evidence is "
-          "incomplete/unknown or the target is high-impact/irreversible, CONTINUE requires a "
-          "reconsideration trigger; HIGH inaction cost also requires a rationale. "
-          "The trigger requests reassessment and never authorizes a target change. "
-          "Keep source claims, estimates, and unknowns distinct. An uncertain report can "
-          "support only the bounded reversible read-only review. Do not claim that the "
-          "target engineering work has been performed. "
-        + "\n\nRequired JSON schema (data only; Ario revalidates every field):\n"
-        + json.dumps(schema, ensure_ascii=False, separators=(",", ":"))
+          "is still Ario's existing Planner contract. Return exactly one JSON object. "
+          "The llama.cpp server receives the matching dynamic JSON Schema separately "
+          "through response_format; Ario independently validates every returned field. "
+          "Do not use Markdown or code fences. Do not invent paths, excerpts, test results, "
+          "or prior actions. The only permitted plan is the existing bounded read-only "
+          "source review. You may choose STOP; a STOP is a valid completed Planner choice "
+          "and must not be retried. If continuing, select one approved implementation/test "
+          "pair whose two exact paths are both present in planning_context and in the "
+          "allowed_source_review_pairs supplied with the request. Ario, not you, constructs "
+          "stage IDs, task IDs, step IDs, tools, line ranges, and the workflow. Your "
+          "recommendation is not an execution request. Deliberation kind must be ORDINARY, "
+          "DISSENT, INITIATIVE, or NO_USEFUL_WORK; use null basis and null replacement_claim "
+          "for ORDINARY, and use NO_USEFUL_WORK only with STOP. DISSENT and INITIATIVE require "
+          "a reason and an exact basis quote. Deliberation evidence_refs and basis quotes must "
+          "be exact substrings of the named planning_context file. CONTINUE requires at least "
+          "one current evidence_ref. For conflicting evidence, use two exact distinct quotes "
+          "and a comparison summary; never invent competing opinion IDs. Otherwise "
+          "competing_opinion_ids must be empty and conflict_summary null. Target reversibility "
+          "and impact describe the requested underlying engineering change, not the Planner's "
+          "read-only review. If evidence is incomplete/unknown or the target is high-impact/"
+          "irreversible, CONTINUE requires a reconsideration trigger; HIGH inaction cost also "
+          "requires a rationale. The trigger requests reassessment and never authorizes a target "
+          "change. Keep source claims, estimates, and unknowns distinct. An uncertain report "
+          "can support only the bounded reversible read-only review. Do not claim that the "
+          "target engineering work has been performed."
     )
 
 
@@ -170,8 +291,16 @@ def prepare_plan(
             stopped.get("state") != "STOPPED_BY_AGENT_OUTPUT"
             or stopped.get("reason") != "AUTHORITATIVE_STOP"
         ):
+            diagnostic = planner_choice_diagnostic(stopped)
+            response_bytes = reply.encode("utf-8")
+            diagnostic["model_response"] = {
+                "sha256": hashlib.sha256(response_bytes).hexdigest(),
+                "bytes": len(response_bytes),
+                "raw_response_persisted": False,
+            }
             raise QwenPlannerError(
-                "HOLD_PLANNER_PAUSED_OR_DELIBERATION_UNRESOLVED"
+                "HOLD_PLANNER_PAUSED_OR_DELIBERATION_UNRESOLVED",
+                diagnostic=diagnostic,
             ) from exc
         return {
             "status": "PLANNER_STOPPED",
@@ -240,6 +369,211 @@ def prepare_plan(
         "execution_started": False,
         "action_authorization": "NONE",
         "claim_truth": "UNKNOWN",
+    }
+
+
+def execute_readonly_plan(
+    plan: dict[str, Any],
+    workspace: str | Path,
+    ledger_path: str | Path,
+    *,
+    owner_explicit_request: bool = False,
+    run_id: str,
+) -> dict[str, Any]:
+    """Execute only Ario's validated read_text plan plus its fixed eight-module Planner/Agent/cognitive-memory regression suite.
+
+    This is deliberately separate from prepare_plan(): planning alone never
+    executes. The caller must present the owner-authored /execute command, and
+    this function rejects every model-authored action other than read_text.
+    The only extra action is a fixed, allowlisted test module added by Ario.
+    """
+    if owner_explicit_request is not True:
+        raise QwenPlannerError("HOLD_OWNER_EXECUTION_REQUEST_REQUIRED")
+    if not isinstance(run_id, str) or not run_id.isdigit():
+        raise QwenPlannerError("HOLD_EXECUTION_RUN_ID_INVALID")
+    if not isinstance(plan, dict) or plan.get("status") != "PLANNER_PLAN_READY":
+        raise QwenPlannerError("HOLD_EXECUTION_PLAN_NOT_READY")
+    if plan.get("workflow") is None or plan.get("execution_started") is not False:
+        raise QwenPlannerError("HOLD_EXECUTION_PLAN_STATE_INVALID")
+
+    workflow = copy.deepcopy(plan["workflow"])
+    stages = workflow.get("stages") if isinstance(workflow, dict) else None
+    if not isinstance(stages, list) or not stages:
+        raise QwenPlannerError("HOLD_EXECUTION_WORKFLOW_MISSING")
+
+    source_actions = []
+    for stage in stages:
+        if not isinstance(stage, dict) or not isinstance(stage.get("task"), dict):
+            raise QwenPlannerError("HOLD_EXECUTION_WORKFLOW_SHAPE_INVALID")
+        actions = stage["task"].get("actions")
+        if not isinstance(actions, list) or not actions:
+            raise QwenPlannerError("HOLD_EXECUTION_ACTIONS_MISSING")
+        source_actions.extend(actions)
+    if not source_actions or any(
+        not isinstance(action, dict) or action.get("tool") != "read_text"
+        for action in source_actions
+    ):
+        raise QwenPlannerError("HOLD_EXECUTION_MODEL_ACTION_NOT_READONLY")
+
+    from ario_workflow import MAX_WORKFLOW_STAGES, run_workflow
+
+    if len(stages) >= MAX_WORKFLOW_STAGES:
+        raise QwenPlannerError("HOLD_EXECUTION_WORKFLOW_STAGE_BOUND")
+    last_stage_id = stages[-1].get("stage_id")
+    if not isinstance(last_stage_id, str) or not last_stage_id:
+        raise QwenPlannerError("HOLD_EXECUTION_LAST_STAGE_ID_MISSING")
+
+    workflow_id = f"ARIO-QWEN-EXEC-{run_id}"
+    regression_stage = {
+        "stage_id": f"qwen-workflow-regression-{run_id}",
+        "when": {"stage_id": last_stage_id, "status": "COMPLETED"},
+        "task": {
+            "task_id": f"ARIO-QWEN-WORKFLOW-TEST-{run_id}",
+            "goal": "Run Ario's existing bounded Workflow runtime regression suite.",
+            "actions": [
+                {
+                    "step_id": f"planner-regression-{run_id}",
+                    "tool": "run_tests",
+                    "test_module": "test_planner_runtime.py",
+                },
+                {
+                    "step_id": f"agent-regression-{run_id}",
+                    "tool": "run_tests",
+                    "test_module": "test_agent_runtime.py",
+                },
+                {
+                    "step_id": f"workflow-regression-{run_id}",
+                    "tool": "run_tests",
+                    "test_module": "test_workflow_runtime.py",
+                },
+                {
+                    "step_id": f"qwen-memory-regression-{run_id}",
+                    "tool": "run_tests",
+                    "test_module": "test_ario_qwen_cognitive_memory.py",
+                },
+                {
+                    "step_id": f"cognitive-integration-regression-{run_id}",
+                    "tool": "run_tests",
+                    "test_module": "test_cognitive_memory_integration.py",
+                },
+                {
+                    "step_id": f"ledger-bridge-regression-{run_id}",
+                    "tool": "run_tests",
+                    "test_module": "test_ledger_memory_bridge.py",
+                },
+                {
+                    "step_id": f"memory-consolidation-regression-{run_id}",
+                    "tool": "run_tests",
+                    "test_module": "test_memory_consolidation.py",
+                },
+                {
+                    "step_id": f"working-memory-regression-{run_id}",
+                    "tool": "run_tests",
+                    "test_module": "test_working_memory.py",
+                },
+            ],
+        },
+    }
+    workflow["workflow_id"] = workflow_id
+    workflow["stages"].append(regression_stage)
+
+    output_ledger = Path(ledger_path).resolve()
+    if output_ledger.exists():
+        raise QwenPlannerError("HOLD_EXECUTION_LEDGER_ALREADY_EXISTS")
+
+    try:
+        result = run_workflow(workflow, workspace, output_ledger)
+    except (AgentRequestError, OSError, UnicodeError, ValueError) as exc:
+        raise QwenPlannerError("HOLD_ARIO_WORKFLOW_EXECUTION_FAILED") from exc
+
+    if not output_ledger.is_file():
+        raise QwenPlannerError("HOLD_EXECUTION_LEDGER_MISSING")
+    ledger_bytes = output_ledger.read_bytes()
+    try:
+        ledger_events = [
+            json.loads(line.decode("utf-8"))
+            for line in ledger_bytes.splitlines()
+            if line.strip()
+        ]
+    except (UnicodeError, json.JSONDecodeError) as exc:
+        raise QwenPlannerError("HOLD_EXECUTION_LEDGER_INVALID") from exc
+
+    ledger_sha256 = hashlib.sha256(ledger_bytes).hexdigest()
+    try:
+        from core.ledger_memory_bridge import EpistemicLedgerBridge
+        from core.memory_snapshot import encode_cognitive_memory_snapshot
+
+        execution_bridge = EpistemicLedgerBridge()
+        bridge_summary = execution_bridge.ingest_agent_ledger(
+            output_ledger,
+            expected_sha256=ledger_sha256,
+        )
+        cognitive_snapshot = encode_cognitive_memory_snapshot(
+            execution_bridge.engine,
+            execution_bridge.guard,
+        )
+    except (ImportError, OSError, ValueError, TypeError) as exc:
+        raise QwenPlannerError("HOLD_EXECUTION_LEDGER_MEMORY_BRIDGE_FAILED") from exc
+
+    cognitive_snapshot_sha256 = hashlib.sha256(cognitive_snapshot).hexdigest()
+    cognitive_snapshot_path = output_ledger.with_name(
+        output_ledger.stem + ".cognitive-memory.json"
+    )
+    if cognitive_snapshot_path.exists():
+        raise QwenPlannerError("HOLD_EXECUTION_MEMORY_SNAPSHOT_ALREADY_EXISTS")
+    try:
+        with cognitive_snapshot_path.open("xb") as snapshot_file:
+            snapshot_file.write(cognitive_snapshot)
+            snapshot_file.flush()
+    except OSError as exc:
+        raise QwenPlannerError("HOLD_EXECUTION_MEMORY_SNAPSHOT_WRITE_FAILED") from exc
+
+    semantic_nodes = [
+        {
+            "node_id": node.node_id,
+            "concept": node.concept,
+            "status": node.status.value,
+            "assertion": node.assertion[:1_000],
+            "source_event_hashes": list(node.source_event_hashes),
+        }
+        for node in execution_bridge.engine.nodes.values()
+    ]
+    return {
+        "workflow_id": workflow_id,
+        "status": result.get("status", "UNKNOWN"),
+        "result": result,
+        "ledger_sha256": ledger_sha256,
+        "ledger_event_count": len(ledger_events),
+        "ledger_path": str(output_ledger),
+        "execution_memory_bridge": {
+            "ledger_sha256_checked": ledger_sha256,
+            "summary": bridge_summary.to_dict(),
+            "source_attributions": len(execution_bridge.guard.attributions),
+            "semantic_nodes": semantic_nodes[:32],
+            "epistemic_contract": {
+                "task_goal_source_type": "EXTERNAL_TESTIMONY",
+                "step_report_source_type": "LEDGER_REPORT",
+                "step_report_veracity_state": "REPORTED_UNVERIFIED",
+                "semantic_node_status": "RECORDED",
+                "prospective_intentions_triggered": bridge_summary.triggered_intentions_count,
+                "not_independent_empirical_proof": True,
+            },
+            "snapshot_sha256": cognitive_snapshot_sha256,
+            "snapshot_bytes": len(cognitive_snapshot),
+            "snapshot_path": str(cognitive_snapshot_path),
+        },
+        "action_scope": [
+            "read_text",
+            "run_tests:test_planner_runtime.py",
+            "run_tests:test_agent_runtime.py",
+            "run_tests:test_workflow_runtime.py",
+            "run_tests:test_ario_qwen_cognitive_memory.py",
+            "run_tests:test_cognitive_memory_integration.py",
+            "run_tests:test_ledger_memory_bridge.py",
+            "run_tests:test_memory_consolidation.py",
+            "run_tests:test_working_memory.py",
+        ],
+        "repository_write_performed": False,
     }
 
 

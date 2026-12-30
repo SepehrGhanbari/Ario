@@ -53,24 +53,20 @@ def test_qwen_workflow_routes_multiline_commands_to_early_python_validation():
     assert preflight < model_download
 
 
-def test_qwen_workflow_requires_a_real_gpu_and_verifiable_cuda_offload():
+def test_qwen_workflow_is_explicitly_cpu_only():
     repository_root = Path(__file__).resolve().parents[2]
     workflow = (
         repository_root / ".github" / "workflows" / "ario-qwen-dialogue.yml"
     ).read_text(encoding="utf-8")
 
-    assert "GPU_RUNNER_LABEL: ${{ vars.ARIO_QWEN_GPU_RUNNER_LABEL }}" in workflow
-    assert "runs-on: ${{ vars.ARIO_QWEN_GPU_RUNNER_LABEL }}" in workflow
-    assert "ready=false" in workflow
-    assert "nvidia-smi --query-gpu=name,memory.total,driver_version" in workflow
-    assert "gpu_memory_mib < 14000" in workflow
-    assert "--n-gpu-layers 99" in workflow
-    assert "--verbose" in workflow
-    assert "--n-gpu-layers 0" not in workflow
-    assert "offloaded [1-9][0-9]*/[1-9][0-9]* layers to GPU" in workflow
-    assert "llama-b12644-bin-ubuntu-cuda-12.8-x64.tar.gz" in workflow
-    assert "cudart-llama-b12644-bin-ubuntu-cuda-12.8-x64.tar.gz" in workflow
-    assert "llama-b12644-bin-ubuntu-x64.tar.gz" not in workflow
+    assert "runs-on: ubuntu-latest" in workflow
+    assert "--n-gpu-layers 0" in workflow
+    assert "CPU-only" in workflow
+    assert "GPU_RUNNER_LABEL" not in workflow
+    assert "nvidia-smi" not in workflow
+    assert "CUDA-enabled" not in workflow
+    assert "cudart-" not in workflow
+    assert "llama-b12644-bin-ubuntu-cuda" not in workflow
 
 
 def test_validate_event_rejects_pull_request_even_if_number_matches():
@@ -286,6 +282,30 @@ def test_infer_sends_conversation_to_local_model_without_github_token(monkeypatc
     assert "GITHUB_TOKEN" not in repr(seen["payload"])
 
 
+def test_infer_preserves_bounded_local_http_error_body(monkeypatch):
+    import urllib.error
+
+    def fake_open(self, request, timeout=0):
+        raise urllib.error.HTTPError(
+            request.full_url,
+            400,
+            "Bad Request",
+            hdrs=None,
+            fp=__import__("io").BytesIO(
+                b'{"error":{"message":"request exceeds available context size"}}'
+            ),
+        )
+
+    monkeypatch.setattr("urllib.request.OpenerDirector.open", fake_open)
+    with pytest.raises(RuntimeError) as exc:
+        m.infer([{"role": "user", "content": "hello"}])
+    message = str(exc.value)
+    assert '"http_status": 400' in message
+    assert "exceeds available context size" in message
+    assert '"prompt_chars":' in message
+    assert '"max_tokens":' in message
+
+
 def test_run_posts_only_to_the_dedicated_issue_and_skips_duplicate(monkeypatch):
     row = event()
     calls = []
@@ -491,9 +511,14 @@ def test_infer_uses_per_call_system_prompt_without_mutating_default(monkeypatch)
     original = m.SYSTEM_PROMPT
     monkeypatch.setattr("urllib.request.OpenerDirector.open", fake_open)
 
+    response_format = {
+        "type": "json_schema",
+        "json_schema": {"name": "test", "strict": True, "schema": {"type": "object"}},
+    }
     reply, reason = m.infer(
         [{"role": "user", "content": "Plan"}],
         system_prompt="PER_CALL_PLANNER_SYSTEM",
+        response_format=response_format,
     )
 
     assert reply == "Planner response"
@@ -502,6 +527,7 @@ def test_infer_uses_per_call_system_prompt_without_mutating_default(monkeypatch)
         "role": "system",
         "content": "PER_CALL_PLANNER_SYSTEM",
     }
+    assert seen["payload"]["response_format"] == response_format
     assert m.SYSTEM_PROMPT == original
 
 
