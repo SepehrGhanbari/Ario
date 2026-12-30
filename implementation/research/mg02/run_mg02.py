@@ -65,8 +65,10 @@ def dump(path, value):
                                 default=str, allow_nan=False).encode("utf-8") + b"\n")
 
 
-def http_json(path, payload, timeout=180, capture=None):
-    request = urllib.request.Request(BASE + path, data=canonical(payload),
+def http_json(path, payload, timeout=180, capture=None, raw_body=None):
+    if raw_body is not None and loads_bounded(raw_body.decode("utf-8")) != payload:
+        raise ValueError("serialized wire data changed JSON values")
+    request = urllib.request.Request(BASE + path, data=canonical(payload) if raw_body is None else raw_body,
                                      headers={"Content-Type": "application/json"}, method="POST")
     opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
     with opener.open(request, timeout=timeout) as reply:
@@ -80,9 +82,10 @@ def http_json(path, payload, timeout=180, capture=None):
 
 class BridgeHTTP:
     """Wire-only adapter, no reasoning, no output repair, no execution."""
-    def __init__(self, out, presentation_transform=None):
+    def __init__(self, out, presentation_transform=None, payload_serializer=None):
         self.out = out
         self.presentation_transform = presentation_transform
+        self.payload_serializer = payload_serializer
         self.label = ""
         self.calls = 0
         self.last = None
@@ -125,13 +128,17 @@ class BridgeHTTP:
                                "max_tokens": MAX_OUTPUT, "stream": False,
                                "cache_prompt": False,
                                "response_format": planner_response_format(request["format"])}
-                    (folder / "llama_request.json").write_bytes(canonical(payload))
+                    wire_body = (canonical(payload) if parent.payload_serializer is None
+                                 else parent.payload_serializer(parent.label, payload))
+                    if loads_bounded(wire_body.decode("utf-8")) != payload:
+                        raise ValueError("wire serializer changed JSON values")
+                    (folder / "llama_request.json").write_bytes(wire_body)
                     parent.last = {"label": parent.label, "native_sha256": hash_bytes(raw),
-                                   "llama_request_sha256": hash_bytes(canonical(payload))}
-                    template = http_json("/apply-template", payload)
+                                   "llama_request_sha256": hash_bytes(wire_body)}
+                    template = http_json("/apply-template", payload, raw_body=wire_body)
                     tokens = http_json("/tokenize", {"content": template["prompt"],
                                                      "add_special": True, "parse_special": True})["tokens"]
-                    count = http_json("/v1/chat/completions/input_tokens", payload)["input_tokens"]
+                    count = http_json("/v1/chat/completions/input_tokens", payload, raw_body=wire_body)["input_tokens"]
                     parent.last.update(prompt_tokens=count, tokenize_count=len(tokens),
                                        reserved_tokens=count + MAX_OUTPUT + RESERVE)
                     dump(folder / "receipt.json", parent.last)
@@ -139,7 +146,7 @@ class BridgeHTTP:
                         raise ValueError("exact preflight mismatch or context HOLD")
                     started = time.monotonic()
                     actual = http_json("/v1/chat/completions", payload, timeout=MODEL_TIMEOUT,
-                                       capture=folder / "llama_response.raw.json")
+                                       capture=folder / "llama_response.raw.json", raw_body=wire_body)
                     dump(folder / "llama_response.json", actual)
                     chosen = actual["choices"][0]
                     finish = chosen.get("finish_reason")
@@ -194,6 +201,8 @@ def make_workspace(root, family, priorities=None):
             "inventory": ["stock count", "lot reconciliation"],
             "valves": ["flow boundary", "valve seal"],
             "shipment": ["shipping label", "shipment weight"],
+            "filters": ["intake filter", "outlet filter"],
+            "calibration": ["pressure calibration", "temperature calibration"],
         }[family]
         for i, (implementation, test) in enumerate(PAIRS):
             # Synthetic *stimuli*, not the imported Runtime. Same allowed paths,
