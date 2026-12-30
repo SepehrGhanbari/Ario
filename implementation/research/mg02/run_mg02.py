@@ -29,6 +29,10 @@ SEED = 20261230
 CTX = 12288
 MAX_OUTPUT = 768
 RESERVE = 512
+# Owner-approved transport-only amendment: CPU prompt processing exceeded 300 s.
+MODEL_TIMEOUT = 1740
+PLANNER_TIMEOUT = 1800
+WALL_TIMEOUT = 3 * 60 * 60
 MODEL = "mg02-qwen7b"
 BASE = "http://127.0.0.1:18080"
 PAIRS = planner.SOURCE_REVIEW_PAIRS
@@ -102,7 +106,7 @@ class BridgeHTTP:
                     request = loads_bounded(raw.decode("utf-8"))
                     if request["model"] != MODEL or request["stream"] is not False:
                         raise ValueError("model or stream mismatch")
-                    if parent.calls >= 13 or time.monotonic() - parent.start >= 1800:
+                    if parent.calls >= 13 or time.monotonic() - parent.start >= WALL_TIMEOUT:
                         raise ValueError("preregistered budget exhausted")
                     parent.calls += 1
                     folder = parent.out / "wire" / parent.label
@@ -126,7 +130,7 @@ class BridgeHTTP:
                     if count != len(tokens) or count + MAX_OUTPUT + RESERVE > CTX:
                         raise ValueError("exact preflight mismatch or context HOLD")
                     started = time.monotonic()
-                    actual = http_json("/v1/chat/completions", payload, timeout=300,
+                    actual = http_json("/v1/chat/completions", payload, timeout=MODEL_TIMEOUT,
                                        capture=folder / "llama_response.raw.json")
                     dump(folder / "llama_response.json", actual)
                     chosen = actual["choices"][0]
@@ -260,7 +264,7 @@ def attempt(bridge, label, workspace, state, goal, *, mode, execute, prior_index
         # full history remain live, only the model-facing selection changes.
         try:
             workflow = planner.request_plan(goal, workspace, model=MODEL,
-                                             ollama_url=bridge.url, timeout=320,
+                                             ollama_url=bridge.url, timeout=PLANNER_TIMEOUT,
                                              deliberate=True, choice_report=choice,
                                              retained_experience=context,
                                              retained_gate_preview=preview)
@@ -372,12 +376,13 @@ def main():
     RNG.shuffle(reasons)
     orders = {family: RNG.sample(["recalled", "withheld", "restored_sham"],3) for family in M_FAMILIES}
     dump(out / "matrix.json", {"reason_order":reasons,"memory_order":orders,"seed":SEED,
-                              "max_model_calls":13,"model":MODEL,"context":CTX,"max_output":MAX_OUTPUT})
+                              "max_model_calls":13,"model":MODEL,"context":CTX,"max_output":MAX_OUTPUT,
+                              "model_timeout":MODEL_TIMEOUT,"planner_timeout":PLANNER_TIMEOUT,"wall_timeout":WALL_TIMEOUT})
     consecutive = 0
 
     def run(label, ws, state, goal, **kwargs):
         nonlocal consecutive
-        if consecutive >= 3 or bridge.calls >= 13 or time.monotonic()-bridge.start>=1800:
+        if consecutive >= 3 or bridge.calls >= 13 or time.monotonic()-bridge.start>=WALL_TIMEOUT:
             return {"label":label,"status":"NOT_RUN_STOP_CONDITION"}
         row = attempt(bridge,label,ws,state,goal,**kwargs)
         results.append(row)
