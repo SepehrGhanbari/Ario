@@ -56,7 +56,20 @@ jobs:
           python -m pip check
           python -m pip freeze | sort > "$result/dependencies.txt"
           python -c 'from research.mg02.mg022_live_gate import frozen; frozen(); print("Frozen manifest, sources, 240 exact wires verified")'
-          python -m pytest -q implementation/research/mg02/test_mg022_native_preflight.py implementation/research/mg02/test_r3.py implementation/research/mg02/test_mg022_live_gate.py | tee "$result/offline-tests.txt"
+          # Frozen capture ran on a different filesystem from /. The native
+          # Git observation includes the real, environment-dependent stderr.
+          # Recreate that filesystem boundary, not a fabricated Git response.
+          scratch="/mg022-isolated-$GITHUB_RUN_ID"
+          sudo mkdir "$scratch"
+          sudo mount -t tmpfs -o size=512m,mode=1777 tmpfs "$scratch"
+          stat -c '%d %n' / "$scratch" > "$result/filesystem-boundary.txt"
+          env -u GIT_DISCOVERY_ACROSS_FILESYSTEM LC_ALL=C git -C "$scratch" status --short > "$result/git-status.txt" 2>&1 || test "$?" -eq 128
+          printf 'fatal: not a git repository (or any parent up to mount point /)\nStopping at filesystem boundary (GIT_DISCOVERY_ACROSS_FILESYSTEM not set).\n' > "$result/frozen-git-status.txt"
+          cmp "$result/git-status.txt" "$result/frozen-git-status.txt"
+          export LC_ALL=C
+          unset GIT_DISCOVERY_ACROSS_FILESYSTEM
+          python -m pytest -q --basetemp "$scratch/tests" implementation/research/mg02/test_mg022_native_preflight.py implementation/research/mg02/test_r3.py implementation/research/mg02/test_mg022_live_gate.py | tee "$result/offline-tests.txt"
+          python -m research.mg02.mg022_live_gate --native-root "$scratch" --out "$result/native-replay"
       - name: Verify exact pinned CPU artifacts
         shell: bash
         run: |
@@ -121,6 +134,9 @@ jobs:
           work="$RUNNER_TEMP/mg022-model"
           result="$RUNNER_TEMP/mg022-readiness"
           if test -f "$work/server.pid"; then kill "$(cat "$work/server.pid")" 2>/dev/null || true; fi
+          scratch="/mg022-isolated-$GITHUB_RUN_ID"
+          if mountpoint -q "$scratch"; then sudo umount "$scratch"; fi
+          if test -d "$scratch"; then sudo rmdir "$scratch"; fi
           if test -f "$result/server.log"; then
             tail -30 "$result/server.log"
             if grep -E 'POST[[:space:]]+/(v1/chat/completions|completion|completions)([[:space:]]|$)' "$result/server.log"; then

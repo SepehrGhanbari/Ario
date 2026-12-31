@@ -142,7 +142,39 @@ def live(out):
     print("MG-02.2 live parity:", len(receipts), "/ 240; zero generation")
 
 
+def native_replay(out, scratch):
+    """Reproduce actual native/model wire bytes on this runner; no inference."""
+    manifest, rows, data = frozen()
+    out.mkdir(parents=True, exist_ok=False)
+    template=scratch/"frozen-template"
+    template.mkdir(exist_ok=False)
+    for name in ("requests.json","manifest.json","summary.json"):
+        a.persist(template/name,data["template/"+name])
+    capture=scratch/"native-replay"
+    a.capture(template,capture)
+    receipts=[]
+    for cell in manifest["cells"]:
+        cid=cell["id"]; native,wire=wires(data,cid)
+        folder=capture/"wire"/cid
+        actual_native=(folder/"native_request.json").read_bytes()
+        actual_wire=(folder/"llama_request.json").read_bytes()
+        host=read(capture/"results"/cid/"result.json")
+        r={"id":cid,"native_sha256":sha(actual_native),"model_sha256":sha(actual_wire),
+           "native_matches":actual_native==native,"model_matches":actual_wire==wire,
+           "native_status":host["status"],"ledger_unchanged":host["ledger_unchanged"],
+           "execution_started":host["execution_started"]}
+        a.dump(out/(cid+".json"),r);receipts.append(r)
+        if not r["native_matches"] or not r["model_matches"]:
+            a.persist(out/(cid+".native.actual.json"),actual_native)
+            a.persist(out/(cid+".model.actual.json"),actual_wire)
+    a.dump(out/"summary.json",{"cells":len(receipts),"matches":sum(r["native_matches"] and r["model_matches"] for r in receipts),"inference_calls":0})
+    require(all(r["native_matches"] and r["model_matches"] and r["ledger_unchanged"] and not r["execution_started"] for r in receipts), "native runner reproduction mismatch")
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--out",type=Path,required=True)
-    live(parser.parse_args().out)
+    parser.add_argument("--native-root",type=Path)
+    args=parser.parse_args()
+    if args.native_root is not None:native_replay(args.out,args.native_root)
+    else:live(args.out)
