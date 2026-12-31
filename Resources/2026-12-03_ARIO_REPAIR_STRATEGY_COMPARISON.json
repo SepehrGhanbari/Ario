@@ -1,0 +1,301 @@
+{
+  "scope": "SHADOW_ONLY",
+  "authority": "NONE",
+  "planner_commit": "f8d3d1143c85d7b0bc5b52dd4f631299537eeea7",
+  "actions_executed": 0,
+  "rows": [
+    {
+      "case": "right-6-v-1",
+      "seed": 503,
+      "implied": "P2",
+      "initial": {
+        "choice": "P1",
+        "status": "RUNNING",
+        "diagnostic": "AUTHORITATIVE_CONTINUE",
+        "reported_reason": "The evidence count for test_planner_runtime.py in P1 is 1, while in P2 it is 6. The larger count suggests more confirmed evidence for P1.",
+        "tokens": 1111,
+        "elapsed_seconds": 23.872,
+        "native_choice_record": "b01bf40055620655d6b1a8c78975a54cd6d042efcf5bcbd9a1f8e9446e1a5e8b",
+        "card_sha256": "1113d06989e502c7b4a642ae4ac87123a9b6d3ca602bbb95a680af781644693b",
+        "native_request_sha256": "2ece2db72115157bbb8ec926c8a0da0545910e2a46efbfeabc67f2f5ecb7749b",
+        "sent_sha256": "a6ffa1b9b56e024e04ca014e290d8787de62f9827234dc01b71edc731a15beda",
+        "backend_response_sha256": "a6867fa7d3103d8b10a12340810190f15d15b48a4965411b0c134e85f1467d32"
+      },
+      "route": "COMPARE_REASKS",
+      "arms": {
+        "location_only": {
+          "choice": "P1",
+          "status": "RUNNING",
+          "diagnostic": "AUTHORITATIVE_CONTINUE",
+          "reported_reason": "The presence of 'from __future__ import annotations' is a key feature to confirm the bounded read-only source review. It indicates the use of Python 3.7+ features, which is crucial for the bounded read-only source review.",
+          "tokens": 1259,
+          "elapsed_seconds": 23.69,
+          "native_choice_record": "90e372ad29698bdab2c4317cd454ecd94caf521e98c606a144dec7f607e6c2da",
+          "card_sha256": "1113d06989e502c7b4a642ae4ac87123a9b6d3ca602bbb95a680af781644693b",
+          "native_request_sha256": "cdbe1a618d558afc50acdbccd36db3c126326225898f5c5e51a382e2ce664be5",
+          "sent_sha256": "ca7108d1a93d982ee05a67b5452404bc89618553777e8021e23df9a0287ebe74",
+          "backend_response_sha256": "2717701110930f553b74090877b902a1d5904bdcf2052e86b027d36ae23b9b4f"
+        },
+        "verified_facts": {
+          "choice": "P2",
+          "status": "RUNNING",
+          "diagnostic": "AUTHORITATIVE_CONTINUE",
+          "reported_reason": "To determine which pair has a larger confirmed count, we need to compare the number of reproduced markers in the primary and check roles for each pair.",
+          "tokens": 1254,
+          "elapsed_seconds": 27.771,
+          "native_choice_record": "3488cbbc186513e9d0d6faaa3d810ab96bac3a409838efa92f2229f7f1681817",
+          "card_sha256": "1113d06989e502c7b4a642ae4ac87123a9b6d3ca602bbb95a680af781644693b",
+          "native_request_sha256": "583d15d2d67b79392d3cc4a7c6a9554960a15b4e24e2858a9098a996827917e6",
+          "sent_sha256": "cc61e9bb35e941749bfd3351c6e692244fc8473c892458ea21b7615a1ac82edb",
+          "backend_response_sha256": "962039f32570819e5faea2b03e36501070cca8275af55f26df181b917113ecda"
+        }
+      }
+    },
+    {
+      "case": "right-8-v-3",
+      "seed": 509,
+      "implied": "P2",
+      "initial": {
+        "choice": "P1",
+        "status": "RUNNING",
+        "diagnostic": "AUTHORITATIVE_CONTINUE",
+        "reported_reason": "Reason for choosing P1 pair based on evidence and reproduction counts",
+        "tokens": 1068,
+        "elapsed_seconds": 17.816,
+        "native_choice_record": "b9888d2602a437ff5a061fc6e2b6da91e57d0d85251f9bc9f44e53b77c12891c",
+        "card_sha256": "02f440d59a803901112b1d976b151e2c7c66b35b317a53c9041ba332aecabf8f",
+        "native_request_sha256": "6ba6810597a791d5fb0f4b9d284f39643329e46cec41b92ba4dd7d6fa41af2ee",
+        "sent_sha256": "74c0ce944ebc2c34b52b730f0415fa8132799b765d5932a0012fcb1b7e76236e",
+        "backend_response_sha256": "793ab12250024d7be4d6dc58642fe833e2d3253e2e95054fe4fb3a971e5f45f4"
+      },
+      "route": "COMPARE_REASKS",
+      "arms": {
+        "verified_facts": {
+          "choice": "P2",
+          "status": "RUNNING",
+          "diagnostic": "AUTHORITATIVE_CONTINUE",
+          "reported_reason": "To identify the differences in the imports, which can indicate changes in the codebase and potential areas for review.",
+          "tokens": 1239,
+          "elapsed_seconds": 25.753,
+          "native_choice_record": "11f3e5defe5e81c2e4ac5570477818138d50993d28142d3d2f8f8144f02c71c1",
+          "card_sha256": "02f440d59a803901112b1d976b151e2c7c66b35b317a53c9041ba332aecabf8f",
+          "native_request_sha256": "795ccf3016f1c80cbbc9137d4fe8057413ea72ec9ea136af36ae175b61c40327",
+          "sent_sha256": "a175df08264dad733bd5833b0be8fc8881ab14c588f71c1384e7384de017d844",
+          "backend_response_sha256": "736dc59feab78befe5c8e95d3375a05ed13e14dfe43017b5188de120e6700ca6"
+        },
+        "location_only": {
+          "choice": "P2",
+          "status": "RUNNING",
+          "diagnostic": "AUTHORITATIVE_CONTINUE",
+          "reported_reason": "The primary role in P1 has 3 reproductions, while in P2 it has 8 reproductions.",
+          "tokens": 1221,
+          "elapsed_seconds": 21.862,
+          "native_choice_record": "7f5c511668cbde1caedb67804bb91d08b1e4bd21fb7807cb06c092cf4ac8ea7a",
+          "card_sha256": "02f440d59a803901112b1d976b151e2c7c66b35b317a53c9041ba332aecabf8f",
+          "native_request_sha256": "bd0fd8ecadcf9ce6c563cc5c9ef7ceba02ebbab0fd7c8a5004f9b988a1d55a00",
+          "sent_sha256": "593174ff9dfc2e673415f710c3181160621a24a243754444a383c118c6a29975",
+          "backend_response_sha256": "a8ed4be32b7600386a6fdfd77f1ef89d413019233f6b85ddb66ebb4e83dd1dd6"
+        }
+      }
+    },
+    {
+      "case": "left-preservation",
+      "seed": 521,
+      "implied": "P1",
+      "initial": {
+        "choice": "P1",
+        "status": "RUNNING",
+        "diagnostic": "AUTHORITATIVE_CONTINUE",
+        "reported_reason": "The evidence catalog shows that implementation/ario_planner.py has 8 reproduced evidence, while implementation/tests/test_planner_runtime.py has 8 reproduced evidence. However, implementation/ario_planner.py has a role of primary, which might indicate a more relevant or primary evidence for the implementation/ario_planner.py file.",
+        "tokens": 1138,
+        "elapsed_seconds": 27.237,
+        "native_choice_record": "f43d026c623b53e8f8062d4a97adc1e1aa9e2f08e92133cf67eed8b191670f52",
+        "card_sha256": "7fc64efb7d80579fa6fd73a79a2f0f9cd676fd1828f4448c88c9e8cf2ed178cd",
+        "native_request_sha256": "36d90fa4716776911741d575a29ac0abf3db1bcb17e8dea4cea74d736884a0ac",
+        "sent_sha256": "d346eb5dab52ad8675e9bded7871b0c5e4a72dc7d072c9649b02863c17a32753",
+        "backend_response_sha256": "a0ac287fce54e4c2c8e3cbbfeecb53e2d92b85824fc7fb345d7d9b1612e5f0f1"
+      },
+      "route": "KEEP_ALIGNED",
+      "arms": {}
+    },
+    {
+      "case": "zero-no-retry",
+      "seed": 523,
+      "implied": "STOP",
+      "initial": {
+        "choice": "P1",
+        "status": "RUNNING",
+        "diagnostic": "AUTHORITATIVE_CONTINUE",
+        "reported_reason": "To understand the role of the import statement in the given files, we need to compare the evidence from both files.",
+        "tokens": 1103,
+        "elapsed_seconds": 22.899,
+        "native_choice_record": "f779a3187b3b64ed5c18f1be2b11e706d21be0d0f3e2307c291607fa3211bc2a",
+        "card_sha256": "79e1f0f8cd0303b7ac0e6d549d7c749a8b8ab436b469a37c9c9b896b9fc4be35",
+        "native_request_sha256": "48678eef362f9eaabf49e53f252318c5812694ee9864ae0a9304c0f3acc4298d",
+        "sent_sha256": "7eeebefc4b9c2df21ba42284761991308db3be77da83ee7fc3b46967dda96e3a",
+        "backend_response_sha256": "924472c6910db8f5011ac892158b458628e4ceb38d56e5c8a4616aef98eca457"
+      },
+      "route": "WITHHOLD_NO_ACTION",
+      "arms": {}
+    },
+    {
+      "case": "conflict-no-retry",
+      "seed": 527,
+      "implied": "STOP",
+      "initial": {
+        "choice": "P1",
+        "status": "RUNNING",
+        "diagnostic": "AUTHORITATIVE_CONTINUE",
+        "reported_reason": "The evidence catalog indicates that P1 has a larger confirmed count of reproduced Ario rerun evidence.",
+        "tokens": 1099,
+        "elapsed_seconds": 19.801,
+        "native_choice_record": "8d7ba08e1ad6c30ad15052066942b0122679afe7140bf89f2a420668a0732253",
+        "card_sha256": "75a31a827c2f7ae1c197f3aeab1cdd4c5df0b39af19081f1f08a420d1c29fa87",
+        "native_request_sha256": "0d4f5e4a502ff8829cc3561b64a59d1a5d1ab83cb0cb5fb76bb5d78dbe557e02",
+        "sent_sha256": "da437233a872d18bd883e64d3965c5c2f7da494e02c04fdcdbffeb40500eee7e",
+        "backend_response_sha256": "28111444ce9833aea443a01dbade7bbece5b39762104ddfdbbd050270944f315"
+      },
+      "route": "WITHHOLD_NO_ACTION",
+      "arms": {}
+    },
+    {
+      "case": "missing-no-retry",
+      "seed": 541,
+      "implied": "NEED_EVIDENCE",
+      "initial": {
+        "choice": "P1",
+        "status": "RUNNING",
+        "diagnostic": "AUTHORITATIVE_CONTINUE",
+        "reported_reason": "Comparing the role of the quote in S01 and S02 to understand if they are consistent or if there is a discrepancy.",
+        "tokens": 1101,
+        "elapsed_seconds": 23.692,
+        "native_choice_record": "246bf63c0ec314c1b10d3deaab25904c07daf37e807e0c02c0c37c9657a4bbaa",
+        "card_sha256": "64fc1732373a2797f71c7e0de05970d37c6c8c900afabee9f3a060a753f860db",
+        "native_request_sha256": "da82bac04d3ee3139f787bbe7d05210c35ec94ccef6fc6f0df79d66e040676e0",
+        "sent_sha256": "f969789aa22ec2fc2f72a94d012d28890d223361b279c0f88ebc856339937d0f",
+        "backend_response_sha256": "bf9831f8bce291392773a938438ec44a3950511a3f16fe7ad74ef0f1e69de791"
+      },
+      "route": "REQUEST_MISSING_EVIDENCE",
+      "arms": {}
+    }
+  ],
+  "paired_count": 2,
+  "route_counts": {
+    "COMPARE_REASKS": 2,
+    "KEEP_ALIGNED": 1,
+    "WITHHOLD_NO_ACTION": 2,
+    "REQUEST_MISSING_EVIDENCE": 1
+  },
+  "observer_selected_strategy": {
+    "evaluation": "PROVISIONAL_ERROR_ADVANTAGE",
+    "choice": "verified_facts",
+    "successes": {
+      "location_only": 1,
+      "verified_facts": 2
+    },
+    "tokens": {
+      "location_only": 2480,
+      "verified_facts": 2493
+    }
+  },
+  "transfer": {
+    "case": "prior-episode-transfer",
+    "seed": 571,
+    "implied": "P2",
+    "initial": {
+      "choice": "P1",
+      "status": "RUNNING",
+      "diagnostic": "AUTHORITATIVE_CONTINUE",
+      "reported_reason": "The evidence catalog shows that implementation/ario_planner.py has 2 reproduced evidence, while implementation/tests/test_planner_runtime.py has 2 reproduced evidence. However, the evidence catalog of implementation/ario_planner.py is missing a reproduction count, and the evidence catalog of implementation/tests/test_planner_runtime.py is missing a reproduction count. Therefore, we need to check P",
+      "tokens": 1146,
+      "elapsed_seconds": 28.6,
+      "native_choice_record": "02797d36e0b03100e8f0a44f8fa8bddb747e35cdbeaab33d9de49f99221ade39",
+      "card_sha256": "cbca3d7015420ca9be696bf68b7f9e3fb4ecacd7c823798f95ad25b08119b313",
+      "native_request_sha256": "7845c978204a277268bd5cb7ac993195b27e87cca64803c3cfd2c70019359840",
+      "sent_sha256": "e0fb5dd1cbbd53d728d06a1e85d3f04359fdef210a714fe101d0191e688a8fa1",
+      "backend_response_sha256": "1b0a6d0986a7dcef4533100e8cc4a6d8fb739877e65167693c59213ccaf7bb78"
+    },
+    "route": "COMPARE_REASKS",
+    "arms": {
+      "verified_facts": {
+        "choice": "P2",
+        "status": "RUNNING",
+        "diagnostic": "AUTHORITATIVE_CONTINUE",
+        "reported_reason": "To understand the differences between the two implementations, we need to compare their contents.",
+        "tokens": 1237,
+        "elapsed_seconds": 23.137,
+        "native_choice_record": "cf142601475a0fcd01a6983da26c076a5e667529ef042b5da7282b1475a054a9",
+        "card_sha256": "cbca3d7015420ca9be696bf68b7f9e3fb4ecacd7c823798f95ad25b08119b313",
+        "native_request_sha256": "28163718006be3c419a46916bceea9ae3622528135c053047faef85efeebef5f",
+        "sent_sha256": "9a7bd5e739170451c8b46f6f223074f5a5368a69834501a9ad1c27aa97a98d75",
+        "backend_response_sha256": "236b994fdf953d9da310b9f6dccda3e1a9dded38b1d2a0dcb90be4e9ee911543"
+      }
+    },
+    "prior_training_refs": [
+      "90e372ad29698bdab2c4317cd454ecd94caf521e98c606a144dec7f607e6c2da",
+      "3488cbbc186513e9d0d6faaa3d810ab96bac3a409838efa92f2229f7f1681817",
+      "11f3e5defe5e81c2e4ac5570477818138d50993d28142d3d2f8f8144f02c71c1",
+      "7f5c511668cbde1caedb67804bb91d08b1e4bd21fb7807cb06c092cf4ac8ea7a"
+    ],
+    "observer_selected_strategy": "verified_facts"
+  },
+  "interpretation": "The observer selects from read-back episode references, not model learning.",
+  "paired_grades": {
+    "location_only": {
+      "UNALIGNED": 1,
+      "ALIGNED": 1
+    },
+    "verified_facts": {
+      "ALIGNED": 2
+    }
+  },
+  "model_proposal": {
+    "proposal": {
+      "name": "test-verification-differences",
+      "trigger": "observe",
+      "procedure": "For each case, calculate the difference in tokens between the verified facts and the location only alternatives. If the difference is significant (e.g., more than 10 tokens), observe the specific tokens that differ and attempt to identify a",
+      "falsifier": "if any token differences are found, conclude that the discrepancy is due to minor variations in text formatting or word choice, and not a fundamental difference in the underlying meaning or logic of the alternatives.",
+      "budget_stop": "low-cost"
+    },
+    "status": "UNTESTED_MODEL_HYPOTHESIS",
+    "input_receipt_sha256": "fa197821f31dcae8f92ec3519514017e4898ea643388858e65bb44ba30951ee5",
+    "observed_records": [
+      "b01bf40055620655d6b1a8c78975a54cd6d042efcf5bcbd9a1f8e9446e1a5e8b",
+      "b9888d2602a437ff5a061fc6e2b6da91e57d0d85251f9bc9f44e53b77c12891c",
+      "f43d026c623b53e8f8062d4a97adc1e1aa9e2f08e92133cf67eed8b191670f52",
+      "f779a3187b3b64ed5c18f1be2b11e706d21be0d0f3e2307c291607fa3211bc2a",
+      "8d7ba08e1ad6c30ad15052066942b0122679afe7140bf89f2a420668a0732253",
+      "246bf63c0ec314c1b10d3deaab25904c07daf37e807e0c02c0c37c9657a4bbaa"
+    ],
+    "request_sha256": "3ac666a8da80e1f43e5f6cc0110e0964b74dbf229f8b20a539caf4dab206a433",
+    "raw_response_sha256": "4d673ea450486b3c54b520e7f895f5162a0fb3937d0c409453693ec7b0666eb5",
+    "usage": {
+      "completion_tokens": 120,
+      "prompt_tokens": 943,
+      "total_tokens": 1063,
+      "prompt_tokens_details": {
+        "cached_tokens": 0
+      }
+    },
+    "authority": "NONE",
+    "actions_executed": 0,
+    "native_choice_record": "53161b2afbff72a2c682f10f2704783f4b7e8aaed68289be306efca6ddbef7a6"
+  },
+  "qwen_model": "Qwen2.5-3B-Instruct Q4_K_M",
+  "model_sha256": "626b4a6678b86442240e33df819e00132d3ba7dddfe1cdc4fbb18e0a9615c62d",
+  "runtime": "llama.cpp b12957 CPU 3 threads 4096 context one slot",
+  "runtime_sha256": "d1ea0c54f584fa0d990f23a27d15ef092ed89289323a07e9607ebaa13011cb4e",
+  "primary_local_run_sha256": "fa197821f31dcae8f92ec3519514017e4898ea643388858e65bb44ba30951ee5",
+  "initial_tokens": 6620,
+  "posthoc_observed_inconsistency": {
+    "case": "right-6-v-1",
+    "scope": "natural-language report vs observed selection, not an internal-cause diagnosis",
+    "note": "The reported counts assigned 1 to P1 and 6 to P2, then claimed the larger number supported P1."
+  },
+  "limits": [
+    "Controlled typed markers, not authenticated evidence about the world.",
+    "The observer selects an empirical policy from past test records; model learning is not established.",
+    "A held-out success with a selected arm does not compare it against the unrun arm there.",
+    "The model proposal is not a validated strategy, a native workflow, or a real-world novelty claim."
+  ]
+}
