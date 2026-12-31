@@ -94,15 +94,28 @@ def request(path, body=None):
     return spec.strict(raw.decode())
 
 
-def check_props(manifest, get=request):
+def lexer_template(raw):
+    # Pinned b12644 common/jinja/lexer.cpp: normalize CRLF/CR and strip
+    # exactly one final LF if present in the original source. /props exposes
+    # common_chat_template::src = lexer_res.source, not raw GGUF metadata.
+    normalized=raw.replace(b"\r\n",b"\n").replace(b"\r",b"\n")
+    return normalized[:-1] if raw.endswith(b"\n") else normalized
+
+
+def check_props(manifest, get=request, out=None):
     h = get("/health")
     p = get("/props")
+    if out is not None:
+        a.dump(out/"health.json",h)
+        a.dump(out/"props.json",p)
     require(h.get("status") == "ok", "health not ok")
     require(p["default_generation_settings"]["n_ctx"] == manifest["settings"]["ctx"], "server context drift")
     require(p["total_slots"] == manifest["settings"]["parallel"], "slot count drift")
     require(p["model_alias"] == manifest["model"]["alias"], "server alias drift")
     expected_template = (ROOT / "evidence/MG022_GGUF_CHAT_TEMPLATE.txt").read_bytes()
-    require(p["chat_template"].encode() == expected_template, "live template differs from frozen GGUF template")
+    require(p["chat_template"].encode() == lexer_template(expected_template), "live template differs from pinned lexer output")
+    if out is not None:
+        a.dump(out/"template-verification.json",{"gguf_source_sha256":sha(expected_template),"expected_lexer_sha256":sha(lexer_template(expected_template)),"server_template_sha256":sha(p["chat_template"].encode())})
     return h, p
 
 
@@ -127,9 +140,7 @@ def measure(cell, wire, get=request):
 def live(out):
     manifest, rows, data = frozen()
     out.mkdir(parents=True, exist_ok=False)
-    h, p = check_props(manifest)
-    a.dump(out/"health.json",h)
-    a.dump(out/"props.json",p)
+    h, p = check_props(manifest,out=out)
     receipts = []
     for cell in manifest["cells"]:
         _, wire = wires(data, cell["id"])

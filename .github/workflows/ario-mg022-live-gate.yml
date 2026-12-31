@@ -96,6 +96,7 @@ jobs:
           member="$(tar -tzf "$work/runtime.tar.gz" | grep -E '(^|/)llama-server$')"
           test "$(printf '%s\n' "$member" | wc -l)" -eq 1
           test "$(tar -xOzf "$work/runtime.tar.gz" "$member" | sha256sum | cut -d' ' -f1)" = "$(sha256sum "$server" | cut -d' ' -f1)"
+          echo "fb5f06fa827e801f14c82bd32bf7177ff029f50dd85e40e37339f8477dd58787  $server" | sha256sum -c -
           sha256sum "$work/runtime.tar.gz" "$server" *.gguf > "$result/model-verification.txt"
           LD_LIBRARY_PATH="$(dirname "$server")" "$server" --version > "$result/server-version.txt" 2>&1
       - name: Load pinned server without warmup or generation
@@ -122,7 +123,7 @@ jobs:
           done
           tail -100 "$result/server.log" || true
           exit 1
-      - name: Match all 240 live template and tokenizer receipts without generation
+      - name: Match all 240 live lexer template and tokenizer receipts without generation
         shell: bash
         run: |
           set -euo pipefail

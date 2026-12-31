@@ -42,11 +42,20 @@ def test_token_parity_and_drift():
 
 def test_server_context_control(freeze):
     manifest,*_=freeze
-    props={"model_alias":manifest["model"]["alias"],"total_slots":1,"default_generation_settings":{"n_ctx":12288},"chat_template":(g.ROOT/"evidence/MG022_GGUF_CHAT_TEMPLATE.txt").read_text()}
+    props={"model_alias":manifest["model"]["alias"],"total_slots":1,"default_generation_settings":{"n_ctx":12288},"chat_template":g.lexer_template((g.ROOT/"evidence/MG022_GGUF_CHAT_TEMPLATE.txt").read_bytes()).decode()}
     def get(p):return {"status":"ok"} if p=="/health" else props
     assert g.check_props(manifest,get)[1]==props
+    props["chat_template"]+="x"
+    with pytest.raises(ValueError,match="template differs"):g.check_props(manifest,get)
+    props["chat_template"]=props["chat_template"][:-1]
     props["default_generation_settings"]["n_ctx"]=4096
     with pytest.raises(ValueError,match="context drift"):g.check_props(manifest,get)
+
+def test_pinned_lexer_transform():
+    assert g.lexer_template(b"a\r\nb\r c\n\n")==b"a\nb\n c\n"
+    assert g.lexer_template(b"a\n ")==b"a\n "
+    assert g.lexer_template(b"a\r")==b"a\n"
+
 
 def setup_cohort(tmp_path,freeze,monkeypatch,*,interrupt=False,bad_usage=False,deny=False,ack=True,recognition=False):
     manifest,rows,data=freeze
