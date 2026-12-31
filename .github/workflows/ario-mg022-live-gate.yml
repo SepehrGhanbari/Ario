@@ -18,7 +18,8 @@ jobs:
       github.event.pull_request.number == 632 &&
       github.event.pull_request.head.repo.full_name == github.repository &&
       github.event.pull_request.head.ref == 'research/mg02-native-runtime-pilot-2026-12-30' &&
-      github.run_attempt == 1
+      github.run_attempt == 1 &&
+      github.event.pull_request.head.sha == 'e352264dbd320fd4337bec6e88a21996aa1e22a5'
     runs-on: ubuntu-latest
     timeout-minutes: 45
     env:
