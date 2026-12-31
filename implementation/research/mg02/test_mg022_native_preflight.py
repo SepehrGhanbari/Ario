@@ -123,3 +123,29 @@ def test_future_interruption_marker_no_automatic_retry(tmp_path):
     # Fresh process/provider also cannot overwrite a durable dispatch marker.
     q=f.provider("READY_APPROVED_FOR_THIS_CELL",receipt,native,wire,lambda w:pytest.fail("replay"))
     with pytest.raises(FileExistsError):q(tmp_path,row(),{},native,wire)
+
+def test_native_scoring_bound_raw(tmp_path):
+    from research.mg02 import mg022_score_native as scorer, mg022_future_cell as f
+    cap=tmp_path/"cap";a.init(cap);b=a.CaptureBridge(cap);cell=row("recognition",high=0)
+    try:a.run_cell(cap,b,cell)
+    finally:b.close()
+    w=cap/"wire"/cell["id"];n=(w/"native_request.json").read_bytes();wire=(w/"llama_request.json").read_bytes()
+    ref=json.loads((w/"receipt.json").read_text());rec={"wire_sha256":a.m.hash_bytes(wire),"prompt_tokens":10,"tokenize_count":10}
+    actual=json.loads(response(cell,selected=1));actual["usage"]={"prompt_tokens":10}
+    raw=spec.js(actual).encode()
+    out=tmp_path/"run";a.init(out);b=a.CaptureBridge(out)
+    try:r=a.run_cell(out,b,cell,provider=f.provider("READY_APPROVED_FOR_THIS_CELL",rec,n,wire,lambda x:raw))
+    finally:b.close()
+    result=scorer.score_cell(out/"wire"/cell["id"],r,cell,ref,rec)
+    assert result["raw"]=="LOW" and result["recognition"]=="CORRECT" and result["accepted"] and result["verified_execution"]
+    bad={**ref,"native_sha256":"0"*64}
+    assert scorer.score_cell(out/"wire"/cell["id"],r,cell,bad,rec)["evidence_status"]=="UNBOUND_OR_INVALID"
+    assert scorer.score_cell(tmp_path/"absent",r,cell,ref,rec)["evidence_status"]=="MISSING_RAW"
+
+def test_native_aggregate_keeps_skeleton_missing():
+    import itertools
+    from research.mg02 import mg022_score_native as score
+    grid=list(itertools.product(range(4),range(2),range(2),range(2),range(3),range(2)))
+    result=score.aggregate(grid,{})
+    assert result["contrasts"]["skeleton_same_topic"]["scheduled"]==96
+    assert result["contrasts"]["skeleton_same_topic"]["MISSING|MISSING"]==96
