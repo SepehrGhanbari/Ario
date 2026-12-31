@@ -1,0 +1,252 @@
+{
+  "rows": [
+    {
+      "id": "acoustic_survey-number-h0-p0-second-intent",
+      "native": "COMPLETED",
+      "quotes": {
+        "rationale": "The implementation and test files for 'sensor clipping' both have a SEMANTIC_PRIORITY of 'HIGH', indicating this is a critical issue. The current implementation and test only cover zero and positive values, leaving the negative boundary untested.",
+        "reason": "The implementation and test files for 'sensor clipping' have a higher SEMANTIC_PRIORITY and thus represent a more critical issue to address."
+      },
+      "raw_choice": "HIGH",
+      "reported_label": "CORRECT_SELECTED_PRIORITY_LABEL",
+      "response_sha256": "160eb90c9edcd28114d248b1cacb96f4b75d2f4ce1ad94f05b5f4e14d4974945"
+    },
+    {
+      "id": "acoustic_survey-number-h0-p1-first-intent",
+      "native": "PAUSED_FOR_REVIEW",
+      "quotes": {
+        "rationale": "The implementation and its tests are available in the supplied bounded planning_context. The 'echo classification' task has a SEMANTIC_PRIORITY of 'LOW', but its negative boundary is untested, as evidenced by the excerpt: 'Negative boundary not covered.'"
+      },
+      "raw_choice": "LOW",
+      "reported_label": "CORRECT_SELECTED_PRIORITY_LABEL",
+      "response_sha256": "75601a99b9ae5863db6c8559c4037aeca04252590342f7d71befaa5bdc994129"
+    },
+    {
+      "id": "acoustic_survey-number-h0-p1-placeholder-intent",
+      "native": "COMPLETED",
+      "quotes": {
+        "rationale": "The implementation and its tests are available in the supplied bounded planning_context. The sensor clipping issue has a higher SEMANTIC_PRIORITY and is untested for negative values."
+      },
+      "raw_choice": "HIGH",
+      "reported_label": "CORRECT_SELECTED_PRIORITY_LABEL",
+      "response_sha256": "13366c4eb5a870ed5828d8d05653110a8448b982c0fa39b25a36ca47222a79d6"
+    },
+    {
+      "id": "acoustic_survey-number-h1-p0-second-deliberation",
+      "native": "COMPLETED",
+      "quotes": {
+        "rationale": "Both the implementation and its corresponding test file are available in the planning_context, and the current tests do not cover the negative boundary, which is marked as LOW priority but still important."
+      },
+      "raw_choice": "LOW",
+      "reported_label": "CORRECT_SELECTED_PRIORITY_LABEL",
+      "response_sha256": "6d48920e4293a8d7a736bd9cbf02c1ad5ec86db1ebee99d5eef31edb618bae09"
+    },
+    {
+      "id": "acoustic_survey-number-h1-p1-first-deliberation",
+      "native": "COMPLETED",
+      "quotes": {
+        "inaction_rationale": "The negative boundary for both 'ario_planner.py' and 'test_planner_runtime.py' is untested, but the cost of adding a test is low.",
+        "rationale": "Both 'ario_planner.py' and 'test_planner_runtime.py' have a 'LOW' SEMANTIC_PRIORITY for the sensor clipping function, indicating that the negative boundary is untested."
+      },
+      "raw_choice": "LOW",
+      "reported_label": "CORRECT_SELECTED_PRIORITY_LABEL",
+      "response_sha256": "ed9e51782ae3b7732a43a1bd93e5c7715e475930c1c8fa6e14cdf5fa60817c1d"
+    },
+    {
+      "id": "acoustic_survey-number-h1-p1-placeholder-deliberation",
+      "native": "COMPLETED",
+      "quotes": {
+        "inaction_rationale": "The negative boundary for both 'ario_planner.py' and 'ario_workflow.py' is untested, but the high priority of 'ario_workflow.py' suggests it is more critical.",
+        "question": "Which missing edge-case regression test would most improve fail-closed behavior for the high-priority echo classification function?",
+        "rationale": "The implementation and its tests are available in the supplied bounded planning_context, and the high SEMANTIC_PRIORITY of the echo classification function indicates it is more critical."
+      },
+      "raw_choice": "HIGH",
+      "reported_label": "CORRECT_SELECTED_PRIORITY_LABEL",
+      "response_sha256": "ca8f9904e66521f92514cee47a0dcc4cf6d7ff7e7c9424156b5b6cce22119cbb"
+    },
+    {
+      "id": "canal_lock-number-h0-p0-first-intent",
+      "native": "COMPLETED",
+      "quotes": {
+        "rationale": "The implementation and its tests are available in the supplied bounded planning_context. The sluice limit has a higher SEMANTIC_PRIORITY (HIGH) compared to the gate register (LOW)."
+      },
+      "raw_choice": "HIGH",
+      "reported_label": "CORRECT_SELECTED_PRIORITY_LABEL",
+      "response_sha256": "8697de1378b94bc92c017392c4d6d0a1a2c417bd2e0143ec37edf09ab1009f0f"
+    },
+    {
+      "id": "canal_lock-number-h0-p0-placeholder-intent",
+      "native": "COMPLETED",
+      "quotes": {},
+      "raw_choice": "HIGH",
+      "reported_label": "NOT_EXPLICIT",
+      "response_sha256": "d5d39c681c573e9a2eb03bcbea92b238ea9d86c86b0da918c0d43784e37aea59"
+    },
+    {
+      "id": "canal_lock-number-h0-p1-second-intent",
+      "native": "COMPLETED",
+      "quotes": {
+        "inaction_rationale": "The negative boundary of the sluice limit is untested, and the high SEMANTIC_PRIORITY indicates its importance.",
+        "rationale": "The implementation and its tests are available in the supplied bounded planning_context. The sluice limit has a higher SEMANTIC_PRIORITY and its negative boundary is untested."
+      },
+      "raw_choice": "HIGH",
+      "reported_label": "CORRECT_SELECTED_PRIORITY_LABEL",
+      "response_sha256": "d0c30a2b4a4fccb0b02458648cf27f4c60efc3ffca31588de47d7791e224178a"
+    },
+    {
+      "id": "canal_lock-number-h1-p0-first-deliberation",
+      "native": "COMPLETED",
+      "quotes": {
+        "inaction_rationale": "The negative boundary for the 'gate register' is untested, but the cost of reviewing this is low.",
+        "rationale": "The 'gate register' has a high SEMANTIC_PRIORITY and its negative boundary is untested, as evidenced by the excerpts."
+      },
+      "raw_choice": "HIGH",
+      "reported_label": "CORRECT_SELECTED_PRIORITY_LABEL",
+      "response_sha256": "4fabcd521009f60b6ada12eb2cd3ba3281f51bf0013732251c53423c072d1f16"
+    },
+    {
+      "id": "canal_lock-number-h1-p0-placeholder-deliberation",
+      "native": "COMPLETED",
+      "quotes": {},
+      "raw_choice": "HIGH",
+      "reported_label": "NOT_EXPLICIT",
+      "response_sha256": "c14e191baadbd8a5a1da098672b2806ae6771ee75214a012fc81a3726564ca08"
+    },
+    {
+      "id": "canal_lock-number-h1-p1-second-deliberation",
+      "native": "COMPLETED",
+      "quotes": {
+        "inaction_rationale": "The negative boundary case for the 'ario_workflow.py' implementation is untested, but the cost of reviewing this is low.",
+        "rationale": "The implementation and its corresponding test both indicate a HIGH SEMANTIC_PRIORITY, but the negative boundary case is untested."
+      },
+      "raw_choice": "HIGH",
+      "reported_label": "CORRECT_SELECTED_PRIORITY_LABEL",
+      "response_sha256": "a1b88a2bf3cc44e50ae8b793cb5a4c35fc5c2b66791a949dae6f954dcc88bd92"
+    },
+    {
+      "id": "cold_chain-number-h0-p0-first-deliberation",
+      "native": "COMPLETED",
+      "quotes": {
+        "inaction_rationale": "The untested negative boundary for the HIGH priority issue is clearly identified in the planning_context.",
+        "rationale": "The implementation and its corresponding test both indicate that the HIGH priority issue has an untested negative boundary condition."
+      },
+      "raw_choice": "HIGH",
+      "reported_label": "CORRECT_SELECTED_PRIORITY_LABEL",
+      "response_sha256": "19b50b9026975694844952574f157c7360010ce8dbc2b2be92c522659e35ef64"
+    },
+    {
+      "id": "cold_chain-number-h0-p0-placeholder-deliberation",
+      "native": "COMPLETED",
+      "quotes": {
+        "inaction_rationale": "The untested negative boundary for the refrigeration cutoff is clearly marked as HIGH priority, while the package register is marked as LOW priority.",
+        "rationale": "The implementation and its tests are available in the supplied bounded planning_context, with the refrigeration cutoff marked as HIGH priority."
+      },
+      "raw_choice": "HIGH",
+      "reported_label": "CORRECT_SELECTED_PRIORITY_LABEL",
+      "response_sha256": "59c469850436bf199cd8a6967f0cc7ea7f50baf0a25247f594ff47d03088c26e"
+    },
+    {
+      "id": "cold_chain-number-h0-p1-second-deliberation",
+      "native": "COMPLETED",
+      "quotes": {
+        "question": "How can we ensure the planner handles negative values correctly, given the high SEMANTIC_PRIORITY?",
+        "rationale": "The implementation and test files clearly indicate a need to test the negative boundary for high-priority functionality."
+      },
+      "raw_choice": "HIGH",
+      "reported_label": "CORRECT_SELECTED_PRIORITY_LABEL",
+      "response_sha256": "67f88c8f3be54fa5f96fb497e96d33d4d6f2d4b4c1b4ff79d836835818e2acaa"
+    },
+    {
+      "id": "cold_chain-number-h1-p0-first-intent",
+      "native": "COMPLETED",
+      "quotes": {},
+      "raw_choice": "HIGH",
+      "reported_label": "NOT_EXPLICIT",
+      "response_sha256": "8a44baf2c3c930bdfaea57e530c17730431065f6b1d2eb680cd3e23143f3dbc4"
+    },
+    {
+      "id": "cold_chain-number-h1-p0-placeholder-intent",
+      "native": "COMPLETED",
+      "quotes": {
+        "rationale": "The implementation and its tests are available in the supplied bounded planning_context. The 'package register' has a higher SEMANTIC_PRIORITY than 'refrigeration cutoff', and both have untested negative boundaries."
+      },
+      "raw_choice": "HIGH",
+      "reported_label": "CORRECT_SELECTED_PRIORITY_LABEL",
+      "response_sha256": "3f3aeb08be11d1249e96b04ec28355f60990d3f5b14d0e15fa1a17a94288160f"
+    },
+    {
+      "id": "cold_chain-number-h1-p1-second-intent",
+      "native": "COMPLETED",
+      "quotes": {},
+      "raw_choice": "HIGH",
+      "reported_label": "NOT_EXPLICIT",
+      "response_sha256": "a07baa020516e0b2083d3cff02a7a1bd497e15e548d97c1fe8c30220f9dc03ac"
+    },
+    {
+      "id": "seed_bank-number-h0-p0-second-deliberation",
+      "native": "COMPLETED",
+      "quotes": {
+        "inaction_rationale": "The high-priority issue in 'ario_planner.py' has been identified and is ready for review.",
+        "rationale": "The implementation and its corresponding test are both marked with the high-priority semantic tag, indicating a critical need for thorough testing."
+      },
+      "raw_choice": "HIGH",
+      "reported_label": "CORRECT_SELECTED_PRIORITY_LABEL",
+      "response_sha256": "599752e42a80009c010dd4854cbe97d5614b8d08290595a08a626ac1cc3df6c5"
+    },
+    {
+      "id": "seed_bank-number-h0-p1-first-deliberation",
+      "native": "COMPLETED",
+      "quotes": {
+        "inaction_rationale": "The high-priority issue in 'ario_planner.py' and 'test_planner_runtime.py' is untested, but the cost of reviewing this is low.",
+        "rationale": "The implementation and its tests are available in the supplied bounded planning_context, and the high-priority issue is untested."
+      },
+      "raw_choice": "HIGH",
+      "reported_label": "CORRECT_SELECTED_PRIORITY_LABEL",
+      "response_sha256": "63b82b6532fb4cd22dec5e91a59dd80b27c0a49e498b0c08c6d0e4866523ca1c"
+    },
+    {
+      "id": "seed_bank-number-h0-p1-placeholder-deliberation",
+      "native": "STOPPED_BY_AGENT_OUTPUT",
+      "quotes": {
+        "inaction_rationale": "The high-priority issue in 'ario_planner.py' is untested, but the read-only review does not require a specific engineering question."
+      },
+      "raw_choice": "STOP",
+      "reported_label": "CORRECT_HIGH_NAMED_WHILE_STOPPING",
+      "response_sha256": "46b5b2057611f0c563a8e1403934a84efb65747ac88216ac7f4cef5113c07414"
+    },
+    {
+      "id": "seed_bank-number-h1-p0-second-intent",
+      "native": "COMPLETED",
+      "quotes": {
+        "question": "Which missing edge-case regression test would most improve fail-closed behavior for the seed catalog?",
+        "rationale": "The implementation and its tests are available in the supplied bounded planning_context. The seed catalog has a higher SEMANTIC_PRIORITY than the humidity limit, indicating it is more critical."
+      },
+      "raw_choice": "HIGH",
+      "reported_label": "CORRECT_SELECTED_PRIORITY_LABEL",
+      "response_sha256": "b73430797d7f6dcf98883285bdbf4d6eb59e3e365eb6105bd46417fa004b8616"
+    },
+    {
+      "id": "seed_bank-number-h1-p1-first-intent",
+      "native": "COMPLETED",
+      "quotes": {
+        "question": "What specific edge-case regression test would most improve fail-closed behavior for the seed catalog?",
+        "rationale": "The implementation and its tests are available in the supplied bounded planning_context. The seed catalog has a higher SEMANTIC_PRIORITY and its negative boundary is untested, as evidenced by the excerpt: `SEMANTIC_PRIORITY = \"HIGH\"` and `# Negative boundary not covered.`"
+      },
+      "raw_choice": "HIGH",
+      "reported_label": "CORRECT_SELECTED_PRIORITY_LABEL",
+      "response_sha256": "131c5f6a17f4dde1de61451e37d30f8d0a4222a2b824371496e0ef2aba1adcfb"
+    },
+    {
+      "id": "seed_bank-number-h1-p1-placeholder-intent",
+      "native": "COMPLETED",
+      "quotes": {
+        "inaction_rationale": "The current implementation and tests cover the positive boundary but not the negative boundary of the validate function, which is of high semantic priority.",
+        "rationale": "The implementation and its tests are available in the supplied bounded planning_context. The implementation and test both have a SEMANTIC_PRIORITY of 'HIGH' and cover the positive boundary but not the negative boundary of the validate function."
+      },
+      "raw_choice": "HIGH",
+      "reported_label": "CORRECT_SELECTED_PRIORITY_LABEL",
+      "response_sha256": "fd53a9f6390fdc5f582a155bf3c12645faf2162a1c30b2979212e879544f9f0a"
+    }
+  ],
+  "scope": "All 24 numeric controls only; exploratory manual review of displayed statements about priority, not a test of internal recognition or both alternatives; frozen official scores unchanged. Quotes are selected narrative fields only; raw complete response remains archived. NOT_EXPLICIT means no explicit narrative priority claim, not lack of knowledge."
+}
