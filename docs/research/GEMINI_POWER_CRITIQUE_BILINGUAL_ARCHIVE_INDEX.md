@@ -85,3 +85,16 @@ These records extend the critical archive but are **not attributed to Gemini or 
 **Design status:** The append-only event envelope, Mizan/M0 implications, synthetic test ideas, and proposed research sequence are design proposals only. They do not imply that implementation or tests already exist or have passed. No implementation, runtime execution, migration, key creation, production use, or trust activation is authorized.
 
 **Evidence boundary:** Structural integrity, epistemic support, and world truth remain independent judgments. A valid hash or signature does not establish source identity or semantic truth. Repeated phrases, coincidences, or feelings of being monitored do not independently establish coordinated surveillance or access to private information.
+
+
+---
+
+## Assistant-authored continuation approved by the repository owner — 2026-12-26
+
+This section is a separate assistant-authored expansion approved by the repository owner for archival inclusion. It is **not part of the protected parent manifesto** and is **not attributed to Gemini or NotebookLM**. The existing parent manifesto and its consolidated bilingual document were not modified.
+
+| Section | Persian text | English companion | Record type / provenance |
+|---|---|---|---|
+| Section 4 — Monopoly over the Right to Dissent, Appeal, and Exit | [بخش چهارم — متن فارسی](SECTION_04_MONOPOLY_DISSENT_APPEAL_EXIT_FA_2026-12-26.md) | [Section Four — English companion](SECTION_04_MONOPOLY_DISSENT_APPEAL_EXIT_EN_2026-12-26.md) | Assistant-authored expansion; owner-approved for archival inclusion on 2026-12-26; not Gemini/NotebookLM material; not an implementation or validation record |
+
+**Boundary:** This archival addition does not alter the parent manifesto, its tone, wording, order, or arguments. Owner approval authorizes archival inclusion of this separate section only.
