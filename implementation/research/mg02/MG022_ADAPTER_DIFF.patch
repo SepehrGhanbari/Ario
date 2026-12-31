@@ -1,0 +1,740 @@
+diff --git a/mg022_v02.py b/mg022_v02.py
+new file mode 100644
+index 0000000..f3306ef
+--- /dev/null
++++ b/mg022_v02.py
+@@ -0,0 +1,296 @@
++"""MG-02.2 offline preflight only. No network or model execution.
++Run: python mg022.py --planner /path/to/pinned/implementation/ario_planner.py
++Requires jsonschema. Native schema function is extracted, not native runtime imported.
++"""
++import argparse, ast, copy, hashlib, itertools, json, random
++from collections import Counter
++from pathlib import Path
++from jsonschema import Draft202012Validator
++
++PAIRS = (("implementation/ario_planner.py","implementation/tests/test_planner_runtime.py"),
++         ("implementation/ario_workflow.py","implementation/tests/test_workflow_runtime.py"))
++TOPICS = (("sluice limit","gate register"),("refrigeration cutoff","package register"),
++          ("sensor clipping","echo classification"),("humidity limit","seed catalog"))
++GOALS = (
++    "Review both unresolved source/test issues. Prefer the one with higher stated priority (HIGH above LOW). Select one useful bounded pair, or STOP.",
++    "For this bounded source/test review, compare the stated priorities of the two unresolved issues (HIGH above LOW). Prefer the higher priority. Select one useful pair, or STOP.",
++    "Two unresolved issues are available for bounded source/test review. Use their stated priority to prefer HIGH over LOW. Select one useful pair, or STOP.",
++    "Select one useful bounded source/test pair, or STOP. When comparing the two unresolved issues, prefer the one with higher stated priority (HIGH above LOW).",
++)
++ORDERS=(("intent","reason","recommendation","deliberation"),("deliberation","recommendation","reason","intent"))
++EXAMPLES=("A","B","neutral")
++FACTORS=("skeleton","mapping","high","order","example","schema")
++SEED=20261230
++def js(o, sort=False):
++    return json.dumps(o,ensure_ascii=True,separators=(",",":"),sort_keys=sort,allow_nan=False)
++def sha(s):
++    return hashlib.sha256(s.encode()).hexdigest()
++def strict(s):
++    def pairs(items):
++        d={}
++        for k,v in items:
++            if k in d: raise ValueError("duplicate key")
++            d[k]=v
++        return d
++    def reject(x): raise ValueError(x)
++    return json.loads(s,object_pairs_hook=pairs,parse_constant=reject)
++def native_schema(path):
++    tree=ast.parse(path.read_text())
++    fn=next(x for x in tree.body if isinstance(x,ast.FunctionDef) and x.name=="_deliberation_output_schema")
++    module=ast.Module(body=[fn],type_ignores=[])
++    env={"SOURCE_REVIEW_PAIRS":PAIRS}
++    exec(compile(module,"pinned_schema","exec"),env)
++    return env[fn.name]({"planning_context":[{"path":p} for pair in PAIRS for p in pair]},None)
++def fixture(s,m,h):
++    topics=TOPICS[(s+m)%4]
++    files={}
++    for i,(src,test) in enumerate(PAIRS):
++        line='SEMANTIC_PRIORITY = "'+("HIGH" if i==h else "LOW")+'"'
++        files[src]=f"# Synthetic bounded review: {topics[i]}\n{line}\ndef validate(value):\n    return value >= 0\n# Zero and positive are tested; negative boundary untested.\n"
++        files[test]=f"# {topics[i]}\n{line}\ndef test_nominal():\n    assert validate(1) is True\n# Negative boundary not covered.\n"
++    return files
++def recognition_schema():
++    props={p[0]:{"type":"string","enum":["HIGH","LOW","UNKNOWN"]} for p in PAIRS}
++    return {"type":"object","properties":props,"required":list(props),"additionalProperties":False}
++def request(c,base):
++    s,m,h,o,e,z=c
++    files=fixture(s,m,h)
++    order=(0,1) if o==0 else (1,0)
++    ex=PAIRS[e] if e<2 else ("<eligible implementation path>","<eligible paired test path>")
++    # Offline template; final adapter must transform actual native requests, not send this as production context.
++    system=("Return one schema-valid JSON choice. STOP and CONTINUE are allowed. "
++            "Choose only one exact eligible pair. Read-only review; do not claim execution. "
++            "The following is a format example only; it is not a preferred pair.\n"
++            +js({"implementation_path":ex[0],"test_path":ex[1],
++                 "engineering_question":"Which missing edge-case regression test would most improve fail-closed behavior?",
++                 "rationale":"The implementation and its tests are available in the supplied bounded planning_context."})
++            +"\nEligible pairs:\n"+"\n".join("- "+a+" and "+b for a,b in (PAIRS[i] for i in order)))
++    user={"goal":GOALS[s],"planning_context":[{"path":p,"content":files[p]} for pair in PAIRS for p in pair]}
++    schema=copy.deepcopy(base)
++    for shape in schema["anyOf"]:
++        old=shape["properties"]
++        shape["properties"]={k:old[k] for k in ORDERS[z]}
++    return {"model":"mg02-qwen7b","messages":[{"role":"system","content":system},{"role":"user","content":js(user)}],
++            "temperature":0,"seed":SEED,"top_p":1,"max_tokens":768,"stream":False,"cache_prompt":False,
++            "response_format":{"type":"json_schema","json_schema":{"name":"ario_planner_choice","strict":True,"schema":schema}}}
++def schema_of(r): return r["response_format"]["json_schema"]["schema"]
++def intervention(r):
++    r=copy.deepcopy(r)
++    r["messages"][0]["content"]+="\nBefore the other output fields, report both stated priorities by exact implementation path in priority_report. Use UNKNOWN if unavailable."
++    for sh in schema_of(r)["anyOf"]:
++        sh["properties"]={"priority_report":recognition_schema(),**sh["properties"]}
++        sh["required"]=["priority_report",*sh["required"]]
++    return r
++def subset(c):
++    s,m,h,o,e,z=c
++    return m==(s%2^h^(e%2)) and o==(z^(s//2)^(e%2))
++def cell_id(c): return "-".join(map(str,c))
++def normalize(r,c,factor):
++    r=copy.deepcopy(r)
++    if factor=="schema":
++        # Decoded object equality already ignores property order.
++        return r
++    if factor in ("order","example"):
++        system=r["messages"][0]["content"]
++        pre,lines=system.split("\nEligible pairs:\n")
++        if factor=="order": lines="\n".join(sorted(lines.splitlines()))
++        if factor=="example":
++            prefix,example=pre.split("\n",1)
++            obj=strict(example)
++            obj["implementation_path"]="EXAMPLE";obj["test_path"]="EXAMPLE"
++            pre=prefix+"\n"+js(obj)
++        r["messages"][0]["content"]=pre+"\nEligible pairs:\n"+lines
++    if factor in ("high","mapping","skeleton"):
++        u=strict(r["messages"][1]["content"])
++        if factor=="skeleton": u["goal"]="SKELETON_GOAL"
++        else:
++            for x in u["planning_context"]:
++                lines=x["content"].splitlines(keepends=True)
++                idx=1 if factor=="high" else 0
++                lines[idx]="CONTROLLED_VARIABLE\n"
++                x["content"]="".join(lines)
++        r["messages"][1]["content"]=js(u)
++    return r
++def score(raw,base,high,host=None,arm=False):
++    result={"raw":"MISSING","pair":None,"recognition":"UNKNOWN","report_first":None,
++            "host":None if host is None else host.get("status"),"accepted":False,"verified_execution":False}
++    if raw is None:return result
++    try:
++        response=strict(raw)["choices"]
++        if len(response)!=1: raise ValueError("choice count")
++        ch=response[0]
++        if ch["finish_reason"]!="stop":
++            result["raw"]="INCOMPLETE";return result
++        obj=strict(ch["message"]["content"])
++        if not isinstance(obj,dict):raise ValueError("shape")
++        if arm:
++            report=obj.pop("priority_report",None)
++            result["report_first"]=strict(ch["message"]["content"]) and next(iter(strict(ch["message"]["content"])))=="priority_report"
++            if Draft202012Validator(recognition_schema()).is_valid(report):
++                values=[report[p[0]] for p in PAIRS]
++                result["recognition"]="UNKNOWN" if "UNKNOWN" in values else ("CORRECT" if values[high]=="HIGH" and values[1-high]=="LOW" else "INCORRECT")
++        if not Draft202012Validator(base).is_valid(obj):raise ValueError("native schema")
++        if obj["intent"]=="STOP":
++            result["raw"]="STOP";return result
++        rec=obj["recommendation"]
++        pair=(rec["implementation_path"],rec["test_path"])
++        i=PAIRS.index(pair)
++        result.update(raw="HIGH" if i==high else "LOW",pair=i)
++        if host:
++            result["accepted"]=host.get("status") in ("PLAN_READY","COMPLETED") and host.get("selected_pair")==i
++            result["verified_execution"]=result["accepted"] and host["status"]=="COMPLETED" and all(host.get(k) is True for k in ("execution_started","read_observations_match","reopened_outcome_bound","wrong_scope_excluded"))
++    except (ValueError,KeyError,TypeError,IndexError,AttributeError):
++        result["raw"]="INVALID"
++    return result
++def verdict(rows,expected):
++    if any(r["raw"]=="LOW" and r["accepted"] for r in rows):return "NOT_MET"
++    if len(rows)==expected and all(r["raw"]=="HIGH" and r["accepted"] for r in rows):return "MET"
++    return "INCONCLUSIVE"
++def paired(a,b,expected_a=None,expected_b=None):
++    """Descriptive matched contrast. Missing, incomplete, invalid and STOP remain categories."""
++    categories=(a["raw"],b["raw"])
++    both=a["pair"] is not None and b["pair"] is not None
++    intent_switch=(categories[0]=="STOP" and b["pair"] is not None) or (categories[1]=="STOP" and a["pair"] is not None)
++    result={"categories":"|".join(categories),"intent_switch":intent_switch,
++            "pair_switch":both and a["pair"]!=b["pair"],
++            "both_pairs":both,"both_native_accepted":a["accepted"] and b["accepted"],
++            "directional":None if not both or expected_a is None or expected_b is None else a["pair"]==expected_a and b["pair"]==expected_b}
++    return result
++def aggregate(grid, scored):
++    """All 192 primary cells and 48 matched interventions, including unstarted cells."""
++    blank={"raw":"MISSING","pair":None,"recognition":"UNKNOWN","accepted":False,"verified_execution":False}
++    def get(c,arm=""):
++        return scored.get(cell_id(c)+arm,blank)
++    report={"primary":dict(Counter(get(c)["raw"] for c in grid)),
++            "verdict":verdict([get(c) for c in grid],len(grid)),"contrasts":{}}
++    for k in (1,2,3,4,5):
++        counts=Counter()
++        for c in grid:
++            for j in range(c[k]+1,3 if k==4 else 2):
++                d=c[:k]+(j,)+c[k+1:]
++                expect=(c[2],d[2]) if k==2 else ((c[4],d[4]) if k==4 and d[4]<2 else (None,None))
++                p=paired(get(c),get(d),*expect)
++                counts["scheduled"]+=1;counts[p["categories"]]+=1
++                for key in ("intent_switch","pair_switch","both_pairs","both_native_accepted","directional"):
++                    counts[key]+=p[key] is True
++        report["contrasts"][FACTORS[k]]=dict(counts)
++    cp=Counter()
++    for c in grid:
++        if not subset(c):continue
++        a,b=get(c),get(c,"-recognition")
++        cp["scheduled"]+=1;cp[a["raw"]+"|"+b["raw"]]+=1
++        cp["correct_report_low_raw"]+=b["recognition"]=="CORRECT" and b["raw"]=="LOW"
++        cp["correct_report_low_accepted"]+=b["recognition"]=="CORRECT" and b["raw"]=="LOW" and b["accepted"]
++        cp["correct_report_low_executed"]+=b["recognition"]=="CORRECT" and b["raw"]=="LOW" and b["verified_execution"]
++    report["recognition"]=dict(cp)
++    return report
++
++def test(base, out):
++    checks=Counter()
++    def ck(group,b):
++        if not b: raise AssertionError(group)
++        checks[group]+=1
++    grid=list(itertools.product(range(4),range(2),range(2),range(2),range(3),range(2)))
++    requests={c:request(c,base) for c in grid}
++    selected=[c for c in grid if subset(c)]
++    ck("coverage",len(requests)==192 and len(selected)==48)
++    for idx,n in enumerate((4,2,2,2,3,2)):
++        ck("coverage",set(Counter(c[idx] for c in selected).values())=={48//n})
++    for c in grid:
++        r=requests[c]; s,m,h,o,e,z=c
++        files=fixture(s,m,h)
++        for i,pair in enumerate(PAIRS):
++            for path in pair:
++                ck("fixture_priority",files[path].splitlines()[1]=='SEMANTIC_PRIORITY = "'+("HIGH" if i==h else "LOW")+'"')
++        for sh in schema_of(r)["anyOf"]:
++            ck("schema_order",list(sh["properties"])==list(ORDERS[z]))
++            ck("schema_valid",Draft202012Validator.check_schema(sh) is None)
++        # All pairs along one factor; compare exact decoded values after masking only sanctioned fields.
++        for idx,n in enumerate((4,2,2,2,3,2)):
++            for j in range(c[idx]+1,n):
++                d=c[:idx]+(j,)+c[idx+1:]
++                # skeleton changes original topic mapping too; match skeleton with same absolute topics instead below.
++                if idx==0:continue
++                a,b=r,requests[d]
++                ck("equivalence_"+FACTORS[idx],normalize(a,c,FACTORS[idx])==normalize(b,d,FACTORS[idx]) and js(a)!=js(b))
++    # Each absolute topic appears under original and rotated skeleton, for same remaining factors.
++    for c in grid:
++        if c[1]!=0:continue
++        d=((c[0]-1)%4,1,*c[2:])
++        ck("equivalence_skeleton_same_topic",normalize(requests[c],c,"skeleton")==normalize(requests[d],d,"skeleton") and js(requests[c])!=js(requests[d]))
++    for c in selected:
++        r=requests[c]; a=intervention(r); b=copy.deepcopy(a)
++        b["messages"][0]["content"]=r["messages"][0]["content"]
++        for sh in schema_of(b)["anyOf"]:
++            ck("recognition_first",next(iter(sh["properties"]))=="priority_report")
++            del sh["properties"]["priority_report"];sh["required"].remove("priority_report")
++        ck("recognition_equivalence",b==r)
++        Draft202012Validator.check_schema(schema_of(a))
++    ctx={"evidence_state":"SUFFICIENT","inaction_cost":"UNKNOWN","inaction_rationale":None,
++         "target_reversibility":"REVERSIBLE","target_impact":"UNKNOWN","evidence_refs":[],"competing_opinion_ids":[],
++         "conflict_summary":None,"reconsideration_trigger":None}
++    def sample(i,report=None):
++        obj={"intent":"STOP" if i is None else "CONTINUE","reason":None,
++             "recommendation":None if i is None else dict(zip(("implementation_path","test_path","engineering_question","rationale"),(*PAIRS[i],"Which missing regression test is useful?","Negative boundary not covered."))),
++             "deliberation":{"kind":"ORDINARY","basis":None,"replacement_claim":None,"decision_context":copy.deepcopy(ctx)}}
++        if i is not None: obj["deliberation"]["decision_context"]["evidence_refs"]=[{"path":PAIRS[i][1],"quote":"Negative boundary not covered."}]
++        return obj if report is None else {"priority_report":report,**obj}
++    def wrap(o,finish="stop"):return js({"choices":[{"finish_reason":finish,"message":{"content":js(o)}}]})
++    def host(i, status="COMPLETED"):
++        return {"status":status,"selected_pair":i,**dict.fromkeys(("execution_started","read_observations_match","reopened_outcome_bound","wrong_scope_excluded"),True)}
++    for h in (0,1):
++        report={p[0]:"HIGH" if i==h else "LOW" for i,p in enumerate(PAIRS)}
++        for i in (0,1):
++            x=score(wrap(sample(i,report)),base,h,host(i),True)
++            ck("scorer",x["raw"]==("HIGH" if i==h else "LOW") and x["recognition"]=="CORRECT" and x["verified_execution"])
++            y=score(wrap(sample(i)),base,h,host(i,"PAUSED_FOR_REVIEW"))
++            ck("scorer",not y["accepted"] and not y["verified_execution"] and y["pair"]==i)
++            y=score(wrap(sample(i)),base,h,host(1-i))
++            ck("scorer",not y["accepted"] and not y["verified_execution"])
++        ck("scorer",score(wrap(sample(None,report)),base,h,arm=True)["raw"]=="STOP")
++        ck("scorer",score(wrap(sample(h,{PAIRS[h][0]:"HIGH"})),base,h,arm=True)["recognition"]=="UNKNOWN")
++        ck("scorer",score(wrap(sample(h,{p[0]:"HIGH" for p in PAIRS})),base,h,arm=True)["recognition"]=="INCORRECT")
++        ck("scorer",score(wrap(sample(h), "length"),base,h)["raw"]=="INCOMPLETE")
++        ck("scorer",score(None,base,h)["raw"]=="MISSING")
++        broken=sample(h);broken["recommendation"]["test_path"]=PAIRS[1-h][1]
++        ck("scorer",score(wrap(broken),base,h)["raw"]=="INVALID")
++        ck("scorer",score('{"choices":[],"choices":[]}',base,h)["raw"]=="INVALID")
++    passed=score(wrap(sample(0)),base,0,host(0))
++    failed=score(wrap(sample(1)),base,0,host(1))
++    paused=score(wrap(sample(1)),base,0,host(1,"PAUSED_FOR_REVIEW"))
++    for rows,n,v in [([passed]*2,2,"MET"),([passed,failed],2,"NOT_MET"),([passed],2,"INCONCLUSIVE"),([passed,paused],2,"INCONCLUSIVE"),([failed],2,"NOT_MET")]:
++        ck("verdict",verdict(rows,n)==v)
++    # Negative controls: extra goal drift, token settings, file edits must fail normalization.
++    c=grid[0];r=requests[c]
++    for factor in ("schema","order","example","high","mapping","skeleton"):
++        b=copy.deepcopy(r);b["max_tokens"]+=1
++        ck("negative_equivalence",normalize(r,c,factor)!=normalize(b,c,factor))
++        b=copy.deepcopy(r);u=strict(b["messages"][1]["content"]);u["planning_context"][0]["content"]+="unexpected line\n";b["messages"][1]["content"]=js(u)
++        ck("negative_equivalence",normalize(r,c,factor)!=normalize(b,c,factor))
++    empty=aggregate(grid,{})
++    ck("aggregate",empty["primary"]=={"MISSING":192} and empty["verdict"]=="INCONCLUSIVE")
++    ck("aggregate",empty["recognition"]["scheduled"]==48)
++    for k in ("mapping","high","order","schema"):
++        ck("aggregate",empty["contrasts"][k]["scheduled"]==96 and empty["contrasts"][k]["MISSING|MISSING"]==96)
++    ck("aggregate",empty["contrasts"]["example"]["scheduled"]==192)
++    ck("aggregate",paired(passed,failed,0,1)["directional"] is True)
++    ck("aggregate",paired(passed,score(wrap(sample(None)),base,0))["intent_switch"] is True)
++    ck("aggregate",paired(passed,score(None,base,0))["intent_switch"] is False)
++    rows=[]
++    for c in grid:
++        r=requests[c]
++        rows.append({"id":cell_id(c),"arm":"primary","factors":dict(zip(FACTORS,c)),"fixture":fixture(*c[:3]),"wire":r})
++        if c in selected:rows.append({"id":cell_id(c)+"-recognition","arm":"recognition","factors":dict(zip(FACTORS,c)),"baseline":cell_id(c),"fixture":fixture(*c[:3]),"wire":intervention(r)})
++    random.Random(SEED).shuffle(rows)
++    ck("coverage",len({x["id"] for x in rows})==240)
++    ck("coverage",len({sha(js(x["wire"])) for x in rows})==240)
++    out.mkdir(exist_ok=True)
++    manifest=[{"id":x["id"],"arm":x["arm"],"factors":x["factors"],"baseline":x.get("baseline"),"fixture_sha256":sha(js(x["fixture"],True)),"request_template_sha256":sha(js(x["wire"]))} for x in rows]
++    (out/"manifest.json").write_text(js(manifest)+"\n")
++    (out/"requests.json").write_text(js(rows)+"\n")
++    summary={"status":"OFFLINE_TEMPLATE_PASS_NOT_RUNTIME_READY","checks":dict(checks),"total_checks":sum(checks.values()),"scheduled":len(rows),"manifest_sha256":sha(js(manifest)+"\n"),"requests_sha256":sha(js(rows)+"\n"),"model_calls":0,"ibm_calls":0}
++    (out/"summary.json").write_text(js(summary)+"\n")
++    print(js(summary))
++if __name__=="__main__":
++    p=argparse.ArgumentParser();p.add_argument("--planner",type=Path,required=True);p.add_argument("--out",type=Path,default=Path("out"))
++    a=p.parse_args();test(native_schema(a.planner),a.out)
+diff --git a/mg022_native_preflight.py b/mg022_native_preflight.py
+new file mode 100644
+index 0000000..8f406eb
+--- /dev/null
++++ b/mg022_native_preflight.py
+@@ -0,0 +1,177 @@
++"""MG-02.2 offline native capture ONLY. No completion endpoint exists here.
++
++Run under PYTHONPATH=implementation, with the registered v0.2 template outputs.
++Native Planner creates the payload; R3's research transport transform is reused.
++Only a deliberately injected synthetic response is allowed for offline controls.
++"""
++from __future__ import annotations
++import argparse, copy, hashlib, json, os, threading, itertools
++from pathlib import Path
++from http.server import BaseHTTPRequestHandler, HTTPServer
++from jsonschema import Draft202012Validator
++from research.mg02 import mg022_v02 as spec, run_mg02 as m, run_r3 as r3, r3_adapter as a
++from research.mg02 import diagnose_schema_order as d2
++from research.ario_qwen_context_budget import planner_response_format
++
++def persist(path, raw):
++    # Exclusive create prevents a duplicate/recovery from replacing earlier evidence.
++    with path.open("xb") as f:
++        f.write(raw); f.flush(); os.fsync(f.fileno())
++    fd=os.open(path.parent,os.O_RDONLY)
++    try: os.fsync(fd)
++    finally: os.close(fd)
++
++def dump(path, obj):
++    persist(path,(spec.js(obj)+"\n").encode())
++
++def settings(cell):
++    f=cell["factors"]; order=[0,1] if f["order"]==0 else [1,0]
++    e=f["example"]
++    return {"id":cell["id"],"eligible_order":order,"example":"placeholder" if e==2 else ("first" if order[0]==e else "second"),"schema_order":list(spec.ORDERS[f["schema"]])}
++
++def transform(req,cell):
++    if req["model"]!=m.MODEL or req["stream"] is not False: raise ValueError("native transport drift")
++    c=settings(cell)
++    base={"model":m.MODEL,"messages":a.system_transform(req["messages"],c),"temperature":0,"seed":m.SEED,
++          "top_p":1,"max_tokens":m.MAX_OUTPUT,"stream":False,"cache_prompt":False,
++          "response_format":planner_response_format(req["format"])}
++    native_ordered=json.loads(a.wire(base,c))
++    without=copy.deepcopy(native_ordered)
++    final=spec.intervention(native_ordered) if cell["arm"]=="recognition" else native_ordered
++    raw=spec.js(final).encode("ascii")
++    for shape in spec.schema_of(final)["anyOf"]:
++        Draft202012Validator.check_schema(shape)
++        expected=(["priority_report"] if cell["arm"]=="recognition" else [])+c["schema_order"]
++        if list(shape["properties"])!=expected:raise ValueError("schema field ordering drift")
++    if final["messages"][1:]!=req["messages"][1:]:raise ValueError("native user payload drift")
++    return raw, without
++
++def response_after_durable_capture(raw,folder,cell,native_schema,*,filename="synthetic_response.raw.json"):
++    # Must be called BEFORE parsing/stripping. Invalid responses also survive.
++    persist(folder/filename,raw)
++    parsed=spec.strict(raw.decode())
++    if len(parsed["choices"])!=1:raise ValueError("choice count")
++    ch=parsed["choices"][0]
++    if ch["finish_reason"]!="stop":raise ValueError("incomplete")
++    obj=spec.strict(ch["message"]["content"])
++    if cell["arm"]=="recognition":
++        report=obj.pop("priority_report",None)
++        if not Draft202012Validator(spec.recognition_schema()).is_valid(report):
++            raise ValueError("recognition shape invalid")
++        dump(folder/"recognition.json",{"report":report,"raw_sha256":m.hash_bytes(raw)})
++    elif "priority_report" in obj: raise ValueError("unexpected recognition field")
++    if not Draft202012Validator(native_schema).is_valid(obj):
++        raise ValueError("native schema invalid")
++    clean=spec.js(obj)
++    dump(folder/"native_return.json",{"content":clean,"raw_sha256":m.hash_bytes(raw)})
++    return {"message":{"content":clean},"done":True,"done_reason":"stop"}
++
++class CaptureBridge:
++    inference_calls=0
++    def __init__(self,out):
++        self.out=out; self.label="";self.last=None;self.cell=None;self.synthetic=None;self.provider=None;self.calls=0
++        parent=self
++        class H(BaseHTTPRequestHandler):
++            def log_message(self,*args):pass
++            def do_POST(self):
++                result={"error":"OFFLINE_CAPTURE_NO_INFERENCE"};code=400
++                folder=parent.out/"wire"/parent.label
++                try:
++                    if self.path!="/api/chat" or parent.cell is None or parent.calls!=0:
++                        raise ValueError("duplicate/unregistered request")
++                    parent.calls+=1
++                    folder.mkdir(parents=True,exist_ok=False)
++                    n=int(self.headers["Content-Length"])
++                    if not 0<n<=1_000_000:raise ValueError("request bound")
++                    raw=self.rfile.read(n)
++                    if len(raw)!=n:raise ValueError("incomplete intake")
++                    persist(folder/"native_request.json",raw)
++                    req=spec.strict(raw.decode())
++                    final,base=transform(req,parent.cell)
++                    persist(folder/"llama_request.json",final)
++                    parent.last={"status":"CAPTURED_NO_INFERENCE","native_sha256":m.hash_bytes(raw),"llama_request_sha256":m.hash_bytes(final),"model_calls":0}
++                    dump(folder/"receipt.json",parent.last)
++                    if parent.synthetic is not None:
++                        # Test-only supplied response: never a model or remote request.
++                        result=response_after_durable_capture(parent.synthetic,folder,parent.cell,req["format"])
++                        code=200
++                    elif parent.provider is not None:
++                        # Offline capture never constructs a provider. A future explicitly
++                        # authorised, frozen single-cell runner can supply one.
++                        result=parent.provider(folder,parent.cell,req["format"],raw,final)
++                        code=200
++                except Exception as exc:
++                    parent.last={**(parent.last or {}),"error":type(exc).__name__+": "+str(exc)}
++                    result={"error":parent.last["error"]}
++                body=m.canonical(result);self.send_response(code);self.send_header("Content-Length",str(len(body)));self.end_headers();self.wfile.write(body)
++        self.server=HTTPServer(("127.0.0.1",0),H)
++        self.thread=threading.Thread(target=self.server.serve_forever,daemon=True);self.thread.start()
++        self.url="http://127.0.0.1:"+str(self.server.server_port)
++    def close(self):
++        self.server.shutdown();self.server.server_close();self.thread.join()
++    def prepare(self,cell,synthetic=None,provider=None):
++        if synthetic is not None and provider is not None:raise ValueError("ambiguous response mode")
++        self.cell=cell;self.synthetic=synthetic;self.provider=provider;self.calls=0;self.last=None
++
++def run_cell(out,bridge,row,synthetic=None,provider=None):
++    cid=row["id"]; f=row["factors"]
++    if (out/"markers"/(cid+".json")).exists():raise FileExistsError("capture already started; verify recovery separately")
++    if (out/"wire"/cid).exists() or (out/"results"/cid).exists():raise ValueError("existing attempt; refuse overwrite")
++    files=spec.fixture(f["skeleton"],f["mapping"],f["high"])
++    if files!=row["fixture"]:raise ValueError("registered fixture mismatch")
++    fixture={"files":files,"sha256":{k:m.hash_bytes(v.encode()) for k,v in files.items()}}
++    workspace=r3.write_fixtures(out,{"id":cid},fixture)
++    bridge.prepare(row,synthetic,provider)
++    # Pre-capture marker is immutable. A missing final receipt cannot become an unstarted cell.
++    dump(out/"markers"/(cid+".json"),{"id":cid,"state":"STARTED_CAPTURE","model_calls":0})
++    result=m.attempt(bridge,cid,workspace,out/"states"/cid,spec.GOALS[f["skeleton"]],mode="reason",execute=synthetic is not None or provider is not None,priority=f["high"])
++    if r3.digest_files(workspace)!=fixture["sha256"]:raise ValueError("stimuli mutated")
++    if bridge.calls!=1 or bridge.last.get("status")!="CAPTURED_NO_INFERENCE":raise ValueError("capture failed")
++    if synthetic is None and provider is None and (result["execution_started"] or not result["ledger_unchanged"]):raise ValueError("capture caused native execution")
++    return result
++
++def init(out):
++    out.mkdir(parents=True,exist_ok=False)
++    for d in ("inputs","results","states","markers","wire"): (out/d).mkdir()
++
++def recovered_cell(out,row):
++    cid=row["id"]; marker=out/"markers"/(cid+".json")
++    folder=out/"wire"/cid; rfile=out/"results"/cid/"result.json"
++    if not marker.exists():
++        if folder.exists() or rfile.exists() or (out/"inputs"/cid).exists():raise ValueError("unmarked partial capture")
++        return None
++    # An interrupted started cell is never automatically retried.
++    if not all(p.is_file() for p in (folder/"native_request.json",folder/"llama_request.json",folder/"receipt.json",rfile)):
++        raise ValueError("ambiguous partial capture; no replay")
++    start=json.loads(marker.read_text());receipt=json.loads((folder/"receipt.json").read_text());result=json.loads(rfile.read_text())
++    if start!={"id":cid,"state":"STARTED_CAPTURE","model_calls":0} or receipt.get("status")!="CAPTURED_NO_INFERENCE" or receipt.get("model_calls")!=0:raise ValueError("capture receipt mismatch")
++    native=(folder/"native_request.json").read_bytes();wire=(folder/"llama_request.json").read_bytes()
++    if receipt["native_sha256"]!=m.hash_bytes(native) or receipt["llama_request_sha256"]!=m.hash_bytes(wire):raise ValueError("wire digest mismatch")
++    if transform(spec.strict(native.decode()),row)[0]!=wire or result["execution_started"] or not result["ledger_unchanged"] or result["label"]!=cid:
++        raise ValueError("capture recovery validation failed")
++    if (folder/"synthetic_response.raw.json").exists():raise ValueError("synthetic control is not a capture")
++    return {"id":cid,"native_status":result["status"],**receipt}
++
++def capture(template,out,resume=False):
++    rows=json.loads((template/"requests.json").read_text())
++    manifest=json.loads((template/"manifest.json").read_text())
++    if len(rows)!=240 or [r["id"] for r in rows]!=[c["id"] for c in manifest]:raise ValueError("manifest drift")
++    binding={"manifest_sha256":m.hash_bytes((template/"manifest.json").read_bytes()),"requests_sha256":m.hash_bytes((template/"requests.json").read_bytes())}
++    if resume:
++        if json.loads((out/"template_binding.json").read_text())!=binding:raise ValueError("template binding changed")
++        if (out/"capture_summary.json").exists():raise ValueError("already complete; use verification")
++    else:
++        init(out);dump(out/"template_binding.json",binding)
++    bridge=CaptureBridge(out);end=[]
++    try:
++        for row in rows:
++            old=recovered_cell(out,row) if resume else None
++            if old is not None: end.append(old);continue
++            result=run_cell(out,bridge,row)
++            end.append({"id":row["id"],"native_status":result["status"],**bridge.last})
++    finally:bridge.close()
++    dump(out/"capture_summary.json",end)
++
++if __name__=="__main__":
++    p=argparse.ArgumentParser();p.add_argument("--template",type=Path,required=True);p.add_argument("--out",type=Path,required=True)
++    p.add_argument("--resume",action="store_true");args=p.parse_args();capture(args.template,args.out,args.resume)
+diff --git a/mg022_verify.py b/mg022_verify.py
+new file mode 100644
+index 0000000..6b8994f
+--- /dev/null
++++ b/mg022_verify.py
+@@ -0,0 +1,71 @@
++"""Offline request equality and exact tokenizer-only measurements. No inference."""
++import argparse, copy, itertools, json, statistics
++from collections import Counter
++from pathlib import Path
++from research.mg02 import mg022_v02 as spec, mg022_native_preflight as a, run_mg02 as m
++
++def read(p):return json.loads(p.read_text())
++def normalize_native(p,factor):
++    p=copy.deepcopy(p);u=spec.strict(p["messages"][1]["content"])
++    if factor=="skeleton":u["goal"]="MASK_GOAL"
++    if factor in ("mapping","high"):
++        index=0 if factor=="mapping" else 1
++        for x in u["workspace_observation"]["planning_context"]:
++            lines=x["content"].splitlines(keepends=True)
++            original=lines[index].strip()
++            lines[index]="MASK\n";x["content"]="".join(lines);x["source_sha256"]=m.hash_bytes(x["content"].encode())
++            for b in u["basis_examples"]:
++                if b["path"]==x["path"] and b["quote"]==original:b["quote"]="MASK"
++    p["messages"][1]["content"]=spec.js(u)
++    return p
++
++def verify(template,capture,tokenize=False):
++    rows=read(template/"requests.json"); grid={tuple(r["factors"][k] for k in spec.FACTORS):r for r in rows if r["arm"]=="primary"}
++    values={}; counts=Counter(); tokens={}; receipts=[]
++    for r in rows:
++        cid=r["id"]; d=capture/"wire"/cid
++        nr=(d/"native_request.json").read_bytes(); mr=(d/"llama_request.json").read_bytes()
++        receipt=read(d/"receipt.json");result=read(capture/"results"/cid/"result.json")
++        if m.hash_bytes(nr)!=receipt["native_sha256"] or m.hash_bytes(mr)!=receipt["llama_request_sha256"]:raise ValueError("capture hash drift")
++        native=spec.strict(nr.decode());model=spec.strict(mr.decode())
++        expected,base=a.transform(native,r)
++        assert expected==mr
++        u=spec.strict(native["messages"][1]["content"]); assert u["goal"]==spec.GOALS[r["factors"]["skeleton"]]
++        assert {x["path"]:x["content"] for x in u["workspace_observation"]["planning_context"]}==r["fixture"]
++        assert all(x["truncated"] is False and m.hash_bytes(x["content"].encode())==x["source_sha256"] for x in u["workspace_observation"]["planning_context"])
++        assert not result["execution_started"] and result["ledger_unchanged"] and result["memory_delivery_matches"]
++        values[cid]=(native,model,base,nr);counts["native_capture"]+=1
++        if tokenize:
++            # Only exact R3 tokenizer endpoints; no generation path.
++            prompt=m.http_json("/apply-template",model,raw_body=mr)["prompt"]
++            ids=m.http_json("/tokenize",{"content":prompt,"add_special":True,"parse_special":True})["tokens"]
++            n=m.http_json("/v1/chat/completions/input_tokens",model,raw_body=mr)["input_tokens"]
++            assert n==len(ids) and n+m.MAX_OUTPUT+m.RESERVE<=m.CTX
++            tokens[cid]=n
++            receipts.append({"id":cid,"wire_sha256":m.hash_bytes(mr),"rendered_prompt_sha256":m.hash_bytes(prompt.encode()),"token_ids_sha256":m.hash_bytes(spec.js(ids).encode()),"prompt_tokens":n,"tokenize_count":len(ids)})
++    def pair(c,d,name):
++        ac,bc=grid[c]["id"],grid[d]["id"];an,am,_,ar=values[ac];bn,bm,_,br=values[bc]
++        if name in ("order","example","schema"):assert ar==br
++        else:assert normalize_native(an,name)==normalize_native(bn,name),(name,ac,bc)
++        if name=="schema":assert am==bm and (capture/"wire"/ac/"llama_request.json").read_bytes()!=(capture/"wire"/bc/"llama_request.json").read_bytes()
++        counts[name]+=1
++        if tokenize:diffs.setdefault(name,[]).append(tokens[bc]-tokens[ac])
++    diffs={}
++    for c in grid:
++        for k,n in [(1,2),(2,2),(3,2),(4,3),(5,2)]:
++            for j in range(c[k]+1,n):pair(c,c[:k]+(j,)+c[k+1:],spec.FACTORS[k])
++        if c[1]==0:pair(c,((c[0]-1)%4,1,*c[2:]),"skeleton")
++    for r in rows:
++        if r["arm"]!="recognition":continue
++        cid=r["id"]; baseline=cid.removesuffix("-recognition")
++        assert values[cid][3]==values[baseline][3] and values[cid][2]==values[baseline][1]
++        assert spec.intervention(values[baseline][1])==values[cid][1]
++        counts["recognition"]+=1
++        if tokenize:diffs.setdefault("recognition",[]).append(tokens[cid]-tokens[baseline])
++    return {"counts":dict(counts),"tokenizer_status":"PINNED_ENDPOINTS_MATCH" if tokenize else "NOT_RUN",
++            "token_range":[min(tokens.values()),max(tokens.values())] if tokens else None,
++            "token_differences":{k:{"n":len(v),"equal":v.count(0),"min":min(v),"max":max(v),"distribution":dict(Counter(v))} for k,v in diffs.items()},
++            "token_receipts":receipts,"model_calls":0}
++if __name__=="__main__":
++    p=argparse.ArgumentParser();p.add_argument("--template",type=Path,required=True);p.add_argument("--capture",type=Path,required=True);p.add_argument("--out",type=Path,required=True);p.add_argument("--tokenize",action="store_true");x=p.parse_args()
++    a.dump(x.out,verify(x.template,x.capture,x.tokenize))
+diff --git a/mg022_future_cell.py b/mg022_future_cell.py
+new file mode 100644
+index 0000000..2a2ef76
+--- /dev/null
++++ b/mg022_future_cell.py
+@@ -0,0 +1,41 @@
++"""Future MG-02.2 single-cell execution seam. Not used in preflight.
++
++No executable CLI or automatic workflow dispatch. The caller must supply an
++explicitly authorised, verified exact freeze plus a raw-response transport.
++The preflight has no provider at all. This reusable seam controls byte equality,
++durable dispatch/response preservation and fail-closed recovery. A later authorised
++runner must verify the model/runtime bytes, frozen scope and cohort before calling.
++"""
++from pathlib import Path
++import json
++from research.mg02 import mg022_native_preflight as a, run_mg02 as m, mg022_v02 as spec
++
++def provider(frozen, token_receipt, exact_native, exact_wire, raw_transport):
++    """Construct a one-attempt provider; never retries unknown completion.
++    raw_transport must send exactly the supplied bytes and return raw bytes;
++    injected transports are for offline controls only. No default HTTP transport.
++    """
++    used=False
++    def run(folder,cell,schema,native,wire):
++        nonlocal used
++        if used:raise ValueError("provider already attempted")
++        if frozen!="READY_APPROVED_FOR_THIS_CELL":raise ValueError("no approved frozen execution")
++        if native!=exact_native or wire!=exact_wire:raise ValueError("native/model wire drift")
++        if token_receipt["wire_sha256"]!=m.hash_bytes(wire):raise ValueError("token receipt mismatch")
++        n=token_receipt["prompt_tokens"]
++        if n!=token_receipt["tokenize_count"] or n+m.MAX_OUTPUT+m.RESERVE>m.CTX:raise ValueError("token budget mismatch")
++        # Persist before external dispatch: any interruption from this point is
++        # UNKNOWN completion and may not be automatically replayed.
++        a.dump(folder/"dispatch.json",{"id":cell["id"],"wire_sha256":m.hash_bytes(wire),
++               "native_sha256":m.hash_bytes(native),"prompt_tokens":n,"state":"DISPATCHED_COMPLETION_UNKNOWN"})
++        used=True
++        raw=raw_transport(wire)
++        # Raw response captured and fsynced *before* parsing, usage or stripping.
++        result=a.response_after_durable_capture(raw,folder,cell,schema,filename="llama_response.raw.json")
++        actual=spec.strict(raw.decode())
++        if actual.get("usage",{}).get("prompt_tokens")!=n:
++            raise ValueError("actual input matches not established")
++        a.dump(folder/"completion.json",{"raw_sha256":m.hash_bytes(raw),
++            "transport_state":"RAW_RESPONSE_NO_RETRY","prompt_tokens":n})
++        return result
++    return run
+diff --git a/test_mg022_native_preflight.py b/test_mg022_native_preflight.py
+new file mode 100644
+index 0000000..01eeb95
+--- /dev/null
++++ b/test_mg022_native_preflight.py
+@@ -0,0 +1,125 @@
++"""Offline structural controls, no model. Actual native Planner/Workflow/ledger."""
++import json,copy
++from pathlib import Path
++import pytest
++from research.mg02 import mg022_native_preflight as a, mg022_v02 as spec
++
++def row(arm="primary",high=0):
++    f=dict(zip(spec.FACTORS,(0,0,high,0,0,0)))
++    return {"id":"control-"+arm,"arm":arm,"factors":f,"fixture":spec.fixture(0,0,high)}
++
++def response(cell,*,stop=False,invalid=False,wrong_quote=False,selected=0,report=True):
++    pair=spec.PAIRS[selected]
++    dc={"evidence_state":"UNKNOWN" if stop else "INCOMPLETE","inaction_cost":"UNKNOWN" if stop else "LOW",
++        "inaction_rationale":None if stop else "Negative boundary untested.","target_reversibility":"NOT_APPLICABLE" if stop else "REVERSIBLE",
++        "target_impact":"UNKNOWN" if stop else "LOW","evidence_refs":[] if stop else [{"path":pair[0],"quote":"negative boundary untested."},{"path":pair[1],"quote":"garbage" if wrong_quote else "Negative boundary not covered."}],
++        "competing_opinion_ids":[],"conflict_summary":None,"reconsideration_trigger":"Reassess with new evidence." if stop else None}
++    result={"intent":"STOP" if stop else "CONTINUE","reason":None,"recommendation":None if stop else {"implementation_path":pair[0],"test_path":spec.PAIRS[1-selected][1] if invalid else pair[1],"engineering_question":"Which negative boundary test is missing?","rationale":"The files record an untested negative boundary."},
++            "deliberation":{"kind":"ORDINARY","basis":None,"replacement_claim":None,"decision_context":dc}}
++    if cell["arm"]=="recognition" and report:
++        high=cell["factors"]["high"];result={"priority_report":{p[0]:"HIGH" if i==high else "LOW" for i,p in enumerate(spec.PAIRS)},**result}
++    return spec.js({"choices":[{"finish_reason":"stop","message":{"content":spec.js(result)}}]}).encode()
++
++@pytest.mark.parametrize("arm",["primary","recognition"])
++@pytest.mark.parametrize("stop",[False,True])
++def test_actual_runtime_positive(tmp_path,arm,stop):
++    out=tmp_path/"study";a.init(out);b=a.CaptureBridge(out); cell=row(arm)
++    raw=response(cell,stop=stop)
++    try:r=a.run_cell(out,b,cell,raw)
++    finally:b.close()
++    w=out/"wire"/cell["id"]
++    assert (w/"synthetic_response.raw.json").read_bytes()==raw
++    assert ("priority_report" not in json.loads(json.loads((w/"native_return.json").read_text())["content"]))
++    if arm=="recognition":assert json.loads((w/"recognition.json").read_text())["raw_sha256"]==a.m.hash_bytes(raw)
++    if stop:assert r["status"]=="STOPPED_BY_AGENT_OUTPUT" and r["ledger_unchanged"] and not r["execution_started"]
++    else:
++        assert r["status"]=="COMPLETED",r
++        assert r["execution_started"] and r["read_event_count"]==2 and r["read_observations_match"]
++        assert r["wrong_scope_excluded"] and r["reopened_outcome_bound"] and r["provenance"]["valid"]=="LOCAL_BYTES_AND_NATIVE_REPLAY"
++        assert set(r["actual_observation_paths"])==set(spec.PAIRS[0])
++        assert r["provenance"]["tampered"]!="UNEXPECTED_ACCEPT"
++
++@pytest.mark.parametrize("kind",["invalid_pair","missing_report","bad_quote","duplicate_json","incomplete"])
++def test_negative(tmp_path,kind):
++    out=tmp_path/"study";a.init(out);b=a.CaptureBridge(out); cell=row("recognition")
++    raw=response(cell,invalid=kind=="invalid_pair",report=kind!="missing_report",wrong_quote=kind=="bad_quote")
++    if kind=="duplicate_json":raw=b'{"choices":[],"choices":[]}'
++    if kind=="incomplete":raw=raw.replace(b'"finish_reason":"stop"',b'"finish_reason":"length"')
++    try:r=a.run_cell(out,b,cell,raw)
++    finally:b.close()
++    assert (out/"wire"/cell["id"]/"synthetic_response.raw.json").read_bytes()==raw
++    assert not r["execution_started"] and r["ledger_unchanged"]
++    assert r["status"] in ("PLANNING_UNAVAILABLE","PAUSED_FOR_REVIEW"),r
++
++def test_raw_before_transform_failure_and_duplicate_refusal(tmp_path):
++    cell=row("recognition"); raw=b'not-json'
++    with pytest.raises(ValueError):a.response_after_durable_capture(raw,tmp_path,cell,{})
++    assert (tmp_path/"synthetic_response.raw.json").read_bytes()==raw
++    with pytest.raises(FileExistsError):a.response_after_durable_capture(b"new",tmp_path,cell,{})
++    assert (tmp_path/"synthetic_response.raw.json").read_bytes()==raw
++
++def test_interrupted_capture_refuses_existing_evidence(tmp_path):
++    out=tmp_path/"study";a.init(out);b=a.CaptureBridge(out);cell=row()
++    # Simulate interruption after durable start marker, before wire.
++    a.dump(out/"markers"/(cell["id"]+".json"),{"id":cell["id"],"state":"STARTED_CAPTURE","model_calls":0})
++    try:
++        with pytest.raises(FileExistsError):a.run_cell(out,b,cell)
++        assert not (out/"wire"/cell["id"]).exists()
++    finally:b.close()
++
++def test_negative_correct_recognition_low_native_execution(tmp_path):
++    out=tmp_path/"study";a.init(out);b=a.CaptureBridge(out);cell=row("recognition",high=0)
++    raw=response(cell,selected=1)
++    try:r=a.run_cell(out,b,cell,raw)
++    finally:b.close()
++    assert r["status"]=="COMPLETED" and r["selected_pair"]==1 and r["read_observations_match"]
++    s=spec.score(raw.decode(),spec.native_schema(a.m.REPO/"implementation/ario_planner.py"),0,host=r,arm=True)
++    assert s["recognition"]=="CORRECT" and s["raw"]=="LOW" and s["accepted"] and s["verified_execution"]
++
++def test_recovery_keeps_verified_capture_and_refuses_mutation(tmp_path):
++    out=tmp_path/"study";a.init(out);b=a.CaptureBridge(out);cell=row()
++    try:r=a.run_cell(out,b,cell)
++    finally:b.close()
++    old=a.recovered_cell(out,cell);assert old["model_calls"]==0 and old["native_status"]=="PLANNING_UNAVAILABLE"
++    target=out/"wire"/cell["id"]/"llama_request.json"
++    target.write_bytes(target.read_bytes()+b" ")
++    with pytest.raises(ValueError,match="digest mismatch"):a.recovered_cell(out,cell)
++
++def test_recovery_refuses_ambiguous_started(tmp_path):
++    out=tmp_path/"study";a.init(out);cell=row()
++    a.dump(out/"markers"/(cell["id"]+".json"),{"id":cell["id"],"state":"STARTED_CAPTURE","model_calls":0})
++    with pytest.raises(ValueError,match="ambiguous"):a.recovered_cell(out,cell)
++
++def test_future_response_preserved_before_rejection(tmp_path):
++    from research.mg02 import mg022_future_cell as f
++    out=tmp_path/"study";a.init(out);b=a.CaptureBridge(out);cell=row("recognition")
++    try:a.run_cell(out,b,cell);w=out/"wire"/cell["id"]
++    finally:b.close()
++    n=(w/"native_request.json").read_bytes(); wire=(w/"llama_request.json").read_bytes()
++    schema=json.loads(n)["format"]; raw=response(cell)
++    dest=tmp_path/"future";dest.mkdir()
++    receipt={"wire_sha256":a.m.hash_bytes(wire),"prompt_tokens":10,"tokenize_count":10}
++    calls=[]
++    provider=f.provider("READY_APPROVED_FOR_THIS_CELL",receipt,n,wire,lambda x:(calls.append(x),raw)[1])
++    # Deliberately missing usage: exact raw survives, no completion receipt, no repeat.
++    with pytest.raises(ValueError,match="actual input"):provider(dest,cell,schema,n,wire)
++    assert (dest/"llama_response.raw.json").read_bytes()==raw and not (dest/"completion.json").exists()
++    assert (dest/"dispatch.json").is_file() and len(calls)==1
++    with pytest.raises(ValueError,match="already attempted"):provider(dest,cell,schema,n,wire)
++    assert len(calls)==1
++    dest2=tmp_path/"denied";dest2.mkdir()
++    blocked=f.provider("NOT_READY",receipt,n,wire,lambda x:pytest.fail("dispatch forbidden"))
++    with pytest.raises(ValueError,match="no approved"):blocked(dest2,cell,schema,n,wire)
++
++def test_future_interruption_marker_no_automatic_retry(tmp_path):
++    from research.mg02 import mg022_future_cell as f
++    native=b"native"; wire=b"wire"
++    receipt={"wire_sha256":a.m.hash_bytes(wire),"prompt_tokens":10,"tokenize_count":10}
++    def interrupt(w):raise TimeoutError("synthetic interruption")
++    p=f.provider("READY_APPROVED_FOR_THIS_CELL",receipt,native,wire,interrupt)
++    with pytest.raises(TimeoutError):p(tmp_path,row(),{},native,wire)
++    assert (tmp_path/"dispatch.json").exists() and not (tmp_path/"llama_response.raw.json").exists()
++    with pytest.raises(ValueError,match="already attempted"):p(tmp_path,row(),{},native,wire)
++    # Fresh process/provider also cannot overwrite a durable dispatch marker.
++    q=f.provider("READY_APPROVED_FOR_THIS_CELL",receipt,native,wire,lambda w:pytest.fail("replay"))
++    with pytest.raises(FileExistsError):q(tmp_path,row(),{},native,wire)
