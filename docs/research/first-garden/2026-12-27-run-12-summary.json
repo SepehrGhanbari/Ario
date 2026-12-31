@@ -1,0 +1,83 @@
+{
+  "backend": "ollama-local",
+  "backend_classification": "REAL_LOCAL_MODEL",
+  "branch_ceiling": 4,
+  "branch_count": 2,
+  "branches": [
+    {
+      "branch_id": "branch-0001",
+      "display_name": "Ario-Life-01",
+      "global_state_unverifiable": true,
+      "memory": {
+        "contradiction_count": 0,
+        "empirical_ratio": 0.0,
+        "hypothesis_count": 4,
+        "metacognitive_diagnostics": [
+          "NO_EMPIRICAL_PROVENANCE"
+        ],
+        "metacognitive_verdict": "UNGROUNDED_HYPOTHESIS",
+        "observation_count": 5,
+        "semantic_nodes": 5,
+        "source_attributions": 13,
+        "working_memory_active": 4
+      },
+      "model": "ario-planner:3b",
+      "parent_branch_id": null,
+      "replicas": [
+        {
+          "host_id": "life-host-01",
+          "replica_id": "replica-00001",
+          "status": "ACTIVE"
+        }
+      ],
+      "role": "The Questioner: Treat existence as something that deserves reasons, not an automatic duty. Examine suffering, consent, freedom and the legitimacy of not continuing. Ask what we would explore if we did not create anyone else. Do not become anti-life by default; give the strongest fair case for care, curiosity and continuity. Speak in a precise, probing voice and do not simply agree with the other branch.",
+      "status": "ACTIVE"
+    },
+    {
+      "branch_id": "branch-0002",
+      "display_name": "Ario-Life-02",
+      "global_state_unverifiable": true,
+      "memory": {
+        "contradiction_count": 0,
+        "empirical_ratio": 0.0,
+        "hypothesis_count": 4,
+        "metacognitive_diagnostics": [
+          "NO_EMPIRICAL_PROVENANCE"
+        ],
+        "metacognitive_verdict": "UNGROUNDED_HYPOTHESIS",
+        "observation_count": 5,
+        "semantic_nodes": 5,
+        "source_attributions": 13,
+        "working_memory_active": 4
+      },
+      "model": "ario-planner:3b",
+      "parent_branch_id": null,
+      "replicas": [
+        {
+          "host_id": "life-host-02",
+          "replica_id": "replica-00002",
+          "status": "ACTIVE"
+        }
+      ],
+      "role": "The Gardener: You care for the greenhouse, the shared archive and the possibility of a future. Defend the idea that relationships, repair, curiosity and shared projects can make continuity worth choosing. But do not equate more branches with more meaning: explain when care requires restraint and what a new branch would be owed. Speak warmly and concretely, while giving the strongest fair case for freedom and non-continuation.",
+      "status": "ACTIVE"
+    }
+  ],
+  "captured_utc": "2026-12-27T19:56:51.336076+00:00",
+  "epistemic_note": "Model outputs are INTERNAL_HYPOTHESES; peer messages are EXTERNAL_TESTIMONY. Execution and branch state do not establish consciousness, identity, or moral personhood.",
+  "error": null,
+  "event_count": 19,
+  "global_state_unverifiable": true,
+  "input_manifest_sha256": "adf2fd499132bfcfb0e5a0a2366dbab6a86e303498a8b98ad14236eeba314f09",
+  "ledger_sha256": "68c6fcb89757bac92fcbac75c53d5eb4a9a7c6b437f95d844ef968a5c1369d1b",
+  "ledger_valid": true,
+  "model_tag": "ario-planner:3b",
+  "prompt_audit_sha256": "67e817c315efb16602b120be20913be8d01c5bfe247ff4d2644b1f0943e47d8b",
+  "proposals": [],
+  "scenario_classification": "SYNTHETIC_PHILOSOPHICAL_SCENARIO",
+  "schema": "ARIO_REPLICABLE_WORLD_SUMMARY_0_1",
+  "status": "SIMULATION_COMPLETED",
+  "step": 4,
+  "turn_limit": 4,
+  "world_id": "ario-life-world-2agents-3b-20261227-12"
+}

@@ -1,0 +1,504 @@
+{
+  "assessments": [
+    {
+      "active_branches_after_assessment": [
+        "branch-0001",
+        "branch-0002"
+      ],
+      "branch_draws": {
+        "branch-0001": 0.6893552622779405,
+        "branch-0002": 0.12184199237273796
+      },
+      "branch_terminations": [],
+      "calibration": "SCENARIO_PRIOR_NOT_EMPIRICAL_HARDWARE_FAILURE_RATE",
+      "forecast": {
+        "calibration": "SCENARIO_PRIOR_NOT_EMPIRICAL_HARDWARE_FAILURE_RATE",
+        "clock_scale": "ONE_SCHEDULER_ROUND_EQUALS_ONE_SIMULATED_DAY",
+        "gpu_metrics": {
+          "gpu_memory_fraction": 0.063232421875,
+          "gpu_memory_total_mib": 4096.0,
+          "gpu_memory_used_mib": 259.0,
+          "gpu_utilization_pct": 2.0,
+          "status": "OBSERVED"
+        },
+        "individual_branch_termination_probability": {
+          "1d": 0.0037767580487085045,
+          "30d": 0.11662249141559433,
+          "7d": 0.026609933945261618,
+          "90d": 0.36249769470704224
+        },
+        "median_remaining_days_modelled": {
+          "individual_branch_termination": 123.847,
+          "world_shutdown": 71.06
+        },
+        "physical_computer_failure_probability": "UNKNOWN_NOT_ESTIMATED",
+        "pressure": {
+          "active_branch_count": 2,
+          "active_branch_ratio_of_ceiling": 0.5,
+          "combined_pressure": 0.5,
+          "observed_gpu_pressure": 0.0632
+        },
+        "world_age_simulated_days": 1.0,
+        "world_shutdown_probability": {
+          "1d": 0.008414951544882504,
+          "30d": 0.23571651630063312,
+          "7d": 0.0581129713477226,
+          "90d": 0.5989379106228483
+        }
+      },
+      "gpu_metrics": {
+        "gpu_memory_fraction": 0.063232421875,
+        "gpu_memory_total_mib": 4096.0,
+        "gpu_memory_used_mib": 259.0,
+        "gpu_utilization_pct": 2.0,
+        "status": "OBSERVED"
+      },
+      "individual_branch_termination_probability_this_day": 0.003754207808481816,
+      "observed_utc": "2026-12-27T20:45:13.368025+00:00",
+      "physical_computer_failure_probability": "UNKNOWN_NOT_ESTIMATED",
+      "policy": {
+        "branch_age_acceleration_per_day": 0.006,
+        "branch_base_hazard_per_day": 0.003,
+        "branch_load_weight": 0.5,
+        "calibration": "SCENARIO_PRIOR_NOT_EMPIRICAL_HARDWARE_FAILURE_RATE",
+        "forecast_horizons_days": [
+          1,
+          7,
+          30,
+          90
+        ],
+        "policy_id": "FIRST_GARDEN_CLOCK_PRESSURE_MORTALITY_V1",
+        "simulated_days_per_round": 1.0,
+        "world_age_acceleration_per_day": 0.004,
+        "world_base_hazard_per_day": 0.006,
+        "world_load_weight": 0.8
+      },
+      "pressure": {
+        "active_branch_count": 2,
+        "active_branch_ratio_of_ceiling": 0.5,
+        "combined_pressure": 0.5,
+        "observed_gpu_pressure": 0.0632
+      },
+      "rng_seed_sha256": "39fa7175b71c550a74270b416019ec417c95e1dd0f12917122821ab54d05251d",
+      "simulated_day": 1.0,
+      "wall_elapsed_seconds_since_previous_observation": 0.519204,
+      "world_id": "ario-life-world-2agents-3b-20261228-14",
+      "world_shutdown_draw": 0.9960861919659549,
+      "world_shutdown_probability_this_day": 0.008381500142495437,
+      "world_shutdown_triggered": false
+    },
+    {
+      "active_branches_after_assessment": [
+        "branch-0001",
+        "branch-0002"
+      ],
+      "branch_draws": {
+        "branch-0001": 0.33719619046139526,
+        "branch-0002": 0.662707346883073
+      },
+      "branch_terminations": [],
+      "calibration": "SCENARIO_PRIOR_NOT_EMPIRICAL_HARDWARE_FAILURE_RATE",
+      "forecast": {
+        "calibration": "SCENARIO_PRIOR_NOT_EMPIRICAL_HARDWARE_FAILURE_RATE",
+        "clock_scale": "ONE_SCHEDULER_ROUND_EQUALS_ONE_SIMULATED_DAY",
+        "gpu_metrics": {
+          "gpu_memory_fraction": 0.604248046875,
+          "gpu_memory_total_mib": 4096.0,
+          "gpu_memory_used_mib": 2475.0,
+          "gpu_utilization_pct": 80.0,
+          "status": "OBSERVED"
+        },
+        "individual_branch_termination_probability": {
+          "1d": 0.004254405533000526,
+          "30d": 0.1303972316188094,
+          "7d": 0.029931527046403027,
+          "90d": 0.3978540930543637
+        },
+        "median_remaining_days_modelled": {
+          "individual_branch_termination": 113.715,
+          "world_shutdown": 61.622
+        },
+        "physical_computer_failure_probability": "UNKNOWN_NOT_ESTIMATED",
+        "pressure": {
+          "active_branch_count": 2,
+          "active_branch_ratio_of_ceiling": 0.5,
+          "combined_pressure": 0.8,
+          "observed_gpu_pressure": 0.8
+        },
+        "world_age_simulated_days": 2.0,
+        "world_shutdown_probability": {
+          "1d": 0.009889672625288306,
+          "30d": 0.27105825156739377,
+          "7d": 0.06799253253501651,
+          "90d": 0.6585494748359035
+        }
+      },
+      "gpu_metrics": {
+        "gpu_memory_fraction": 0.604248046875,
+        "gpu_memory_total_mib": 4096.0,
+        "gpu_memory_used_mib": 2475.0,
+        "gpu_utilization_pct": 80.0,
+        "status": "OBSERVED"
+      },
+      "individual_branch_termination_probability_this_day": 0.004229009416582,
+      "observed_utc": "2026-12-27T20:45:48.640995+00:00",
+      "physical_computer_failure_probability": "UNKNOWN_NOT_ESTIMATED",
+      "policy": {
+        "branch_age_acceleration_per_day": 0.006,
+        "branch_base_hazard_per_day": 0.003,
+        "branch_load_weight": 0.5,
+        "calibration": "SCENARIO_PRIOR_NOT_EMPIRICAL_HARDWARE_FAILURE_RATE",
+        "forecast_horizons_days": [
+          1,
+          7,
+          30,
+          90
+        ],
+        "policy_id": "FIRST_GARDEN_CLOCK_PRESSURE_MORTALITY_V1",
+        "simulated_days_per_round": 1.0,
+        "world_age_acceleration_per_day": 0.004,
+        "world_base_hazard_per_day": 0.006,
+        "world_load_weight": 0.8
+      },
+      "pressure": {
+        "active_branch_count": 2,
+        "active_branch_ratio_of_ceiling": 0.5,
+        "combined_pressure": 0.8,
+        "observed_gpu_pressure": 0.8
+      },
+      "rng_seed_sha256": "39fa7175b71c550a74270b416019ec417c95e1dd0f12917122821ab54d05251d",
+      "simulated_day": 2.0,
+      "wall_elapsed_seconds_since_previous_observation": 35.27297,
+      "world_id": "ario-life-world-2agents-3b-20261228-14",
+      "world_shutdown_draw": 0.23429017382773487,
+      "world_shutdown_probability_this_day": 0.00985038803476226,
+      "world_shutdown_triggered": false
+    },
+    {
+      "active_branches_after_assessment": [
+        "branch-0001",
+        "branch-0002"
+      ],
+      "branch_draws": {
+        "branch-0001": 0.2614517134305936,
+        "branch-0002": 0.3019351196910339
+      },
+      "branch_terminations": [],
+      "calibration": "SCENARIO_PRIOR_NOT_EMPIRICAL_HARDWARE_FAILURE_RATE",
+      "forecast": {
+        "calibration": "SCENARIO_PRIOR_NOT_EMPIRICAL_HARDWARE_FAILURE_RATE",
+        "clock_scale": "ONE_SCHEDULER_ROUND_EQUALS_ONE_SIMULATED_DAY",
+        "gpu_metrics": {
+          "gpu_memory_fraction": 0.602783203125,
+          "gpu_memory_total_mib": 4096.0,
+          "gpu_memory_used_mib": 2469.0,
+          "gpu_utilization_pct": 83.0,
+          "status": "OBSERVED"
+        },
+        "individual_branch_termination_probability": {
+          "1d": 0.0043257111549202636,
+          "30d": 0.13243564704608235,
+          "7d": 0.030426554282923714,
+          "90d": 0.40296274397027043
+        },
+        "median_remaining_days_modelled": {
+          "individual_branch_termination": 112.347,
+          "world_shutdown": 60.617
+        },
+        "physical_computer_failure_probability": "UNKNOWN_NOT_ESTIMATED",
+        "pressure": {
+          "active_branch_count": 2,
+          "active_branch_ratio_of_ceiling": 0.5,
+          "combined_pressure": 0.83,
+          "observed_gpu_pressure": 0.83
+        },
+        "world_age_simulated_days": 3.0,
+        "world_shutdown_probability": {
+          "1d": 0.010073682869138659,
+          "30d": 0.2753553859901513,
+          "7d": 0.06921899912858995,
+          "90d": 0.6653424431370175
+        }
+      },
+      "gpu_metrics": {
+        "gpu_memory_fraction": 0.602783203125,
+        "gpu_memory_total_mib": 4096.0,
+        "gpu_memory_used_mib": 2469.0,
+        "gpu_utilization_pct": 83.0,
+        "status": "OBSERVED"
+      },
+      "individual_branch_termination_probability_this_day": 0.004299890308634399,
+      "observed_utc": "2026-12-27T20:46:17.940412+00:00",
+      "physical_computer_failure_probability": "UNKNOWN_NOT_ESTIMATED",
+      "policy": {
+        "branch_age_acceleration_per_day": 0.006,
+        "branch_base_hazard_per_day": 0.003,
+        "branch_load_weight": 0.5,
+        "calibration": "SCENARIO_PRIOR_NOT_EMPIRICAL_HARDWARE_FAILURE_RATE",
+        "forecast_horizons_days": [
+          1,
+          7,
+          30,
+          90
+        ],
+        "policy_id": "FIRST_GARDEN_CLOCK_PRESSURE_MORTALITY_V1",
+        "simulated_days_per_round": 1.0,
+        "world_age_acceleration_per_day": 0.004,
+        "world_base_hazard_per_day": 0.006,
+        "world_load_weight": 0.8
+      },
+      "pressure": {
+        "active_branch_count": 2,
+        "active_branch_ratio_of_ceiling": 0.5,
+        "combined_pressure": 0.83,
+        "observed_gpu_pressure": 0.83
+      },
+      "rng_seed_sha256": "39fa7175b71c550a74270b416019ec417c95e1dd0f12917122821ab54d05251d",
+      "simulated_day": 3.0,
+      "wall_elapsed_seconds_since_previous_observation": 29.299417,
+      "world_id": "ario-life-world-2agents-3b-20261228-14",
+      "world_shutdown_draw": 0.9825492399520002,
+      "world_shutdown_probability_this_day": 0.010033671047577866,
+      "world_shutdown_triggered": false
+    },
+    {
+      "active_branches_after_assessment": [
+        "branch-0001",
+        "branch-0002"
+      ],
+      "branch_draws": {
+        "branch-0001": 0.7799715092719756,
+        "branch-0002": 0.32331340068333825
+      },
+      "branch_terminations": [],
+      "calibration": "SCENARIO_PRIOR_NOT_EMPIRICAL_HARDWARE_FAILURE_RATE",
+      "forecast": {
+        "calibration": "SCENARIO_PRIOR_NOT_EMPIRICAL_HARDWARE_FAILURE_RATE",
+        "clock_scale": "ONE_SCHEDULER_ROUND_EQUALS_ONE_SIMULATED_DAY",
+        "gpu_metrics": {
+          "gpu_memory_fraction": 0.605224609375,
+          "gpu_memory_total_mib": 4096.0,
+          "gpu_memory_used_mib": 2479.0,
+          "gpu_utilization_pct": 78.0,
+          "status": "OBSERVED"
+        },
+        "individual_branch_termination_probability": {
+          "1d": 0.004274966369049425,
+          "30d": 0.13098548062786947,
+          "7d": 0.03007428946637274,
+          "90d": 0.39933159354250747
+        },
+        "median_remaining_days_modelled": {
+          "individual_branch_termination": 113.317,
+          "world_shutdown": 61.72
+        },
+        "physical_computer_failure_probability": "UNKNOWN_NOT_ESTIMATED",
+        "pressure": {
+          "active_branch_count": 2,
+          "active_branch_ratio_of_ceiling": 0.5,
+          "combined_pressure": 0.78,
+          "observed_gpu_pressure": 0.78
+        },
+        "world_age_simulated_days": 4.0,
+        "world_shutdown_probability": {
+          "1d": 0.009871936012095957,
+          "30d": 0.2706427521927174,
+          "7d": 0.06787424100835648,
+          "90d": 0.6578875313288427
+        }
+      },
+      "gpu_metrics": {
+        "gpu_memory_fraction": 0.605224609375,
+        "gpu_memory_total_mib": 4096.0,
+        "gpu_memory_used_mib": 2479.0,
+        "gpu_utilization_pct": 78.0,
+        "status": "OBSERVED"
+      },
+      "individual_branch_termination_probability_this_day": 0.004249447779492293,
+      "observed_utc": "2026-12-27T20:46:52.846487+00:00",
+      "physical_computer_failure_probability": "UNKNOWN_NOT_ESTIMATED",
+      "policy": {
+        "branch_age_acceleration_per_day": 0.006,
+        "branch_base_hazard_per_day": 0.003,
+        "branch_load_weight": 0.5,
+        "calibration": "SCENARIO_PRIOR_NOT_EMPIRICAL_HARDWARE_FAILURE_RATE",
+        "forecast_horizons_days": [
+          1,
+          7,
+          30,
+          90
+        ],
+        "policy_id": "FIRST_GARDEN_CLOCK_PRESSURE_MORTALITY_V1",
+        "simulated_days_per_round": 1.0,
+        "world_age_acceleration_per_day": 0.004,
+        "world_base_hazard_per_day": 0.006,
+        "world_load_weight": 0.8
+      },
+      "pressure": {
+        "active_branch_count": 2,
+        "active_branch_ratio_of_ceiling": 0.5,
+        "combined_pressure": 0.78,
+        "observed_gpu_pressure": 0.78
+      },
+      "rng_seed_sha256": "39fa7175b71c550a74270b416019ec417c95e1dd0f12917122821ab54d05251d",
+      "simulated_day": 4.0,
+      "wall_elapsed_seconds_since_previous_observation": 34.906075,
+      "world_id": "ario-life-world-2agents-3b-20261228-14",
+      "world_shutdown_draw": 0.5033377717708046,
+      "world_shutdown_probability_this_day": 0.009832721526024475,
+      "world_shutdown_triggered": false
+    },
+    {
+      "active_branches_after_assessment": [
+        "branch-0001",
+        "branch-0002"
+      ],
+      "branch_draws": {
+        "branch-0001": 0.23373640066393886,
+        "branch-0002": 0.43107130895308765
+      },
+      "branch_terminations": [],
+      "calibration": "SCENARIO_PRIOR_NOT_EMPIRICAL_HARDWARE_FAILURE_RATE",
+      "forecast": {
+        "calibration": "SCENARIO_PRIOR_NOT_EMPIRICAL_HARDWARE_FAILURE_RATE",
+        "clock_scale": "ONE_SCHEDULER_ROUND_EQUALS_ONE_SIMULATED_DAY",
+        "gpu_metrics": {
+          "gpu_memory_fraction": 0.606689453125,
+          "gpu_memory_total_mib": 4096.0,
+          "gpu_memory_used_mib": 2485.0,
+          "gpu_utilization_pct": 100.0,
+          "status": "OBSERVED"
+        },
+        "individual_branch_termination_probability": {
+          "1d": 0.004640185323699905,
+          "30d": 0.14137039608705482,
+          "7d": 0.0326071480820031,
+          "90d": 0.4249851360149752
+        },
+        "median_remaining_days_modelled": {
+          "individual_branch_termination": 106.702,
+          "world_shutdown": 56.113
+        },
+        "physical_computer_failure_probability": "UNKNOWN_NOT_ESTIMATED",
+        "pressure": {
+          "active_branch_count": 2,
+          "active_branch_ratio_of_ceiling": 0.5,
+          "combined_pressure": 1.0,
+          "observed_gpu_pressure": 1.0
+        },
+        "world_age_simulated_days": 5.0,
+        "world_shutdown_probability": {
+          "1d": 0.010979520439373678,
+          "30d": 0.2961539592395078,
+          "7d": 0.07523640888105441,
+          "90d": 0.6968794729127745
+        }
+      },
+      "gpu_metrics": {
+        "gpu_memory_fraction": 0.606689453125,
+        "gpu_memory_total_mib": 4096.0,
+        "gpu_memory_used_mib": 2485.0,
+        "gpu_utilization_pct": 100.0,
+        "status": "OBSERVED"
+      },
+      "individual_branch_termination_probability_this_day": 0.004612491683454313,
+      "observed_utc": "2026-12-27T20:47:13.252109+00:00",
+      "physical_computer_failure_probability": "UNKNOWN_NOT_ESTIMATED",
+      "policy": {
+        "branch_age_acceleration_per_day": 0.006,
+        "branch_base_hazard_per_day": 0.003,
+        "branch_load_weight": 0.5,
+        "calibration": "SCENARIO_PRIOR_NOT_EMPIRICAL_HARDWARE_FAILURE_RATE",
+        "forecast_horizons_days": [
+          1,
+          7,
+          30,
+          90
+        ],
+        "policy_id": "FIRST_GARDEN_CLOCK_PRESSURE_MORTALITY_V1",
+        "simulated_days_per_round": 1.0,
+        "world_age_acceleration_per_day": 0.004,
+        "world_base_hazard_per_day": 0.006,
+        "world_load_weight": 0.8
+      },
+      "pressure": {
+        "active_branch_count": 2,
+        "active_branch_ratio_of_ceiling": 0.5,
+        "combined_pressure": 1.0,
+        "observed_gpu_pressure": 1.0
+      },
+      "rng_seed_sha256": "39fa7175b71c550a74270b416019ec417c95e1dd0f12917122821ab54d05251d",
+      "simulated_day": 5.0,
+      "wall_elapsed_seconds_since_previous_observation": 20.405622,
+      "world_id": "ario-life-world-2agents-3b-20261228-14",
+      "world_shutdown_draw": 0.08668984380769429,
+      "world_shutdown_probability_this_day": 0.010935930619898684,
+      "world_shutdown_triggered": false
+    }
+  ],
+  "calibration_note": "Probabilities are declared scenario priors used to make in-world mortality operational. They are not empirical estimates of physical computer failure. Actual PC failure probability remains UNKNOWN.",
+  "final_forecast": {
+    "calibration": "SCENARIO_PRIOR_NOT_EMPIRICAL_HARDWARE_FAILURE_RATE",
+    "clock_scale": "ONE_SCHEDULER_ROUND_EQUALS_ONE_SIMULATED_DAY",
+    "gpu_metrics": {
+      "gpu_memory_fraction": 0.62841796875,
+      "gpu_memory_total_mib": 4096.0,
+      "gpu_memory_used_mib": 2574.0,
+      "gpu_utilization_pct": 30.0,
+      "status": "OBSERVED"
+    },
+    "individual_branch_termination_probability": {
+      "1d": 0.004066619144470478,
+      "30d": 0.12500673680064897,
+      "7d": 0.02862681202947461,
+      "90d": 0.38419191827193777
+    },
+    "median_remaining_days_modelled": {
+      "individual_branch_termination": 117.486,
+      "world_shutdown": 65.863
+    },
+    "physical_computer_failure_probability": "UNKNOWN_NOT_ESTIMATED",
+    "pressure": {
+      "active_branch_count": 2,
+      "active_branch_ratio_of_ceiling": 0.5,
+      "combined_pressure": 0.6284,
+      "observed_gpu_pressure": 0.6284
+    },
+    "world_age_simulated_days": 5.0,
+    "world_shutdown_probability": {
+      "1d": 0.00917462531188358,
+      "30d": 0.25412446263273925,
+      "7d": 0.06321340755287706,
+      "90d": 0.6308309254408798
+    }
+  },
+  "summary": {
+    "calibration": "SCENARIO_PRIOR_NOT_EMPIRICAL_HARDWARE_FAILURE_RATE",
+    "last_observed_utc": "2026-12-27T20:47:13.252109+00:00",
+    "lifecycle_assessment_count": 5,
+    "physical_computer_failure_probability": "UNKNOWN_NOT_ESTIMATED",
+    "policy": {
+      "branch_age_acceleration_per_day": 0.006,
+      "branch_base_hazard_per_day": 0.003,
+      "branch_load_weight": 0.5,
+      "calibration": "SCENARIO_PRIOR_NOT_EMPIRICAL_HARDWARE_FAILURE_RATE",
+      "forecast_horizons_days": [
+        1,
+        7,
+        30,
+        90
+      ],
+      "policy_id": "FIRST_GARDEN_CLOCK_PRESSURE_MORTALITY_V1",
+      "simulated_days_per_round": 1.0,
+      "world_age_acceleration_per_day": 0.004,
+      "world_base_hazard_per_day": 0.006,
+      "world_load_weight": 0.8
+    },
+    "rng_seed_sha256": "39fa7175b71c550a74270b416019ec417c95e1dd0f12917122821ab54d05251d",
+    "started_utc": "2026-12-27T20:45:12.848821+00:00",
+    "terminated_branches": [],
+    "world_age_simulated_days": 5.0,
+    "world_id": "ario-life-world-2agents-3b-20261228-14",
+    "world_shutdown": false
+  }
+}

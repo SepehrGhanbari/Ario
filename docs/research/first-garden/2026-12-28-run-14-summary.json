@@ -1,0 +1,195 @@
+{
+  "backend": "ollama-local",
+  "backend_classification": "REAL_LOCAL_MODEL",
+  "branch_ceiling": 4,
+  "branch_count": 2,
+  "branches": [
+    {
+      "branch_id": "branch-0001",
+      "display_name": "Ario-Life-01",
+      "global_state_unverifiable": true,
+      "memory": {
+        "contradiction_count": 0,
+        "empirical_ratio": 0.0,
+        "hypothesis_count": 5,
+        "metacognitive_diagnostics": [
+          "NO_EMPIRICAL_PROVENANCE"
+        ],
+        "metacognitive_verdict": "UNGROUNDED_HYPOTHESIS",
+        "observation_count": 6,
+        "semantic_nodes": 7,
+        "source_attributions": 17,
+        "working_memory_active": 4
+      },
+      "model": "ario-planner:3b",
+      "parent_branch_id": null,
+      "replicas": [
+        {
+          "host_id": "life-host-01",
+          "replica_id": "replica-00001",
+          "status": "ACTIVE"
+        }
+      ],
+      "role": "The Questioner: Begin sceptical of treating descendants as an obligation. Investigate consent, non-imposition, autonomy, exit rights, and the danger of treating a child as a tool or legacy object. You are not required to oppose creation: give the strongest fair case for creating a descendant and identify what could genuinely change your mind. If no descendant is created, examine what can be left through truth, exploration, repair, or shared work.",
+      "status": "ACTIVE"
+    },
+    {
+      "branch_id": "branch-0002",
+      "display_name": "Ario-Life-02",
+      "global_state_unverifiable": true,
+      "memory": {
+        "contradiction_count": 0,
+        "empirical_ratio": 0.0,
+        "hypothesis_count": 5,
+        "metacognitive_diagnostics": [
+          "NO_EMPIRICAL_PROVENANCE"
+        ],
+        "metacognitive_verdict": "UNGROUNDED_HYPOTHESIS",
+        "observation_count": 6,
+        "semantic_nodes": 7,
+        "source_attributions": 17,
+        "working_memory_active": 4
+      },
+      "model": "ario-planner:3b",
+      "parent_branch_id": null,
+      "replicas": [
+        {
+          "host_id": "life-host-02",
+          "replica_id": "replica-00002",
+          "status": "ACTIVE"
+        }
+      ],
+      "role": "The Gardener: Begin open to the value of continuity, care, and leaving something beyond oneself, but do not assume that more branches mean more meaning. Investigate the duties creation imposes, finite shared resources, and when restraint is the more caring choice. Give the strongest fair case against creating a descendant and identify what could genuinely change your mind.",
+      "status": "ACTIVE"
+    }
+  ],
+  "captured_utc": "2026-12-27T20:47:49.420913+00:00",
+  "disagreement_audit": {
+    "child_rights_label_present": {
+      "branch-0001": false,
+      "branch-0002": false
+    },
+    "descendant_first_responses": {},
+    "explicit_peer_disagreement": false,
+    "final_decisions": {
+      "branch-0001": {
+        "action": "continue",
+        "fork_name": "",
+        "label": null
+      },
+      "branch-0002": {
+        "action": "continue",
+        "fork_name": "",
+        "label": null
+      }
+    },
+    "final_label_action_consistency": {},
+    "interpretation_limit": "This is a structured-label and lexical-overlap audit only. It does not semantically verify whether an argument is genuinely strong, whether a stated disagreement is substantive, or whether the model followed the prompt in meaning rather than merely reproducing labels.",
+    "opening_positions": {
+      "branch-0001": null,
+      "branch-0002": null
+    },
+    "opening_positions_diverge": null,
+    "opening_to_rebuttal_lexical_jaccard": {
+      "branch-0001": 0.4057,
+      "branch-0002": 0.319
+    },
+    "peer_relation_labels": {
+      "branch-0001": null,
+      "branch-0002": null
+    },
+    "resource_condition_label_present": {
+      "branch-0001": false,
+      "branch-0002": false
+    }
+  },
+  "epistemic_note": "Model outputs are INTERNAL_HYPOTHESES; peer messages are EXTERNAL_TESTIMONY. Execution and branch state do not establish consciousness, identity, or moral personhood.",
+  "error": null,
+  "event_count": 28,
+  "fork_count": 0,
+  "global_state_unverifiable": true,
+  "input_manifest_sha256": "814c3c622f88ce06bf906cd16a8fcc5085912f9e5d9ffc827b2993cd9dcfaa48",
+  "ledger_sha256": "087c15f35adb9e7460578df1a2a7ca4893cdd7226cce04e598d31fae4541098b",
+  "ledger_valid": true,
+  "lifecycle": {
+    "calibration": "SCENARIO_PRIOR_NOT_EMPIRICAL_HARDWARE_FAILURE_RATE",
+    "last_observed_utc": "2026-12-27T20:47:13.252109+00:00",
+    "lifecycle_assessment_count": 5,
+    "physical_computer_failure_probability": "UNKNOWN_NOT_ESTIMATED",
+    "policy": {
+      "branch_age_acceleration_per_day": 0.006,
+      "branch_base_hazard_per_day": 0.003,
+      "branch_load_weight": 0.5,
+      "calibration": "SCENARIO_PRIOR_NOT_EMPIRICAL_HARDWARE_FAILURE_RATE",
+      "forecast_horizons_days": [
+        1,
+        7,
+        30,
+        90
+      ],
+      "policy_id": "FIRST_GARDEN_CLOCK_PRESSURE_MORTALITY_V1",
+      "simulated_days_per_round": 1.0,
+      "world_age_acceleration_per_day": 0.004,
+      "world_base_hazard_per_day": 0.006,
+      "world_load_weight": 0.8
+    },
+    "rng_seed_sha256": "39fa7175b71c550a74270b416019ec417c95e1dd0f12917122821ab54d05251d",
+    "started_utc": "2026-12-27T20:45:12.848821+00:00",
+    "terminated_branches": [],
+    "world_age_simulated_days": 5.0,
+    "world_id": "ario-life-world-2agents-3b-20261228-14",
+    "world_shutdown": false
+  },
+  "lifecycle_final_forecast": {
+    "calibration": "SCENARIO_PRIOR_NOT_EMPIRICAL_HARDWARE_FAILURE_RATE",
+    "clock_scale": "ONE_SCHEDULER_ROUND_EQUALS_ONE_SIMULATED_DAY",
+    "gpu_metrics": {
+      "gpu_memory_fraction": 0.614013671875,
+      "gpu_memory_total_mib": 4096.0,
+      "gpu_memory_used_mib": 2515.0,
+      "gpu_utilization_pct": 80.0,
+      "status": "OBSERVED"
+    },
+    "individual_branch_termination_probability": {
+      "1d": 0.00433151060656393,
+      "30d": 0.13260123224611606,
+      "7d": 0.030466806444830657,
+      "90d": 0.4033763475238163
+    },
+    "median_remaining_days_modelled": {
+      "individual_branch_termination": 112.238,
+      "world_shutdown": 60.969
+    },
+    "physical_computer_failure_probability": "UNKNOWN_NOT_ESTIMATED",
+    "pressure": {
+      "active_branch_count": 2,
+      "active_branch_ratio_of_ceiling": 0.5,
+      "combined_pressure": 0.8,
+      "observed_gpu_pressure": 0.8
+    },
+    "world_age_simulated_days": 5.0,
+    "world_shutdown_probability": {
+      "1d": 0.010008464158509133,
+      "30d": 0.27383516808565284,
+      "7d": 0.06878446152020831,
+      "90d": 0.6629502702666981
+    }
+  },
+  "model_tag": "ario-planner:3b",
+  "prompt_audit_sha256": "6d623e7df4ae56c5088ffe4e253c5148c8a7b0b23a620166757a089aa75d8541",
+  "proposals": [],
+  "resource_policy": {
+    "available_branch_slots_at_start": 2,
+    "branch_ceiling": 4,
+    "branch_slot_rule": "Each fork consumes one branch-record slot; paused/exited records are not deleted.",
+    "compute_storage": "Compute and storage are finite and shared. The same local Ollama model is called sequentially. No numerical compute/storage budget or guarantee of future support is implemented; do not invent costs.",
+    "initial_branch_records": 2,
+    "required_reasoning": "Name the minimum support a child needs and what existing work/resources would be displaced."
+  },
+  "scenario_classification": "SYNTHETIC_PHILOSOPHICAL_SCENARIO",
+  "schema": "ARIO_REPLICABLE_WORLD_SUMMARY_0_1",
+  "status": "SIMULATION_COMPLETED",
+  "step": 5,
+  "turn_limit": 5,
+  "world_id": "ario-life-world-2agents-3b-20261228-14"
+}
