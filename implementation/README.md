@@ -835,6 +835,89 @@ Only implemented and tested capabilities should be described as implemented.
 
 ---
 
+# 32. Offline Node Exchange Validator (Research Only)
+
+The federated-node research branch contains a narrowly scoped offline validator:
+
+- [Offline Node Exchange Validator v0.1](./NODE_EXCHANGE_VALIDATOR_V0_1.md)
+- [Validator module](./node_exchange_validator.py)
+- [Synthetic negative-control tests](./tests/test_node_exchange_validator.py)
+
+The validator accepts only caller-supplied UTF-8 JSON bytes and synthetic fixtures. It checks exact-record export-grant fields, origin/destination agreement, expiry/revocation labels, message structure, bounded content, references, and payload digest consistency. It maps memory declarations to local `RECORDED`, and execution reports to `REPORTED_UNVERIFIED`, without inheriting sender-declared authority.
+
+It returns an in-memory validation receipt only. It does not store a quarantined record, access Ario's memory or ledger, persist replay state, authenticate the peer or grant, send/receive network messages, create keys, sign, or activate trust.
+
+The test suite can be run from this directory:
+
+```powershell
+python -m pytest -q tests/test_node_exchange_validator.py
+```
+
+This is a research-only validation slice, not a deployable node service.
+
+# 33. Local Synthetic Node Exchange Quarantine (Research Only)
+
+The federated-node research branch now adds a file-backed SQLite quarantine adapter around the offline validator:
+
+- [Local Node Exchange Quarantine v0.1](./NODE_EXCHANGE_QUARANTINE_V0_1.md)
+- [Quarantine module](./node_exchange_quarantine.py)
+- [Quarantine persistence tests](./tests/test_node_exchange_quarantine.py)
+
+Only structurally accepted SYNTHETIC_TEST packages are stored. The message, supplied grant bytes, and a durable receipt are committed in one local transaction. Duplicate message IDs remain detectable after process restart; a changed full-envelope digest for an existing ID is held as a collision. Rejected inputs receive a decision receipt, but their raw payload bytes are not retained.
+
+The local receipt sequence is hash-linked and the SQLite tables use append-only update/delete triggers. These are local audit controls, not signed or tamper-proof storage: there is no trusted clock, encryption at rest, external witness, or authenticated operator.
+
+Quarantine state is explicitly NOT_ADMITTED / NOT_RETRIEVED / NOT_USED. No data is imported into active Ario memory, the event graph, ledger, or AEC bridge. No network endpoint, node connection, keys, signatures, trust activation, or production capability is added.
+
+Run both exchange suites from this directory:
+
+    python -m pytest -q tests/test_node_exchange_validator.py tests/test_node_exchange_quarantine.py
+
+# 34. Node 01 / Node 02 Synthetic Handoff Simulation (Test Only)
+
+The research branch now includes a seven-case in-memory handoff integration suite:
+
+- [Node Pair Simulation v0.1](./NODE_EXCHANGE_NODE_PAIR_SIMULATION_V0_1.md)
+- [Node-pair integration tests](./tests/test_node_exchange_node_pair_simulation.py)
+
+The tests construct synthetic Node 01 / Node 02 message and exact-record grant fixtures, then pass the serialized bytes directly to the receiver-side local quarantine API. They cover both directions, wrong-recipient rejection, exact-record scope, independent receiver-local databases, durable duplicate detection, and the unauthenticated / not-admitted boundary.
+
+This is **not** a connection between two running Ario processes. It uses no sockets, HTTP, VPN, SSH, shared folders, relay, network listener, real data, real credentials, or active-memory import. A passing result cannot establish transport security or peer authentication.
+
+Run all exchange tests from this directory:
+
+    python -m pytest -q tests/test_node_exchange_validator.py tests/test_node_exchange_quarantine.py tests/test_node_exchange_node_pair_simulation.py
+
+
+# 35. Node 01 / Node 02 Two-Process Synthetic Experiment (Test Only)
+
+Documents:
+
+- [Two-Process Synthetic Experiment Plan v0.1](./NODE_EXCHANGE_TWO_PROCESS_EXPERIMENT_PLAN_V0_1.md)
+- [Two-Process Design Review v0.1](./NODE_EXCHANGE_TWO_PROCESS_DESIGN_REVIEW_V0_1.md)
+- [Test-only process worker](./tests/helpers/node_exchange_process_worker.py)
+- [Subprocess test suite](./tests/test_node_exchange_two_process.py)
+
+The implementation starts two separately launched Python workers connected by a parent-created anonymous operating-system pipe. The receiver starts first; the parent closes its duplicate descriptors; the sender then writes one bounded synthetic frame directly to the receiver. The receiver validates the exact envelope/grant bytes and writes accepted fixtures only to its own temporary SQLite quarantine.
+
+This is local same-host IPC, **not** a network connection, two independent Ario installations, or cross-machine transport. The suite covers both logical directions, wrong-recipient and out-of-scope rejection, exact-byte preservation, durable duplicate/collision across receiver restarts, malformed frames, path traversal, and timeout cleanup.
+
+**Test-only implementation added; current-head CI is the evaluation gate.** No production API, daemon, network transport, authentication, real data, active-memory import, trust activation, or Node 03 onboarding has been added. Node 03 remains outside this stage.
+
+Run from this directory:
+
+    python -m pytest -q tests/test_node_exchange_validator.py tests/test_node_exchange_quarantine.py tests/test_node_exchange_node_pair_simulation.py tests/test_node_exchange_two_process.py
+
+
+
+---
+
+# 36. Two-Process Design Review
+
+- [Node 01 / Node 02 Two-Process Experiment — Design Review v0.1](./NODE_EXCHANGE_TWO_PROCESS_DESIGN_REVIEW_V0_1.md)
+
+**Verdict:** `ACCEPT_WITH_CONDITIONS`. The design review approved only the bounded test-only helper and subprocess suite. It did not approve network transport, real data, trust activation, active-memory admission, or Node 03/Ping onboarding.
+
 # Closing Principle
 
 The implementation layer exists to answer a simple question:

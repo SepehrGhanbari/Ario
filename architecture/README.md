@@ -762,3 +762,29 @@ The goal is not to force an answer to:
 The goal is to build a system capable of asking the question without secretly deciding the answer in advance.
 
 > **The architecture must preserve the possibility that its own assumptions are wrong.**
+
+
+---
+
+## Research proposal: federated multi-node architecture
+
+- [Ario Federated Node Architecture v0.1](./FEDERATED_NODE_ARCHITECTURE_V0.1.md) — a design-only proposal for three independently operated nodes (founder desktop, founder laptop, and Ping Wang's environment), with local memory, selective provenance-aware exchange, and no mandatory central node.
+
+**Status:** `RESEARCH_ONLY / DESIGN_ONLY / NOT_IMPLEMENTED / NOT_EXECUTED / NO_REAL_KEYS / NO_SIGNING / NO_TRUST_ACTIVATION / NO_PRODUCTION`.
+
+This proposal supplements the existing architecture. It does not activate Genesis, establish peer trust, deploy a node, or change any existing runtime or governance contract.
+
+
+- [Existing Implementation Contract Map v0.1](./FEDERATED_NODE_EXISTING_CONTRACT_MAP_V0.1.md) — read-only map of current local memory, execution ledger, snapshot, source-monitoring, and AEC interchange components, with their exact federation limitations.
+
+**Status:** `READ_ONLY_SOURCE_INSPECTION / RESEARCH_ONLY / DESIGN_ONLY / NO_RUNTIME_CHANGE / NO_NETWORK_EXCHANGE / NO_REAL_KEYS / NO_SIGNING / NO_TRUST_ACTIVATION / NO_PRODUCTION`.
+
+
+- [Node Exchange Contract v0.1](./NODE_EXCHANGE_CONTRACT_V0.1.md) — a schema-level proposal for NodeDescriptor, ExportGrant, ExchangeEnvelope, ImportReceipt, duplicate/replay/conflict handling, and the authentication boundary.
+
+**Status:** `RESEARCH_ONLY / DESIGN_ONLY / SCHEMA_PROPOSAL / NOT_IMPLEMENTED / NO_NETWORK / NO_REAL_KEYS / NO_SIGNING / NO_TRUST_ACTIVATION / NO_PRODUCTION`.
+
+
+- [Offline Node Exchange Validator v0.1](../implementation/NODE_EXCHANGE_VALIDATOR_V0_1.md) — a synthetic-only, in-memory validator for the proposed envelope and exact-record grant. It does not authenticate, persist, or communicate with another node. Its 31 local tests pass; repository CI is the next validation gate.
+
+**Status:** `RESEARCH_ONLY / SYNTHETIC_ONLY / OFFLINE_ONLY / NOT_AUTHENTICATED / NOT_PERSISTED / NO_NETWORK / NO_KEYS / NO_SIGNING / NO_TRUST_ACTIVATION / NO_PRODUCTION`.
