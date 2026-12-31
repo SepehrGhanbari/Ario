@@ -1,0 +1,122 @@
+{
+  "schema": "ario.stage40-48.pipeline-manifest.v1",
+  "upstream": {
+    "repository": "SepehrGhanbari/Ario",
+    "pr": 513,
+    "commit": "0832f14c1a9628cdb28fb996812b4a5d94c4a773",
+    "observed_current_main": "00fbddf289f395a41d219377ffc746f971f6d188"
+  },
+  "required_order": [
+    40,
+    41,
+    42,
+    43,
+    44,
+    45,
+    46,
+    47,
+    48
+  ],
+  "stages": [
+    {
+      "stage": 40,
+      "script": "stage40_opportunity_probe.py",
+      "snapshot": "source/stage40_opportunity_probe.py",
+      "source_path": "Resources/ARIO_COGNITIVE_CONSOLIDATION/stage40_opportunity_probe.py",
+      "git_blob_sha1": "aa4d4911a6b0fd3e03b38c744ea1ff06c15ea6a7"
+    },
+    {
+      "stage": 41,
+      "script": "stage41_curiosity.py",
+      "snapshot": "source/stage41_curiosity.py",
+      "source_path": "Resources/ARIO_COGNITIVE_CONSOLIDATION/stage41_curiosity.py",
+      "git_blob_sha1": "15be86a1b1a47d2f35582a7abf807d6560f6a90a"
+    },
+    {
+      "stage": 42,
+      "script": "stage42_question_probe.py",
+      "snapshot": "source/stage42_question_probe.py",
+      "source_path": "Resources/ARIO_COGNITIVE_CONSOLIDATION/stage42_question_probe.py",
+      "git_blob_sha1": "c13aef74cbb981bcb170bbaffccb8dd9f31084e4"
+    },
+    {
+      "stage": 43,
+      "script": "stage43_grammar_probe.py",
+      "snapshot": "source/stage43_grammar_probe.py",
+      "source_path": "Resources/ARIO_COGNITIVE_CONSOLIDATION/stage43_grammar_probe.py",
+      "git_blob_sha1": "afe4ba179f783399dff5c3499db52e052a0ae982"
+    },
+    {
+      "stage": 44,
+      "script": "stage44_diagnosis_probe.py",
+      "snapshot": "source/stage44_diagnosis_probe.py",
+      "source_path": "Resources/ARIO_COGNITIVE_CONSOLIDATION/stage44_diagnosis_probe.py",
+      "git_blob_sha1": "af092dc5c3347465f78585e3d2b746da529c420b"
+    },
+    {
+      "stage": 45,
+      "script": "stage45_scope_probe.py",
+      "snapshot": "source/stage45_scope_probe.py",
+      "source_path": "Resources/ARIO_COGNITIVE_CONSOLIDATION/stage45_scope_probe.py",
+      "git_blob_sha1": "653c49f576812bd082fc75b4092c2c08cd28b031"
+    },
+    {
+      "stage": 46,
+      "script": "stage46_world_probe.py",
+      "snapshot": "source/stage46_world_probe.py",
+      "source_path": "Resources/ARIO_COGNITIVE_CONSOLIDATION/stage46_world_probe.py",
+      "git_blob_sha1": "6bf6d10f6a4af0e738d34b77967046c7f8c75cfd"
+    },
+    {
+      "stage": 47,
+      "script": "stage47_invariant_probe.py",
+      "snapshot": "source/stage47_invariant_probe.py",
+      "source_path": "Resources/ARIO_COGNITIVE_CONSOLIDATION/stage47_invariant_probe.py",
+      "git_blob_sha1": "72141677b1aadee347139c623a6d48c51dd527cb"
+    },
+    {
+      "stage": 48,
+      "script": "stage48_assumption_probe.py",
+      "snapshot": "source/stage48_assumption_probe.py",
+      "source_path": "Resources/ARIO_COGNITIVE_CONSOLIDATION/stage48_assumption_probe.py",
+      "git_blob_sha1": "b4a1cd7511af1d42e464c2c2b50b926ce2892ddd"
+    }
+  ],
+  "module_aliases": {
+    "question_probe.py": "source/stage42_question_probe.py",
+    "grammar_probe.py": "source/stage43_grammar_probe.py",
+    "diagnosis_probe.py": "source/stage44_diagnosis_probe.py",
+    "scope_probe.py": "source/stage45_scope_probe.py",
+    "world_probe.py": "source/stage46_world_probe.py",
+    "invariant_probe.py": "source/stage47_invariant_probe.py"
+  },
+  "generated_inputs": {
+    "47": {
+      "path": "prior/stage46_results.json",
+      "from_stage": 46
+    },
+    "48": {
+      "path": "prior/results.json",
+      "from_stage": 47
+    }
+  },
+  "replay": {
+    "minimum": 2,
+    "comparison": "byte-for-byte stdout JSON per stage",
+    "python_hash_seed": "0"
+  },
+  "boundaries": {
+    "synthetic_only": true,
+    "model_calls": false,
+    "network_calls": false,
+    "action_authorized": false,
+    "does_not_establish": [
+      "Functional E",
+      "H1/H2/H3",
+      "FE-L4 emergence",
+      "live Planner integration",
+      "learning",
+      "phenomenal consciousness"
+    ]
+  }
+}
