@@ -198,7 +198,7 @@ def test_syn08_recovery_after_atomic_rename_uses_existing_artifact(tmp_path):
     raw = b'{"persisted":true}'
     assert evidence.append_event("r8", "SEND_INTENT_DURABLE", {})
     artifact = evidence.persist_raw_response("r8", raw)
-    # Simulate crash after atomic rename but before the recovery state append.
+    # Simulate crash after atomic no-overwrite publication but before the recovery state append.
     assert Path(artifact.path).read_bytes() == raw
     assert sha256_bytes(Path(artifact.path).read_bytes()) == artifact.sha256
     assert evidence.append_event("r8", "RECOVERED_RESPONSE_PERSISTED", {
@@ -498,3 +498,54 @@ def test_syn31_tampered_prepared_request_is_rejected_before_transport(tmp_path):
         provider.send_once(forged)
     assert transport.calls == []
     assert not (tmp_path / "events" / f"{request.review_id}.send-intent").exists()
+
+
+def test_syn32_process_crash_after_response_received_before_persistence_never_resends(tmp_path):
+    import subprocess
+    import sys
+    root = tmp_path / "crash-before-persist"
+    script = (
+        "import os,sys; from research.adaption_review_evidence import ReviewEvidence; "
+        "e=ReviewEvidence(sys.argv[1]); "
+        "e.append_event('r32','SEND_INTENT_DURABLE',{'request_body_sha256':'" + ("b" * 64) + "'}); "
+        "e.append_event('r32','RESPONSE_RECEIVED',{'raw_response_sha256':'" + ("c" * 64) + "'}); "
+        "os._exit(74)"
+    )
+    result = subprocess.run(
+        [sys.executable, "-c", script, str(root)],
+        capture_output=True, text=True, timeout=10,
+    )
+    assert result.returncode == 74
+    evidence = ReviewEvidence(root)
+    assert not (root / "r32.response.bin").exists()
+    assert evidence.append_event("r32", "SEND_INTENT_DURABLE", {}) is False
+    events = [json.loads(x)["event"] for x in
+              (root / "r32.events.jsonl").read_text().splitlines()]
+    assert events[-1] == "RESPONSE_RECEIVED"
+
+
+def test_syn33_process_crash_after_response_persisted_before_state_commit_recovers_artifact(tmp_path):
+    import subprocess
+    import sys
+    root = tmp_path / "crash-after-persist"
+    raw = b'{"recovered_after_process_crash":true}'
+    script = (
+        "import os,sys; from research.adaption_review_evidence import ReviewEvidence; "
+        "e=ReviewEvidence(sys.argv[1]); "
+        "e.append_event('r33','SEND_INTENT_DURABLE',{'request_body_sha256':'" + ("d" * 64) + "'}); "
+        "e.append_event('r33','RESPONSE_RECEIVED',{'raw_response_sha256':'" + sha256_bytes(raw) + "'}); "
+        "e.persist_raw_response('r33', " + repr(raw) + "); os._exit(75)"
+    )
+    result = subprocess.run(
+        [sys.executable, "-c", script, str(root)],
+        capture_output=True, text=True, timeout=10,
+    )
+    assert result.returncode == 75
+    evidence = ReviewEvidence(root)
+    artifact = root / "r33.response.bin"
+    assert artifact.read_bytes() == raw
+    assert evidence.append_event("r33", "SEND_INTENT_DURABLE", {}) is False
+    events = [json.loads(x)["event"] for x in
+              (root / "r33.events.jsonl").read_text().splitlines()]
+    assert events[-1] == "RESPONSE_RECEIVED"
+    assert sha256_bytes(artifact.read_bytes()) == sha256_bytes(raw)
