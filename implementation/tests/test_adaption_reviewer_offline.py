@@ -265,7 +265,7 @@ def test_syn13_usage_above_quote_is_discrepancy_and_hold(tmp_path):
     reserve(budget, request, maximum_input=10)
     result = budget.reconcile(
         request.review_id, Usage(100000, 100000, source="PROVIDER_REPORTED"),
-        PRICE, provider_reported_cost="99", provider_request_id="fake-req-13",
+        PRICE, provider_reported_cost="0.042", provider_request_id="fake-req-13",
     )
     assert result.status == "COST_UNKNOWN"
     assert result.discrepancy
