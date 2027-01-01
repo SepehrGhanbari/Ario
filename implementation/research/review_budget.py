@@ -189,6 +189,12 @@ class ReviewBudget:
         usage.validate()
         safe_id = self._safe_review_id(review_id)
         path = self.root / f"{safe_id}.json"
+        try:
+            price.validate()
+            price_valid = True
+        except BudgetHold:
+            # Invalid or unverified pricing must never be treated as zero cost.
+            price_valid = False
         with _DirectoryLock(self.lock_path):
             if not path.exists():
                 raise BudgetHold("reservation not found")
@@ -198,6 +204,7 @@ class ReviewBudget:
                 or usage.input_tokens is None or usage.output_tokens is None
                 or (usage.cached_input_tokens not in (None, 0))
                 or (usage.other_billable_units not in (None, 0))
+                or not price_valid
                 or price.snapshot_id != record["pricing_snapshot_id"]
                 or price.verified is not True
                 or not provider_request_id
