@@ -1438,7 +1438,20 @@ def request_plan(
     _rere_review_advice: dict | None = None,
     _p0_critique_handoff: dict | None = None,
     _p0_compact_review: bool = False,
+    _model_transport=None,
+    _source_review_pairs: tuple[tuple[str, str], ...] | None = None,
 ) -> dict:
+    # Internal, per-invocation transport seam. No CLI/model-controlled transport
+    # selector and no change to default Ollama, evidence, or execution gates.
+    if _model_transport is not None and (not deliberate or not callable(_model_transport)):
+        raise AgentRequestError("custom model transport requires deliberate planning")
+    if _source_review_pairs is not None:
+        if (_model_transport is None or type(_source_review_pairs) is not tuple
+                or not _source_review_pairs
+                or any(type(pair) is not tuple or pair not in SOURCE_REVIEW_PAIRS
+                       for pair in _source_review_pairs)
+                or len(set(_source_review_pairs)) != len(_source_review_pairs)):
+            raise AgentRequestError("invalid transport source review scope")
     if type(_p0_compact_review) is not bool:
         raise AgentRequestError("invalid P0 compact review selector")
     if _p0_compact_review and (not deliberate or _p0_critique_handoff is None
@@ -1510,6 +1523,12 @@ def request_plan(
     # so a repeated pair remains parseable and is blocked with the explicit
     # REPEATED_SOURCE_REVIEW_BLOCKED status rather than a generic pause.
     eligible = eligible_source_review_pairs(root)
+    if _source_review_pairs is not None:
+        eligible = tuple(pair for pair in eligible if pair in _source_review_pairs)
+        allowed_paths = {path for pair in _source_review_pairs for path in pair}
+        # Filter before constructing both the actual request and its validator.
+        observation = {**observation, "planning_context": [
+            row for row in observation["planning_context"] if row["path"] in allowed_paths]}
     offered = eligible
     if execution_feedback is not None:
         excluded = set(execution_feedback.get("excluded_paths") or [])
@@ -1896,7 +1915,27 @@ def request_plan(
         if p0_view is not None or causal_view is not None or critique_view is not None:
             report["advisory_request_sha256"] = hashlib.sha256(body).hexdigest()
             report["advisory_transport_status"] = "REQUEST_PREPARED"
-        raw = _send_model_request(endpoint, body, timeout)
+        if _model_transport is None:
+            raw = _send_model_request(endpoint, body, timeout)
+        else:
+            report["transport_profile"] = "CALLER_SUPPLIED_DELIBERATIVE_TRANSPORT"
+            report["response_digest_scope"] = "ADAPTED_NATIVE_RESPONSE_ENVELOPE"
+            adapted = _model_transport(body)
+            if type(adapted) is not tuple or len(adapted) != 2:
+                raise AgentRequestError("invalid adapted model response")
+            raw, transport_receipt = adapted
+            if (type(raw) is not bytes or len(raw) > MAX_RESPONSE_BYTES
+                    or type(transport_receipt) is not dict):
+                raise AgentRequestError("invalid adapted model response")
+            receipt_bytes = json.dumps(transport_receipt, ensure_ascii=False, sort_keys=True,
+                                       separators=(",", ":"), allow_nan=False).encode("utf-8")
+            if len(receipt_bytes) > 16_384:
+                raise AgentRequestError("adapted transport receipt exceeds bound")
+            report["model_transport_receipt"] = {
+                "status": "HOST_ADAPTER_REPORTED_NOT_PROVEN_MODEL_USE",
+                "sha256": hashlib.sha256(receipt_bytes).hexdigest(),
+                "record": loads_bounded(receipt_bytes.decode("utf-8"), object_pairs_hook=_inspection_unique_pairs),
+            }
         if respect_choice:
             report["response_sha256"] = hashlib.sha256(raw).hexdigest()
             if p0_view is not None or causal_view is not None or critique_view is not None:
@@ -2003,7 +2042,10 @@ def request_plan(
     if recommendation is None:
         raise AgentRequestError("Ollama did not produce a valid recommendation")
     return prepare_validated_workflow(
-        goal, recommendation, root, observation=observation,
+        goal, recommendation, root,
+        # Recheck the complete original filesystem observation at build time.
+        # The model/evidence validator used its narrowed source excerpt projection.
+        observation=current_observation if _source_review_pairs is not None else observation,
         allowed_pairs=eligible if eligible else (),
     )["workflow"]
 
