@@ -80,6 +80,44 @@ def test_missing_padded_aggregation(tmp_path,frozen):
     assert r["scheduled"]==240 and r["received"]==1 and r["host_counts"]["MISSING"]==239
     assert sum(r["scores"]["primary"].values())==192 and r["scores"]["recognition"]["scheduled"]==48
 
+def test_failed_block_partial_remote_aggregate_no_replay(tmp_path,frozen,monkeypatch):
+    # Simulate a block failing after ten terminal cells and a claim for cell 10.
+    # The collector sees only immutable remote artifacts; it never invokes send.
+    root=setup(tmp_path,frozen);remote_rows=[];remote_payloads={};next_id=1000
+    def add(kind,index,raw,receipt):
+        nonlocal next_id
+        aid=next_id;next_id+=1
+        name=d.name(CTX,index,kind)
+        meta={"id":aid,"name":name,"expired":False,"digest":"sha256:"+d.sha(raw),
+              "size_in_bytes":len(raw),"workflow_run":{"id":123,"head_sha":CTX["revision"]}}
+        remote_payloads[aid]=(raw,receipt);remote_rows.append(meta)
+        return meta,receipt
+    for index in range(10):
+        claim=d.claim(root,index)
+        claim_meta,claim_receipt=add("claim",index,claim,{"bundle_sha256":d.sha(claim)})
+        result=d.send(root,index,claim,claim_receipt)
+        add("result",index,result,{"bundle_sha256":d.sha(result)})
+        d.ack(root,index,result,{"bundle_sha256":d.sha(result)})
+    # Cell 10 has a remotely visible claim but no result: completion is unknown.
+    claim10=d.claim(root,10)
+    add("claim",10,claim10,{"bundle_sha256":d.sha(claim10)})
+    monkeypatch.setattr(d,"list_run",lambda ctx,token:remote_rows)
+    monkeypatch.setattr(d,"remote",lambda ctx,index,kind,artifact_id,digest,token,listing=None:remote_payloads[artifact_id])
+    result=d.collect(CTX,"test-token")
+    assert result["scheduled"]==240 and result["received"]==10
+    assert result["host_counts"]["UNKNOWN_COMPLETION"]==1
+    assert result["host_counts"]["UNSTARTED_OR_UNKNOWN"]==229
+    assert sum(result["host_counts"].values())==240
+    assert len(result["missing"])==230
+    assert result["cells"][10]["host"]=="UNKNOWN_COMPLETION"
+    assert sum(result["scores"]["primary"].values())==192
+    assert result["scores"]["recognition"]["scheduled"]==48
+    # A claimed/unknown cell cannot be reclaimed, and its successor cannot advance.
+    with pytest.raises((ValueError,FileExistsError)):d.claim(root,10)
+    with pytest.raises((ValueError,FileNotFoundError)):d.claim(root,11)
+    assert not (root/"sent"/"10.json").exists()
+    assert not (root/"acks"/"10.json").exists()
+
 def sweep(root):
     """All 240 frozen cells, actual native Runtime and verified simulated artifact
     ZIPs; no Qwen calls. Remote CI separately exercises real artifact service."""
