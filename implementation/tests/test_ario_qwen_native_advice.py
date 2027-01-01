@@ -260,3 +260,77 @@ def test_observation_change_after_transport_is_rejected(tmp_path, monkeypatch):
         ario_planner.request_plan(GOAL, tmp_path, deliberate=True,
                                   **adapter.NativeAdvisoryTransport(URL).options())
     assert not ledger.exists()
+
+
+def test_withheld_inventory_commitments_are_host_only(tmp_path, monkeypatch):
+    ledger = prepare_both(tmp_path)
+    calls = fake_qwen(monkeypatch, alternate())
+    bodies = []
+    transport = adapter.NativeAdvisoryTransport(URL)
+    options = transport.options()
+
+    def capture(body):
+        bodies.append(body)
+        return transport(body)
+
+    options["_model_transport"] = capture
+    choice = {}
+    ario_planner.request_plan(GOAL, tmp_path, deliberate=True, choice_report=choice, **options)
+    assert len(bodies) == 1 and len(calls) == 2
+    request = json.loads(bodies[0])
+    payload = json.loads(request["messages"][1]["content"])
+    observation = payload["workspace_observation"]
+    canonical = lambda obj: json.dumps(obj, ensure_ascii=False, sort_keys=True,
+                                        separators=(",", ":")).encode("utf-8")
+    sha = lambda obj: hashlib.sha256(canonical(obj)).hexdigest()
+    baseline = choice["model_transport_receipt"]["record"]
+    withheld = baseline["withheld_inventory"]
+    assert withheld == {
+        "entries": {"status": "RECORDED_NOT_SENT", "sha256": sha(observation["entries"])},
+        "git_status": {"status": "RECORDED_NOT_SENT", "sha256": sha(observation["git_status"])},
+    }
+    assert baseline["native_request_sha256"] == hashlib.sha256(bodies[0]).hexdigest()
+    sent = json.loads(calls[1][1][1]["content"])
+    assert "withheld_inventory" not in sent
+    assert "entries" not in sent["workspace_observation"]
+    assert "git_status" not in sent["workspace_observation"]
+    assert sent["inventory_delivery"]["entry_count"] == len(observation["entries"])
+    # Change one omitted value at a time in the captured native request.
+    # It must affect only the host commitment, not the model-facing bytes.
+    for field in ("entries", "git_status"):
+        mutated = copy.deepcopy(request)
+        new_payload = copy.deepcopy(payload)
+        if field == "entries":
+            entries = new_payload["workspace_observation"]["entries"]
+            assert entries
+            entries[0] = {"synthetic_changed_inventory": True}
+        else:
+            new_payload["workspace_observation"][field] = {"synthetic_changed_git_status": True}
+        mutated["messages"][1]["content"] = json.dumps(new_payload, ensure_ascii=False)
+        new_transport = adapter.NativeAdvisoryTransport(URL)
+        new_transport(canonical(mutated))
+        record = new_transport.manifest
+        assert record["withheld_inventory"][field]["sha256"] == sha(new_payload["workspace_observation"][field])
+        assert record["withheld_inventory"][field] != withheld[field]
+        other = "git_status" if field == "entries" else "entries"
+        assert record["withheld_inventory"][other] == withheld[other]
+        assert record["native_request_sha256"] != baseline["native_request_sha256"]
+        assert record["model_request_messages_sha256"] == baseline["model_request_messages_sha256"]
+        assert record["response_format_sha256"] == baseline["response_format_sha256"]
+    for present in (False, True):
+        optional = copy.deepcopy(payload)
+        if present:
+            optional["workspace_observation"]["git_status"] = None
+        else:
+            del optional["workspace_observation"]["git_status"]
+        mutated = copy.deepcopy(request)
+        mutated["messages"][1]["content"] = json.dumps(optional, ensure_ascii=False)
+        new_transport = adapter.NativeAdvisoryTransport(URL)
+        new_transport(canonical(mutated))
+        record = new_transport.manifest
+        assert record["withheld_inventory"]["git_status"] == (
+            {"status": "RECORDED_NOT_SENT", "sha256": sha(None)}
+            if present else {"status": "NOT_PRESENT"}
+        )
+        assert record["model_request_messages_sha256"] == baseline["model_request_messages_sha256"]
+    assert not ledger.exists()

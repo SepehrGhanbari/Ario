@@ -678,6 +678,18 @@ class NativeAdvisoryTransport:
             raise QwenPlannerError("HOLD_NATIVE_ADVICE_REQUEST_INVALID")
         payload = json.loads(messages[1]["content"])
         observation = payload.get("workspace_observation")
+        canonical = lambda v: json.dumps(v, ensure_ascii=False, sort_keys=True,
+                                         separators=(",", ":")).encode("utf-8")
+        # Host-only commitments identify what was withheld without enlarging
+        # the prompt or claiming that the hash recovers the omitted content.
+        withheld = {}
+        if observation is not None:
+            for field in ("entries", "git_status"):
+                withheld[field] = (
+                    {"status": "RECORDED_NOT_SENT",
+                     "sha256": hashlib.sha256(canonical(observation[field])).hexdigest()}
+                    if field in observation else {"status": "NOT_PRESENT"}
+                )
         # Same deliberate inventory omission as existing Qwen source review.
         # Never omit/alter advisory fields, source excerpts, or basis catalog.
         if observation is not None:
@@ -711,8 +723,6 @@ class NativeAdvisoryTransport:
                     props[field] = {"type": "string", "enum": sorted(paths.intersection(existing))}
         actual = [{"role": "system", "content": prompt}, *budget.planner_messages(payload)]
         response_format = budget.planner_response_format(schema)
-        canonical = lambda v: json.dumps(v, ensure_ascii=False, sort_keys=True,
-                                         separators=(",", ":")).encode("utf-8")
         self.manifest.update({
             "schema": "ARIO-QWEN-NATIVE-ADVISORY-TRANSPORT/1",
             "native_request_sha256": hashlib.sha256(body).hexdigest(),
@@ -724,6 +734,7 @@ class NativeAdvisoryTransport:
                                        "retained_unresolved_review_advice", "p0_retained_critique_audit")
                            if key in payload},
             "planning_context_sha256": hashlib.sha256(canonical(excerpts)).hexdigest(),
+            "withheld_inventory": withheld,
             "source_scope": [list(p) for p in PLANNER_ALLOWED_PAIRS],
         })
         try:
