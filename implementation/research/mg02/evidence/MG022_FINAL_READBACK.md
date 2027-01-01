@@ -1,0 +1,23 @@
+# MG-02.2 actual native pre-inference readiness — READY (adapter/measurement gate only)
+
+**Inference authorization: NO. 240 future calls have not started.** Existing PR #632, original R3 evidence parent 60e2f23f4810ae1233dac6275d66bee725a61a66; earlier native preflight commit 0f26c00dc98ba0f7a0d32a6e7967e2f92ece2f81. Grok's separately attributed review remains in Issue #628 comment 8261626375; the initial v0.2 source remains unchanged. 4,142/4,142 exact checks reproduced. All 27 original R3 implementation pins match. Capture archive: 2,415 members, verified sizes and SHA-256. Two fresh captures, 240 native and 240 transformed Qwen wires each; all 480 request bytes reproduced exactly. Native request identity has 16 distinct hashes (expected because some treatments operate downstream), all 240 transformed wires distinct. Actual Planner generated the native requests, and the capture branch intentionally stopped before inference; all 240 outcomes PLANNING_UNAVAILABLE solely by offline capture, no execution or ledger mutation. Do not interpret these as model refusals.
+
+## Structural integration
+34 offline tests PASS (18 new + 16 frozen R3 tests), native synthetic response tests only. Actual Planner/Workflow bounded two-file reads, Experience and local ledger/provenance replay and wrong-scope negative; STOP, malformed, duplicate, missing recognition and quote-gate negatives; raw response fsynced before JSON parse and removal, exact request binding, dispatch marker, no retry on ambiguous completion, recovery refuses altered or incomplete capture. The scorer uses exact native schema and separately binds raw, token and host receipts. Same-topic skeleton matches added to aggregate. The original failed recovery assertion is preserved; root cause was a status key collision, fixed by separate capture and native status fields.
+
+## Exact token measurements without inference
+All three downloaded R3 file digests matched: both GGUF shards and llama.cpp b12644 runtime. Attempt to start the exact CPU server with --no-warmup was killed during model loading (SIGKILL; cloud memory constraint is plausible, exact cause not independently established); no generation or tokenizer endpoint ran in that attempt. Its log is preserved. Used the pinned executable llama-tokenize, which loads vocabulary only (source: https://github.com/ggml-org/llama.cpp/blob/b12644/tools/tokenize/tokenize.cpp), and the exact embedded GGUF template. Strictly limited renderer to the observed two messages, no tools. First parity attempt failed 164/164: the tokenizer CLI's default escape processing rewrote literal JSON escape sequences, giving -10 tokens on 140 wires and -14 on 24 numeric wires. Preserved the original mismatches. Corrected the encoding boundary with --no-escape, preserving literal prompt bytes. **All 164 R3 archived server token counts then matched exactly**; the archived counts agree with the archived tokenize_count field. The same exact pinned vocab tokenizer measured all 240 MG-02.2 inputs. Prompt counts 2,602–2,648; largest reserved context = 2,648+768+512=3,928 < 12,288. No Qwen generation, GPU, IBM or Work/Codex task.
+
+| Matched contrast | n | Equal token lengths | Signed delta range |
+|---|---:|---:|---:|
+| Priority identity | 96 | 0 | -6 to +7 |
+| Eligible list order | 96 | 96 | 0 |
+| Schema property order | 96 | 96 | 0 |
+| Cyclic topic mapping | 96 | 12 | -13 to +11 |
+| Same-topic skeleton | 96 | 0 | -6 to +5 |
+| Example identity/neutral | 192 | 0 | -6 to -2 |
+| Recognition intervention vs primary | 48 | 0 | +23 in every pair |
+
+Source content digests and exact basis strings appear in native input, so changing the priority label can change token count even if source formatting is identical. No padding was invented post hoc; retain lengths as measured and distinguish equal-length order/schema contrasts from length-changing interventions. The recognition intervention is not passive recognition measurement. Tokenization proves input capacity, not semantic behavior. The fallback counts are not two fresh server-endpoint calls; archived parity is the independent cross-check. The next authorised runtime must confirm actual server input-token counts against frozen wires before inference; any mismatch is a stop condition, not a license to modify fixtures. A later explicit execution authorization and verified cohort driver using the provided future seam are required. No automatic inference workflow or default HTTP inference transport was added.
+
+Full per-cell exact request and token hashes, model digests, settings and frozen rubric in MG022_EXECUTION_MANIFEST.json and MG022_FINAL_SEAL.json. R3 original outcomes preserved. No production memory modification, trust activation or merge.

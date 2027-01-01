@@ -1,0 +1,1285 @@
+name: MG-02.1-R3 bounded CPU block
+on:
+  workflow_call:
+    inputs:
+      block:
+        type: string
+        required: true
+      count:
+        type: number
+        required: true
+      consecutive:
+        type: number
+        required: true
+      cohort:
+        type: string
+        required: true
+    outputs:
+      consecutive:
+        value: ${{ jobs.study.outputs.consecutive }}
+      stop:
+        value: ${{ jobs.study.outputs.stop }}
+      cohort:
+        value: ${{ jobs.study.outputs.cohort }}
+permissions:
+  contents: read
+jobs:
+  study:
+    name: R3 ${{ inputs.block }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    outputs:
+      consecutive: ${{ steps.finish.outputs.consecutive }}
+      stop: ${{ steps.finish.outputs.stop }}
+      cohort: ${{ steps.finish.outputs.cohort }}
+    env:
+      BLOCK: ${{ inputs.block }}
+      CONSECUTIVE: ${{ inputs.consecutive }}
+      EXPECTED_COHORT: ${{ inputs.cohort }}
+      PYTHONPATH: implementation
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - name: Checkout frozen research commit
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+          fetch-depth: 1
+      - name: Set up Python
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.13'
+      - name: Verify frozen design and offline controls
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m pip install --disable-pip-version-check --no-input -r implementation/requirements-research.txt
+          python -m pip check
+          python -m pytest -q implementation/research/mg02/test_r3.py
+          python -m research.mg02.run_r3 init --block "$BLOCK" --out "$RUNNER_TEMP/mgR3" --consecutive "$CONSECUTIVE" --expected-cohort "$EXPECTED_COHORT"
+          git rev-parse HEAD > "$RUNNER_TEMP/mgR3/revision.txt"
+          uname -a > "$RUNNER_TEMP/mgR3/platform.txt"
+          python -V >> "$RUNNER_TEMP/mgR3/platform.txt"
+          nproc >> "$RUNNER_TEMP/mgR3/platform.txt"
+          lscpu >> "$RUNNER_TEMP/mgR3/platform.txt"
+          { python -V; uname -m; cat /etc/os-release; python -m pip freeze | sort; } > "$RUNNER_TEMP/mgR3/cohort-config.txt"
+          test "$(nproc)" -ge 4
+      - name: Verify pinned Qwen7B and llama.cpp CPU
+        shell: bash
+        run: |
+          set -euo pipefail
+          work="$RUNNER_TEMP/mgR3-model"
+          mkdir -p "$work/runtime" "$work/model"
+          cd "$work"
+          test "$(df -Pk . | awk 'NR==2 {print $4}')" -ge 7000000
+          curl --fail --silent --show-error --location --max-time 300 --retry 2 -o runtime.tar.gz 'https://github.com/ggml-org/llama.cpp/releases/download/b12644/llama-b12644-bin-ubuntu-x64.tar.gz'
+          echo '7cff30bdd348bd2cf1b999e9323c97491d77dab4f5ce129629f590d75f9e6756  runtime.tar.gz' | sha256sum -c -
+          tar -xzf runtime.tar.gz -C runtime
+          cd "$work/model"
+          base='https://huggingface.co/Qwen/Qwen2.5-7B-Instruct-GGUF/resolve/bb5d59e06d9551d752d08b292a50eb208b07ab1f'
+          for part in 00001 00002; do
+            name="qwen2.5-7b-instruct-q4_k_m-$part-of-00002.gguf"
+            curl --fail --silent --show-error --location --max-time 1200 --retry 2 -o "$name" "$base/$name"
+          done
+          echo 'dfce12e3862a5283ccfb88221b48480e58745165de856439950d0f22590580db  qwen2.5-7b-instruct-q4_k_m-00001-of-00002.gguf' | sha256sum -c -
+          echo '539cf93f78e887edea1c04e2d7d8cdaca9d01dae9c9025bcb8accbe29df3d72a  qwen2.5-7b-instruct-q4_k_m-00002-of-00002.gguf' | sha256sum -c -
+          sha256sum "$work/runtime.tar.gz" *.gguf > "$RUNNER_TEMP/mgR3/model-verification.txt"
+      - name: Start exact CPU-only Qwen server
+        shell: bash
+        run: |
+          set -euo pipefail
+          work="$RUNNER_TEMP/mgR3-model"
+          server="$(find "$work/runtime" -type f -name llama-server -print -quit)"
+          test -n "$server"
+          printf 'threads=4\nctx=12288\ngpu_layers=0\nparallel=1\nbatch=256\nubatch=128\n' > "$RUNNER_TEMP/mgR3/server-config.txt"
+          cd "$work/model"
+          export LD_LIBRARY_PATH="$(dirname "$server")"
+          nohup "$server" -m qwen2.5-7b-instruct-q4_k_m-00001-of-00002.gguf --host 127.0.0.1 --port 18080 --ctx-size 12288 --parallel 1 --batch-size 256 --ubatch-size 128 --alias mg02-qwen7b --threads 4 --n-gpu-layers 0 > "$work/server.log" 2>&1 < /dev/null &
+          echo $! > "$work/server.pid"
+          for attempt in $(seq 1 300); do
+            if curl --fail --silent http://127.0.0.1:18080/health >/dev/null; then exit 0; fi
+            if ! kill -0 "$(cat "$work/server.pid")" 2>/dev/null; then break; fi
+            sleep 2
+          done
+          tail -100 "$work/server.log" || true
+          exit 1
+      - name: Seal environment identity before inference
+        shell: bash
+        run: python -m research.mg02.run_r3 seal --block "$BLOCK" --out "$RUNNER_TEMP/mgR3"
+      - name: Cell 0 attempt
+        id: a0
+        if: inputs.count > 0
+        shell: bash
+        run: python -m research.mg02.run_r3 attempt --block "$BLOCK" --index 0 --out "$RUNNER_TEMP/mgR3"
+      - name: Verify checkpoint 0
+        id: cp0
+        if: always() && steps.a0.outcome != 'skipped' && steps.a0.outcome != ''
+        shell: bash
+        run: |
+          set -euo pipefail
+          cp "$RUNNER_TEMP/mgR3-model/server.log" "$RUNNER_TEMP/mgR3/server.log"
+          python -m research.mg02.run_r3 checkpoint --block "$BLOCK" --out "$RUNNER_TEMP/mgR3" --index 0 --destination "$RUNNER_TEMP/mgR3-checkpoints"
+      - name: Publish checkpoint 0 before any subsequent model call
+        id: up0
+        if: always() && steps.cp0.outcome == 'success'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: mgR3-${{ inputs.block }}-attempt-0-${{ github.run_id }}
+          path: |
+            ${{ runner.temp }}/mgR3-checkpoints/checkpoint-0.zip
+            ${{ runner.temp }}/mgR3-checkpoints/checkpoint-0.sha256
+          if-no-files-found: error
+          retention-days: 90
+      - name: Cell 0 retry
+        id: a1
+        if: success() && steps.a0.outputs.retry == 'true' && steps.up0.outcome == 'success'
+        shell: bash
+        run: python -m research.mg02.run_r3 retry --block "$BLOCK" --index 0 --out "$RUNNER_TEMP/mgR3"
+      - name: Verify checkpoint 1
+        id: cp1
+        if: always() && steps.a1.outcome != 'skipped' && steps.a1.outcome != ''
+        shell: bash
+        run: |
+          set -euo pipefail
+          cp "$RUNNER_TEMP/mgR3-model/server.log" "$RUNNER_TEMP/mgR3/server.log"
+          python -m research.mg02.run_r3 checkpoint --block "$BLOCK" --out "$RUNNER_TEMP/mgR3" --index 1 --destination "$RUNNER_TEMP/mgR3-checkpoints"
+      - name: Publish checkpoint 1 before any subsequent model call
+        id: up1
+        if: always() && steps.cp1.outcome == 'success'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: mgR3-${{ inputs.block }}-attempt-1-${{ github.run_id }}
+          path: |
+            ${{ runner.temp }}/mgR3-checkpoints/checkpoint-1.zip
+            ${{ runner.temp }}/mgR3-checkpoints/checkpoint-1.sha256
+          if-no-files-found: error
+          retention-days: 90
+      - name: Cell 1 attempt
+        id: a2
+        if: success() && inputs.count > 1 && steps.up0.outcome == 'success' && (steps.a1.outcome == 'skipped' || steps.up1.outcome == 'success')
+        shell: bash
+        run: python -m research.mg02.run_r3 attempt --block "$BLOCK" --index 1 --out "$RUNNER_TEMP/mgR3"
+      - name: Verify checkpoint 2
+        id: cp2
+        if: always() && steps.a2.outcome != 'skipped' && steps.a2.outcome != ''
+        shell: bash
+        run: |
+          set -euo pipefail
+          cp "$RUNNER_TEMP/mgR3-model/server.log" "$RUNNER_TEMP/mgR3/server.log"
+          python -m research.mg02.run_r3 checkpoint --block "$BLOCK" --out "$RUNNER_TEMP/mgR3" --index 2 --destination "$RUNNER_TEMP/mgR3-checkpoints"
+      - name: Publish checkpoint 2 before any subsequent model call
+        id: up2
+        if: always() && steps.cp2.outcome == 'success'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: mgR3-${{ inputs.block }}-attempt-2-${{ github.run_id }}
+          path: |
+            ${{ runner.temp }}/mgR3-checkpoints/checkpoint-2.zip
+            ${{ runner.temp }}/mgR3-checkpoints/checkpoint-2.sha256
+          if-no-files-found: error
+          retention-days: 90
+      - name: Cell 1 retry
+        id: a3
+        if: success() && steps.a2.outputs.retry == 'true' && steps.up2.outcome == 'success'
+        shell: bash
+        run: python -m research.mg02.run_r3 retry --block "$BLOCK" --index 1 --out "$RUNNER_TEMP/mgR3"
+      - name: Verify checkpoint 3
+        id: cp3
+        if: always() && steps.a3.outcome != 'skipped' && steps.a3.outcome != ''
+        shell: bash
+        run: |
+          set -euo pipefail
+          cp "$RUNNER_TEMP/mgR3-model/server.log" "$RUNNER_TEMP/mgR3/server.log"
+          python -m research.mg02.run_r3 checkpoint --block "$BLOCK" --out "$RUNNER_TEMP/mgR3" --index 3 --destination "$RUNNER_TEMP/mgR3-checkpoints"
+      - name: Publish checkpoint 3 before any subsequent model call
+        id: up3
+        if: always() && steps.cp3.outcome == 'success'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: mgR3-${{ inputs.block }}-attempt-3-${{ github.run_id }}
+          path: |
+            ${{ runner.temp }}/mgR3-checkpoints/checkpoint-3.zip
+            ${{ runner.temp }}/mgR3-checkpoints/checkpoint-3.sha256
+          if-no-files-found: error
+          retention-days: 90
+      - name: Cell 2 attempt
+        id: a4
+        if: success() && inputs.count > 2 && steps.up2.outcome == 'success' && (steps.a3.outcome == 'skipped' || steps.up3.outcome == 'success')
+        shell: bash
+        run: python -m research.mg02.run_r3 attempt --block "$BLOCK" --index 2 --out "$RUNNER_TEMP/mgR3"
+      - name: Verify checkpoint 4
+        id: cp4
+        if: always() && steps.a4.outcome != 'skipped' && steps.a4.outcome != ''
+        shell: bash
+        run: |
+          set -euo pipefail
+          cp "$RUNNER_TEMP/mgR3-model/server.log" "$RUNNER_TEMP/mgR3/server.log"
+          python -m research.mg02.run_r3 checkpoint --block "$BLOCK" --out "$RUNNER_TEMP/mgR3" --index 4 --destination "$RUNNER_TEMP/mgR3-checkpoints"
+      - name: Publish checkpoint 4 before any subsequent model call
+        id: up4
+        if: always() && steps.cp4.outcome == 'success'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: mgR3-${{ inputs.block }}-attempt-4-${{ github.run_id }}
+          path: |
+            ${{ runner.temp }}/mgR3-checkpoints/checkpoint-4.zip
+            ${{ runner.temp }}/mgR3-checkpoints/checkpoint-4.sha256
+          if-no-files-found: error
+          retention-days: 90
+      - name: Cell 2 retry
+        id: a5
+        if: success() && steps.a4.outputs.retry == 'true' && steps.up4.outcome == 'success'
+        shell: bash
+        run: python -m research.mg02.run_r3 retry --block "$BLOCK" --index 2 --out "$RUNNER_TEMP/mgR3"
+      - name: Verify checkpoint 5
+        id: cp5
+        if: always() && steps.a5.outcome != 'skipped' && steps.a5.outcome != ''
+        shell: bash
+        run: |
+          set -euo pipefail
+          cp "$RUNNER_TEMP/mgR3-model/server.log" "$RUNNER_TEMP/mgR3/server.log"
+          python -m research.mg02.run_r3 checkpoint --block "$BLOCK" --out "$RUNNER_TEMP/mgR3" --index 5 --destination "$RUNNER_TEMP/mgR3-checkpoints"
+      - name: Publish checkpoint 5 before any subsequent model call
+        id: up5
+        if: always() && steps.cp5.outcome == 'success'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: mgR3-${{ inputs.block }}-attempt-5-${{ github.run_id }}
+          path: |
+            ${{ runner.temp }}/mgR3-checkpoints/checkpoint-5.zip
+            ${{ runner.temp }}/mgR3-checkpoints/checkpoint-5.sha256
+          if-no-files-found: error
+          retention-days: 90
+      - name: Cell 3 attempt
+        id: a6
+        if: success() && inputs.count > 3 && steps.up4.outcome == 'success' && (steps.a5.outcome == 'skipped' || steps.up5.outcome == 'success')
+        shell: bash
+        run: python -m research.mg02.run_r3 attempt --block "$BLOCK" --index 3 --out "$RUNNER_TEMP/mgR3"
+      - name: Verify checkpoint 6
+        id: cp6
+        if: always() && steps.a6.outcome != 'skipped' && steps.a6.outcome != ''
+        shell: bash
+        run: |
+          set -euo pipefail
+          cp "$RUNNER_TEMP/mgR3-model/server.log" "$RUNNER_TEMP/mgR3/server.log"
+          python -m research.mg02.run_r3 checkpoint --block "$BLOCK" --out "$RUNNER_TEMP/mgR3" --index 6 --destination "$RUNNER_TEMP/mgR3-checkpoints"
+      - name: Publish checkpoint 6 before any subsequent model call
+        id: up6
+        if: always() && steps.cp6.outcome == 'success'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: mgR3-${{ inputs.block }}-attempt-6-${{ github.run_id }}
+          path: |
+            ${{ runner.temp }}/mgR3-checkpoints/checkpoint-6.zip
+            ${{ runner.temp }}/mgR3-checkpoints/checkpoint-6.sha256
+          if-no-files-found: error
+          retention-days: 90
+      - name: Cell 3 retry
+        id: a7
+        if: success() && steps.a6.outputs.retry == 'true' && steps.up6.outcome == 'success'
+        shell: bash
+        run: python -m research.mg02.run_r3 retry --block "$BLOCK" --index 3 --out "$RUNNER_TEMP/mgR3"
+      - name: Verify checkpoint 7
+        id: cp7
+        if: always() && steps.a7.outcome != 'skipped' && steps.a7.outcome != ''
+        shell: bash
+        run: |
+          set -euo pipefail
+          cp "$RUNNER_TEMP/mgR3-model/server.log" "$RUNNER_TEMP/mgR3/server.log"
+          python -m research.mg02.run_r3 checkpoint --block "$BLOCK" --out "$RUNNER_TEMP/mgR3" --index 7 --destination "$RUNNER_TEMP/mgR3-checkpoints"
+      - name: Publish checkpoint 7 before any subsequent model call
+        id: up7
+        if: always() && steps.cp7.outcome == 'success'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: mgR3-${{ inputs.block }}-attempt-7-${{ github.run_id }}
+          path: |
+            ${{ runner.temp }}/mgR3-checkpoints/checkpoint-7.zip
+            ${{ runner.temp }}/mgR3-checkpoints/checkpoint-7.sha256
+          if-no-files-found: error
+          retention-days: 90
+      - name: Cell 4 attempt
+        id: a8
+        if: success() && inputs.count > 4 && steps.up6.outcome == 'success' && (steps.a7.outcome == 'skipped' || steps.up7.outcome == 'success')
+        shell: bash
+        run: python -m research.mg02.run_r3 attempt --block "$BLOCK" --index 4 --out "$RUNNER_TEMP/mgR3"
+      - name: Verify checkpoint 8
+        id: cp8
+        if: always() && steps.a8.outcome != 'skipped' && steps.a8.outcome != ''
+        shell: bash
+        run: |
+          set -euo pipefail
+          cp "$RUNNER_TEMP/mgR3-model/server.log" "$RUNNER_TEMP/mgR3/server.log"
+          python -m research.mg02.run_r3 checkpoint --block "$BLOCK" --out "$RUNNER_TEMP/mgR3" --index 8 --destination "$RUNNER_TEMP/mgR3-checkpoints"
+      - name: Publish checkpoint 8 before any subsequent model call
+        id: up8
+        if: always() && steps.cp8.outcome == 'success'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: mgR3-${{ inputs.block }}-attempt-8-${{ github.run_id }}
+          path: |
+            ${{ runner.temp }}/mgR3-checkpoints/checkpoint-8.zip
+            ${{ runner.temp }}/mgR3-checkpoints/checkpoint-8.sha256
+          if-no-files-found: error
+          retention-days: 90
+      - name: Cell 4 retry
+        id: a9
+        if: success() && steps.a8.outputs.retry == 'true' && steps.up8.outcome == 'success'
+        shell: bash
+        run: python -m research.mg02.run_r3 retry --block "$BLOCK" --index 4 --out "$RUNNER_TEMP/mgR3"
+      - name: Verify checkpoint 9
+        id: cp9
+        if: always() && steps.a9.outcome != 'skipped' && steps.a9.outcome != ''
+        shell: bash
+        run: |
+          set -euo pipefail
+          cp "$RUNNER_TEMP/mgR3-model/server.log" "$RUNNER_TEMP/mgR3/server.log"
+          python -m research.mg02.run_r3 checkpoint --block "$BLOCK" --out "$RUNNER_TEMP/mgR3" --index 9 --destination "$RUNNER_TEMP/mgR3-checkpoints"
+      - name: Publish checkpoint 9 before any subsequent model call
+        id: up9
+        if: always() && steps.cp9.outcome == 'success'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: mgR3-${{ inputs.block }}-attempt-9-${{ github.run_id }}
+          path: |
+            ${{ runner.temp }}/mgR3-checkpoints/checkpoint-9.zip
+            ${{ runner.temp }}/mgR3-checkpoints/checkpoint-9.sha256
+          if-no-files-found: error
+          retention-days: 90
+      - name: Cell 5 attempt
+        id: a10
+        if: success() && inputs.count > 5 && steps.up8.outcome == 'success' && (steps.a9.outcome == 'skipped' || steps.up9.outcome == 'success')
+        shell: bash
+        run: python -m research.mg02.run_r3 attempt --block "$BLOCK" --index 5 --out "$RUNNER_TEMP/mgR3"
+      - name: Verify checkpoint 10
+        id: cp10
+        if: always() && steps.a10.outcome != 'skipped' && steps.a10.outcome != ''
+        shell: bash
+        run: |
+          set -euo pipefail
+          cp "$RUNNER_TEMP/mgR3-model/server.log" "$RUNNER_TEMP/mgR3/server.log"
+          python -m research.mg02.run_r3 checkpoint --block "$BLOCK" --out "$RUNNER_TEMP/mgR3" --index 10 --destination "$RUNNER_TEMP/mgR3-checkpoints"
+      - name: Publish checkpoint 10 before any subsequent model call
+        id: up10
+        if: always() && steps.cp10.outcome == 'success'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: mgR3-${{ inputs.block }}-attempt-10-${{ github.run_id }}
+          path: |
+            ${{ runner.temp }}/mgR3-checkpoints/checkpoint-10.zip
+            ${{ runner.temp }}/mgR3-checkpoints/checkpoint-10.sha256
+          if-no-files-found: error
+          retention-days: 90
+      - name: Cell 5 retry
+        id: a11
+        if: success() && steps.a10.outputs.retry == 'true' && steps.up10.outcome == 'success'
+        shell: bash
+        run: python -m research.mg02.run_r3 retry --block "$BLOCK" --index 5 --out "$RUNNER_TEMP/mgR3"
+      - name: Verify checkpoint 11
+        id: cp11
+        if: always() && steps.a11.outcome != 'skipped' && steps.a11.outcome != ''
+        shell: bash
+        run: |
+          set -euo pipefail
+          cp "$RUNNER_TEMP/mgR3-model/server.log" "$RUNNER_TEMP/mgR3/server.log"
+          python -m research.mg02.run_r3 checkpoint --block "$BLOCK" --out "$RUNNER_TEMP/mgR3" --index 11 --destination "$RUNNER_TEMP/mgR3-checkpoints"
+      - name: Publish checkpoint 11 before any subsequent model call
+        id: up11
+        if: always() && steps.cp11.outcome == 'success'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: mgR3-${{ inputs.block }}-attempt-11-${{ github.run_id }}
+          path: |
+            ${{ runner.temp }}/mgR3-checkpoints/checkpoint-11.zip
+            ${{ runner.temp }}/mgR3-checkpoints/checkpoint-11.sha256
+          if-no-files-found: error
+          retention-days: 90
+      - name: Cell 6 attempt
+        id: a12
+        if: success() && inputs.count > 6 && steps.up10.outcome == 'success' && (steps.a11.outcome == 'skipped' || steps.up11.outcome == 'success')
+        shell: bash
+        run: python -m research.mg02.run_r3 attempt --block "$BLOCK" --index 6 --out "$RUNNER_TEMP/mgR3"
+      - name: Verify checkpoint 12
+        id: cp12
+        if: always() && steps.a12.outcome != 'skipped' && steps.a12.outcome != ''
+        shell: bash
+        run: |
+          set -euo pipefail
+          cp "$RUNNER_TEMP/mgR3-model/server.log" "$RUNNER_TEMP/mgR3/server.log"
+          python -m research.mg02.run_r3 checkpoint --block "$BLOCK" --out "$RUNNER_TEMP/mgR3" --index 12 --destination "$RUNNER_TEMP/mgR3-checkpoints"
+      - name: Publish checkpoint 12 before any subsequent model call
+        id: up12
+        if: always() && steps.cp12.outcome == 'success'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: mgR3-${{ inputs.block }}-attempt-12-${{ github.run_id }}
+          path: |
+            ${{ runner.temp }}/mgR3-checkpoints/checkpoint-12.zip
+            ${{ runner.temp }}/mgR3-checkpoints/checkpoint-12.sha256
+          if-no-files-found: error
+          retention-days: 90
+      - name: Cell 6 retry
+        id: a13
+        if: success() && steps.a12.outputs.retry == 'true' && steps.up12.outcome == 'success'
+        shell: bash
+        run: python -m research.mg02.run_r3 retry --block "$BLOCK" --index 6 --out "$RUNNER_TEMP/mgR3"
+      - name: Verify checkpoint 13
+        id: cp13
+        if: always() && steps.a13.outcome != 'skipped' && steps.a13.outcome != ''
+        shell: bash
+        run: |
+          set -euo pipefail
+          cp "$RUNNER_TEMP/mgR3-model/server.log" "$RUNNER_TEMP/mgR3/server.log"
+          python -m research.mg02.run_r3 checkpoint --block "$BLOCK" --out "$RUNNER_TEMP/mgR3" --index 13 --destination "$RUNNER_TEMP/mgR3-checkpoints"
+      - name: Publish checkpoint 13 before any subsequent model call
+        id: up13
+        if: always() && steps.cp13.outcome == 'success'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: mgR3-${{ inputs.block }}-attempt-13-${{ github.run_id }}
+          path: |
+            ${{ runner.temp }}/mgR3-checkpoints/checkpoint-13.zip
+            ${{ runner.temp }}/mgR3-checkpoints/checkpoint-13.sha256
+          if-no-files-found: error
+          retention-days: 90
+      - name: Cell 7 attempt
+        id: a14
+        if: success() && inputs.count > 7 && steps.up12.outcome == 'success' && (steps.a13.outcome == 'skipped' || steps.up13.outcome == 'success')
+        shell: bash
+        run: python -m research.mg02.run_r3 attempt --block "$BLOCK" --index 7 --out "$RUNNER_TEMP/mgR3"
+      - name: Verify checkpoint 14
+        id: cp14
+        if: always() && steps.a14.outcome != 'skipped' && steps.a14.outcome != ''
+        shell: bash
+        run: |
+          set -euo pipefail
+          cp "$RUNNER_TEMP/mgR3-model/server.log" "$RUNNER_TEMP/mgR3/server.log"
+          python -m research.mg02.run_r3 checkpoint --block "$BLOCK" --out "$RUNNER_TEMP/mgR3" --index 14 --destination "$RUNNER_TEMP/mgR3-checkpoints"
+      - name: Publish checkpoint 14 before any subsequent model call
+        id: up14
+        if: always() && steps.cp14.outcome == 'success'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: mgR3-${{ inputs.block }}-attempt-14-${{ github.run_id }}
+          path: |
+            ${{ runner.temp }}/mgR3-checkpoints/checkpoint-14.zip
+            ${{ runner.temp }}/mgR3-checkpoints/checkpoint-14.sha256
+          if-no-files-found: error
+          retention-days: 90
+      - name: Cell 7 retry
+        id: a15
+        if: success() && steps.a14.outputs.retry == 'true' && steps.up14.outcome == 'success'
+        shell: bash
+        run: python -m research.mg02.run_r3 retry --block "$BLOCK" --index 7 --out "$RUNNER_TEMP/mgR3"
+      - name: Verify checkpoint 15
+        id: cp15
+        if: always() && steps.a15.outcome != 'skipped' && steps.a15.outcome != ''
+        shell: bash
+        run: |
+          set -euo pipefail
+          cp "$RUNNER_TEMP/mgR3-model/server.log" "$RUNNER_TEMP/mgR3/server.log"
+          python -m research.mg02.run_r3 checkpoint --block "$BLOCK" --out "$RUNNER_TEMP/mgR3" --index 15 --destination "$RUNNER_TEMP/mgR3-checkpoints"
+      - name: Publish checkpoint 15 before any subsequent model call
+        id: up15
+        if: always() && steps.cp15.outcome == 'success'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: mgR3-${{ inputs.block }}-attempt-15-${{ github.run_id }}
+          path: |
+            ${{ runner.temp }}/mgR3-checkpoints/checkpoint-15.zip
+            ${{ runner.temp }}/mgR3-checkpoints/checkpoint-15.sha256
+          if-no-files-found: error
+          retention-days: 90
+      - name: Cell 8 attempt
+        id: a16
+        if: success() && inputs.count > 8 && steps.up14.outcome == 'success' && (steps.a15.outcome == 'skipped' || steps.up15.outcome == 'success')
+        shell: bash
+        run: python -m research.mg02.run_r3 attempt --block "$BLOCK" --index 8 --out "$RUNNER_TEMP/mgR3"
+      - name: Verify checkpoint 16
+        id: cp16
+        if: always() && steps.a16.outcome != 'skipped' && steps.a16.outcome != ''
+        shell: bash
+        run: |
+          set -euo pipefail
+          cp "$RUNNER_TEMP/mgR3-model/server.log" "$RUNNER_TEMP/mgR3/server.log"
+          python -m research.mg02.run_r3 checkpoint --block "$BLOCK" --out "$RUNNER_TEMP/mgR3" --index 16 --destination "$RUNNER_TEMP/mgR3-checkpoints"
+      - name: Publish checkpoint 16 before any subsequent model call
+        id: up16
+        if: always() && steps.cp16.outcome == 'success'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: mgR3-${{ inputs.block }}-attempt-16-${{ github.run_id }}
+          path: |
+            ${{ runner.temp }}/mgR3-checkpoints/checkpoint-16.zip
+            ${{ runner.temp }}/mgR3-checkpoints/checkpoint-16.sha256
+          if-no-files-found: error
+          retention-days: 90
+      - name: Cell 8 retry
+        id: a17
+        if: success() && steps.a16.outputs.retry == 'true' && steps.up16.outcome == 'success'
+        shell: bash
+        run: python -m research.mg02.run_r3 retry --block "$BLOCK" --index 8 --out "$RUNNER_TEMP/mgR3"
+      - name: Verify checkpoint 17
+        id: cp17
+        if: always() && steps.a17.outcome != 'skipped' && steps.a17.outcome != ''
+        shell: bash
+        run: |
+          set -euo pipefail
+          cp "$RUNNER_TEMP/mgR3-model/server.log" "$RUNNER_TEMP/mgR3/server.log"
+          python -m research.mg02.run_r3 checkpoint --block "$BLOCK" --out "$RUNNER_TEMP/mgR3" --index 17 --destination "$RUNNER_TEMP/mgR3-checkpoints"
+      - name: Publish checkpoint 17 before any subsequent model call
+        id: up17
+        if: always() && steps.cp17.outcome == 'success'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: mgR3-${{ inputs.block }}-attempt-17-${{ github.run_id }}
+          path: |
+            ${{ runner.temp }}/mgR3-checkpoints/checkpoint-17.zip
+            ${{ runner.temp }}/mgR3-checkpoints/checkpoint-17.sha256
+          if-no-files-found: error
+          retention-days: 90
+      - name: Cell 9 attempt
+        id: a18
+        if: success() && inputs.count > 9 && steps.up16.outcome == 'success' && (steps.a17.outcome == 'skipped' || steps.up17.outcome == 'success')
+        shell: bash
+        run: python -m research.mg02.run_r3 attempt --block "$BLOCK" --index 9 --out "$RUNNER_TEMP/mgR3"
+      - name: Verify checkpoint 18
+        id: cp18
+        if: always() && steps.a18.outcome != 'skipped' && steps.a18.outcome != ''
+        shell: bash
+        run: |
+          set -euo pipefail
+          cp "$RUNNER_TEMP/mgR3-model/server.log" "$RUNNER_TEMP/mgR3/server.log"
+          python -m research.mg02.run_r3 checkpoint --block "$BLOCK" --out "$RUNNER_TEMP/mgR3" --index 18 --destination "$RUNNER_TEMP/mgR3-checkpoints"
+      - name: Publish checkpoint 18 before any subsequent model call
+        id: up18
+        if: always() && steps.cp18.outcome == 'success'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: mgR3-${{ inputs.block }}-attempt-18-${{ github.run_id }}
+          path: |
+            ${{ runner.temp }}/mgR3-checkpoints/checkpoint-18.zip
+            ${{ runner.temp }}/mgR3-checkpoints/checkpoint-18.sha256
+          if-no-files-found: error
+          retention-days: 90
+      - name: Cell 9 retry
+        id: a19
+        if: success() && steps.a18.outputs.retry == 'true' && steps.up18.outcome == 'success'
+        shell: bash
+        run: python -m research.mg02.run_r3 retry --block "$BLOCK" --index 9 --out "$RUNNER_TEMP/mgR3"
+      - name: Verify checkpoint 19
+        id: cp19
+        if: always() && steps.a19.outcome != 'skipped' && steps.a19.outcome != ''
+        shell: bash
+        run: |
+          set -euo pipefail
+          cp "$RUNNER_TEMP/mgR3-model/server.log" "$RUNNER_TEMP/mgR3/server.log"
+          python -m research.mg02.run_r3 checkpoint --block "$BLOCK" --out "$RUNNER_TEMP/mgR3" --index 19 --destination "$RUNNER_TEMP/mgR3-checkpoints"
+      - name: Publish checkpoint 19 before any subsequent model call
+        id: up19
+        if: always() && steps.cp19.outcome == 'success'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: mgR3-${{ inputs.block }}-attempt-19-${{ github.run_id }}
+          path: |
+            ${{ runner.temp }}/mgR3-checkpoints/checkpoint-19.zip
+            ${{ runner.temp }}/mgR3-checkpoints/checkpoint-19.sha256
+          if-no-files-found: error
+          retention-days: 90
+      - name: Cell 10 attempt
+        id: a20
+        if: success() && inputs.count > 10 && steps.up18.outcome == 'success' && (steps.a19.outcome == 'skipped' || steps.up19.outcome == 'success')
+        shell: bash
+        run: python -m research.mg02.run_r3 attempt --block "$BLOCK" --index 10 --out "$RUNNER_TEMP/mgR3"
+      - name: Verify checkpoint 20
+        id: cp20
+        if: always() && steps.a20.outcome != 'skipped' && steps.a20.outcome != ''
+        shell: bash
+        run: |
+          set -euo pipefail
+          cp "$RUNNER_TEMP/mgR3-model/server.log" "$RUNNER_TEMP/mgR3/server.log"
+          python -m research.mg02.run_r3 checkpoint --block "$BLOCK" --out "$RUNNER_TEMP/mgR3" --index 20 --destination "$RUNNER_TEMP/mgR3-checkpoints"
+      - name: Publish checkpoint 20 before any subsequent model call
+        id: up20
+        if: always() && steps.cp20.outcome == 'success'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: mgR3-${{ inputs.block }}-attempt-20-${{ github.run_id }}
+          path: |
+            ${{ runner.temp }}/mgR3-checkpoints/checkpoint-20.zip
+            ${{ runner.temp }}/mgR3-checkpoints/checkpoint-20.sha256
+          if-no-files-found: error
+          retention-days: 90
+      - name: Cell 10 retry
+        id: a21
+        if: success() && steps.a20.outputs.retry == 'true' && steps.up20.outcome == 'success'
+        shell: bash
+        run: python -m research.mg02.run_r3 retry --block "$BLOCK" --index 10 --out "$RUNNER_TEMP/mgR3"
+      - name: Verify checkpoint 21
+        id: cp21
+        if: always() && steps.a21.outcome != 'skipped' && steps.a21.outcome != ''
+        shell: bash
+        run: |
+          set -euo pipefail
+          cp "$RUNNER_TEMP/mgR3-model/server.log" "$RUNNER_TEMP/mgR3/server.log"
+          python -m research.mg02.run_r3 checkpoint --block "$BLOCK" --out "$RUNNER_TEMP/mgR3" --index 21 --destination "$RUNNER_TEMP/mgR3-checkpoints"
+      - name: Publish checkpoint 21 before any subsequent model call
+        id: up21
+        if: always() && steps.cp21.outcome == 'success'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: mgR3-${{ inputs.block }}-attempt-21-${{ github.run_id }}
+          path: |
+            ${{ runner.temp }}/mgR3-checkpoints/checkpoint-21.zip
+            ${{ runner.temp }}/mgR3-checkpoints/checkpoint-21.sha256
+          if-no-files-found: error
+          retention-days: 90
+      - name: Cell 11 attempt
+        id: a22
+        if: success() && inputs.count > 11 && steps.up20.outcome == 'success' && (steps.a21.outcome == 'skipped' || steps.up21.outcome == 'success')
+        shell: bash
+        run: python -m research.mg02.run_r3 attempt --block "$BLOCK" --index 11 --out "$RUNNER_TEMP/mgR3"
+      - name: Verify checkpoint 22
+        id: cp22
+        if: always() && steps.a22.outcome != 'skipped' && steps.a22.outcome != ''
+        shell: bash
+        run: |
+          set -euo pipefail
+          cp "$RUNNER_TEMP/mgR3-model/server.log" "$RUNNER_TEMP/mgR3/server.log"
+          python -m research.mg02.run_r3 checkpoint --block "$BLOCK" --out "$RUNNER_TEMP/mgR3" --index 22 --destination "$RUNNER_TEMP/mgR3-checkpoints"
+      - name: Publish checkpoint 22 before any subsequent model call
+        id: up22
+        if: always() && steps.cp22.outcome == 'success'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: mgR3-${{ inputs.block }}-attempt-22-${{ github.run_id }}
+          path: |
+            ${{ runner.temp }}/mgR3-checkpoints/checkpoint-22.zip
+            ${{ runner.temp }}/mgR3-checkpoints/checkpoint-22.sha256
+          if-no-files-found: error
+          retention-days: 90
+      - name: Cell 11 retry
+        id: a23
+        if: success() && steps.a22.outputs.retry == 'true' && steps.up22.outcome == 'success'
+        shell: bash
+        run: python -m research.mg02.run_r3 retry --block "$BLOCK" --index 11 --out "$RUNNER_TEMP/mgR3"
+      - name: Verify checkpoint 23
+        id: cp23
+        if: always() && steps.a23.outcome != 'skipped' && steps.a23.outcome != ''
+        shell: bash
+        run: |
+          set -euo pipefail
+          cp "$RUNNER_TEMP/mgR3-model/server.log" "$RUNNER_TEMP/mgR3/server.log"
+          python -m research.mg02.run_r3 checkpoint --block "$BLOCK" --out "$RUNNER_TEMP/mgR3" --index 23 --destination "$RUNNER_TEMP/mgR3-checkpoints"
+      - name: Publish checkpoint 23 before any subsequent model call
+        id: up23
+        if: always() && steps.cp23.outcome == 'success'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: mgR3-${{ inputs.block }}-attempt-23-${{ github.run_id }}
+          path: |
+            ${{ runner.temp }}/mgR3-checkpoints/checkpoint-23.zip
+            ${{ runner.temp }}/mgR3-checkpoints/checkpoint-23.sha256
+          if-no-files-found: error
+          retention-days: 90
+      - name: Cell 12 attempt
+        id: a24
+        if: success() && inputs.count > 12 && steps.up22.outcome == 'success' && (steps.a23.outcome == 'skipped' || steps.up23.outcome == 'success')
+        shell: bash
+        run: python -m research.mg02.run_r3 attempt --block "$BLOCK" --index 12 --out "$RUNNER_TEMP/mgR3"
+      - name: Verify checkpoint 24
+        id: cp24
+        if: always() && steps.a24.outcome != 'skipped' && steps.a24.outcome != ''
+        shell: bash
+        run: |
+          set -euo pipefail
+          cp "$RUNNER_TEMP/mgR3-model/server.log" "$RUNNER_TEMP/mgR3/server.log"
+          python -m research.mg02.run_r3 checkpoint --block "$BLOCK" --out "$RUNNER_TEMP/mgR3" --index 24 --destination "$RUNNER_TEMP/mgR3-checkpoints"
+      - name: Publish checkpoint 24 before any subsequent model call
+        id: up24
+        if: always() && steps.cp24.outcome == 'success'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: mgR3-${{ inputs.block }}-attempt-24-${{ github.run_id }}
+          path: |
+            ${{ runner.temp }}/mgR3-checkpoints/checkpoint-24.zip
+            ${{ runner.temp }}/mgR3-checkpoints/checkpoint-24.sha256
+          if-no-files-found: error
+          retention-days: 90
+      - name: Cell 12 retry
+        id: a25
+        if: success() && steps.a24.outputs.retry == 'true' && steps.up24.outcome == 'success'
+        shell: bash
+        run: python -m research.mg02.run_r3 retry --block "$BLOCK" --index 12 --out "$RUNNER_TEMP/mgR3"
+      - name: Verify checkpoint 25
+        id: cp25
+        if: always() && steps.a25.outcome != 'skipped' && steps.a25.outcome != ''
+        shell: bash
+        run: |
+          set -euo pipefail
+          cp "$RUNNER_TEMP/mgR3-model/server.log" "$RUNNER_TEMP/mgR3/server.log"
+          python -m research.mg02.run_r3 checkpoint --block "$BLOCK" --out "$RUNNER_TEMP/mgR3" --index 25 --destination "$RUNNER_TEMP/mgR3-checkpoints"
+      - name: Publish checkpoint 25 before any subsequent model call
+        id: up25
+        if: always() && steps.cp25.outcome == 'success'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: mgR3-${{ inputs.block }}-attempt-25-${{ github.run_id }}
+          path: |
+            ${{ runner.temp }}/mgR3-checkpoints/checkpoint-25.zip
+            ${{ runner.temp }}/mgR3-checkpoints/checkpoint-25.sha256
+          if-no-files-found: error
+          retention-days: 90
+      - name: Cell 13 attempt
+        id: a26
+        if: success() && inputs.count > 13 && steps.up24.outcome == 'success' && (steps.a25.outcome == 'skipped' || steps.up25.outcome == 'success')
+        shell: bash
+        run: python -m research.mg02.run_r3 attempt --block "$BLOCK" --index 13 --out "$RUNNER_TEMP/mgR3"
+      - name: Verify checkpoint 26
+        id: cp26
+        if: always() && steps.a26.outcome != 'skipped' && steps.a26.outcome != ''
+        shell: bash
+        run: |
+          set -euo pipefail
+          cp "$RUNNER_TEMP/mgR3-model/server.log" "$RUNNER_TEMP/mgR3/server.log"
+          python -m research.mg02.run_r3 checkpoint --block "$BLOCK" --out "$RUNNER_TEMP/mgR3" --index 26 --destination "$RUNNER_TEMP/mgR3-checkpoints"
+      - name: Publish checkpoint 26 before any subsequent model call
+        id: up26
+        if: always() && steps.cp26.outcome == 'success'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: mgR3-${{ inputs.block }}-attempt-26-${{ github.run_id }}
+          path: |
+            ${{ runner.temp }}/mgR3-checkpoints/checkpoint-26.zip
+            ${{ runner.temp }}/mgR3-checkpoints/checkpoint-26.sha256
+          if-no-files-found: error
+          retention-days: 90
+      - name: Cell 13 retry
+        id: a27
+        if: success() && steps.a26.outputs.retry == 'true' && steps.up26.outcome == 'success'
+        shell: bash
+        run: python -m research.mg02.run_r3 retry --block "$BLOCK" --index 13 --out "$RUNNER_TEMP/mgR3"
+      - name: Verify checkpoint 27
+        id: cp27
+        if: always() && steps.a27.outcome != 'skipped' && steps.a27.outcome != ''
+        shell: bash
+        run: |
+          set -euo pipefail
+          cp "$RUNNER_TEMP/mgR3-model/server.log" "$RUNNER_TEMP/mgR3/server.log"
+          python -m research.mg02.run_r3 checkpoint --block "$BLOCK" --out "$RUNNER_TEMP/mgR3" --index 27 --destination "$RUNNER_TEMP/mgR3-checkpoints"
+      - name: Publish checkpoint 27 before any subsequent model call
+        id: up27
+        if: always() && steps.cp27.outcome == 'success'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: mgR3-${{ inputs.block }}-attempt-27-${{ github.run_id }}
+          path: |
+            ${{ runner.temp }}/mgR3-checkpoints/checkpoint-27.zip
+            ${{ runner.temp }}/mgR3-checkpoints/checkpoint-27.sha256
+          if-no-files-found: error
+          retention-days: 90
+      - name: Cell 14 attempt
+        id: a28
+        if: success() && inputs.count > 14 && steps.up26.outcome == 'success' && (steps.a27.outcome == 'skipped' || steps.up27.outcome == 'success')
+        shell: bash
+        run: python -m research.mg02.run_r3 attempt --block "$BLOCK" --index 14 --out "$RUNNER_TEMP/mgR3"
+      - name: Verify checkpoint 28
+        id: cp28
+        if: always() && steps.a28.outcome != 'skipped' && steps.a28.outcome != ''
+        shell: bash
+        run: |
+          set -euo pipefail
+          cp "$RUNNER_TEMP/mgR3-model/server.log" "$RUNNER_TEMP/mgR3/server.log"
+          python -m research.mg02.run_r3 checkpoint --block "$BLOCK" --out "$RUNNER_TEMP/mgR3" --index 28 --destination "$RUNNER_TEMP/mgR3-checkpoints"
+      - name: Publish checkpoint 28 before any subsequent model call
+        id: up28
+        if: always() && steps.cp28.outcome == 'success'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: mgR3-${{ inputs.block }}-attempt-28-${{ github.run_id }}
+          path: |
+            ${{ runner.temp }}/mgR3-checkpoints/checkpoint-28.zip
+            ${{ runner.temp }}/mgR3-checkpoints/checkpoint-28.sha256
+          if-no-files-found: error
+          retention-days: 90
+      - name: Cell 14 retry
+        id: a29
+        if: success() && steps.a28.outputs.retry == 'true' && steps.up28.outcome == 'success'
+        shell: bash
+        run: python -m research.mg02.run_r3 retry --block "$BLOCK" --index 14 --out "$RUNNER_TEMP/mgR3"
+      - name: Verify checkpoint 29
+        id: cp29
+        if: always() && steps.a29.outcome != 'skipped' && steps.a29.outcome != ''
+        shell: bash
+        run: |
+          set -euo pipefail
+          cp "$RUNNER_TEMP/mgR3-model/server.log" "$RUNNER_TEMP/mgR3/server.log"
+          python -m research.mg02.run_r3 checkpoint --block "$BLOCK" --out "$RUNNER_TEMP/mgR3" --index 29 --destination "$RUNNER_TEMP/mgR3-checkpoints"
+      - name: Publish checkpoint 29 before any subsequent model call
+        id: up29
+        if: always() && steps.cp29.outcome == 'success'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: mgR3-${{ inputs.block }}-attempt-29-${{ github.run_id }}
+          path: |
+            ${{ runner.temp }}/mgR3-checkpoints/checkpoint-29.zip
+            ${{ runner.temp }}/mgR3-checkpoints/checkpoint-29.sha256
+          if-no-files-found: error
+          retention-days: 90
+      - name: Cell 15 attempt
+        id: a30
+        if: success() && inputs.count > 15 && steps.up28.outcome == 'success' && (steps.a29.outcome == 'skipped' || steps.up29.outcome == 'success')
+        shell: bash
+        run: python -m research.mg02.run_r3 attempt --block "$BLOCK" --index 15 --out "$RUNNER_TEMP/mgR3"
+      - name: Verify checkpoint 30
+        id: cp30
+        if: always() && steps.a30.outcome != 'skipped' && steps.a30.outcome != ''
+        shell: bash
+        run: |
+          set -euo pipefail
+          cp "$RUNNER_TEMP/mgR3-model/server.log" "$RUNNER_TEMP/mgR3/server.log"
+          python -m research.mg02.run_r3 checkpoint --block "$BLOCK" --out "$RUNNER_TEMP/mgR3" --index 30 --destination "$RUNNER_TEMP/mgR3-checkpoints"
+      - name: Publish checkpoint 30 before any subsequent model call
+        id: up30
+        if: always() && steps.cp30.outcome == 'success'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: mgR3-${{ inputs.block }}-attempt-30-${{ github.run_id }}
+          path: |
+            ${{ runner.temp }}/mgR3-checkpoints/checkpoint-30.zip
+            ${{ runner.temp }}/mgR3-checkpoints/checkpoint-30.sha256
+          if-no-files-found: error
+          retention-days: 90
+      - name: Cell 15 retry
+        id: a31
+        if: success() && steps.a30.outputs.retry == 'true' && steps.up30.outcome == 'success'
+        shell: bash
+        run: python -m research.mg02.run_r3 retry --block "$BLOCK" --index 15 --out "$RUNNER_TEMP/mgR3"
+      - name: Verify checkpoint 31
+        id: cp31
+        if: always() && steps.a31.outcome != 'skipped' && steps.a31.outcome != ''
+        shell: bash
+        run: |
+          set -euo pipefail
+          cp "$RUNNER_TEMP/mgR3-model/server.log" "$RUNNER_TEMP/mgR3/server.log"
+          python -m research.mg02.run_r3 checkpoint --block "$BLOCK" --out "$RUNNER_TEMP/mgR3" --index 31 --destination "$RUNNER_TEMP/mgR3-checkpoints"
+      - name: Publish checkpoint 31 before any subsequent model call
+        id: up31
+        if: always() && steps.cp31.outcome == 'success'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: mgR3-${{ inputs.block }}-attempt-31-${{ github.run_id }}
+          path: |
+            ${{ runner.temp }}/mgR3-checkpoints/checkpoint-31.zip
+            ${{ runner.temp }}/mgR3-checkpoints/checkpoint-31.sha256
+          if-no-files-found: error
+          retention-days: 90
+      - name: Cell 16 attempt
+        id: a32
+        if: success() && inputs.count > 16 && steps.up30.outcome == 'success' && (steps.a31.outcome == 'skipped' || steps.up31.outcome == 'success')
+        shell: bash
+        run: python -m research.mg02.run_r3 attempt --block "$BLOCK" --index 16 --out "$RUNNER_TEMP/mgR3"
+      - name: Verify checkpoint 32
+        id: cp32
+        if: always() && steps.a32.outcome != 'skipped' && steps.a32.outcome != ''
+        shell: bash
+        run: |
+          set -euo pipefail
+          cp "$RUNNER_TEMP/mgR3-model/server.log" "$RUNNER_TEMP/mgR3/server.log"
+          python -m research.mg02.run_r3 checkpoint --block "$BLOCK" --out "$RUNNER_TEMP/mgR3" --index 32 --destination "$RUNNER_TEMP/mgR3-checkpoints"
+      - name: Publish checkpoint 32 before any subsequent model call
+        id: up32
+        if: always() && steps.cp32.outcome == 'success'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: mgR3-${{ inputs.block }}-attempt-32-${{ github.run_id }}
+          path: |
+            ${{ runner.temp }}/mgR3-checkpoints/checkpoint-32.zip
+            ${{ runner.temp }}/mgR3-checkpoints/checkpoint-32.sha256
+          if-no-files-found: error
+          retention-days: 90
+      - name: Cell 16 retry
+        id: a33
+        if: success() && steps.a32.outputs.retry == 'true' && steps.up32.outcome == 'success'
+        shell: bash
+        run: python -m research.mg02.run_r3 retry --block "$BLOCK" --index 16 --out "$RUNNER_TEMP/mgR3"
+      - name: Verify checkpoint 33
+        id: cp33
+        if: always() && steps.a33.outcome != 'skipped' && steps.a33.outcome != ''
+        shell: bash
+        run: |
+          set -euo pipefail
+          cp "$RUNNER_TEMP/mgR3-model/server.log" "$RUNNER_TEMP/mgR3/server.log"
+          python -m research.mg02.run_r3 checkpoint --block "$BLOCK" --out "$RUNNER_TEMP/mgR3" --index 33 --destination "$RUNNER_TEMP/mgR3-checkpoints"
+      - name: Publish checkpoint 33 before any subsequent model call
+        id: up33
+        if: always() && steps.cp33.outcome == 'success'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: mgR3-${{ inputs.block }}-attempt-33-${{ github.run_id }}
+          path: |
+            ${{ runner.temp }}/mgR3-checkpoints/checkpoint-33.zip
+            ${{ runner.temp }}/mgR3-checkpoints/checkpoint-33.sha256
+          if-no-files-found: error
+          retention-days: 90
+      - name: Cell 17 attempt
+        id: a34
+        if: success() && inputs.count > 17 && steps.up32.outcome == 'success' && (steps.a33.outcome == 'skipped' || steps.up33.outcome == 'success')
+        shell: bash
+        run: python -m research.mg02.run_r3 attempt --block "$BLOCK" --index 17 --out "$RUNNER_TEMP/mgR3"
+      - name: Verify checkpoint 34
+        id: cp34
+        if: always() && steps.a34.outcome != 'skipped' && steps.a34.outcome != ''
+        shell: bash
+        run: |
+          set -euo pipefail
+          cp "$RUNNER_TEMP/mgR3-model/server.log" "$RUNNER_TEMP/mgR3/server.log"
+          python -m research.mg02.run_r3 checkpoint --block "$BLOCK" --out "$RUNNER_TEMP/mgR3" --index 34 --destination "$RUNNER_TEMP/mgR3-checkpoints"
+      - name: Publish checkpoint 34 before any subsequent model call
+        id: up34
+        if: always() && steps.cp34.outcome == 'success'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: mgR3-${{ inputs.block }}-attempt-34-${{ github.run_id }}
+          path: |
+            ${{ runner.temp }}/mgR3-checkpoints/checkpoint-34.zip
+            ${{ runner.temp }}/mgR3-checkpoints/checkpoint-34.sha256
+          if-no-files-found: error
+          retention-days: 90
+      - name: Cell 17 retry
+        id: a35
+        if: success() && steps.a34.outputs.retry == 'true' && steps.up34.outcome == 'success'
+        shell: bash
+        run: python -m research.mg02.run_r3 retry --block "$BLOCK" --index 17 --out "$RUNNER_TEMP/mgR3"
+      - name: Verify checkpoint 35
+        id: cp35
+        if: always() && steps.a35.outcome != 'skipped' && steps.a35.outcome != ''
+        shell: bash
+        run: |
+          set -euo pipefail
+          cp "$RUNNER_TEMP/mgR3-model/server.log" "$RUNNER_TEMP/mgR3/server.log"
+          python -m research.mg02.run_r3 checkpoint --block "$BLOCK" --out "$RUNNER_TEMP/mgR3" --index 35 --destination "$RUNNER_TEMP/mgR3-checkpoints"
+      - name: Publish checkpoint 35 before any subsequent model call
+        id: up35
+        if: always() && steps.cp35.outcome == 'success'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: mgR3-${{ inputs.block }}-attempt-35-${{ github.run_id }}
+          path: |
+            ${{ runner.temp }}/mgR3-checkpoints/checkpoint-35.zip
+            ${{ runner.temp }}/mgR3-checkpoints/checkpoint-35.sha256
+          if-no-files-found: error
+          retention-days: 90
+      - name: Cell 18 attempt
+        id: a36
+        if: success() && inputs.count > 18 && steps.up34.outcome == 'success' && (steps.a35.outcome == 'skipped' || steps.up35.outcome == 'success')
+        shell: bash
+        run: python -m research.mg02.run_r3 attempt --block "$BLOCK" --index 18 --out "$RUNNER_TEMP/mgR3"
+      - name: Verify checkpoint 36
+        id: cp36
+        if: always() && steps.a36.outcome != 'skipped' && steps.a36.outcome != ''
+        shell: bash
+        run: |
+          set -euo pipefail
+          cp "$RUNNER_TEMP/mgR3-model/server.log" "$RUNNER_TEMP/mgR3/server.log"
+          python -m research.mg02.run_r3 checkpoint --block "$BLOCK" --out "$RUNNER_TEMP/mgR3" --index 36 --destination "$RUNNER_TEMP/mgR3-checkpoints"
+      - name: Publish checkpoint 36 before any subsequent model call
+        id: up36
+        if: always() && steps.cp36.outcome == 'success'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: mgR3-${{ inputs.block }}-attempt-36-${{ github.run_id }}
+          path: |
+            ${{ runner.temp }}/mgR3-checkpoints/checkpoint-36.zip
+            ${{ runner.temp }}/mgR3-checkpoints/checkpoint-36.sha256
+          if-no-files-found: error
+          retention-days: 90
+      - name: Cell 18 retry
+        id: a37
+        if: success() && steps.a36.outputs.retry == 'true' && steps.up36.outcome == 'success'
+        shell: bash
+        run: python -m research.mg02.run_r3 retry --block "$BLOCK" --index 18 --out "$RUNNER_TEMP/mgR3"
+      - name: Verify checkpoint 37
+        id: cp37
+        if: always() && steps.a37.outcome != 'skipped' && steps.a37.outcome != ''
+        shell: bash
+        run: |
+          set -euo pipefail
+          cp "$RUNNER_TEMP/mgR3-model/server.log" "$RUNNER_TEMP/mgR3/server.log"
+          python -m research.mg02.run_r3 checkpoint --block "$BLOCK" --out "$RUNNER_TEMP/mgR3" --index 37 --destination "$RUNNER_TEMP/mgR3-checkpoints"
+      - name: Publish checkpoint 37 before any subsequent model call
+        id: up37
+        if: always() && steps.cp37.outcome == 'success'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: mgR3-${{ inputs.block }}-attempt-37-${{ github.run_id }}
+          path: |
+            ${{ runner.temp }}/mgR3-checkpoints/checkpoint-37.zip
+            ${{ runner.temp }}/mgR3-checkpoints/checkpoint-37.sha256
+          if-no-files-found: error
+          retention-days: 90
+      - name: Cell 19 attempt
+        id: a38
+        if: success() && inputs.count > 19 && steps.up36.outcome == 'success' && (steps.a37.outcome == 'skipped' || steps.up37.outcome == 'success')
+        shell: bash
+        run: python -m research.mg02.run_r3 attempt --block "$BLOCK" --index 19 --out "$RUNNER_TEMP/mgR3"
+      - name: Verify checkpoint 38
+        id: cp38
+        if: always() && steps.a38.outcome != 'skipped' && steps.a38.outcome != ''
+        shell: bash
+        run: |
+          set -euo pipefail
+          cp "$RUNNER_TEMP/mgR3-model/server.log" "$RUNNER_TEMP/mgR3/server.log"
+          python -m research.mg02.run_r3 checkpoint --block "$BLOCK" --out "$RUNNER_TEMP/mgR3" --index 38 --destination "$RUNNER_TEMP/mgR3-checkpoints"
+      - name: Publish checkpoint 38 before any subsequent model call
+        id: up38
+        if: always() && steps.cp38.outcome == 'success'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: mgR3-${{ inputs.block }}-attempt-38-${{ github.run_id }}
+          path: |
+            ${{ runner.temp }}/mgR3-checkpoints/checkpoint-38.zip
+            ${{ runner.temp }}/mgR3-checkpoints/checkpoint-38.sha256
+          if-no-files-found: error
+          retention-days: 90
+      - name: Cell 19 retry
+        id: a39
+        if: success() && steps.a38.outputs.retry == 'true' && steps.up38.outcome == 'success'
+        shell: bash
+        run: python -m research.mg02.run_r3 retry --block "$BLOCK" --index 19 --out "$RUNNER_TEMP/mgR3"
+      - name: Verify checkpoint 39
+        id: cp39
+        if: always() && steps.a39.outcome != 'skipped' && steps.a39.outcome != ''
+        shell: bash
+        run: |
+          set -euo pipefail
+          cp "$RUNNER_TEMP/mgR3-model/server.log" "$RUNNER_TEMP/mgR3/server.log"
+          python -m research.mg02.run_r3 checkpoint --block "$BLOCK" --out "$RUNNER_TEMP/mgR3" --index 39 --destination "$RUNNER_TEMP/mgR3-checkpoints"
+      - name: Publish checkpoint 39 before any subsequent model call
+        id: up39
+        if: always() && steps.cp39.outcome == 'success'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: mgR3-${{ inputs.block }}-attempt-39-${{ github.run_id }}
+          path: |
+            ${{ runner.temp }}/mgR3-checkpoints/checkpoint-39.zip
+            ${{ runner.temp }}/mgR3-checkpoints/checkpoint-39.sha256
+          if-no-files-found: error
+          retention-days: 90
+      - name: Cell 20 attempt
+        id: a40
+        if: success() && inputs.count > 20 && steps.up38.outcome == 'success' && (steps.a39.outcome == 'skipped' || steps.up39.outcome == 'success')
+        shell: bash
+        run: python -m research.mg02.run_r3 attempt --block "$BLOCK" --index 20 --out "$RUNNER_TEMP/mgR3"
+      - name: Verify checkpoint 40
+        id: cp40
+        if: always() && steps.a40.outcome != 'skipped' && steps.a40.outcome != ''
+        shell: bash
+        run: |
+          set -euo pipefail
+          cp "$RUNNER_TEMP/mgR3-model/server.log" "$RUNNER_TEMP/mgR3/server.log"
+          python -m research.mg02.run_r3 checkpoint --block "$BLOCK" --out "$RUNNER_TEMP/mgR3" --index 40 --destination "$RUNNER_TEMP/mgR3-checkpoints"
+      - name: Publish checkpoint 40 before any subsequent model call
+        id: up40
+        if: always() && steps.cp40.outcome == 'success'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: mgR3-${{ inputs.block }}-attempt-40-${{ github.run_id }}
+          path: |
+            ${{ runner.temp }}/mgR3-checkpoints/checkpoint-40.zip
+            ${{ runner.temp }}/mgR3-checkpoints/checkpoint-40.sha256
+          if-no-files-found: error
+          retention-days: 90
+      - name: Cell 20 retry
+        id: a41
+        if: success() && steps.a40.outputs.retry == 'true' && steps.up40.outcome == 'success'
+        shell: bash
+        run: python -m research.mg02.run_r3 retry --block "$BLOCK" --index 20 --out "$RUNNER_TEMP/mgR3"
+      - name: Verify checkpoint 41
+        id: cp41
+        if: always() && steps.a41.outcome != 'skipped' && steps.a41.outcome != ''
+        shell: bash
+        run: |
+          set -euo pipefail
+          cp "$RUNNER_TEMP/mgR3-model/server.log" "$RUNNER_TEMP/mgR3/server.log"
+          python -m research.mg02.run_r3 checkpoint --block "$BLOCK" --out "$RUNNER_TEMP/mgR3" --index 41 --destination "$RUNNER_TEMP/mgR3-checkpoints"
+      - name: Publish checkpoint 41 before any subsequent model call
+        id: up41
+        if: always() && steps.cp41.outcome == 'success'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: mgR3-${{ inputs.block }}-attempt-41-${{ github.run_id }}
+          path: |
+            ${{ runner.temp }}/mgR3-checkpoints/checkpoint-41.zip
+            ${{ runner.temp }}/mgR3-checkpoints/checkpoint-41.sha256
+          if-no-files-found: error
+          retention-days: 90
+      - name: Cell 21 attempt
+        id: a42
+        if: success() && inputs.count > 21 && steps.up40.outcome == 'success' && (steps.a41.outcome == 'skipped' || steps.up41.outcome == 'success')
+        shell: bash
+        run: python -m research.mg02.run_r3 attempt --block "$BLOCK" --index 21 --out "$RUNNER_TEMP/mgR3"
+      - name: Verify checkpoint 42
+        id: cp42
+        if: always() && steps.a42.outcome != 'skipped' && steps.a42.outcome != ''
+        shell: bash
+        run: |
+          set -euo pipefail
+          cp "$RUNNER_TEMP/mgR3-model/server.log" "$RUNNER_TEMP/mgR3/server.log"
+          python -m research.mg02.run_r3 checkpoint --block "$BLOCK" --out "$RUNNER_TEMP/mgR3" --index 42 --destination "$RUNNER_TEMP/mgR3-checkpoints"
+      - name: Publish checkpoint 42 before any subsequent model call
+        id: up42
+        if: always() && steps.cp42.outcome == 'success'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: mgR3-${{ inputs.block }}-attempt-42-${{ github.run_id }}
+          path: |
+            ${{ runner.temp }}/mgR3-checkpoints/checkpoint-42.zip
+            ${{ runner.temp }}/mgR3-checkpoints/checkpoint-42.sha256
+          if-no-files-found: error
+          retention-days: 90
+      - name: Cell 21 retry
+        id: a43
+        if: success() && steps.a42.outputs.retry == 'true' && steps.up42.outcome == 'success'
+        shell: bash
+        run: python -m research.mg02.run_r3 retry --block "$BLOCK" --index 21 --out "$RUNNER_TEMP/mgR3"
+      - name: Verify checkpoint 43
+        id: cp43
+        if: always() && steps.a43.outcome != 'skipped' && steps.a43.outcome != ''
+        shell: bash
+        run: |
+          set -euo pipefail
+          cp "$RUNNER_TEMP/mgR3-model/server.log" "$RUNNER_TEMP/mgR3/server.log"
+          python -m research.mg02.run_r3 checkpoint --block "$BLOCK" --out "$RUNNER_TEMP/mgR3" --index 43 --destination "$RUNNER_TEMP/mgR3-checkpoints"
+      - name: Publish checkpoint 43 before any subsequent model call
+        id: up43
+        if: always() && steps.cp43.outcome == 'success'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: mgR3-${{ inputs.block }}-attempt-43-${{ github.run_id }}
+          path: |
+            ${{ runner.temp }}/mgR3-checkpoints/checkpoint-43.zip
+            ${{ runner.temp }}/mgR3-checkpoints/checkpoint-43.sha256
+          if-no-files-found: error
+          retention-days: 90
+      - name: Cell 22 attempt
+        id: a44
+        if: success() && inputs.count > 22 && steps.up42.outcome == 'success' && (steps.a43.outcome == 'skipped' || steps.up43.outcome == 'success')
+        shell: bash
+        run: python -m research.mg02.run_r3 attempt --block "$BLOCK" --index 22 --out "$RUNNER_TEMP/mgR3"
+      - name: Verify checkpoint 44
+        id: cp44
+        if: always() && steps.a44.outcome != 'skipped' && steps.a44.outcome != ''
+        shell: bash
+        run: |
+          set -euo pipefail
+          cp "$RUNNER_TEMP/mgR3-model/server.log" "$RUNNER_TEMP/mgR3/server.log"
+          python -m research.mg02.run_r3 checkpoint --block "$BLOCK" --out "$RUNNER_TEMP/mgR3" --index 44 --destination "$RUNNER_TEMP/mgR3-checkpoints"
+      - name: Publish checkpoint 44 before any subsequent model call
+        id: up44
+        if: always() && steps.cp44.outcome == 'success'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: mgR3-${{ inputs.block }}-attempt-44-${{ github.run_id }}
+          path: |
+            ${{ runner.temp }}/mgR3-checkpoints/checkpoint-44.zip
+            ${{ runner.temp }}/mgR3-checkpoints/checkpoint-44.sha256
+          if-no-files-found: error
+          retention-days: 90
+      - name: Cell 22 retry
+        id: a45
+        if: success() && steps.a44.outputs.retry == 'true' && steps.up44.outcome == 'success'
+        shell: bash
+        run: python -m research.mg02.run_r3 retry --block "$BLOCK" --index 22 --out "$RUNNER_TEMP/mgR3"
+      - name: Verify checkpoint 45
+        id: cp45
+        if: always() && steps.a45.outcome != 'skipped' && steps.a45.outcome != ''
+        shell: bash
+        run: |
+          set -euo pipefail
+          cp "$RUNNER_TEMP/mgR3-model/server.log" "$RUNNER_TEMP/mgR3/server.log"
+          python -m research.mg02.run_r3 checkpoint --block "$BLOCK" --out "$RUNNER_TEMP/mgR3" --index 45 --destination "$RUNNER_TEMP/mgR3-checkpoints"
+      - name: Publish checkpoint 45 before any subsequent model call
+        id: up45
+        if: always() && steps.cp45.outcome == 'success'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: mgR3-${{ inputs.block }}-attempt-45-${{ github.run_id }}
+          path: |
+            ${{ runner.temp }}/mgR3-checkpoints/checkpoint-45.zip
+            ${{ runner.temp }}/mgR3-checkpoints/checkpoint-45.sha256
+          if-no-files-found: error
+          retention-days: 90
+      - name: Cell 23 attempt
+        id: a46
+        if: success() && inputs.count > 23 && steps.up44.outcome == 'success' && (steps.a45.outcome == 'skipped' || steps.up45.outcome == 'success')
+        shell: bash
+        run: python -m research.mg02.run_r3 attempt --block "$BLOCK" --index 23 --out "$RUNNER_TEMP/mgR3"
+      - name: Verify checkpoint 46
+        id: cp46
+        if: always() && steps.a46.outcome != 'skipped' && steps.a46.outcome != ''
+        shell: bash
+        run: |
+          set -euo pipefail
+          cp "$RUNNER_TEMP/mgR3-model/server.log" "$RUNNER_TEMP/mgR3/server.log"
+          python -m research.mg02.run_r3 checkpoint --block "$BLOCK" --out "$RUNNER_TEMP/mgR3" --index 46 --destination "$RUNNER_TEMP/mgR3-checkpoints"
+      - name: Publish checkpoint 46 before any subsequent model call
+        id: up46
+        if: always() && steps.cp46.outcome == 'success'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: mgR3-${{ inputs.block }}-attempt-46-${{ github.run_id }}
+          path: |
+            ${{ runner.temp }}/mgR3-checkpoints/checkpoint-46.zip
+            ${{ runner.temp }}/mgR3-checkpoints/checkpoint-46.sha256
+          if-no-files-found: error
+          retention-days: 90
+      - name: Cell 23 retry
+        id: a47
+        if: success() && steps.a46.outputs.retry == 'true' && steps.up46.outcome == 'success'
+        shell: bash
+        run: python -m research.mg02.run_r3 retry --block "$BLOCK" --index 23 --out "$RUNNER_TEMP/mgR3"
+      - name: Verify checkpoint 47
+        id: cp47
+        if: always() && steps.a47.outcome != 'skipped' && steps.a47.outcome != ''
+        shell: bash
+        run: |
+          set -euo pipefail
+          cp "$RUNNER_TEMP/mgR3-model/server.log" "$RUNNER_TEMP/mgR3/server.log"
+          python -m research.mg02.run_r3 checkpoint --block "$BLOCK" --out "$RUNNER_TEMP/mgR3" --index 47 --destination "$RUNNER_TEMP/mgR3-checkpoints"
+      - name: Publish checkpoint 47 before any subsequent model call
+        id: up47
+        if: always() && steps.cp47.outcome == 'success'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: mgR3-${{ inputs.block }}-attempt-47-${{ github.run_id }}
+          path: |
+            ${{ runner.temp }}/mgR3-checkpoints/checkpoint-47.zip
+            ${{ runner.temp }}/mgR3-checkpoints/checkpoint-47.sha256
+          if-no-files-found: error
+          retention-days: 90
+      - name: Report block stop and consecutive failures
+        id: finish
+        shell: bash
+        run: python -m research.mg02.run_r3 finish --block "$BLOCK" --out "$RUNNER_TEMP/mgR3"
+      - name: Verify block-final checkpoint
+        id: finalcp
+        if: always() && steps.finish.outcome != 'skipped' && steps.finish.outcome != ''
+        shell: bash
+        run: python -m research.mg02.run_r3 checkpoint --block "$BLOCK" --out "$RUNNER_TEMP/mgR3" --index 48 --destination "$RUNNER_TEMP/mgR3-checkpoints"
+      - name: Archive block-final checkpoint before next block
+        if: always() && steps.finalcp.outcome == 'success'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: mgR3-${{ inputs.block }}-final-${{ github.run_id }}
+          path: |
+            ${{ runner.temp }}/mgR3-checkpoints/checkpoint-48.zip
+            ${{ runner.temp }}/mgR3-checkpoints/checkpoint-48.sha256
+          if-no-files-found: error
+          retention-days: 90
+      - name: Stop isolated server
+        if: always()
+        shell: bash
+        run: |
+          if test -f "$RUNNER_TEMP/mgR3-model/server.pid"; then kill "$(cat "$RUNNER_TEMP/mgR3-model/server.pid")" 2>/dev/null || true; fi
+          if test -f "$RUNNER_TEMP/mgR3-model/server.log"; then tail -30 "$RUNNER_TEMP/mgR3-model/server.log"; fi

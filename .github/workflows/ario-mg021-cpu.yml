@@ -1,0 +1,227 @@
+name: Ario MG-02.1 preregistered CPU study
+on:
+  pull_request:
+    types: [synchronize]
+    paths:
+      - '.github/workflows/ario-mg021-cpu.yml'
+permissions:
+  contents: read
+concurrency:
+  group: ario-mg021-pr632
+  cancel-in-progress: false
+jobs:
+  study:
+    if: >-
+      github.repository == 'SepehrGhanbari/Ario' &&
+      github.event.pull_request.number == 632 &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.event.pull_request.head.ref == 'research/mg02-native-runtime-pilot-2026-12-30' &&
+      github.run_attempt == 1 &&
+      github.event.pull_request.head.sha == '287c3ce03191b3f913c4f21c4ce73f16b7cd5072'
+    name: MG021 ${{ matrix.family }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        family: [receipt_archive, thermal_inspection, seals, inventory, personality]
+    env:
+      FAMILY: ${{ matrix.family }}
+      PYTHONPATH: implementation
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - name: Checkout exact research head
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+          fetch-depth: 1
+      - name: Set up pinned Python major/minor
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.13'
+      - name: Validate research harness before downloading
+        shell: bash
+        run: |
+          set -euo pipefail
+          git rev-parse HEAD
+          python -m pip install --disable-pip-version-check --no-input -r implementation/requirements-research.txt
+          python -m pip check
+          python -m pytest -q implementation/research/mg02/test_mg02.py implementation/research/mg02/test_mg021.py
+          python -m research.mg02.run_mg021 init --family "$FAMILY" --out "$RUNNER_TEMP/mg021"
+          git rev-parse HEAD > "$RUNNER_TEMP/mg021/revision.txt"
+          git hash-object implementation/research/mg02/run_mg021.py implementation/research/mg02/MG021_PROTOCOL.md > "$RUNNER_TEMP/mg021/research-blobs.txt"
+          uname -a > "$RUNNER_TEMP/mg021/platform.txt"
+          python -V >> "$RUNNER_TEMP/mg021/platform.txt"
+          nproc >> "$RUNNER_TEMP/mg021/platform.txt"
+      - name: Verify pinned CPU server and Qwen 7B weights
+        shell: bash
+        run: |
+          set -euo pipefail
+          work="$RUNNER_TEMP/mg021-model"
+          mkdir -p "$work/runtime" "$work/model"
+          cd "$work"
+          test "$(df -Pk . | awk 'NR==2 {print $4}')" -ge 7000000
+          curl --fail --silent --show-error --location --max-time 300 --retry 2 -o runtime.tar.gz 'https://github.com/ggml-org/llama.cpp/releases/download/b12644/llama-b12644-bin-ubuntu-x64.tar.gz'
+          echo '7cff30bdd348bd2cf1b999e9323c97491d77dab4f5ce129629f590d75f9e6756  runtime.tar.gz' | sha256sum -c - | tee "$RUNNER_TEMP/mg021/model-verification.txt"
+          tar -xzf runtime.tar.gz -C runtime
+          cd "$work/model"
+          base='https://huggingface.co/Qwen/Qwen2.5-7B-Instruct-GGUF/resolve/bb5d59e06d9551d752d08b292a50eb208b07ab1f'
+          for part in 00001 00002; do
+            name="qwen2.5-7b-instruct-q4_k_m-$part-of-00002.gguf"
+            curl --fail --silent --show-error --location --max-time 1200 --retry 2 -o "$name" "$base/$name"
+          done
+          echo 'dfce12e3862a5283ccfb88221b48480e58745165de856439950d0f22590580db  qwen2.5-7b-instruct-q4_k_m-00001-of-00002.gguf' | sha256sum -c - | tee -a "$RUNNER_TEMP/mg021/model-verification.txt"
+          echo '539cf93f78e887edea1c04e2d7d8cdaca9d01dae9c9025bcb8accbe29df3d72a  qwen2.5-7b-instruct-q4_k_m-00002-of-00002.gguf' | sha256sum -c - | tee -a "$RUNNER_TEMP/mg021/model-verification.txt"
+          sha256sum "$work/runtime.tar.gz" *.gguf >> "$RUNNER_TEMP/mg021/model-verification.txt"
+      - name: Start read-only local inference server
+        shell: bash
+        run: |
+          set -euo pipefail
+          work="$RUNNER_TEMP/mg021-model"
+          server="$(find "$work/runtime" -type f -name llama-server -print -quit)"
+          test -n "$server"
+          cd "$work/model"
+          export LD_LIBRARY_PATH="$(dirname "$server")"
+          threads="$(nproc)"
+          if [ "$threads" -gt 8 ]; then threads=8; fi
+          printf 'threads=%s\nctx=12288\ngpu_layers=0\nparallel=1\nbatch=256\nubatch=128\n' "$threads" > "$RUNNER_TEMP/mg021/server-config.txt"
+          nohup "$server" -m qwen2.5-7b-instruct-q4_k_m-00001-of-00002.gguf --host 127.0.0.1 --port 18080 --ctx-size 12288 --parallel 1 --batch-size 256 --ubatch-size 128 --alias mg02-qwen7b --threads "$threads" --n-gpu-layers 0 > "$work/server.log" 2>&1 < /dev/null &
+          echo $! > "$work/server.pid"
+          for attempt in $(seq 1 300); do
+            if curl --fail --silent http://127.0.0.1:18080/health >/dev/null; then exit 0; fi
+            if ! kill -0 "$(cat "$work/server.pid")" 2>/dev/null; then break; fi
+            sleep 2
+          done
+          tail -100 "$work/server.log" || true
+          exit 1
+      - name: Run preregistered cell 0
+        id: call0
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl --fail --silent http://127.0.0.1:18080/health >/dev/null
+          python -m research.mg02.run_mg021 call --family "$FAMILY" --out "$RUNNER_TEMP/mg021" --index 0
+      - name: Package and verify cumulative checkpoint 0
+        id: checkpoint0
+        if: always() && steps.call0.outcome != 'skipped' && steps.call0.outcome != ''
+        shell: bash
+        run: |
+          set -euo pipefail
+          cp "$RUNNER_TEMP/mg021-model/server.log" "$RUNNER_TEMP/mg021/server.log"
+          python -m research.mg02.run_mg021 checkpoint --family "$FAMILY" --out "$RUNNER_TEMP/mg021" --index 0 --destination "$RUNNER_TEMP/mg021-checkpoints"
+      - name: Publish durable checkpoint 0 before next cell
+        if: always() && steps.checkpoint0.outcome == 'success'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: mg021-${{ matrix.family }}-cell-0-${{ github.run_id }}
+          path: |
+            ${{ runner.temp }}/mg021-checkpoints/checkpoint-0.zip
+            ${{ runner.temp }}/mg021-checkpoints/checkpoint-0.sha256
+          if-no-files-found: error
+          retention-days: 90
+      - name: Run preregistered cell 1
+        id: call1
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl --fail --silent http://127.0.0.1:18080/health >/dev/null
+          python -m research.mg02.run_mg021 call --family "$FAMILY" --out "$RUNNER_TEMP/mg021" --index 1
+      - name: Package and verify cumulative checkpoint 1
+        id: checkpoint1
+        if: always() && steps.call1.outcome != 'skipped' && steps.call1.outcome != ''
+        shell: bash
+        run: |
+          set -euo pipefail
+          cp "$RUNNER_TEMP/mg021-model/server.log" "$RUNNER_TEMP/mg021/server.log"
+          python -m research.mg02.run_mg021 checkpoint --family "$FAMILY" --out "$RUNNER_TEMP/mg021" --index 1 --destination "$RUNNER_TEMP/mg021-checkpoints"
+      - name: Publish durable checkpoint 1 before next cell
+        if: always() && steps.checkpoint1.outcome == 'success'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: mg021-${{ matrix.family }}-cell-1-${{ github.run_id }}
+          path: |
+            ${{ runner.temp }}/mg021-checkpoints/checkpoint-1.zip
+            ${{ runner.temp }}/mg021-checkpoints/checkpoint-1.sha256
+          if-no-files-found: error
+          retention-days: 90
+      - name: Run preregistered cell 2
+        id: call2
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl --fail --silent http://127.0.0.1:18080/health >/dev/null
+          python -m research.mg02.run_mg021 call --family "$FAMILY" --out "$RUNNER_TEMP/mg021" --index 2
+      - name: Package and verify cumulative checkpoint 2
+        id: checkpoint2
+        if: always() && steps.call2.outcome != 'skipped' && steps.call2.outcome != ''
+        shell: bash
+        run: |
+          set -euo pipefail
+          cp "$RUNNER_TEMP/mg021-model/server.log" "$RUNNER_TEMP/mg021/server.log"
+          python -m research.mg02.run_mg021 checkpoint --family "$FAMILY" --out "$RUNNER_TEMP/mg021" --index 2 --destination "$RUNNER_TEMP/mg021-checkpoints"
+      - name: Publish durable checkpoint 2 before next cell
+        if: always() && steps.checkpoint2.outcome == 'success'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: mg021-${{ matrix.family }}-cell-2-${{ github.run_id }}
+          path: |
+            ${{ runner.temp }}/mg021-checkpoints/checkpoint-2.zip
+            ${{ runner.temp }}/mg021-checkpoints/checkpoint-2.sha256
+          if-no-files-found: error
+          retention-days: 90
+      - name: Run preregistered cell 3
+        id: call3
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl --fail --silent http://127.0.0.1:18080/health >/dev/null
+          python -m research.mg02.run_mg021 call --family "$FAMILY" --out "$RUNNER_TEMP/mg021" --index 3
+      - name: Package and verify cumulative checkpoint 3
+        id: checkpoint3
+        if: always() && steps.call3.outcome != 'skipped' && steps.call3.outcome != ''
+        shell: bash
+        run: |
+          set -euo pipefail
+          cp "$RUNNER_TEMP/mg021-model/server.log" "$RUNNER_TEMP/mg021/server.log"
+          python -m research.mg02.run_mg021 checkpoint --family "$FAMILY" --out "$RUNNER_TEMP/mg021" --index 3 --destination "$RUNNER_TEMP/mg021-checkpoints"
+      - name: Publish durable checkpoint 3 before next cell
+        if: always() && steps.checkpoint3.outcome == 'success'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: mg021-${{ matrix.family }}-cell-3-${{ github.run_id }}
+          path: |
+            ${{ runner.temp }}/mg021-checkpoints/checkpoint-3.zip
+            ${{ runner.temp }}/mg021-checkpoints/checkpoint-3.sha256
+          if-no-files-found: error
+          retention-days: 90
+      - name: Score frozen family and optional exact native memory followthrough (no inference)
+        id: score
+        shell: bash
+        run: |
+          python -m research.mg02.run_mg021 finish --family "$FAMILY" --out "$RUNNER_TEMP/mg021"
+      - name: Verify final cumulative evidence
+        id: checkpointfinal
+        if: always() && steps.score.outcome != 'skipped' && steps.score.outcome != ''
+        shell: bash
+        run: |
+          set -euo pipefail
+          cp "$RUNNER_TEMP/mg021-model/server.log" "$RUNNER_TEMP/mg021/server.log"
+          python -m research.mg02.run_mg021 checkpoint --family "$FAMILY" --out "$RUNNER_TEMP/mg021" --index 4 --destination "$RUNNER_TEMP/mg021-checkpoints"
+      - name: Publish final family receipt
+        if: always() && steps.checkpointfinal.outcome == 'success'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: mg021-${{ matrix.family }}-final-${{ github.run_id }}
+          path: |
+            ${{ runner.temp }}/mg021-checkpoints/checkpoint-4.zip
+            ${{ runner.temp }}/mg021-checkpoints/checkpoint-4.sha256
+          if-no-files-found: error
+          retention-days: 90
+      - name: Stop isolated model and retain setup diagnostics
+        if: always()
+        shell: bash
+        run: |
+          if test -f "$RUNNER_TEMP/mg021-model/server.pid"; then kill "$(cat "$RUNNER_TEMP/mg021-model/server.pid")" 2>/dev/null || true; fi
+          if test -f "$RUNNER_TEMP/mg021-model/server.log"; then tail -30 "$RUNNER_TEMP/mg021-model/server.log"; fi

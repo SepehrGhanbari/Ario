@@ -1,0 +1,156 @@
+name: MG-02.2 live CPU readiness gate (zero inference)
+on:
+  pull_request:
+    types: [synchronize]
+    paths:
+      - '.github/workflows/ario-mg022-live-gate.yml'
+permissions:
+  contents: read
+concurrency:
+  group: ario-mg022-live-gate-pr632
+  cancel-in-progress: false
+jobs:
+  readiness:
+    # Separate, strictly readiness-only guard. No job or step can invoke the
+    # completion endpoint; a future study requires a separately approved workflow.
+    if: >-
+      github.repository == 'SepehrGhanbari/Ario' &&
+      github.event.pull_request.number == 632 &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.event.pull_request.head.ref == 'research/mg02-native-runtime-pilot-2026-12-30' &&
+      github.run_attempt == 1 &&
+      github.event.pull_request.head.sha == 'e352264dbd320fd4337bec6e88a21996aa1e22a5'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      PYTHONPATH: implementation
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+          fetch-depth: 1
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12'
+      - name: Verify capacity, frozen inputs and offline controls
+        shell: bash
+        run: |
+          set -euo pipefail
+          result="$RUNNER_TEMP/mg022-readiness"
+          mkdir -p "$result"
+          { git rev-parse HEAD; python -V; uname -a; nproc; lscpu; free -b; df -Pk .; cat /proc/meminfo; cat /sys/fs/cgroup/memory.max 2>/dev/null || true; cat /sys/fs/cgroup/memory.current 2>/dev/null || true; } > "$result/runner.txt"
+          python - <<'PY'
+          import pathlib
+          p=pathlib.Path('/proc/meminfo').read_text().splitlines()
+          avail=int(next(x for x in p if x.startswith('MemAvailable:')).split()[1])*1024
+          c=pathlib.Path('/sys/fs/cgroup/memory.max')
+          if c.exists() and c.read_text().strip()!='max':
+              avail=min(avail,int(c.read_text())-int(c.with_name('memory.current').read_text()))
+          assert avail>=8*1024**3, f'Insufficient available runner memory: {avail}'
+          print('Available bytes:',avail)
+          PY
+          test "$(nproc)" -ge 4
+          test "$(df -Pk . | awk 'NR==2 {print $4}')" -ge 7000000
+          python -m pip install --disable-pip-version-check --no-input -r implementation/requirements-research.txt jsonschema==4.26.0
+          python -m pip check
+          python -m pip freeze | sort > "$result/dependencies.txt"
+          python -c 'from research.mg02.mg022_live_gate import frozen; frozen(); print("Frozen manifest, sources, 240 exact wires verified")'
+          # Frozen capture ran on a different filesystem from /. The native
+          # Git observation includes the real, environment-dependent stderr.
+          # Recreate that filesystem boundary, not a fabricated Git response.
+          scratch="/mg022-isolated-$GITHUB_RUN_ID"
+          sudo mkdir "$scratch"
+          sudo mount -t tmpfs -o size=512m,mode=1777 tmpfs "$scratch"
+          stat -c '%d %n' / "$scratch" > "$result/filesystem-boundary.txt"
+          env -u GIT_DISCOVERY_ACROSS_FILESYSTEM LC_ALL=C git -C "$scratch" status --short > "$result/git-status.txt" 2>&1 || test "$?" -eq 128
+          printf 'fatal: not a git repository (or any parent up to mount point /)\nStopping at filesystem boundary (GIT_DISCOVERY_ACROSS_FILESYSTEM not set).\n' > "$result/frozen-git-status.txt"
+          cmp "$result/git-status.txt" "$result/frozen-git-status.txt"
+          export LC_ALL=C
+          unset GIT_DISCOVERY_ACROSS_FILESYSTEM
+          python -m pytest -q --basetemp "$scratch/tests" implementation/research/mg02/test_mg022_native_preflight.py implementation/research/mg02/test_r3.py implementation/research/mg02/test_mg022_live_gate.py | tee "$result/offline-tests.txt"
+          python -m research.mg02.mg022_live_gate --native-root "$scratch" --out "$result/native-replay"
+      - name: Verify exact pinned CPU artifacts
+        shell: bash
+        run: |
+          set -euo pipefail
+          work="$RUNNER_TEMP/mg022-model"
+          result="$RUNNER_TEMP/mg022-readiness"
+          mkdir -p "$work/runtime" "$work/model"
+          cd "$work"
+          curl --fail --silent --show-error --location --max-time 300 --retry 2 -o runtime.tar.gz 'https://github.com/ggml-org/llama.cpp/releases/download/b12644/llama-b12644-bin-ubuntu-x64.tar.gz'
+          echo '7cff30bdd348bd2cf1b999e9323c97491d77dab4f5ce129629f590d75f9e6756  runtime.tar.gz' | sha256sum -c -
+          tar -xzf runtime.tar.gz -C runtime
+          cd "$work/model"
+          base='https://huggingface.co/Qwen/Qwen2.5-7B-Instruct-GGUF/resolve/bb5d59e06d9551d752d08b292a50eb208b07ab1f'
+          for part in 00001 00002; do
+            name="qwen2.5-7b-instruct-q4_k_m-$part-of-00002.gguf"
+            curl --fail --silent --show-error --location --max-time 1200 --retry 2 -o "$name" "$base/$name"
+          done
+          echo 'dfce12e3862a5283ccfb88221b48480e58745165de856439950d0f22590580db  qwen2.5-7b-instruct-q4_k_m-00001-of-00002.gguf' | sha256sum -c -
+          echo '539cf93f78e887edea1c04e2d7d8cdaca9d01dae9c9025bcb8accbe29df3d72a  qwen2.5-7b-instruct-q4_k_m-00002-of-00002.gguf' | sha256sum -c -
+          server="$(find "$work/runtime" -type f -name llama-server -print -quit)"
+          test -n "$server"
+          # The archive is the pre-existing pin. Independently bind the executable
+          # to the exact archive member, then record its actual SHA-256.
+          member="$(tar -tzf "$work/runtime.tar.gz" | grep -E '(^|/)llama-server$')"
+          test "$(printf '%s\n' "$member" | wc -l)" -eq 1
+          test "$(tar -xOzf "$work/runtime.tar.gz" "$member" | sha256sum | cut -d' ' -f1)" = "$(sha256sum "$server" | cut -d' ' -f1)"
+          echo "fb5f06fa827e801f14c82bd32bf7177ff029f50dd85e40e37339f8477dd58787  $server" | sha256sum -c -
+          sha256sum "$work/runtime.tar.gz" "$server" *.gguf > "$result/model-verification.txt"
+          LD_LIBRARY_PATH="$(dirname "$server")" "$server" --version > "$result/server-version.txt" 2>&1
+      - name: Load pinned server without warmup or generation
+        shell: bash
+        run: |
+          set -euo pipefail
+          work="$RUNNER_TEMP/mg022-model"
+          result="$RUNNER_TEMP/mg022-readiness"
+          server="$(find "$work/runtime" -type f -name llama-server -print -quit)"
+          cd "$work/model"
+          export LD_LIBRARY_PATH="$(dirname "$server")"
+          args=(-m qwen2.5-7b-instruct-q4_k_m-00001-of-00002.gguf --host 127.0.0.1 --port 18080 --ctx-size 12288 --parallel 1 --batch-size 256 --ubatch-size 128 --alias mg02-qwen7b --threads 4 --n-gpu-layers 0 --no-warmup)
+          printf '%s\n' "$server" "${args[@]}" > "$result/server-args.txt"
+          nohup "$server" "${args[@]}" > "$result/server.log" 2>&1 < /dev/null &
+          echo $! > "$work/server.pid"
+          for attempt in $(seq 1 300); do
+            if curl --fail --silent --noproxy '*' http://127.0.0.1:18080/health > "$result/initial-health.json"; then
+              ps -o pid,rss,vsz,cmd -p "$(cat "$work/server.pid")" > "$result/server-process.txt"
+              free -b > "$result/memory-loaded.txt"
+              exit 0
+            fi
+            if ! kill -0 "$(cat "$work/server.pid")" 2>/dev/null; then break; fi
+            sleep 2
+          done
+          tail -100 "$result/server.log" || true
+          exit 1
+      - name: Match all 240 live lexer template and tokenizer receipts without generation
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m research.mg02.mg022_live_gate --out "$RUNNER_TEMP/mg022-readiness/live"
+      - name: Stop exact isolated server and retain evidence
+        if: always()
+        shell: bash
+        run: |
+          work="$RUNNER_TEMP/mg022-model"
+          result="$RUNNER_TEMP/mg022-readiness"
+          if test -f "$work/server.pid"; then kill "$(cat "$work/server.pid")" 2>/dev/null || true; fi
+          scratch="/mg022-isolated-$GITHUB_RUN_ID"
+          if mountpoint -q "$scratch"; then sudo umount "$scratch"; fi
+          if test -d "$scratch"; then sudo rmdir "$scratch"; fi
+          if test -f "$result/server.log"; then
+            tail -30 "$result/server.log"
+            if grep -E 'POST[[:space:]]+/(v1/chat/completions|completion|completions)([[:space:]]|$)' "$result/server.log"; then
+              echo 'Unexpected generation route' >&2
+              exit 1
+            fi
+          fi
+      - name: Upload readiness evidence even on failure
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: mg022-readiness-${{ github.run_id }}
+          path: ${{ runner.temp }}/mg022-readiness
+          if-no-files-found: error
+          retention-days: 90

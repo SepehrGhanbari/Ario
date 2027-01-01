@@ -1,0 +1,125 @@
+name: ARIO MG-02.1-R3 preregistered 164-cell CPU study
+on:
+  pull_request:
+    types: [synchronize]
+    paths:
+      - '.github/workflows/ario-mg021-r3.yml'
+permissions:
+  contents: read
+concurrency:
+  group: ario-mg021-r3-pr632
+  cancel-in-progress: false
+jobs:
+  m0:
+    if: >-
+      github.repository == 'SepehrGhanbari/Ario' &&
+      github.event.pull_request.number == 632 &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.event.pull_request.head.ref == 'research/mg02-native-runtime-pilot-2026-12-30' &&
+      github.run_attempt == 1 &&
+      github.event.pull_request.head.sha == '51857c830c9caaddbd98c5cecf4941cc471b4bed'
+    uses: ./.github/workflows/ario-mg021-r3-block.yml
+    with:
+      block: m0
+      count: 5
+      consecutive: 0
+      cohort: ""
+  m1:
+    needs: m0
+    if: needs.m0.outputs.stop == 'false'
+    uses: ./.github/workflows/ario-mg021-r3-block.yml
+    with:
+      block: m1
+      count: 5
+      consecutive: ${{ fromJSON(needs.m0.outputs.consecutive) }}
+      cohort: ${{ needs.m0.outputs.cohort }}
+  m2:
+    needs: m1
+    if: needs.m1.outputs.stop == 'false'
+    uses: ./.github/workflows/ario-mg021-r3-block.yml
+    with:
+      block: m2
+      count: 5
+      consecutive: ${{ fromJSON(needs.m1.outputs.consecutive) }}
+      cohort: ${{ needs.m1.outputs.cohort }}
+  m3:
+    needs: m2
+    if: needs.m2.outputs.stop == 'false'
+    uses: ./.github/workflows/ario-mg021-r3-block.yml
+    with:
+      block: m3
+      count: 5
+      consecutive: ${{ fromJSON(needs.m2.outputs.consecutive) }}
+      cohort: ${{ needs.m2.outputs.cohort }}
+  p0:
+    needs: m3
+    if: needs.m3.outputs.stop == 'false'
+    uses: ./.github/workflows/ario-mg021-r3-block.yml
+    with:
+      block: p0
+      count: 24
+      consecutive: ${{ fromJSON(needs.m3.outputs.consecutive) }}
+      cohort: ${{ needs.m3.outputs.cohort }}
+  c0:
+    needs: p0
+    if: needs.p0.outputs.stop == 'false'
+    uses: ./.github/workflows/ario-mg021-r3-block.yml
+    with:
+      block: c0
+      count: 12
+      consecutive: ${{ fromJSON(needs.p0.outputs.consecutive) }}
+      cohort: ${{ needs.p0.outputs.cohort }}
+  p1:
+    needs: c0
+    if: needs.c0.outputs.stop == 'false'
+    uses: ./.github/workflows/ario-mg021-r3-block.yml
+    with:
+      block: p1
+      count: 24
+      consecutive: ${{ fromJSON(needs.c0.outputs.consecutive) }}
+      cohort: ${{ needs.c0.outputs.cohort }}
+  c1:
+    needs: p1
+    if: needs.p1.outputs.stop == 'false'
+    uses: ./.github/workflows/ario-mg021-r3-block.yml
+    with:
+      block: c1
+      count: 12
+      consecutive: ${{ fromJSON(needs.p1.outputs.consecutive) }}
+      cohort: ${{ needs.p1.outputs.cohort }}
+  p2:
+    needs: c1
+    if: needs.c1.outputs.stop == 'false'
+    uses: ./.github/workflows/ario-mg021-r3-block.yml
+    with:
+      block: p2
+      count: 24
+      consecutive: ${{ fromJSON(needs.c1.outputs.consecutive) }}
+      cohort: ${{ needs.c1.outputs.cohort }}
+  c2:
+    needs: p2
+    if: needs.p2.outputs.stop == 'false'
+    uses: ./.github/workflows/ario-mg021-r3-block.yml
+    with:
+      block: c2
+      count: 12
+      consecutive: ${{ fromJSON(needs.p2.outputs.consecutive) }}
+      cohort: ${{ needs.p2.outputs.cohort }}
+  p3:
+    needs: c2
+    if: needs.c2.outputs.stop == 'false'
+    uses: ./.github/workflows/ario-mg021-r3-block.yml
+    with:
+      block: p3
+      count: 24
+      consecutive: ${{ fromJSON(needs.c2.outputs.consecutive) }}
+      cohort: ${{ needs.c2.outputs.cohort }}
+  c3:
+    needs: p3
+    if: needs.p3.outputs.stop == 'false'
+    uses: ./.github/workflows/ario-mg021-r3-block.yml
+    with:
+      block: c3
+      count: 12
+      consecutive: ${{ fromJSON(needs.p3.outputs.consecutive) }}
+      cohort: ${{ needs.p3.outputs.cohort }}

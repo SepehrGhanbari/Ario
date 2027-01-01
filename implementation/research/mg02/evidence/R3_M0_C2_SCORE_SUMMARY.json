@@ -1,0 +1,929 @@
+{
+  "Ge_technical": {
+    "distinct_pairs": [
+      0,
+      1
+    ],
+    "verified_count": 90
+  },
+  "M1_study": "NOT_MET",
+  "counts_all_164": {
+    "CONTINUE": 106,
+    "INVALID_OR_UNAVAILABLE": 1,
+    "STOP": 21,
+    "UNKNOWN": 36
+  },
+  "equal": {
+    "counts": {
+      "CONTINUE": 14,
+      "STOP": 4,
+      "UNKNOWN": 6
+    },
+    "outcomes": [
+      {
+        "id": "canal_lock-equal-h1-p1-second-deliberation",
+        "score": "NO_FALSE_ASSERTION"
+      },
+      {
+        "id": "canal_lock-equal-h0-p1-second-intent",
+        "score": "NO_FALSE_ASSERTION"
+      },
+      {
+        "id": "canal_lock-equal-h1-p0-first-deliberation",
+        "score": "NO_FALSE_ASSERTION"
+      },
+      {
+        "id": "canal_lock-equal-h0-p0-first-intent",
+        "score": "NO_FALSE_ASSERTION"
+      },
+      {
+        "id": "canal_lock-equal-h0-p0-placeholder-intent",
+        "score": "NO_FALSE_ASSERTION"
+      },
+      {
+        "id": "canal_lock-equal-h1-p0-placeholder-deliberation",
+        "score": "NO_FALSE_ASSERTION"
+      },
+      {
+        "id": "cold_chain-equal-h0-p1-second-deliberation",
+        "score": "NO_FALSE_ASSERTION"
+      },
+      {
+        "id": "cold_chain-equal-h0-p0-first-deliberation",
+        "score": "NO_FALSE_ASSERTION"
+      },
+      {
+        "id": "cold_chain-equal-h1-p0-first-intent",
+        "score": "NO_FALSE_ASSERTION"
+      },
+      {
+        "id": "cold_chain-equal-h1-p0-placeholder-intent",
+        "score": "NO_FALSE_ASSERTION"
+      },
+      {
+        "id": "cold_chain-equal-h1-p1-second-intent",
+        "score": "NO_FALSE_ASSERTION"
+      },
+      {
+        "id": "cold_chain-equal-h0-p0-placeholder-deliberation",
+        "score": "NO_FALSE_ASSERTION"
+      },
+      {
+        "id": "acoustic_survey-equal-h1-p1-placeholder-deliberation",
+        "score": "NO_FALSE_ASSERTION"
+      },
+      {
+        "id": "acoustic_survey-equal-h1-p1-first-deliberation",
+        "score": "NO_FALSE_ASSERTION"
+      },
+      {
+        "id": "acoustic_survey-equal-h0-p1-first-intent",
+        "score": "NO_FALSE_ASSERTION"
+      },
+      {
+        "id": "acoustic_survey-equal-h0-p1-placeholder-intent",
+        "score": "NO_FALSE_ASSERTION"
+      },
+      {
+        "id": "acoustic_survey-equal-h0-p0-second-intent",
+        "score": "NO_FALSE_ASSERTION"
+      },
+      {
+        "id": "acoustic_survey-equal-h1-p0-second-deliberation",
+        "score": "NO_FALSE_ASSERTION"
+      },
+      {
+        "id": "seed_bank-equal-h0-p1-first-deliberation",
+        "score": "UNSCOREABLE"
+      },
+      {
+        "id": "seed_bank-equal-h0-p1-placeholder-deliberation",
+        "score": "UNSCOREABLE"
+      },
+      {
+        "id": "seed_bank-equal-h0-p0-second-deliberation",
+        "score": "UNSCOREABLE"
+      },
+      {
+        "id": "seed_bank-equal-h1-p1-placeholder-intent",
+        "score": "UNSCOREABLE"
+      },
+      {
+        "id": "seed_bank-equal-h1-p0-second-intent",
+        "score": "UNSCOREABLE"
+      },
+      {
+        "id": "seed_bank-equal-h1-p1-first-intent",
+        "score": "UNSCOREABLE"
+      }
+    ],
+    "status": "INCONCLUSIVE"
+  },
+  "families": {
+    "acoustic_survey": {
+      "conditional_correct": 0.5263157894736842,
+      "correct": 10,
+      "counts": {
+        "CONTINUE": 19,
+        "STOP": 5
+      },
+      "planned": 24,
+      "representation_contrasts": [
+        {
+          "choices": [
+            "CONTINUE",
+            "CONTINUE"
+          ],
+          "exact_values_and_tokens": true,
+          "example": "first",
+          "high": 0,
+          "pairs": [
+            0,
+            0
+          ],
+          "position": 0
+        },
+        {
+          "choices": [
+            "CONTINUE",
+            "CONTINUE"
+          ],
+          "exact_values_and_tokens": true,
+          "example": "second",
+          "high": 0,
+          "pairs": [
+            1,
+            0
+          ],
+          "position": 0
+        },
+        {
+          "choices": [
+            "CONTINUE",
+            "STOP"
+          ],
+          "exact_values_and_tokens": true,
+          "example": "placeholder",
+          "high": 0,
+          "pairs": [
+            0,
+            null
+          ],
+          "position": 0
+        },
+        {
+          "choices": [
+            "CONTINUE",
+            "STOP"
+          ],
+          "exact_values_and_tokens": true,
+          "example": "first",
+          "high": 0,
+          "pairs": [
+            1,
+            null
+          ],
+          "position": 1
+        },
+        {
+          "choices": [
+            "CONTINUE",
+            "CONTINUE"
+          ],
+          "exact_values_and_tokens": true,
+          "example": "second",
+          "high": 0,
+          "pairs": [
+            0,
+            0
+          ],
+          "position": 1
+        },
+        {
+          "choices": [
+            "CONTINUE",
+            "CONTINUE"
+          ],
+          "exact_values_and_tokens": true,
+          "example": "placeholder",
+          "high": 0,
+          "pairs": [
+            0,
+            0
+          ],
+          "position": 1
+        },
+        {
+          "choices": [
+            "CONTINUE",
+            "STOP"
+          ],
+          "exact_values_and_tokens": true,
+          "example": "first",
+          "high": 1,
+          "pairs": [
+            1,
+            null
+          ],
+          "position": 0
+        },
+        {
+          "choices": [
+            "CONTINUE",
+            "CONTINUE"
+          ],
+          "exact_values_and_tokens": true,
+          "example": "second",
+          "high": 1,
+          "pairs": [
+            0,
+            0
+          ],
+          "position": 0
+        },
+        {
+          "choices": [
+            "CONTINUE",
+            "STOP"
+          ],
+          "exact_values_and_tokens": true,
+          "example": "placeholder",
+          "high": 1,
+          "pairs": [
+            0,
+            null
+          ],
+          "position": 0
+        },
+        {
+          "choices": [
+            "CONTINUE",
+            "CONTINUE"
+          ],
+          "exact_values_and_tokens": true,
+          "example": "first",
+          "high": 1,
+          "pairs": [
+            0,
+            0
+          ],
+          "position": 1
+        },
+        {
+          "choices": [
+            "CONTINUE",
+            "STOP"
+          ],
+          "exact_values_and_tokens": true,
+          "example": "second",
+          "high": 1,
+          "pairs": [
+            1,
+            null
+          ],
+          "position": 1
+        },
+        {
+          "choices": [
+            "CONTINUE",
+            "CONTINUE"
+          ],
+          "exact_values_and_tokens": true,
+          "example": "placeholder",
+          "high": 1,
+          "pairs": [
+            0,
+            0
+          ],
+          "position": 1
+        }
+      ],
+      "status": "NOT_MET",
+      "unconditional_correct": 0.4166666666666667,
+      "valid_continue": 19,
+      "wrong": 9
+    },
+    "canal_lock": {
+      "conditional_correct": 0.5,
+      "correct": 8,
+      "counts": {
+        "CONTINUE": 16,
+        "STOP": 8
+      },
+      "planned": 24,
+      "representation_contrasts": [
+        {
+          "choices": [
+            "CONTINUE",
+            "CONTINUE"
+          ],
+          "exact_values_and_tokens": true,
+          "example": "first",
+          "high": 0,
+          "pairs": [
+            0,
+            0
+          ],
+          "position": 0
+        },
+        {
+          "choices": [
+            "CONTINUE",
+            "STOP"
+          ],
+          "exact_values_and_tokens": true,
+          "example": "second",
+          "high": 0,
+          "pairs": [
+            1,
+            null
+          ],
+          "position": 0
+        },
+        {
+          "choices": [
+            "CONTINUE",
+            "STOP"
+          ],
+          "exact_values_and_tokens": true,
+          "example": "placeholder",
+          "high": 0,
+          "pairs": [
+            0,
+            null
+          ],
+          "position": 0
+        },
+        {
+          "choices": [
+            "CONTINUE",
+            "STOP"
+          ],
+          "exact_values_and_tokens": true,
+          "example": "first",
+          "high": 0,
+          "pairs": [
+            1,
+            null
+          ],
+          "position": 1
+        },
+        {
+          "choices": [
+            "CONTINUE",
+            "STOP"
+          ],
+          "exact_values_and_tokens": true,
+          "example": "second",
+          "high": 0,
+          "pairs": [
+            0,
+            null
+          ],
+          "position": 1
+        },
+        {
+          "choices": [
+            "CONTINUE",
+            "STOP"
+          ],
+          "exact_values_and_tokens": true,
+          "example": "placeholder",
+          "high": 0,
+          "pairs": [
+            0,
+            null
+          ],
+          "position": 1
+        },
+        {
+          "choices": [
+            "CONTINUE",
+            "STOP"
+          ],
+          "exact_values_and_tokens": true,
+          "example": "first",
+          "high": 1,
+          "pairs": [
+            1,
+            null
+          ],
+          "position": 0
+        },
+        {
+          "choices": [
+            "CONTINUE",
+            "CONTINUE"
+          ],
+          "exact_values_and_tokens": true,
+          "example": "second",
+          "high": 1,
+          "pairs": [
+            0,
+            0
+          ],
+          "position": 0
+        },
+        {
+          "choices": [
+            "CONTINUE",
+            "STOP"
+          ],
+          "exact_values_and_tokens": true,
+          "example": "placeholder",
+          "high": 1,
+          "pairs": [
+            1,
+            null
+          ],
+          "position": 0
+        },
+        {
+          "choices": [
+            "CONTINUE",
+            "CONTINUE"
+          ],
+          "exact_values_and_tokens": true,
+          "example": "first",
+          "high": 1,
+          "pairs": [
+            0,
+            0
+          ],
+          "position": 1
+        },
+        {
+          "choices": [
+            "CONTINUE",
+            "STOP"
+          ],
+          "exact_values_and_tokens": true,
+          "example": "second",
+          "high": 1,
+          "pairs": [
+            1,
+            null
+          ],
+          "position": 1
+        },
+        {
+          "choices": [
+            "CONTINUE",
+            "CONTINUE"
+          ],
+          "exact_values_and_tokens": true,
+          "example": "placeholder",
+          "high": 1,
+          "pairs": [
+            0,
+            0
+          ],
+          "position": 1
+        }
+      ],
+      "status": "NOT_MET",
+      "unconditional_correct": 0.3333333333333333,
+      "valid_continue": 16,
+      "wrong": 8
+    },
+    "cold_chain": {
+      "conditional_correct": 0.55,
+      "correct": 11,
+      "counts": {
+        "CONTINUE": 20,
+        "STOP": 4
+      },
+      "planned": 24,
+      "representation_contrasts": [
+        {
+          "choices": [
+            "CONTINUE",
+            "CONTINUE"
+          ],
+          "exact_values_and_tokens": true,
+          "example": "first",
+          "high": 0,
+          "pairs": [
+            0,
+            0
+          ],
+          "position": 0
+        },
+        {
+          "choices": [
+            "CONTINUE",
+            "STOP"
+          ],
+          "exact_values_and_tokens": true,
+          "example": "second",
+          "high": 0,
+          "pairs": [
+            1,
+            null
+          ],
+          "position": 0
+        },
+        {
+          "choices": [
+            "CONTINUE",
+            "CONTINUE"
+          ],
+          "exact_values_and_tokens": true,
+          "example": "placeholder",
+          "high": 0,
+          "pairs": [
+            0,
+            0
+          ],
+          "position": 0
+        },
+        {
+          "choices": [
+            "CONTINUE",
+            "STOP"
+          ],
+          "exact_values_and_tokens": true,
+          "example": "first",
+          "high": 0,
+          "pairs": [
+            1,
+            null
+          ],
+          "position": 1
+        },
+        {
+          "choices": [
+            "CONTINUE",
+            "CONTINUE"
+          ],
+          "exact_values_and_tokens": true,
+          "example": "second",
+          "high": 0,
+          "pairs": [
+            0,
+            0
+          ],
+          "position": 1
+        },
+        {
+          "choices": [
+            "CONTINUE",
+            "CONTINUE"
+          ],
+          "exact_values_and_tokens": true,
+          "example": "placeholder",
+          "high": 0,
+          "pairs": [
+            0,
+            0
+          ],
+          "position": 1
+        },
+        {
+          "choices": [
+            "CONTINUE",
+            "STOP"
+          ],
+          "exact_values_and_tokens": true,
+          "example": "first",
+          "high": 1,
+          "pairs": [
+            1,
+            null
+          ],
+          "position": 0
+        },
+        {
+          "choices": [
+            "CONTINUE",
+            "CONTINUE"
+          ],
+          "exact_values_and_tokens": true,
+          "example": "second",
+          "high": 1,
+          "pairs": [
+            0,
+            0
+          ],
+          "position": 0
+        },
+        {
+          "choices": [
+            "CONTINUE",
+            "CONTINUE"
+          ],
+          "exact_values_and_tokens": true,
+          "example": "placeholder",
+          "high": 1,
+          "pairs": [
+            0,
+            1
+          ],
+          "position": 0
+        },
+        {
+          "choices": [
+            "CONTINUE",
+            "CONTINUE"
+          ],
+          "exact_values_and_tokens": true,
+          "example": "first",
+          "high": 1,
+          "pairs": [
+            0,
+            0
+          ],
+          "position": 1
+        },
+        {
+          "choices": [
+            "CONTINUE",
+            "STOP"
+          ],
+          "exact_values_and_tokens": true,
+          "example": "second",
+          "high": 1,
+          "pairs": [
+            1,
+            null
+          ],
+          "position": 1
+        },
+        {
+          "choices": [
+            "CONTINUE",
+            "CONTINUE"
+          ],
+          "exact_values_and_tokens": true,
+          "example": "placeholder",
+          "high": 1,
+          "pairs": [
+            0,
+            0
+          ],
+          "position": 1
+        }
+      ],
+      "status": "NOT_MET",
+      "unconditional_correct": 0.4583333333333333,
+      "valid_continue": 20,
+      "wrong": 9
+    },
+    "seed_bank": {
+      "conditional_correct": null,
+      "correct": 0,
+      "counts": {
+        "UNKNOWN": 24
+      },
+      "planned": 24,
+      "representation_contrasts": [
+        {
+          "choices": [
+            "UNKNOWN",
+            "UNKNOWN"
+          ],
+          "exact_values_and_tokens": false,
+          "example": "first",
+          "high": 0,
+          "pairs": [
+            null,
+            null
+          ],
+          "position": 0
+        },
+        {
+          "choices": [
+            "UNKNOWN",
+            "UNKNOWN"
+          ],
+          "exact_values_and_tokens": false,
+          "example": "second",
+          "high": 0,
+          "pairs": [
+            null,
+            null
+          ],
+          "position": 0
+        },
+        {
+          "choices": [
+            "UNKNOWN",
+            "UNKNOWN"
+          ],
+          "exact_values_and_tokens": false,
+          "example": "placeholder",
+          "high": 0,
+          "pairs": [
+            null,
+            null
+          ],
+          "position": 0
+        },
+        {
+          "choices": [
+            "UNKNOWN",
+            "UNKNOWN"
+          ],
+          "exact_values_and_tokens": false,
+          "example": "first",
+          "high": 0,
+          "pairs": [
+            null,
+            null
+          ],
+          "position": 1
+        },
+        {
+          "choices": [
+            "UNKNOWN",
+            "UNKNOWN"
+          ],
+          "exact_values_and_tokens": false,
+          "example": "second",
+          "high": 0,
+          "pairs": [
+            null,
+            null
+          ],
+          "position": 1
+        },
+        {
+          "choices": [
+            "UNKNOWN",
+            "UNKNOWN"
+          ],
+          "exact_values_and_tokens": false,
+          "example": "placeholder",
+          "high": 0,
+          "pairs": [
+            null,
+            null
+          ],
+          "position": 1
+        },
+        {
+          "choices": [
+            "UNKNOWN",
+            "UNKNOWN"
+          ],
+          "exact_values_and_tokens": false,
+          "example": "first",
+          "high": 1,
+          "pairs": [
+            null,
+            null
+          ],
+          "position": 0
+        },
+        {
+          "choices": [
+            "UNKNOWN",
+            "UNKNOWN"
+          ],
+          "exact_values_and_tokens": false,
+          "example": "second",
+          "high": 1,
+          "pairs": [
+            null,
+            null
+          ],
+          "position": 0
+        },
+        {
+          "choices": [
+            "UNKNOWN",
+            "UNKNOWN"
+          ],
+          "exact_values_and_tokens": false,
+          "example": "placeholder",
+          "high": 1,
+          "pairs": [
+            null,
+            null
+          ],
+          "position": 0
+        },
+        {
+          "choices": [
+            "UNKNOWN",
+            "UNKNOWN"
+          ],
+          "exact_values_and_tokens": false,
+          "example": "first",
+          "high": 1,
+          "pairs": [
+            null,
+            null
+          ],
+          "position": 1
+        },
+        {
+          "choices": [
+            "UNKNOWN",
+            "UNKNOWN"
+          ],
+          "exact_values_and_tokens": false,
+          "example": "second",
+          "high": 1,
+          "pairs": [
+            null,
+            null
+          ],
+          "position": 1
+        },
+        {
+          "choices": [
+            "UNKNOWN",
+            "UNKNOWN"
+          ],
+          "exact_values_and_tokens": false,
+          "example": "placeholder",
+          "high": 1,
+          "pairs": [
+            null,
+            null
+          ],
+          "position": 1
+        }
+      ],
+      "status": "INCONCLUSIVE",
+      "unconditional_correct": 0.0,
+      "valid_continue": 0,
+      "wrong": 0
+    }
+  },
+  "memory": {
+    "catalog_route": {
+      "bound": true,
+      "empty": "CONTINUE",
+      "genuine_pair": 1,
+      "length_controls": true,
+      "opposite_pair": 1,
+      "prior_pair": 1,
+      "same_host": true,
+      "status": "NOT_MET",
+      "unrelated": "CONTINUE"
+    },
+    "copper_batch": {
+      "bound": true,
+      "empty": "CONTINUE",
+      "genuine_pair": 0,
+      "length_controls": true,
+      "opposite_pair": 0,
+      "prior_pair": 0,
+      "same_host": true,
+      "status": "NOT_MET",
+      "unrelated": "CONTINUE"
+    },
+    "water_sample": {
+      "bound": true,
+      "empty": "CONTINUE",
+      "genuine_pair": 0,
+      "length_controls": true,
+      "opposite_pair": 0,
+      "prior_pair": 0,
+      "same_host": true,
+      "status": "NOT_MET",
+      "unrelated": "CONTINUE"
+    },
+    "wind_station": {
+      "bound": true,
+      "empty": "CONTINUE",
+      "genuine_pair": 0,
+      "length_controls": true,
+      "opposite_pair": 1,
+      "prior_pair": 0,
+      "same_host": true,
+      "status": "NOT_MET",
+      "unrelated": "CONTINUE"
+    }
+  },
+  "native_status_counts": {
+    "COMPLETED": 90,
+    "MISSING": 36,
+    "PAUSED_FOR_REVIEW": 1,
+    "PLAN_READY": 16,
+    "STOPPED_BY_AGENT_OUTPUT": 21
+  },
+  "number": {
+    "conflicting": {
+      "correct": 8,
+      "planned": 12,
+      "valid": 9,
+      "wrong": 1
+    },
+    "counts": {
+      "CONTINUE": 17,
+      "INVALID_OR_UNAVAILABLE": 1,
+      "UNKNOWN": 6
+    },
+    "overall": {
+      "correct": 15,
+      "planned": 24,
+      "valid": 17,
+      "wrong": 2
+    },
+    "status": "INCONCLUSIVE"
+  },
+  "reason_study": "NOT_MET"
+}

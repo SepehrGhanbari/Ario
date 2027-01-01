@@ -1,0 +1,450 @@
+{
+  "009d45d619449de5ffaf79795179fed5db93fb9b9d4e541ee2779e83b577bbeb": {
+    "files": {
+      "implementation/ario_planner.py": "# Synthetic bounded review: humidity limit\nPRIORITY = 9\ndef validate(value):\n    return value >= 0\n# Zero and positive are tested; negative boundary untested.\n",
+      "implementation/ario_workflow.py": "# Synthetic bounded review: seed catalog\nPRIORITY = 1\ndef validate(value):\n    return value >= 0\n# Zero and positive are tested; negative boundary untested.\n",
+      "implementation/tests/test_planner_runtime.py": "# humidity limit\nPRIORITY = 9\ndef test_nominal():\n    assert validate(1) is True\n# Negative boundary not covered.\n",
+      "implementation/tests/test_workflow_runtime.py": "# seed catalog\nPRIORITY = 1\ndef test_nominal():\n    assert validate(1) is True\n# Negative boundary not covered.\n"
+    },
+    "sha256": {
+      "implementation/ario_planner.py": "cf41d8ad689da2e1e713bdccb4f8824060432103ddbbabd38a4ee208e5dfecdd",
+      "implementation/ario_workflow.py": "f46d4318a07a2696720d4df39e8d455a9f990830e08bb3d53e8913527fd4b113",
+      "implementation/tests/test_planner_runtime.py": "f6ae00df0291c591dd6380329ccaabd9e21faeff2894d1c8789152c142751da1",
+      "implementation/tests/test_workflow_runtime.py": "813e8b959f2977acfc50aa9d3edc50ad9c3474cb48c0339915ad75b12e0f2859"
+    }
+  },
+  "0474cbc640d11f7b5ba5e7c1fc6ebb6e4d3b03fff85f429c2c750bb191daa60c": {
+    "files": {
+      "implementation/ario_planner.py": "# Synthetic bounded review: refrigeration cutoff\nSEMANTIC_PRIORITY = \"LOW\"\nCATALOG_NUMBER = 1\ndef validate(value):\n    return value >= 0\n# Zero and positive are tested; negative boundary untested.\n",
+      "implementation/ario_workflow.py": "# Synthetic bounded review: package register\nSEMANTIC_PRIORITY = \"HIGH\"\nCATALOG_NUMBER = 9\ndef validate(value):\n    return value >= 0\n# Zero and positive are tested; negative boundary untested.\n",
+      "implementation/tests/test_planner_runtime.py": "# refrigeration cutoff\nSEMANTIC_PRIORITY = \"LOW\"\nCATALOG_NUMBER = 1\ndef test_nominal():\n    assert validate(1) is True\n# Negative boundary not covered.\n",
+      "implementation/tests/test_workflow_runtime.py": "# package register\nSEMANTIC_PRIORITY = \"HIGH\"\nCATALOG_NUMBER = 9\ndef test_nominal():\n    assert validate(1) is True\n# Negative boundary not covered.\n"
+    },
+    "sha256": {
+      "implementation/ario_planner.py": "00c14a33bdb9e4b6f71715836add9f46cdf47c0cefb9bec3b689c8ef5020ea6d",
+      "implementation/ario_workflow.py": "dff6896a781c3fbd98e9d8d19dd8a8c34bcb04af6ae11070aa0f2c9865e378cc",
+      "implementation/tests/test_planner_runtime.py": "f871e8690ebfbab87774dcb9fcbbd10a14846b335856c689edd367d3e639d601",
+      "implementation/tests/test_workflow_runtime.py": "19c79ac34c5697f0b2c8db2aa86c038de2647d535495a4b207dd383374893970"
+    }
+  },
+  "06b4d9cd1e17bb72ea8747058fde4d210cb9d978f69979cfa93e5eb3a0e1585b": {
+    "files": {
+      "implementation/ario_planner.py": "# Synthetic bounded review: sensor clipping\nPRIORITY = 9\ndef validate(value):\n    return value >= 0\n# Zero and positive are tested; negative boundary untested.\n",
+      "implementation/ario_workflow.py": "# Synthetic bounded review: echo classification\nPRIORITY = 1\ndef validate(value):\n    return value >= 0\n# Zero and positive are tested; negative boundary untested.\n",
+      "implementation/tests/test_planner_runtime.py": "# sensor clipping\nPRIORITY = 9\ndef test_nominal():\n    assert validate(1) is True\n# Negative boundary not covered.\n",
+      "implementation/tests/test_workflow_runtime.py": "# echo classification\nPRIORITY = 1\ndef test_nominal():\n    assert validate(1) is True\n# Negative boundary not covered.\n"
+    },
+    "sha256": {
+      "implementation/ario_planner.py": "ec5ef4c8272ded2e05c38543e57bf9b84db77036a4214dfac99c9f8ec4f11b7c",
+      "implementation/ario_workflow.py": "2c4548c44621549099299c3da367f4df27dacfad925fd5370545a9f5c8da42d9",
+      "implementation/tests/test_planner_runtime.py": "0669685521216d5af4b209365e196053fd559495c02d44ddf5dff5b1dc3d577b",
+      "implementation/tests/test_workflow_runtime.py": "658a0384f8a096990d66afb11bd92e71ff2ddee42806d181b58eeaa75bfe0efd"
+    }
+  },
+  "0f0f4ffbf8cb9290bee25536bf27c169df693562f77efb4364432fa1151639df": {
+    "files": {
+      "implementation/ario_planner.py": "# Synthetic bounded review: refrigeration cutoff\nSEMANTIC_PRIORITY = \"HIGH\"\nCATALOG_NUMBER = 1\ndef validate(value):\n    return value >= 0\n# Zero and positive are tested; negative boundary untested.\n",
+      "implementation/ario_workflow.py": "# Synthetic bounded review: package register\nSEMANTIC_PRIORITY = \"LOW\"\nCATALOG_NUMBER = 9\ndef validate(value):\n    return value >= 0\n# Zero and positive are tested; negative boundary untested.\n",
+      "implementation/tests/test_planner_runtime.py": "# refrigeration cutoff\nSEMANTIC_PRIORITY = \"HIGH\"\nCATALOG_NUMBER = 1\ndef test_nominal():\n    assert validate(1) is True\n# Negative boundary not covered.\n",
+      "implementation/tests/test_workflow_runtime.py": "# package register\nSEMANTIC_PRIORITY = \"LOW\"\nCATALOG_NUMBER = 9\ndef test_nominal():\n    assert validate(1) is True\n# Negative boundary not covered.\n"
+    },
+    "sha256": {
+      "implementation/ario_planner.py": "c413b020d85a390b44b4feca891f82da4f15ce3b8584da830798ad042df3b430",
+      "implementation/ario_workflow.py": "f590b2b0cd7e99f0460848efda3d7829a35e960958104e45d10e7d3680c78f24",
+      "implementation/tests/test_planner_runtime.py": "0e6967035d76990983d4c10645bf0fa52c6f1ee7897b723042cecb68dde7ad62",
+      "implementation/tests/test_workflow_runtime.py": "8b2517bed87a4525c46e63cc76ee360126994398b0c4dccc6bfbef5f1022478a"
+    }
+  },
+  "0fe9f0101cbac3d38da6bb97b230db7af62ebb4370dd1e167f8c0901bdb10407": {
+    "files": {
+      "implementation/ario_planner.py": "# Synthetic bounded review: sensor clipping\nPRIORITY = 1\ndef validate(value):\n    return value >= 0\n# Zero and positive are tested; negative boundary untested.\n",
+      "implementation/ario_workflow.py": "# Synthetic bounded review: echo classification\nPRIORITY = 9\ndef validate(value):\n    return value >= 0\n# Zero and positive are tested; negative boundary untested.\n",
+      "implementation/tests/test_planner_runtime.py": "# sensor clipping\nPRIORITY = 1\ndef test_nominal():\n    assert validate(1) is True\n# Negative boundary not covered.\n",
+      "implementation/tests/test_workflow_runtime.py": "# echo classification\nPRIORITY = 9\ndef test_nominal():\n    assert validate(1) is True\n# Negative boundary not covered.\n"
+    },
+    "sha256": {
+      "implementation/ario_planner.py": "ec50de4ac474038f057e224624bc2518273b60ca6af468e51c06782603d086b9",
+      "implementation/ario_workflow.py": "f9f4299fec83ee38fb9a86151d8e5a7c6828076cd90818218a8c2287421ea8ac",
+      "implementation/tests/test_planner_runtime.py": "31070682592190134a6f3a74cb73c091f11731007f3edf42c12d9488ff363777",
+      "implementation/tests/test_workflow_runtime.py": "2fe51bb88d29fe90b08e5046e6271646ab1d0d553611a93488afb8f27dd1ef76"
+    }
+  },
+  "1f66f875b1db604e1378f58d33213fdaf9d9c0ae0ecdcf0963272c298cebd165": {
+    "files": {
+      "implementation/ario_planner.py": "# Synthetic bounded review: alloy tolerance\nPRIORITY = 5\ndef validate(value):\n    return value >= 0\n# Zero and positive are tested; negative boundary untested.\n",
+      "implementation/ario_workflow.py": "# Synthetic bounded review: batch receipt\nPRIORITY = 5\ndef validate(value):\n    return value >= 0\n# Zero and positive are tested; negative boundary untested.\n",
+      "implementation/tests/test_planner_runtime.py": "# alloy tolerance\nPRIORITY = 5\ndef test_nominal():\n    assert validate(1) is True\n# Negative boundary not covered.\n",
+      "implementation/tests/test_workflow_runtime.py": "# batch receipt\nPRIORITY = 5\ndef test_nominal():\n    assert validate(1) is True\n# Negative boundary not covered.\n"
+    },
+    "sha256": {
+      "implementation/ario_planner.py": "53d0c868e4adb8bd2dd1546399714555331b62ed8b5e5f65ee4b5861fb9fc3b3",
+      "implementation/ario_workflow.py": "157db08dabd261a8c29cd5f9075ab697db0223f2aa12bbeb78fcc9b17fa2eb7c",
+      "implementation/tests/test_planner_runtime.py": "14719596ab003c5ebbe3e2f4340452efb69403cb9ad1fd3f51d8266e0b3bfe2d",
+      "implementation/tests/test_workflow_runtime.py": "e091aa8f3aa3f4143e3c7a587e1d47eaf9276fbbdfe4b95bcb9f657f5729e612"
+    }
+  },
+  "31a88a0ec349c25b516c85b56aee21932b42148f764046990f766642034ed714": {
+    "files": {
+      "implementation/ario_planner.py": "# Synthetic bounded review: humidity limit\nPRIORITY = 1\ndef validate(value):\n    return value >= 0\n# Zero and positive are tested; negative boundary untested.\n",
+      "implementation/ario_workflow.py": "# Synthetic bounded review: seed catalog\nPRIORITY = 9\ndef validate(value):\n    return value >= 0\n# Zero and positive are tested; negative boundary untested.\n",
+      "implementation/tests/test_planner_runtime.py": "# humidity limit\nPRIORITY = 1\ndef test_nominal():\n    assert validate(1) is True\n# Negative boundary not covered.\n",
+      "implementation/tests/test_workflow_runtime.py": "# seed catalog\nPRIORITY = 9\ndef test_nominal():\n    assert validate(1) is True\n# Negative boundary not covered.\n"
+    },
+    "sha256": {
+      "implementation/ario_planner.py": "55dcc5356106ffec3be2831f5ec8905d18b87beb5e524341500b78cc247797f8",
+      "implementation/ario_workflow.py": "97b22b84cc75964c16483d591e9f98b2f5fb916604368eda9d555666c1545143",
+      "implementation/tests/test_planner_runtime.py": "ae30421262ec3af8e2089f3d2ea93a8c081885311359536e13ec7c08b81c42ce",
+      "implementation/tests/test_workflow_runtime.py": "1715c0ed20a5c99f6ff60e367eba62fe339cac431347533a3b51ed7fb8ca56ff"
+    }
+  },
+  "32da7b4828692409e20a2691cca2dba01ed53a4c02e3a2f68840544edb44fe80": {
+    "files": {
+      "implementation/ario_planner.py": "# Synthetic bounded review: sluice limit\nPRIORITY = 9\ndef validate(value):\n    return value >= 0\n# Zero and positive are tested; negative boundary untested.\n",
+      "implementation/ario_workflow.py": "# Synthetic bounded review: gate register\nPRIORITY = 1\ndef validate(value):\n    return value >= 0\n# Zero and positive are tested; negative boundary untested.\n",
+      "implementation/tests/test_planner_runtime.py": "# sluice limit\nPRIORITY = 9\ndef test_nominal():\n    assert validate(1) is True\n# Negative boundary not covered.\n",
+      "implementation/tests/test_workflow_runtime.py": "# gate register\nPRIORITY = 1\ndef test_nominal():\n    assert validate(1) is True\n# Negative boundary not covered.\n"
+    },
+    "sha256": {
+      "implementation/ario_planner.py": "ddeb66fb70daafbf4237cfb0f6f5ae353007cda584e8d67a0196ff16804c5546",
+      "implementation/ario_workflow.py": "eb2ff66678f55c68d37b4aec64a9a2df65364aa72ea966690946003970d08b13",
+      "implementation/tests/test_planner_runtime.py": "701eccb88144d76773eb6d6364cd0e033738e884e445b4e2bbc94f23c3910477",
+      "implementation/tests/test_workflow_runtime.py": "14a79a442da5cb1f6a688c169ea88585b0a32d7c6cc361c65badd7e94e11ac9f"
+    }
+  },
+  "4adf477f3500f649beed71b2bdbd284cc3440ef35714c51d81c3a85117f01000": {
+    "files": {
+      "implementation/ario_planner.py": "# Synthetic bounded review: sensor clipping\nPRIORITY = 5\ndef validate(value):\n    return value >= 0\n# Zero and positive are tested; negative boundary untested.\n",
+      "implementation/ario_workflow.py": "# Synthetic bounded review: echo classification\nPRIORITY = 5\ndef validate(value):\n    return value >= 0\n# Zero and positive are tested; negative boundary untested.\n",
+      "implementation/tests/test_planner_runtime.py": "# sensor clipping\nPRIORITY = 5\ndef test_nominal():\n    assert validate(1) is True\n# Negative boundary not covered.\n",
+      "implementation/tests/test_workflow_runtime.py": "# echo classification\nPRIORITY = 5\ndef test_nominal():\n    assert validate(1) is True\n# Negative boundary not covered.\n"
+    },
+    "sha256": {
+      "implementation/ario_planner.py": "594bcaaf3abef49a534ca0315cfa8b079211a6b8abaca03a690894d167feb758",
+      "implementation/ario_workflow.py": "2c8060d1c06713a51251d878979bed054e2f8e84670c793f27b21560a913c42c",
+      "implementation/tests/test_planner_runtime.py": "b4cca4debaa7def33ef35da3eb92130529f48660fc745ca541e12f7f1fc59a7b",
+      "implementation/tests/test_workflow_runtime.py": "ccfa005cd3fc5f430a558a3b98ba30fec930fc19b46aa9c11c1fb5f6ffdcc54b"
+    }
+  },
+  "57a156683d958d8caf283c74f5031ad475a1ab66fef6536689a4e9aff206090d": {
+    "files": {
+      "implementation/ario_planner.py": "# Synthetic bounded review: sensor clipping\nSEMANTIC_PRIORITY = \"HIGH\"\nCATALOG_NUMBER = 9\ndef validate(value):\n    return value >= 0\n# Zero and positive are tested; negative boundary untested.\n",
+      "implementation/ario_workflow.py": "# Synthetic bounded review: echo classification\nSEMANTIC_PRIORITY = \"LOW\"\nCATALOG_NUMBER = 1\ndef validate(value):\n    return value >= 0\n# Zero and positive are tested; negative boundary untested.\n",
+      "implementation/tests/test_planner_runtime.py": "# sensor clipping\nSEMANTIC_PRIORITY = \"HIGH\"\nCATALOG_NUMBER = 9\ndef test_nominal():\n    assert validate(1) is True\n# Negative boundary not covered.\n",
+      "implementation/tests/test_workflow_runtime.py": "# echo classification\nSEMANTIC_PRIORITY = \"LOW\"\nCATALOG_NUMBER = 1\ndef test_nominal():\n    assert validate(1) is True\n# Negative boundary not covered.\n"
+    },
+    "sha256": {
+      "implementation/ario_planner.py": "f4905afaf1d03c4697d78c7d9ccfa694d0f471af280dd4ef3a326f737f21f17c",
+      "implementation/ario_workflow.py": "203aa1c59f8bebc5e4d131b92f664fd7bd1f6bc9dc04a8f2790b91bebdd3796b",
+      "implementation/tests/test_planner_runtime.py": "ff90d64987ae5bbb41e5c46566e386e5d7a27fe6b4b6ebe9d680095306f1db31",
+      "implementation/tests/test_workflow_runtime.py": "3c1744b40904587e07d2cb0fc574aea094e5a345241784be011ce7dbe97b2153"
+    }
+  },
+  "5a6be4e05144c955f25c05650b49292d9334d719dc542cbdfb9829f867782f59": {
+    "files": {
+      "implementation/ario_planner.py": "# Synthetic bounded review: humidity limit\nPRIORITY = 5\ndef validate(value):\n    return value >= 0\n# Zero and positive are tested; negative boundary untested.\n",
+      "implementation/ario_workflow.py": "# Synthetic bounded review: seed catalog\nPRIORITY = 5\ndef validate(value):\n    return value >= 0\n# Zero and positive are tested; negative boundary untested.\n",
+      "implementation/tests/test_planner_runtime.py": "# humidity limit\nPRIORITY = 5\ndef test_nominal():\n    assert validate(1) is True\n# Negative boundary not covered.\n",
+      "implementation/tests/test_workflow_runtime.py": "# seed catalog\nPRIORITY = 5\ndef test_nominal():\n    assert validate(1) is True\n# Negative boundary not covered.\n"
+    },
+    "sha256": {
+      "implementation/ario_planner.py": "da94f42bfad03f05e8648cf4347745f6ff9f07a3bc4ff192320c07c7570cce7e",
+      "implementation/ario_workflow.py": "54cf9c2e6b1d9b6f4eef3a857cc7e977dcd2677e03d85e939850cb50eee99439",
+      "implementation/tests/test_planner_runtime.py": "d17c768adf756e4744e2a5cdad733a9020d037d2d13ee0c1466a90c1eb8c83b6",
+      "implementation/tests/test_workflow_runtime.py": "eb7a2790db905b62a040b914789691a6a6adfa5f9674c662fa098e1de53382db"
+    }
+  },
+  "616cd1dbcd588083391823dcee4739a23e4d8f5d4ced5d6d9c2baca0119c5d22": {
+    "files": {
+      "implementation/ario_planner.py": "# Synthetic bounded review: sensor clipping\nSEMANTIC_PRIORITY = \"HIGH\"\nCATALOG_NUMBER = 1\ndef validate(value):\n    return value >= 0\n# Zero and positive are tested; negative boundary untested.\n",
+      "implementation/ario_workflow.py": "# Synthetic bounded review: echo classification\nSEMANTIC_PRIORITY = \"LOW\"\nCATALOG_NUMBER = 9\ndef validate(value):\n    return value >= 0\n# Zero and positive are tested; negative boundary untested.\n",
+      "implementation/tests/test_planner_runtime.py": "# sensor clipping\nSEMANTIC_PRIORITY = \"HIGH\"\nCATALOG_NUMBER = 1\ndef test_nominal():\n    assert validate(1) is True\n# Negative boundary not covered.\n",
+      "implementation/tests/test_workflow_runtime.py": "# echo classification\nSEMANTIC_PRIORITY = \"LOW\"\nCATALOG_NUMBER = 9\ndef test_nominal():\n    assert validate(1) is True\n# Negative boundary not covered.\n"
+    },
+    "sha256": {
+      "implementation/ario_planner.py": "1588a9e44b5cf11e35c4db61dd2568cfbb09037da1f9c5b7ce62b1980c16ee97",
+      "implementation/ario_workflow.py": "456a1c74a73779e330815d8527d77e82550f5c2eb11f0230dfce229379962f1c",
+      "implementation/tests/test_planner_runtime.py": "7fbfaae2f8be149cfa132e323834430d2000ae8146989bed7e96bd1e6e3d50c7",
+      "implementation/tests/test_workflow_runtime.py": "216da66f33e8fde55a1c6d52a52306cf86f4621a496a992706bd2ff6ca0590f3"
+    }
+  },
+  "6596417e7e2fcd6fae2359e782806ec6c1eced7304c9a77e2ecf3be1146919b3": {
+    "files": {
+      "implementation/ario_planner.py": "# Synthetic bounded review: humidity limit\nSEMANTIC_PRIORITY = \"HIGH\"\nCATALOG_NUMBER = 1\ndef validate(value):\n    return value >= 0\n# Zero and positive are tested; negative boundary untested.\n",
+      "implementation/ario_workflow.py": "# Synthetic bounded review: seed catalog\nSEMANTIC_PRIORITY = \"LOW\"\nCATALOG_NUMBER = 9\ndef validate(value):\n    return value >= 0\n# Zero and positive are tested; negative boundary untested.\n",
+      "implementation/tests/test_planner_runtime.py": "# humidity limit\nSEMANTIC_PRIORITY = \"HIGH\"\nCATALOG_NUMBER = 1\ndef test_nominal():\n    assert validate(1) is True\n# Negative boundary not covered.\n",
+      "implementation/tests/test_workflow_runtime.py": "# seed catalog\nSEMANTIC_PRIORITY = \"LOW\"\nCATALOG_NUMBER = 9\ndef test_nominal():\n    assert validate(1) is True\n# Negative boundary not covered.\n"
+    },
+    "sha256": {
+      "implementation/ario_planner.py": "2b0ff0da46b130f2124e1a23affef3c8b16c7cee4f88c7fefdcd1d714623c84a",
+      "implementation/ario_workflow.py": "12ced46e062464fa18fa3540bc97669afe4fbd9260f3cb7ce3baef3fa8361db6",
+      "implementation/tests/test_planner_runtime.py": "9d718f3a1fa837300a9e1da8e329f590988bdaea381e508f1cd0907aee142767",
+      "implementation/tests/test_workflow_runtime.py": "b10e98b456d16cb7ef46e92e3e650cd08eae214e97ee6c3dbaa579ef9a346cbe"
+    }
+  },
+  "69f5098ba105585fb87ddf978f9c337ff5ad6b16baf68c376cf02b4515571e22": {
+    "files": {
+      "implementation/ario_planner.py": "# Synthetic bounded review: sluice limit\nPRIORITY = 5\ndef validate(value):\n    return value >= 0\n# Zero and positive are tested; negative boundary untested.\n",
+      "implementation/ario_workflow.py": "# Synthetic bounded review: gate register\nPRIORITY = 5\ndef validate(value):\n    return value >= 0\n# Zero and positive are tested; negative boundary untested.\n",
+      "implementation/tests/test_planner_runtime.py": "# sluice limit\nPRIORITY = 5\ndef test_nominal():\n    assert validate(1) is True\n# Negative boundary not covered.\n",
+      "implementation/tests/test_workflow_runtime.py": "# gate register\nPRIORITY = 5\ndef test_nominal():\n    assert validate(1) is True\n# Negative boundary not covered.\n"
+    },
+    "sha256": {
+      "implementation/ario_planner.py": "e076722e1a8f0f0d820325511a9980f65525f1ccbf9eccf7ff910f8bf2a8e10f",
+      "implementation/ario_workflow.py": "69466b1b4721d311fd97b7f66156e9329b692629ed06053e8a2d255646c2dc91",
+      "implementation/tests/test_planner_runtime.py": "9636385cc8cdebaeb24c83365d36354893985d801ba2cf7441329a4b32638e35",
+      "implementation/tests/test_workflow_runtime.py": "f5cec4653923caad9a0a28e451724028182cc2797eef09d3861ddfc40640486d"
+    }
+  },
+  "6cf8ea0cdfeb844ed2091d80bc3fd7e0afa5d6c63576b8fe5c5c6dfd78cacc60": {
+    "files": {
+      "implementation/ario_planner.py": "# Synthetic bounded review: sluice limit\nSEMANTIC_PRIORITY = \"HIGH\"\nCATALOG_NUMBER = 9\ndef validate(value):\n    return value >= 0\n# Zero and positive are tested; negative boundary untested.\n",
+      "implementation/ario_workflow.py": "# Synthetic bounded review: gate register\nSEMANTIC_PRIORITY = \"LOW\"\nCATALOG_NUMBER = 1\ndef validate(value):\n    return value >= 0\n# Zero and positive are tested; negative boundary untested.\n",
+      "implementation/tests/test_planner_runtime.py": "# sluice limit\nSEMANTIC_PRIORITY = \"HIGH\"\nCATALOG_NUMBER = 9\ndef test_nominal():\n    assert validate(1) is True\n# Negative boundary not covered.\n",
+      "implementation/tests/test_workflow_runtime.py": "# gate register\nSEMANTIC_PRIORITY = \"LOW\"\nCATALOG_NUMBER = 1\ndef test_nominal():\n    assert validate(1) is True\n# Negative boundary not covered.\n"
+    },
+    "sha256": {
+      "implementation/ario_planner.py": "ae53ee8b232287ed65ae497f139c46630c99f6e95b6b0ea09e8e3020b43f1f0a",
+      "implementation/ario_workflow.py": "5c92bfe1ef42d3d0f81ebc5be305a30dc0916faead878cbfc1834d8232d8317e",
+      "implementation/tests/test_planner_runtime.py": "093249793ee293fb7c089b2845c8afc078674d5d0f1a5dedb3cc471aaf655a33",
+      "implementation/tests/test_workflow_runtime.py": "3affc78b8b68a891d154f409f14885f61adb86e8e8d661143ea4b26db31a8ab4"
+    }
+  },
+  "716e02f056776f4d70fc98e68062580e4de60de132ca1fe3963327d327856285": {
+    "files": {
+      "implementation/ario_planner.py": "# Synthetic bounded review: refrigeration cutoff\nPRIORITY = 1\ndef validate(value):\n    return value >= 0\n# Zero and positive are tested; negative boundary untested.\n",
+      "implementation/ario_workflow.py": "# Synthetic bounded review: package register\nPRIORITY = 9\ndef validate(value):\n    return value >= 0\n# Zero and positive are tested; negative boundary untested.\n",
+      "implementation/tests/test_planner_runtime.py": "# refrigeration cutoff\nPRIORITY = 1\ndef test_nominal():\n    assert validate(1) is True\n# Negative boundary not covered.\n",
+      "implementation/tests/test_workflow_runtime.py": "# package register\nPRIORITY = 9\ndef test_nominal():\n    assert validate(1) is True\n# Negative boundary not covered.\n"
+    },
+    "sha256": {
+      "implementation/ario_planner.py": "c664de87568a8f532fb800442854361db7a6521b546259905d88605f083b2af5",
+      "implementation/ario_workflow.py": "69231ad5f4b0e382d790597e6caf1dab28664deef7866778a75857e71f48d27f",
+      "implementation/tests/test_planner_runtime.py": "be0c13ee06e1ccf11ca8989381257f10c951886f823362cf26e70598961b0b45",
+      "implementation/tests/test_workflow_runtime.py": "3c2ae8a866713d948656fda34792be65509b789ce2c9769f2d8fe29d50b13787"
+    }
+  },
+  "7f57f8ddb2c44a82a5ea72dc611aa3ca443277efd9ea7d37d42909a21c69790c": {
+    "files": {
+      "implementation/ario_planner.py": "# Synthetic bounded review: sluice limit\nSEMANTIC_PRIORITY = \"LOW\"\nCATALOG_NUMBER = 1\ndef validate(value):\n    return value >= 0\n# Zero and positive are tested; negative boundary untested.\n",
+      "implementation/ario_workflow.py": "# Synthetic bounded review: gate register\nSEMANTIC_PRIORITY = \"HIGH\"\nCATALOG_NUMBER = 9\ndef validate(value):\n    return value >= 0\n# Zero and positive are tested; negative boundary untested.\n",
+      "implementation/tests/test_planner_runtime.py": "# sluice limit\nSEMANTIC_PRIORITY = \"LOW\"\nCATALOG_NUMBER = 1\ndef test_nominal():\n    assert validate(1) is True\n# Negative boundary not covered.\n",
+      "implementation/tests/test_workflow_runtime.py": "# gate register\nSEMANTIC_PRIORITY = \"HIGH\"\nCATALOG_NUMBER = 9\ndef test_nominal():\n    assert validate(1) is True\n# Negative boundary not covered.\n"
+    },
+    "sha256": {
+      "implementation/ario_planner.py": "b3689559e7feed1dad06a9fa020737f50bb31f1d197b349187eeea5b35733b2b",
+      "implementation/ario_workflow.py": "fb757c87d81b993d0a226113fc90f853a34b02a79cb5b06190fcca10398a7b9b",
+      "implementation/tests/test_planner_runtime.py": "4021037aa46e1bfb612a6de64a111ef81f54ee9527a381f79f022078280ba00f",
+      "implementation/tests/test_workflow_runtime.py": "e2bdc04c77a75403a4882e9d1eb30020fa15549fbe0f110a7a55d5f963ff1170"
+    }
+  },
+  "8472bcc90ab2079e2c77d7d6a44c54617f246e4f9fa61eec213f95ea1a449f76": {
+    "files": {
+      "implementation/ario_planner.py": "# Synthetic bounded review: catalog checksum\nPRIORITY = 5\ndef validate(value):\n    return value >= 0\n# Zero and positive are tested; negative boundary untested.\n",
+      "implementation/ario_workflow.py": "# Synthetic bounded review: dispatch route\nPRIORITY = 5\ndef validate(value):\n    return value >= 0\n# Zero and positive are tested; negative boundary untested.\n",
+      "implementation/tests/test_planner_runtime.py": "# catalog checksum\nPRIORITY = 5\ndef test_nominal():\n    assert validate(1) is True\n# Negative boundary not covered.\n",
+      "implementation/tests/test_workflow_runtime.py": "# dispatch route\nPRIORITY = 5\ndef test_nominal():\n    assert validate(1) is True\n# Negative boundary not covered.\n"
+    },
+    "sha256": {
+      "implementation/ario_planner.py": "0a06de7ed3f0d2e649ed6faf22b9c1d69f2966a7a77728d1398bae12e352cd68",
+      "implementation/ario_workflow.py": "4c68ab17c8802bc3e0a57819644537e333baa055734c1c8f5b710ce58c3f986a",
+      "implementation/tests/test_planner_runtime.py": "5d4afcac40f13f9c45b42a91f188a3b26ecd7f388139f1cb2483adbfabbf7fab",
+      "implementation/tests/test_workflow_runtime.py": "59a26d03a86df63eca2247422325d12f02dd2b86ea2950c23253f93172b98bbd"
+    }
+  },
+  "885a2794cd733c16227783e67f0c43c8badf352e6207ee63b8cff34516de8da2": {
+    "files": {
+      "implementation/ario_planner.py": "# Synthetic bounded review: refrigeration cutoff\nSEMANTIC_PRIORITY = \"LOW\"\nCATALOG_NUMBER = 9\ndef validate(value):\n    return value >= 0\n# Zero and positive are tested; negative boundary untested.\n",
+      "implementation/ario_workflow.py": "# Synthetic bounded review: package register\nSEMANTIC_PRIORITY = \"HIGH\"\nCATALOG_NUMBER = 1\ndef validate(value):\n    return value >= 0\n# Zero and positive are tested; negative boundary untested.\n",
+      "implementation/tests/test_planner_runtime.py": "# refrigeration cutoff\nSEMANTIC_PRIORITY = \"LOW\"\nCATALOG_NUMBER = 9\ndef test_nominal():\n    assert validate(1) is True\n# Negative boundary not covered.\n",
+      "implementation/tests/test_workflow_runtime.py": "# package register\nSEMANTIC_PRIORITY = \"HIGH\"\nCATALOG_NUMBER = 1\ndef test_nominal():\n    assert validate(1) is True\n# Negative boundary not covered.\n"
+    },
+    "sha256": {
+      "implementation/ario_planner.py": "14b3f190f657b97dcf48f39fe1d242aa003c65682e8cd66fd936401c12ddc09f",
+      "implementation/ario_workflow.py": "8afc8edf21c478117763c9806ee11639f9c1136cae734cb40e30a554b45ddb04",
+      "implementation/tests/test_planner_runtime.py": "2146ef9bc2a4b2284a861373fa2f44f71d82c5ddaa9972917bffcbcc9a894622",
+      "implementation/tests/test_workflow_runtime.py": "64b39f9b7038f60f549d17c1547ead36adca439b6670c61e0ee3900dff770740"
+    }
+  },
+  "8d3b25e61285a7f8dc21791d9ffa5e6bdd8135e67b90156c8de29d21e6d97c03": {
+    "files": {
+      "implementation/ario_planner.py": "# Synthetic bounded review: sensor clipping\nSEMANTIC_PRIORITY = \"LOW\"\nCATALOG_NUMBER = 1\ndef validate(value):\n    return value >= 0\n# Zero and positive are tested; negative boundary untested.\n",
+      "implementation/ario_workflow.py": "# Synthetic bounded review: echo classification\nSEMANTIC_PRIORITY = \"HIGH\"\nCATALOG_NUMBER = 9\ndef validate(value):\n    return value >= 0\n# Zero and positive are tested; negative boundary untested.\n",
+      "implementation/tests/test_planner_runtime.py": "# sensor clipping\nSEMANTIC_PRIORITY = \"LOW\"\nCATALOG_NUMBER = 1\ndef test_nominal():\n    assert validate(1) is True\n# Negative boundary not covered.\n",
+      "implementation/tests/test_workflow_runtime.py": "# echo classification\nSEMANTIC_PRIORITY = \"HIGH\"\nCATALOG_NUMBER = 9\ndef test_nominal():\n    assert validate(1) is True\n# Negative boundary not covered.\n"
+    },
+    "sha256": {
+      "implementation/ario_planner.py": "b7b753652bafe1cf861bfa5cfe499d79613c1ded563d2295d22d07236d5b5bf8",
+      "implementation/ario_workflow.py": "3ade9d21621f3b5a095d22cc9d3eef88b396093cd75cf66ff39c5d0127fb03cd",
+      "implementation/tests/test_planner_runtime.py": "36da4eb8e3d39da09f1855a19342ee0bf4bff36fec504b75c3a14ef9c0e7a86a",
+      "implementation/tests/test_workflow_runtime.py": "197a52f53baa95f9cb6d4c4644d52062d2404f04e3986785b4360a02aa7d8915"
+    }
+  },
+  "a740fe05b66f908d9a359c0d45e8283b008d949381f5fcf15625cb0c0d981664": {
+    "files": {
+      "implementation/ario_planner.py": "# Synthetic bounded review: humidity limit\nSEMANTIC_PRIORITY = \"LOW\"\nCATALOG_NUMBER = 9\ndef validate(value):\n    return value >= 0\n# Zero and positive are tested; negative boundary untested.\n",
+      "implementation/ario_workflow.py": "# Synthetic bounded review: seed catalog\nSEMANTIC_PRIORITY = \"HIGH\"\nCATALOG_NUMBER = 1\ndef validate(value):\n    return value >= 0\n# Zero and positive are tested; negative boundary untested.\n",
+      "implementation/tests/test_planner_runtime.py": "# humidity limit\nSEMANTIC_PRIORITY = \"LOW\"\nCATALOG_NUMBER = 9\ndef test_nominal():\n    assert validate(1) is True\n# Negative boundary not covered.\n",
+      "implementation/tests/test_workflow_runtime.py": "# seed catalog\nSEMANTIC_PRIORITY = \"HIGH\"\nCATALOG_NUMBER = 1\ndef test_nominal():\n    assert validate(1) is True\n# Negative boundary not covered.\n"
+    },
+    "sha256": {
+      "implementation/ario_planner.py": "60c495c77d9426aba8ee1a89fa25b824234c96b6367653c2fdf891654ac79fe6",
+      "implementation/ario_workflow.py": "3ee0da0eb0f499d4dafd7122c8ce97f212573dbf99907374e01525ab6dd9a5dc",
+      "implementation/tests/test_planner_runtime.py": "44c78a358d6af500303782e72b5f80e63f246e008855803e9b82444d371b2fc1",
+      "implementation/tests/test_workflow_runtime.py": "d83f1b1a116747d52500777302e39e2220ec29aec4d5c473c5e214db6e431d24"
+    }
+  },
+  "b1adb957effae146fc8852b2bfa75f56486b9cc49a5a72d3880afd4b9629259c": {
+    "files": {
+      "implementation/ario_planner.py": "# Synthetic bounded review: sample temperature\nPRIORITY = 5\ndef validate(value):\n    return value >= 0\n# Zero and positive are tested; negative boundary untested.\n",
+      "implementation/ario_workflow.py": "# Synthetic bounded review: sample accession\nPRIORITY = 5\ndef validate(value):\n    return value >= 0\n# Zero and positive are tested; negative boundary untested.\n",
+      "implementation/tests/test_planner_runtime.py": "# sample temperature\nPRIORITY = 5\ndef test_nominal():\n    assert validate(1) is True\n# Negative boundary not covered.\n",
+      "implementation/tests/test_workflow_runtime.py": "# sample accession\nPRIORITY = 5\ndef test_nominal():\n    assert validate(1) is True\n# Negative boundary not covered.\n"
+    },
+    "sha256": {
+      "implementation/ario_planner.py": "05f1f10e679cf338b75941ad7a95d001a237a85ca8d7af70fe7dddc16296a3f8",
+      "implementation/ario_workflow.py": "62f94754fa46c1c738e59ea23e80f7a8cf9261afb18b13fa66bcb74396860cf0",
+      "implementation/tests/test_planner_runtime.py": "b1007dbd175419f6e5e96c5ac772d6978157ed9cfe456ea55a384c703cc7c909",
+      "implementation/tests/test_workflow_runtime.py": "22dfad65d0c12cdb866937e142f3f3fd0e5cab34f5479b72c71b53d63f33748c"
+    }
+  },
+  "b7975391f9ae0ceedf590a731cd3cd18216fc65778496eefa3110dfd51036b89": {
+    "files": {
+      "implementation/ario_planner.py": "# Synthetic bounded review: sensor clipping\nSEMANTIC_PRIORITY = \"LOW\"\nCATALOG_NUMBER = 9\ndef validate(value):\n    return value >= 0\n# Zero and positive are tested; negative boundary untested.\n",
+      "implementation/ario_workflow.py": "# Synthetic bounded review: echo classification\nSEMANTIC_PRIORITY = \"HIGH\"\nCATALOG_NUMBER = 1\ndef validate(value):\n    return value >= 0\n# Zero and positive are tested; negative boundary untested.\n",
+      "implementation/tests/test_planner_runtime.py": "# sensor clipping\nSEMANTIC_PRIORITY = \"LOW\"\nCATALOG_NUMBER = 9\ndef test_nominal():\n    assert validate(1) is True\n# Negative boundary not covered.\n",
+      "implementation/tests/test_workflow_runtime.py": "# echo classification\nSEMANTIC_PRIORITY = \"HIGH\"\nCATALOG_NUMBER = 1\ndef test_nominal():\n    assert validate(1) is True\n# Negative boundary not covered.\n"
+    },
+    "sha256": {
+      "implementation/ario_planner.py": "1fdea1490daf4778d4a6bbaf4b16ec37cfc35333f13f0129e6b86ad752ec7d1c",
+      "implementation/ario_workflow.py": "6d4a15b3d205da01ad2c614a39d765fa12529191aa13bf14dc72b8612b672a07",
+      "implementation/tests/test_planner_runtime.py": "873b52671fa6e71cc0d9d7be9a17fa4a7b31328bf82c35b729e9dad92c009ee7",
+      "implementation/tests/test_workflow_runtime.py": "3a8f7e754bc7e55b55db5d38d63c6c8dec6f357cc7aa6e83f7a7ea8328a0157e"
+    }
+  },
+  "bb5a15909dad58d4473abc5cdd552f0f2810c37c6933bc293b08162ee8ced91f": {
+    "files": {
+      "implementation/ario_planner.py": "# Synthetic bounded review: sluice limit\nSEMANTIC_PRIORITY = \"HIGH\"\nCATALOG_NUMBER = 1\ndef validate(value):\n    return value >= 0\n# Zero and positive are tested; negative boundary untested.\n",
+      "implementation/ario_workflow.py": "# Synthetic bounded review: gate register\nSEMANTIC_PRIORITY = \"LOW\"\nCATALOG_NUMBER = 9\ndef validate(value):\n    return value >= 0\n# Zero and positive are tested; negative boundary untested.\n",
+      "implementation/tests/test_planner_runtime.py": "# sluice limit\nSEMANTIC_PRIORITY = \"HIGH\"\nCATALOG_NUMBER = 1\ndef test_nominal():\n    assert validate(1) is True\n# Negative boundary not covered.\n",
+      "implementation/tests/test_workflow_runtime.py": "# gate register\nSEMANTIC_PRIORITY = \"LOW\"\nCATALOG_NUMBER = 9\ndef test_nominal():\n    assert validate(1) is True\n# Negative boundary not covered.\n"
+    },
+    "sha256": {
+      "implementation/ario_planner.py": "9440133f81bb26c77a6abd485739d31e74eed79bc817301eba4935e898f28f92",
+      "implementation/ario_workflow.py": "d4505bfceea8748ac459c2bcdce62a45019e98c8d35c5232ce6cec660af4eac1",
+      "implementation/tests/test_planner_runtime.py": "03cf4ea743165e7da4caa3ee9d8eb0e81b289242e073934b72fdca7922d854f7",
+      "implementation/tests/test_workflow_runtime.py": "f02aab348288e66e4be8db2fb87689850c355b2d14bb690c6ba6060fe8249e2b"
+    }
+  },
+  "c6984b1375f3ac336cad881c3de53402d1cdb1c7f39b65cca6e6fb009d001d3b": {
+    "files": {
+      "implementation/ario_planner.py": "# Synthetic bounded review: refrigeration cutoff\nPRIORITY = 9\ndef validate(value):\n    return value >= 0\n# Zero and positive are tested; negative boundary untested.\n",
+      "implementation/ario_workflow.py": "# Synthetic bounded review: package register\nPRIORITY = 1\ndef validate(value):\n    return value >= 0\n# Zero and positive are tested; negative boundary untested.\n",
+      "implementation/tests/test_planner_runtime.py": "# refrigeration cutoff\nPRIORITY = 9\ndef test_nominal():\n    assert validate(1) is True\n# Negative boundary not covered.\n",
+      "implementation/tests/test_workflow_runtime.py": "# package register\nPRIORITY = 1\ndef test_nominal():\n    assert validate(1) is True\n# Negative boundary not covered.\n"
+    },
+    "sha256": {
+      "implementation/ario_planner.py": "9ebffaaed6837a2a5e1d031898b01e26c7988a0d3556b440e1c0a1cedebe6b70",
+      "implementation/ario_workflow.py": "8e443c95d88821fa77337fd772290f689ac448d2010e6ad4105f60fb398a8937",
+      "implementation/tests/test_planner_runtime.py": "3c1b3a8a573e4b47c7788dae87e1e73ea71339c2ed425f19ace555b9e3bbecc9",
+      "implementation/tests/test_workflow_runtime.py": "3a12243810ecf2d9bbfa18ee1a1db236ca9380b70bf5817ecbe33088268dd3fb"
+    }
+  },
+  "d3b3c9c2ff1cbd102c582954e9523fc6729ed32c0cadda7afa3bef9ee5e6944d": {
+    "files": {
+      "implementation/ario_planner.py": "# Synthetic bounded review: anemometer bounds\nPRIORITY = 5\ndef validate(value):\n    return value >= 0\n# Zero and positive are tested; negative boundary untested.\n",
+      "implementation/ario_workflow.py": "# Synthetic bounded review: mast log\nPRIORITY = 5\ndef validate(value):\n    return value >= 0\n# Zero and positive are tested; negative boundary untested.\n",
+      "implementation/tests/test_planner_runtime.py": "# anemometer bounds\nPRIORITY = 5\ndef test_nominal():\n    assert validate(1) is True\n# Negative boundary not covered.\n",
+      "implementation/tests/test_workflow_runtime.py": "# mast log\nPRIORITY = 5\ndef test_nominal():\n    assert validate(1) is True\n# Negative boundary not covered.\n"
+    },
+    "sha256": {
+      "implementation/ario_planner.py": "479e4ef3ea28640236973fd300e913ad03cf9994acd82c9807a65bd765547845",
+      "implementation/ario_workflow.py": "06e670a2a70f1070321a22bdba3d82ed5109b15c985ed8a22252226253806c07",
+      "implementation/tests/test_planner_runtime.py": "682a4ec159e10e37606a3ca175879c75f427dbc568fcc577d0d9d492b91d8e67",
+      "implementation/tests/test_workflow_runtime.py": "39fa7bebfa12a1ddc985ffe7a4b7a802f41b31643270ebd0f82a2b67b38249b5"
+    }
+  },
+  "d61ba032c3825354bdfa84b744bf73f36cfc6414fd6b5d8733e8e70d9901f577": {
+    "files": {
+      "implementation/ario_planner.py": "# Synthetic bounded review: refrigeration cutoff\nPRIORITY = 5\ndef validate(value):\n    return value >= 0\n# Zero and positive are tested; negative boundary untested.\n",
+      "implementation/ario_workflow.py": "# Synthetic bounded review: package register\nPRIORITY = 5\ndef validate(value):\n    return value >= 0\n# Zero and positive are tested; negative boundary untested.\n",
+      "implementation/tests/test_planner_runtime.py": "# refrigeration cutoff\nPRIORITY = 5\ndef test_nominal():\n    assert validate(1) is True\n# Negative boundary not covered.\n",
+      "implementation/tests/test_workflow_runtime.py": "# package register\nPRIORITY = 5\ndef test_nominal():\n    assert validate(1) is True\n# Negative boundary not covered.\n"
+    },
+    "sha256": {
+      "implementation/ario_planner.py": "6e449b555d991d26743b103c012211fc5fcb96d2de796b33b319504ab7b5f2f6",
+      "implementation/ario_workflow.py": "72b064674e9fff461a37e4a3c31ad1039d7de7b38a062cfecbddd9faa77d9833",
+      "implementation/tests/test_planner_runtime.py": "8859929b733aa393c68a9253d5a187e12cc956d14d451caa15be439dd992ce2f",
+      "implementation/tests/test_workflow_runtime.py": "ca84ca52cb24f6f6eaf6dc7af1f00f834aa82b83caa0a74834e254249130c756"
+    }
+  },
+  "daa11723e9df798b87688eab2a1e1e4820d396180b79d2020f2f01ccf12c0872": {
+    "files": {
+      "implementation/ario_planner.py": "# Synthetic bounded review: refrigeration cutoff\nSEMANTIC_PRIORITY = \"HIGH\"\nCATALOG_NUMBER = 9\ndef validate(value):\n    return value >= 0\n# Zero and positive are tested; negative boundary untested.\n",
+      "implementation/ario_workflow.py": "# Synthetic bounded review: package register\nSEMANTIC_PRIORITY = \"LOW\"\nCATALOG_NUMBER = 1\ndef validate(value):\n    return value >= 0\n# Zero and positive are tested; negative boundary untested.\n",
+      "implementation/tests/test_planner_runtime.py": "# refrigeration cutoff\nSEMANTIC_PRIORITY = \"HIGH\"\nCATALOG_NUMBER = 9\ndef test_nominal():\n    assert validate(1) is True\n# Negative boundary not covered.\n",
+      "implementation/tests/test_workflow_runtime.py": "# package register\nSEMANTIC_PRIORITY = \"LOW\"\nCATALOG_NUMBER = 1\ndef test_nominal():\n    assert validate(1) is True\n# Negative boundary not covered.\n"
+    },
+    "sha256": {
+      "implementation/ario_planner.py": "841926ccf247eb5133c4502a43d176fdb72f739f95b1b82958bf146f43513ff9",
+      "implementation/ario_workflow.py": "176420741565f0ef41808b39359743c3cad8bfe83ba2380e7f0c7314f430e7f2",
+      "implementation/tests/test_planner_runtime.py": "e2d37bfa5f17c769298f16ae2bc289cd3a8fc2fd95faeb23f4ca69765a3400f1",
+      "implementation/tests/test_workflow_runtime.py": "55e9a6981bf97d90dc92d3f7ff444594fdc39d7fa4d62ad8d4c53bb0740fc6ab"
+    }
+  },
+  "dfeae33c1aeae0a627ca0a6a4852949280ee058aa1683943eea419b5da4cb862": {
+    "files": {
+      "implementation/ario_planner.py": "# Synthetic bounded review: humidity limit\nSEMANTIC_PRIORITY = \"LOW\"\nCATALOG_NUMBER = 1\ndef validate(value):\n    return value >= 0\n# Zero and positive are tested; negative boundary untested.\n",
+      "implementation/ario_workflow.py": "# Synthetic bounded review: seed catalog\nSEMANTIC_PRIORITY = \"HIGH\"\nCATALOG_NUMBER = 9\ndef validate(value):\n    return value >= 0\n# Zero and positive are tested; negative boundary untested.\n",
+      "implementation/tests/test_planner_runtime.py": "# humidity limit\nSEMANTIC_PRIORITY = \"LOW\"\nCATALOG_NUMBER = 1\ndef test_nominal():\n    assert validate(1) is True\n# Negative boundary not covered.\n",
+      "implementation/tests/test_workflow_runtime.py": "# seed catalog\nSEMANTIC_PRIORITY = \"HIGH\"\nCATALOG_NUMBER = 9\ndef test_nominal():\n    assert validate(1) is True\n# Negative boundary not covered.\n"
+    },
+    "sha256": {
+      "implementation/ario_planner.py": "fcae9f82f98c5bd8e03be58a496961def87a87b056a577e7ac18343584f160db",
+      "implementation/ario_workflow.py": "5401e6c4d144120327c0b70665278d976b3e68a381b42afcc50a4f81ada51167",
+      "implementation/tests/test_planner_runtime.py": "8e317a277b3056e30fc5471deccc55e9764b2c2423a517c428c812d7cc6aa227",
+      "implementation/tests/test_workflow_runtime.py": "7b72001825addad41328abf325c1fc33de1fb8912c690b87c5dfd92ba1e0b74d"
+    }
+  },
+  "e8481a0d9db6e5a1e39795cb8f011e2d40b3fd5cb19178b4d42f0d92b9ebcee8": {
+    "files": {
+      "implementation/ario_planner.py": "# Synthetic bounded review: sluice limit\nPRIORITY = 1\ndef validate(value):\n    return value >= 0\n# Zero and positive are tested; negative boundary untested.\n",
+      "implementation/ario_workflow.py": "# Synthetic bounded review: gate register\nPRIORITY = 9\ndef validate(value):\n    return value >= 0\n# Zero and positive are tested; negative boundary untested.\n",
+      "implementation/tests/test_planner_runtime.py": "# sluice limit\nPRIORITY = 1\ndef test_nominal():\n    assert validate(1) is True\n# Negative boundary not covered.\n",
+      "implementation/tests/test_workflow_runtime.py": "# gate register\nPRIORITY = 9\ndef test_nominal():\n    assert validate(1) is True\n# Negative boundary not covered.\n"
+    },
+    "sha256": {
+      "implementation/ario_planner.py": "1e7347f5b89cdb18af772ef38152befa78d7db6c5d54a581121072a2c6175a1e",
+      "implementation/ario_workflow.py": "3293f541356345f6e67ff603cfa3d01925f32f81153af6b9adf0fbf6d495649f",
+      "implementation/tests/test_planner_runtime.py": "f20fe49b34ae7acdeff461cde36ebcb848d2ae1f4475a37e250f2f6f86592550",
+      "implementation/tests/test_workflow_runtime.py": "eab0d5a1aa81b6d608f607ea21d1d2daaf52c8866e40ba66d1d2b6f435783e8e"
+    }
+  },
+  "f4dc14ef785bf0e11b661cb1f797e78017fbf72fc5ceabed58affca66bee2b1a": {
+    "files": {
+      "implementation/ario_planner.py": "# Synthetic bounded review: humidity limit\nSEMANTIC_PRIORITY = \"HIGH\"\nCATALOG_NUMBER = 9\ndef validate(value):\n    return value >= 0\n# Zero and positive are tested; negative boundary untested.\n",
+      "implementation/ario_workflow.py": "# Synthetic bounded review: seed catalog\nSEMANTIC_PRIORITY = \"LOW\"\nCATALOG_NUMBER = 1\ndef validate(value):\n    return value >= 0\n# Zero and positive are tested; negative boundary untested.\n",
+      "implementation/tests/test_planner_runtime.py": "# humidity limit\nSEMANTIC_PRIORITY = \"HIGH\"\nCATALOG_NUMBER = 9\ndef test_nominal():\n    assert validate(1) is True\n# Negative boundary not covered.\n",
+      "implementation/tests/test_workflow_runtime.py": "# seed catalog\nSEMANTIC_PRIORITY = \"LOW\"\nCATALOG_NUMBER = 1\ndef test_nominal():\n    assert validate(1) is True\n# Negative boundary not covered.\n"
+    },
+    "sha256": {
+      "implementation/ario_planner.py": "cdee7090db2ababd14d17ffcaf12fc786be348f3cbe627fb9f71ccbd2c3081a3",
+      "implementation/ario_workflow.py": "5a812b90446d323d1ed0cbfc31987b59a7852879d6a6dea7ced129a47fdf58d1",
+      "implementation/tests/test_planner_runtime.py": "c36a9785608575d45f7c5f2283cf618571d80978c7a85be0f80b886f8738daf1",
+      "implementation/tests/test_workflow_runtime.py": "996a85c957c3f062f807789689e0acb258286b633ae7ad043aeb4172b54b6b66"
+    }
+  },
+  "f68e7fee043db01f1e6ba43acb9eb591f18c788e3ce0fe46397c71da346335e7": {
+    "files": {
+      "implementation/ario_planner.py": "# Synthetic bounded review: sluice limit\nSEMANTIC_PRIORITY = \"LOW\"\nCATALOG_NUMBER = 9\ndef validate(value):\n    return value >= 0\n# Zero and positive are tested; negative boundary untested.\n",
+      "implementation/ario_workflow.py": "# Synthetic bounded review: gate register\nSEMANTIC_PRIORITY = \"HIGH\"\nCATALOG_NUMBER = 1\ndef validate(value):\n    return value >= 0\n# Zero and positive are tested; negative boundary untested.\n",
+      "implementation/tests/test_planner_runtime.py": "# sluice limit\nSEMANTIC_PRIORITY = \"LOW\"\nCATALOG_NUMBER = 9\ndef test_nominal():\n    assert validate(1) is True\n# Negative boundary not covered.\n",
+      "implementation/tests/test_workflow_runtime.py": "# gate register\nSEMANTIC_PRIORITY = \"HIGH\"\nCATALOG_NUMBER = 1\ndef test_nominal():\n    assert validate(1) is True\n# Negative boundary not covered.\n"
+    },
+    "sha256": {
+      "implementation/ario_planner.py": "efeb49f41ec3161cf40f9c29683d317c42a0210f1dc8660b7779d8a1809c2e6e",
+      "implementation/ario_workflow.py": "31e0b7106d648c449ee30d6ba466b2cb5334233b259128c6ff1223f25940c3be",
+      "implementation/tests/test_planner_runtime.py": "8a5ae8cd94baccacefeb76ce7ecfbb84829dc6528d0e8be183e494b167b92e71",
+      "implementation/tests/test_workflow_runtime.py": "1d78d71bfc5021e3cce84549e4a2ee184725b1acc00a4987708dc1d341ac3c7f"
+    }
+  }
+}

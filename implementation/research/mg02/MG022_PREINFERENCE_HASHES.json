@@ -1,0 +1,14 @@
+{
+  "MG022_ADAPTER_DIFF.patch": "c8567dd3679d79e92ca043a3bb8d33a496f0adc5ed8641d5c99e576c4b75c7b2",
+  "MG022_MANIFEST.json": "c2ea8631de4e1efd8d0de30d3b009e41844d2a7670f9b9ea79aa8015bdb737a1",
+  "MG022_RUBRIC.md": "b3c8a39464831a6468f48f09756e440281eacba4382b7175797386a64dcd21d2",
+  "evidence/MG022_CAPTURE_VERIFICATION.json": "eaab7fd3cb1bb6420cff955c7942db318a7ba8799db4fd4bb5cf3c0533a2beae",
+  "evidence/MG022_NATIVE_CAPTURE.tar.gz": "cfe17265d68b17e89ca6b579b9ebf5217e36870822c21706f318eca9da64a1de",
+  "evidence/MG022_PREINFERENCE_READBACK.md": "56ca5af8021ef4c4a54c42ebded3e243e15f3db91d8226ad534776b75a66b339",
+  "evidence/MG022_TEMPLATE_SUMMARY.json": "4abdcfea88789461a3e1315cc8bd02a76534e3f636d23abcca2ddfa9286200c2",
+  "mg022_future_cell.py": "e9f79d27d23f324217ee6b57c266d575eabea3cb028a114ae6639b1f343d0b31",
+  "mg022_native_preflight.py": "759cf7f56d8e7f208793bd97b01981d9c14e8898ba6c621c8c370d76f2412809",
+  "mg022_v02.py": "d27a70b9f27355caabbefa4bdacd3ce183c1261499eac0392db96c419a8fe0ba",
+  "mg022_verify.py": "001ec953cceb73e9b0890af09aed8c50b485c8e758ded7718b923f1f9811da9c",
+  "test_mg022_native_preflight.py": "3fc4ba0fb64875a33ed59b26fcbd25007b56e5c9b3ecf35bc688c17341f3a6b0"
+}

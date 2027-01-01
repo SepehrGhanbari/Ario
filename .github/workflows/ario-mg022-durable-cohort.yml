@@ -1,0 +1,366 @@
+name: MG-02.2 durable cohort readiness (synthetic only)
+on:
+  pull_request:
+    types: [synchronize]
+    paths:
+      - '.github/workflows/ario-mg022-durable-cohort.yml'
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: ario-mg022-durable-cohort-pr632
+  cancel-in-progress: false
+jobs:
+  offline:
+    if: github.repository == 'SepehrGhanbari/Ario' && github.event.pull_request.number == 632 && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'research/mg02-native-runtime-pilot-2026-12-30' && github.run_attempt == 1 && github.event.pull_request.head.sha == '336f5e6250ce12717d020871d7ed5f7e6133bee1'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      PYTHONPATH: implementation
+      PYTHONDONTWRITEBYTECODE: '1'
+      LC_ALL: C
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12'
+      - name: Full 240 synthetic native cells and corruption/recovery controls
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m pip install --disable-pip-version-check --no-input -r implementation/requirements-research.txt jsonschema==4.26.0
+          scratch="/mg022-offline-$GITHUB_RUN_ID"
+          sudo mkdir "$scratch"
+          sudo mount -t tmpfs -o size=512m,mode=1777 tmpfs "$scratch"
+          mkdir -p "$RUNNER_TEMP/mg022-durable-offline"
+          python -m pytest -q --basetemp "$scratch/tests" implementation/research/mg02/test_mg022_native_preflight.py implementation/research/mg02/test_r3.py implementation/research/mg02/test_mg022_live_gate.py implementation/research/mg02/test_mg022_durable.py | tee "$RUNNER_TEMP/mg022-durable-offline/tests.txt"
+          python -m research.mg02.test_mg022_durable "$scratch/full" | tee "$RUNNER_TEMP/mg022-durable-offline/sweep.txt"
+          cp "$scratch/full/synthetic-full-cohort.json" "$RUNNER_TEMP/mg022-durable-offline/"
+      - if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: mg022-durable-offline-${{ github.run_id }}
+          path: ${{ runner.temp }}/mg022-durable-offline
+          retention-days: 90
+      - if: always()
+        shell: bash
+        run: |
+          scratch="/mg022-offline-$GITHUB_RUN_ID"
+          if mountpoint -q "$scratch"; then sudo umount "$scratch"; fi
+          if test -d "$scratch"; then sudo rmdir "$scratch"; fi
+  synthetic-0:
+    needs: offline
+    uses: ./.github/workflows/ario-mg022-durable-block.yml
+    with:
+      block: 0
+      mode: synthetic
+  synthetic-1:
+    needs: synthetic-0
+    uses: ./.github/workflows/ario-mg022-durable-block.yml
+    with:
+      block: 1
+      mode: synthetic
+      previous-id: ${{ needs.synthetic-0.outputs.seal-id }}
+      previous-digest: ${{ needs.synthetic-0.outputs.seal-digest }}
+  live-0:
+    if: ${{ false }}
+    uses: ./.github/workflows/ario-mg022-durable-block.yml
+    with:
+      block: 0
+      mode: live
+      approval-nonce: '' # deliberately absent; separate owner activation
+  live-1:
+    if: ${{ false }}
+    needs: live-0
+    uses: ./.github/workflows/ario-mg022-durable-block.yml
+    with:
+      block: 1
+      mode: live
+      approval-nonce: '' # deliberately absent; separate owner activation
+      previous-id: ${{ needs.live-0.outputs.seal-id }}
+      previous-digest: ${{ needs.live-0.outputs.seal-digest }}
+  live-2:
+    if: ${{ false }}
+    needs: live-1
+    uses: ./.github/workflows/ario-mg022-durable-block.yml
+    with:
+      block: 2
+      mode: live
+      approval-nonce: '' # deliberately absent; separate owner activation
+      previous-id: ${{ needs.live-1.outputs.seal-id }}
+      previous-digest: ${{ needs.live-1.outputs.seal-digest }}
+  live-3:
+    if: ${{ false }}
+    needs: live-2
+    uses: ./.github/workflows/ario-mg022-durable-block.yml
+    with:
+      block: 3
+      mode: live
+      approval-nonce: '' # deliberately absent; separate owner activation
+      previous-id: ${{ needs.live-2.outputs.seal-id }}
+      previous-digest: ${{ needs.live-2.outputs.seal-digest }}
+  live-4:
+    if: ${{ false }}
+    needs: live-3
+    uses: ./.github/workflows/ario-mg022-durable-block.yml
+    with:
+      block: 4
+      mode: live
+      approval-nonce: '' # deliberately absent; separate owner activation
+      previous-id: ${{ needs.live-3.outputs.seal-id }}
+      previous-digest: ${{ needs.live-3.outputs.seal-digest }}
+  live-5:
+    if: ${{ false }}
+    needs: live-4
+    uses: ./.github/workflows/ario-mg022-durable-block.yml
+    with:
+      block: 5
+      mode: live
+      approval-nonce: '' # deliberately absent; separate owner activation
+      previous-id: ${{ needs.live-4.outputs.seal-id }}
+      previous-digest: ${{ needs.live-4.outputs.seal-digest }}
+  live-6:
+    if: ${{ false }}
+    needs: live-5
+    uses: ./.github/workflows/ario-mg022-durable-block.yml
+    with:
+      block: 6
+      mode: live
+      approval-nonce: '' # deliberately absent; separate owner activation
+      previous-id: ${{ needs.live-5.outputs.seal-id }}
+      previous-digest: ${{ needs.live-5.outputs.seal-digest }}
+  live-7:
+    if: ${{ false }}
+    needs: live-6
+    uses: ./.github/workflows/ario-mg022-durable-block.yml
+    with:
+      block: 7
+      mode: live
+      approval-nonce: '' # deliberately absent; separate owner activation
+      previous-id: ${{ needs.live-6.outputs.seal-id }}
+      previous-digest: ${{ needs.live-6.outputs.seal-digest }}
+  live-8:
+    if: ${{ false }}
+    needs: live-7
+    uses: ./.github/workflows/ario-mg022-durable-block.yml
+    with:
+      block: 8
+      mode: live
+      approval-nonce: '' # deliberately absent; separate owner activation
+      previous-id: ${{ needs.live-7.outputs.seal-id }}
+      previous-digest: ${{ needs.live-7.outputs.seal-digest }}
+  live-9:
+    if: ${{ false }}
+    needs: live-8
+    uses: ./.github/workflows/ario-mg022-durable-block.yml
+    with:
+      block: 9
+      mode: live
+      approval-nonce: '' # deliberately absent; separate owner activation
+      previous-id: ${{ needs.live-8.outputs.seal-id }}
+      previous-digest: ${{ needs.live-8.outputs.seal-digest }}
+  live-10:
+    if: ${{ false }}
+    needs: live-9
+    uses: ./.github/workflows/ario-mg022-durable-block.yml
+    with:
+      block: 10
+      mode: live
+      approval-nonce: '' # deliberately absent; separate owner activation
+      previous-id: ${{ needs.live-9.outputs.seal-id }}
+      previous-digest: ${{ needs.live-9.outputs.seal-digest }}
+  live-11:
+    if: ${{ false }}
+    needs: live-10
+    uses: ./.github/workflows/ario-mg022-durable-block.yml
+    with:
+      block: 11
+      mode: live
+      approval-nonce: '' # deliberately absent; separate owner activation
+      previous-id: ${{ needs.live-10.outputs.seal-id }}
+      previous-digest: ${{ needs.live-10.outputs.seal-digest }}
+  live-12:
+    if: ${{ false }}
+    needs: live-11
+    uses: ./.github/workflows/ario-mg022-durable-block.yml
+    with:
+      block: 12
+      mode: live
+      approval-nonce: '' # deliberately absent; separate owner activation
+      previous-id: ${{ needs.live-11.outputs.seal-id }}
+      previous-digest: ${{ needs.live-11.outputs.seal-digest }}
+  live-13:
+    if: ${{ false }}
+    needs: live-12
+    uses: ./.github/workflows/ario-mg022-durable-block.yml
+    with:
+      block: 13
+      mode: live
+      approval-nonce: '' # deliberately absent; separate owner activation
+      previous-id: ${{ needs.live-12.outputs.seal-id }}
+      previous-digest: ${{ needs.live-12.outputs.seal-digest }}
+  live-14:
+    if: ${{ false }}
+    needs: live-13
+    uses: ./.github/workflows/ario-mg022-durable-block.yml
+    with:
+      block: 14
+      mode: live
+      approval-nonce: '' # deliberately absent; separate owner activation
+      previous-id: ${{ needs.live-13.outputs.seal-id }}
+      previous-digest: ${{ needs.live-13.outputs.seal-digest }}
+  live-15:
+    if: ${{ false }}
+    needs: live-14
+    uses: ./.github/workflows/ario-mg022-durable-block.yml
+    with:
+      block: 15
+      mode: live
+      approval-nonce: '' # deliberately absent; separate owner activation
+      previous-id: ${{ needs.live-14.outputs.seal-id }}
+      previous-digest: ${{ needs.live-14.outputs.seal-digest }}
+  live-16:
+    if: ${{ false }}
+    needs: live-15
+    uses: ./.github/workflows/ario-mg022-durable-block.yml
+    with:
+      block: 16
+      mode: live
+      approval-nonce: '' # deliberately absent; separate owner activation
+      previous-id: ${{ needs.live-15.outputs.seal-id }}
+      previous-digest: ${{ needs.live-15.outputs.seal-digest }}
+  live-17:
+    if: ${{ false }}
+    needs: live-16
+    uses: ./.github/workflows/ario-mg022-durable-block.yml
+    with:
+      block: 17
+      mode: live
+      approval-nonce: '' # deliberately absent; separate owner activation
+      previous-id: ${{ needs.live-16.outputs.seal-id }}
+      previous-digest: ${{ needs.live-16.outputs.seal-digest }}
+  live-18:
+    if: ${{ false }}
+    needs: live-17
+    uses: ./.github/workflows/ario-mg022-durable-block.yml
+    with:
+      block: 18
+      mode: live
+      approval-nonce: '' # deliberately absent; separate owner activation
+      previous-id: ${{ needs.live-17.outputs.seal-id }}
+      previous-digest: ${{ needs.live-17.outputs.seal-digest }}
+  live-19:
+    if: ${{ false }}
+    needs: live-18
+    uses: ./.github/workflows/ario-mg022-durable-block.yml
+    with:
+      block: 19
+      mode: live
+      approval-nonce: '' # deliberately absent; separate owner activation
+      previous-id: ${{ needs.live-18.outputs.seal-id }}
+      previous-digest: ${{ needs.live-18.outputs.seal-digest }}
+  live-20:
+    if: ${{ false }}
+    needs: live-19
+    uses: ./.github/workflows/ario-mg022-durable-block.yml
+    with:
+      block: 20
+      mode: live
+      approval-nonce: '' # deliberately absent; separate owner activation
+      previous-id: ${{ needs.live-19.outputs.seal-id }}
+      previous-digest: ${{ needs.live-19.outputs.seal-digest }}
+  live-21:
+    if: ${{ false }}
+    needs: live-20
+    uses: ./.github/workflows/ario-mg022-durable-block.yml
+    with:
+      block: 21
+      mode: live
+      approval-nonce: '' # deliberately absent; separate owner activation
+      previous-id: ${{ needs.live-20.outputs.seal-id }}
+      previous-digest: ${{ needs.live-20.outputs.seal-digest }}
+  live-22:
+    if: ${{ false }}
+    needs: live-21
+    uses: ./.github/workflows/ario-mg022-durable-block.yml
+    with:
+      block: 22
+      mode: live
+      approval-nonce: '' # deliberately absent; separate owner activation
+      previous-id: ${{ needs.live-21.outputs.seal-id }}
+      previous-digest: ${{ needs.live-21.outputs.seal-digest }}
+  live-23:
+    if: ${{ false }}
+    needs: live-22
+    uses: ./.github/workflows/ario-mg022-durable-block.yml
+    with:
+      block: 23
+      mode: live
+      approval-nonce: '' # deliberately absent; separate owner activation
+      previous-id: ${{ needs.live-22.outputs.seal-id }}
+      previous-digest: ${{ needs.live-22.outputs.seal-digest }}
+  synthetic-aggregate:
+    if: always() && needs.offline.result == 'success'
+    needs: [offline, synthetic-0, synthetic-1]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      PYTHONPATH: implementation
+      GH_TOKEN: ${{ github.token }}
+      REVISION: ${{ github.event.pull_request.head.sha }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12'
+      - shell: bash
+        run: |
+          python -m pip install --disable-pip-version-check --no-input -r implementation/requirements-research.txt jsonschema==4.26.0
+          python -m research.mg02.mg022_durable collect --root "$RUNNER_TEMP" --mode synthetic --run-id "$GITHUB_RUN_ID" --revision "$REVISION" --bundle "$RUNNER_TEMP/remote-aggregate.json"
+          python - <<'PY'
+          import json,os
+          r=json.load(open(os.environ["RUNNER_TEMP"]+"/remote-aggregate.json"))
+          assert r["received"]==20 and r["scheduled"]==240 and len(r["missing"])==220 and not r["invalid_remote"],r
+          assert sum(r["scores"]["primary"].values())==192 and r["scores"]["recognition"]["scheduled"]==48
+          assert "PAUSED_FOR_REVIEW" in r["host_counts"]
+          print(r["host_counts"],"zero generation")
+          PY
+      - if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: mg022-remote-aggregate-${{ github.run_id }}
+          path: ${{ runner.temp }}/remote-aggregate.json
+          retention-days: 90
+  live-aggregate:
+    if: ${{ false }}
+    needs: [live-0, live-1, live-2, live-3, live-4, live-5, live-6, live-7, live-8, live-9, live-10, live-11, live-12, live-13, live-14, live-15, live-16, live-17, live-18, live-19, live-20, live-21, live-22, live-23]
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      PYTHONPATH: implementation
+      GH_TOKEN: ${{ github.token }}
+      REVISION: ${{ github.event.pull_request.head.sha }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12'
+      - shell: bash
+        run: |
+          python -m pip install --disable-pip-version-check --no-input -r implementation/requirements-research.txt jsonschema==4.26.0
+          python -m research.mg02.mg022_durable collect --root "$RUNNER_TEMP" --mode live --run-id "$GITHUB_RUN_ID" --revision "$REVISION" --approval-nonce "" --bundle "$RUNNER_TEMP/live-aggregate.json"
+      - if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: mg022-live-aggregate-${{ github.run_id }}
+          path: ${{ runner.temp }}/live-aggregate.json
+          retention-days: 90
