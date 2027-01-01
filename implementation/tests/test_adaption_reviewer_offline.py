@@ -367,3 +367,51 @@ def test_syn22_missing_provider_request_id_keeps_cost_unknown(tmp_path):
     )
     # Without a provider request ID the charge cannot be independently reconciled.
     assert result.status == "COST_UNKNOWN"
+
+
+def test_syn23_budget_rejects_path_traversal_review_ids(tmp_path):
+    budget = ReviewBudget(tmp_path / "budget", ceiling="1")
+    malicious = make_request("../escape")
+    quote = budget.preflight(malicious, PRICE, maximum_input_tokens=10)
+    with pytest.raises(BudgetHold):
+        budget.reserve(quote)
+    assert not (tmp_path / "escape.json").exists()
+
+
+def test_syn24_persisted_raw_response_is_immutable(tmp_path):
+    evidence = ReviewEvidence(tmp_path)
+    first = evidence.persist_raw_response("r24", b'{"first":true}')
+    with pytest.raises(FileExistsError):
+        evidence.persist_raw_response("r24", b'{"second":true}')
+    assert Path(first.path).read_bytes() == b'{"first":true}'
+
+
+def test_syn25_reconciled_budget_counts_actual_spend_not_full_reservation(tmp_path):
+    budget = ReviewBudget(tmp_path / "budget", ceiling="0.001")
+    first = make_request("r25-a", max_output=100)
+    quote = budget.preflight(first, PRICE, maximum_input_tokens=1000)
+    budget.reserve(quote)
+    result = budget.reconcile(
+        first.review_id, Usage(10, 5, source="PROVIDER_REPORTED"), PRICE,
+        provider_reported_cost="0.0000024", provider_request_id="fake-25",
+    )
+    assert result.status == "RECONCILED"
+    second = make_request("r25-b", max_output=100)
+    second_quote = budget.preflight(second, PRICE, maximum_input_tokens=1000)
+    budget.reserve(second_quote)
+    records = list((tmp_path / "budget").glob("*.json"))
+    assert len(records) == 2
+
+
+def test_syn26_nonfinite_price_and_reported_cost_fail_closed(tmp_path):
+    budget = ReviewBudget(tmp_path / "budget", ceiling="1")
+    request = make_request("r26")
+    bad_price = PriceSnapshot("price-test-1", "NaN", "0.36", "test-credit", verified=True)
+    with pytest.raises(BudgetHold):
+        budget.preflight(request, bad_price, maximum_input_tokens=10)
+    reserve(budget, request)
+    result = budget.reconcile(
+        request.review_id, Usage(1, 1, source="PROVIDER_REPORTED"), PRICE,
+        provider_reported_cost="NaN", provider_request_id="fake-26",
+    )
+    assert result.status == "COST_UNKNOWN"
