@@ -105,7 +105,11 @@ class ReviewBudget:
         price.validate()
         if price.snapshot_id != request.pricing_snapshot_id:
             raise BudgetHold("request and price snapshot IDs differ")
-        if maximum_input_tokens is None or maximum_input_tokens < 0:
+        if (
+            maximum_input_tokens is None
+            or type(maximum_input_tokens) is not int
+            or maximum_input_tokens < 0
+        ):
             raise BudgetHold("input-token ceiling is unknown")
         input_cost = (
             Decimal(maximum_input_tokens) * Decimal(price.input_credits_per_million)
@@ -197,6 +201,7 @@ class ReviewBudget:
                 or price.snapshot_id != record["pricing_snapshot_id"]
                 or price.verified is not True
                 or not provider_request_id
+                or provider_reported_cost is None
             ):
                 record["status"] = "COST_UNKNOWN"
                 self._write_record(path, record)
@@ -210,7 +215,7 @@ class ReviewBudget:
                 / Decimal(1_000_000)
             )
             try:
-                reported = Decimal(provider_reported_cost) if provider_reported_cost is not None else None
+                reported = Decimal(provider_reported_cost)
                 if reported is not None and (not reported.is_finite() or reported < 0):
                     raise ValueError("reported cost must be finite and non-negative")
             except Exception:
@@ -246,7 +251,8 @@ class ReviewBudget:
         os.replace(temporary, path)
 
     def hold_unknown(self, review_id: str, reason: str) -> None:
-        path = self.root / f"{review_id}.json"
+        safe_id = self._safe_review_id(review_id)
+        path = self.root / f"{safe_id}.json"
         with _DirectoryLock(self.lock_path):
             if not path.exists():
                 raise BudgetHold("reservation not found")
