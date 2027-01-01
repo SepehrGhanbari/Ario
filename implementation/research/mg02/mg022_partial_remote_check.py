@@ -72,7 +72,7 @@ def readback(ctx, index, kind, aid, digest, token, listing=None):
         try:
             return d.remote(ctx, index, kind, aid, digest, token, listing)
         except urllib.error.HTTPError as exc:
-            if delay is None or exc.code not in (404, 429, 500, 502, 503, 504):
+            if delay is None or exc.code not in (404, 408, 429, 500, 502, 503, 504):
                 raise
             print("REMOTE_GET_RETRY", index, kind, exc.code, delay, flush=True)
             time.sleep(delay)
