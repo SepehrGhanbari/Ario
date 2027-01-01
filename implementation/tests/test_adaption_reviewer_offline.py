@@ -174,9 +174,9 @@ def test_syn06_response_received_but_persistence_failure_never_resends(tmp_path,
     receipt = evidence.append_event("r6", "SEND_INTENT_DURABLE", {})
     assert receipt
     import research.adaption_review_evidence as evidence_module
-    def fail_replace(*args, **kwargs):
+    def fail_link(*args, **kwargs):
         raise OSError("synthetic disk failure")
-    monkeypatch.setattr(evidence_module.os, "replace", fail_replace)
+    monkeypatch.setattr(evidence_module.os, "link", fail_link)
     with pytest.raises(OSError):
         evidence.persist_raw_response("r6", raw)
     assert evidence.append_event("r6", "RESPONSE_RECEIVED_UNPERSISTED", {
