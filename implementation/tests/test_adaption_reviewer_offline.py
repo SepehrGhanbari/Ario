@@ -415,3 +415,75 @@ def test_syn26_nonfinite_price_and_reported_cost_fail_closed(tmp_path):
         provider_reported_cost="NaN", provider_request_id="fake-26",
     )
     assert result.status == "COST_UNKNOWN"
+
+
+def test_syn27_reconciliation_rejects_path_traversal_ids(tmp_path):
+    budget = ReviewBudget(tmp_path / "budget", ceiling="1")
+    with pytest.raises(BudgetHold):
+        budget.reconcile(
+            "../escape", Usage(1, 1, source="PROVIDER_REPORTED"), PRICE,
+            provider_reported_cost="0.000001", provider_request_id="fake-27",
+        )
+    assert not (tmp_path / "escape.json").exists()
+
+
+def test_syn28_missing_provider_reported_cost_stays_unknown(tmp_path):
+    budget = ReviewBudget(tmp_path / "budget", ceiling="1")
+    request = make_request("r28")
+    reserve(budget, request)
+    result = budget.reconcile(
+        request.review_id, Usage(10, 5, source="PROVIDER_REPORTED"), PRICE,
+        provider_reported_cost=None, provider_request_id="fake-28",
+    )
+    assert result.status == "COST_UNKNOWN"
+
+
+def test_syn29_real_subprocess_crash_after_durable_send_intent_never_replays(tmp_path):
+    import subprocess
+    import sys
+    root = tmp_path / "crash-evidence"
+    script = (
+        "import os,sys; from research.adaption_review_evidence import ReviewEvidence; "
+        "e=ReviewEvidence(sys.argv[1]); e.append_event('r29','SEND_INTENT_DURABLE',"
+        "{'request_body_sha256':'" + ("a" * 64) + "'}); os._exit(73)"
+    )
+    result = subprocess.run(
+        [sys.executable, "-c", script, str(root)],
+        capture_output=True, text=True, timeout=10,
+    )
+    assert result.returncode == 73
+    evidence = ReviewEvidence(root)
+    assert evidence.append_event("r29", "SEND_INTENT_DURABLE", {}) is False
+    assert (root / "r29.send-intent").exists()
+
+
+def test_syn30_four_module_offline_pipeline_composes_without_live_transport(tmp_path):
+    raw = b'{"review":"synthetic","verdict":"REVISION_REQUIRED"}'
+    exchange = ProviderExchange(
+        200, raw, provider_request_id="fake-30",
+        usage=Usage(20, 10, source="PROVIDER_REPORTED"),
+    )
+    evidence = ReviewEvidence(tmp_path / "evidence")
+    transport = FakeTransport(exchange)
+    provider = AdaptionProvider(
+        model_ids={MODEL}, event_writer=evidence.append_event,
+        transport=transport, enabled=True,
+    )
+    request = make_request("r30")
+    prepared = provider.prepare(request, PACKET)
+    budget = ReviewBudget(tmp_path / "budget", ceiling="1")
+    quote = budget.preflight(request, PRICE, maximum_input_tokens=1000)
+    budget.reserve(quote)
+    result = provider.send_once(prepared)
+    artifact = evidence.persist_raw_response(request.review_id, result.raw_body)
+    publisher = FakePublisher()
+    publication = evidence.publish(artifact, publisher, object_id="r30")
+    verified = evidence.verify_remote(artifact, publication, publisher)
+    reconciled = budget.reconcile(
+        request.review_id, result.usage, PRICE,
+        provider_reported_cost="0.0000048",
+        provider_request_id=result.provider_request_id,
+    )
+    assert verified.verified
+    assert reconciled.status == "RECONCILED"
+    assert len(transport.calls) == 1
