@@ -50,7 +50,44 @@ class AdaptionProvider:
             raise ValueError("canonical request body identity mismatch")
         return PreparedProviderRequest(request=request, body=body)
 
+
+    def _validate_prepared(self, prepared: PreparedProviderRequest) -> None:
+        request = prepared.request
+        request.validate()
+        if request.provider != "adaption" or request.model_id not in self._model_ids:
+            raise ValueError("prepared request provider/model is not allowed")
+        if (
+            not isinstance(prepared.body, bytes)
+            or len(prepared.body) != request.request_bytes
+            or sha256_bytes(prepared.body) != request.request_body_sha256
+        ):
+            raise ValueError("prepared request body identity mismatch")
+        try:
+            payload = json.loads(prepared.body.decode("utf-8"))
+            messages = payload["messages"]
+            content = messages[0]["content"]
+            valid_shape = (
+                set(payload) == {"model", "messages", "max_tokens"}
+                and payload["model"] == request.model_id
+                and len(messages) == 1
+                and set(messages[0]) == {"role", "content"}
+                and messages[0]["role"] == "user"
+                and payload["max_tokens"] == request.max_output_tokens
+                and isinstance(content, str)
+            )
+        except (UnicodeDecodeError, json.JSONDecodeError, KeyError, IndexError, TypeError):
+            raise ValueError("prepared request body schema is invalid") from None
+        packet = content.encode("utf-8")
+        if (
+            not valid_shape
+            or sha256_bytes(packet) != request.packet_sha256
+            or len(packet) != request.packet_bytes
+            or canonical_json_bytes(payload) != prepared.body
+        ):
+            raise ValueError("prepared request does not match approved packet")
+
     def send_once(self, prepared: PreparedProviderRequest) -> ProviderExchange:
+        self._validate_prepared(prepared)
         if not self._enabled or self._transport is None:
             raise ProviderDisabled("Adaption transport is disabled; no request sent")
         rid = prepared.request.review_id
