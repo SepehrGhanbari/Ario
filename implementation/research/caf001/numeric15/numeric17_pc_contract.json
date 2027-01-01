@@ -1,0 +1,21 @@
+{
+  "status": "DRAFT_REVIEW_REQUIRED_NO_EXECUTION",
+  "PC_A": {
+    "actual": "NOT_RUN",
+    "synthetic": "raw uppercase/lowercase labels, whitespace, invalid prose, both labels, tag echo, empty, missing; exact paired 0 and +/-1/4; missing versus invalid; cancellation gate",
+    "actual_required": ["independent raw fixture and truth key", "actual scored transport and allocation audit", "all expected statuses and exact counts", "finite-frame census only; no power claim"]
+  },
+  "PC_B": {
+    "actual": "NOT_RUN",
+    "manual_candidate": ["parse original JSON decimal text with Decimal then exact rational, not binary float", "duplicate keys and nonfinite FAIL; booleans not numbers", "invalid probabilities malformed; interval invalid/noncover separate; exact rational comparisons", "format display may round but scoring never rounds", "separate blinded packet from held-out key; two independent coders if R1 requires; software audit in addition not replacement"],
+    "key_sha256": "7ab9564caeb58b08bfb96b9873fc6fdd028358605087527ef7b4d8cff5f57a9b",
+    "actual_required": ["independent manual and adjudication", "direction/magnitude scenarios", "key withheld from coders", "complete concordance"]
+  },
+  "PC_C": {
+    "actual": "NOT_RUN",
+    "required_per_cell": ["manifest hash and exact cell ID/ordinal", "wire/render/token receipts from actual generation path", "binary/template/model/system identity", "actual fresh process/session and initial-state evidence", "cache/state isolation validated on generation stack, not a requested field", "exact actual allocation and no adaptive reorder", "forecast raw bytes sealed and inaccessible to behavior process", "independent evaluator without model outcomes"],
+    "gate": "documented mismatch FAIL; missing evidence INCOMPLETE; PASS only with independently verified actual evidence",
+    "token_preflight": "R16 receipts preserved, R17 token remeasurement required due to changed prompts; even new tokenize-only receipts do not satisfy PC-C"
+  },
+  "no_generation_authorized": true
+}

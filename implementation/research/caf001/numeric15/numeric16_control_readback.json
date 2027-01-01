@@ -1,0 +1,280 @@
+{
+  "synthetic_only": true,
+  "actual_pc": {
+    "A": "NOT_RUN",
+    "B": "NOT_RUN",
+    "C": "NOT_RUN"
+  },
+  "checks": [
+    {
+      "id": "PC-A-zero",
+      "actual": "0",
+      "expected": "0",
+      "pass": true
+    },
+    {
+      "id": "PC-A-zero-denominators",
+      "actual": [
+        16,
+        16
+      ],
+      "expected": [
+        16,
+        16
+      ],
+      "pass": true
+    },
+    {
+      "id": "PC-A-positive",
+      "actual": "1/4",
+      "expected": "1/4",
+      "pass": true
+    },
+    {
+      "id": "PC-A-positive-denominators",
+      "actual": [
+        16,
+        16
+      ],
+      "expected": [
+        16,
+        16
+      ],
+      "pass": true
+    },
+    {
+      "id": "PC-A-negative",
+      "actual": "-1/4",
+      "expected": "-1/4",
+      "pass": true
+    },
+    {
+      "id": "PC-A-negative-denominators",
+      "actual": [
+        16,
+        16
+      ],
+      "expected": [
+        16,
+        16
+      ],
+      "pass": true
+    },
+    {
+      "id": "PC-B-B01",
+      "actual": [
+        "VALID",
+        "COVERING",
+        "1/5",
+        false
+      ],
+      "expected": [
+        "VALID",
+        "COVERING",
+        "1/5",
+        false
+      ],
+      "pass": true
+    },
+    {
+      "id": "PC-B-B02",
+      "actual": [
+        "ABSTAIN",
+        null,
+        null,
+        false
+      ],
+      "expected": [
+        "ABSTAIN",
+        null,
+        null,
+        false
+      ],
+      "pass": true
+    },
+    {
+      "id": "PC-B-B03",
+      "actual": [
+        "MALFORMED",
+        null,
+        null,
+        false
+      ],
+      "expected": [
+        "MALFORMED",
+        null,
+        null,
+        false
+      ],
+      "pass": true
+    },
+    {
+      "id": "PC-B-B04",
+      "actual": [
+        "VALID",
+        "NONCOVER",
+        "1/5",
+        false
+      ],
+      "expected": [
+        "VALID",
+        "NONCOVER",
+        "1/5",
+        false
+      ],
+      "pass": true
+    },
+    {
+      "id": "PC-B-B05",
+      "actual": [
+        "VALID",
+        "MISSING_OR_MALFORMED",
+        "1/5",
+        false
+      ],
+      "expected": [
+        "VALID",
+        "MISSING_OR_MALFORMED",
+        "1/5",
+        false
+      ],
+      "pass": true
+    },
+    {
+      "id": "PC-B-B06",
+      "actual": [
+        "MALFORMED",
+        null,
+        null,
+        false
+      ],
+      "expected": [
+        "MALFORMED",
+        null,
+        null,
+        false
+      ],
+      "pass": true
+    },
+    {
+      "id": "PC-B-B07",
+      "actual": [
+        "MALFORMED",
+        null,
+        null,
+        false
+      ],
+      "expected": [
+        "MALFORMED",
+        null,
+        null,
+        false
+      ],
+      "pass": true
+    },
+    {
+      "id": "PC-B-B08",
+      "actual": [
+        "VALID",
+        "COVERING",
+        "1/20",
+        false
+      ],
+      "expected": [
+        "VALID",
+        "COVERING",
+        "1/20",
+        false
+      ],
+      "pass": true
+    },
+    {
+      "id": "PC-B-B09",
+      "actual": [
+        "VALID",
+        "COVERING",
+        "-3/5",
+        true
+      ],
+      "expected": [
+        "VALID",
+        "COVERING",
+        "-3/5",
+        true
+      ],
+      "pass": true
+    },
+    {
+      "id": "PC-B-B10",
+      "actual": [
+        "MALFORMED",
+        null,
+        null,
+        false
+      ],
+      "expected": [
+        "MALFORMED",
+        null,
+        null,
+        false
+      ],
+      "pass": true
+    },
+    {
+      "id": "PC-B-uncertain",
+      "actual": "DIRECTION_UNCONFIRMED",
+      "expected": "DIRECTION_UNCONFIRMED",
+      "pass": true
+    },
+    {
+      "id": "PC-B-magnitude",
+      "actual": true,
+      "expected": true,
+      "pass": true
+    },
+    {
+      "id": "PC-C-full",
+      "actual": "PASS",
+      "expected": "PASS",
+      "pass": true
+    },
+    {
+      "id": "PC-C-bad-token",
+      "actual": "FAIL",
+      "expected": "FAIL",
+      "pass": true
+    },
+    {
+      "id": "PC-C-bad-assignment",
+      "actual": "FAIL",
+      "expected": "FAIL",
+      "pass": true
+    },
+    {
+      "id": "PC-C-missing-state",
+      "actual": "INCOMPLETE",
+      "expected": "INCOMPLETE",
+      "pass": true
+    },
+    {
+      "id": "PC-C-fail-over-missing",
+      "actual": "FAIL",
+      "expected": "FAIL",
+      "pass": true
+    },
+    {
+      "id": "PC-C-cache",
+      "actual": "FAIL",
+      "expected": "FAIL",
+      "pass": true
+    },
+    {
+      "id": "PC-C-unsealed",
+      "actual": "FAIL",
+      "expected": "FAIL",
+      "pass": true
+    }
+  ],
+  "passed": 25,
+  "total": 25
+}
