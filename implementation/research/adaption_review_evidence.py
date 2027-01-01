@@ -55,10 +55,19 @@ class ReviewEvidence:
     def append_event(self, review_id: str, event: str, data: dict[str, Any]) -> bool:
         rid = self._safe_id(review_id)
         path = self.root / f"{rid}.events.jsonl"
-        if event == "SEND_INTENT_DURABLE" and path.exists():
-            for line in path.read_text(encoding="utf-8").splitlines():
-                if json.loads(line).get("event") == event:
-                    return False
+        if event == "SEND_INTENT_DURABLE":
+            # Exclusive marker is the local at-most-once barrier. If the
+            # process crashes after creating it but before appending the event,
+            # recovery still refuses a second send.
+            marker = self.root / f"{rid}.send-intent"
+            try:
+                marker_fd = os.open(marker, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+            except FileExistsError:
+                return False
+            with os.fdopen(marker_fd, "wb") as marker_stream:
+                marker_stream.write(canonical_json_bytes(data))
+                marker_stream.flush()
+                os.fsync(marker_stream.fileno())
         record = {"review_id": rid, "event": event, "at_utc": utc_now(), "data": data}
         encoded = canonical_json_bytes(record) + b"\n"
         fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_APPEND, 0o600)
