@@ -6,6 +6,7 @@ on:
       - '.github/workflows/ario-mg022-failure-aggregate.yml'
       - 'implementation/research/mg02/mg022_partial_aggregate.py'
       - 'implementation/research/mg02/test_mg022_partial_aggregate.py'
+      - 'implementation/research/mg02/test_mg022_partial_remote_retry.py'
       - 'implementation/research/mg02/mg022_partial_remote_check.py'
       - '.github/actions/mg022-cell-recovery/action.yml'
 permissions:
@@ -55,7 +56,7 @@ jobs:
       - name: Pure classification regression
         env:
           PYTHONPATH: implementation
-        run: python -m pytest -q implementation/research/mg02/test_mg022_partial_aggregate.py
+        run: python -m pytest -q implementation/research/mg02/test_mg022_partial_aggregate.py implementation/research/mg02/test_mg022_partial_remote_retry.py
       - id: setup
         name: Isolated native workspace
         shell: bash

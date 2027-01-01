@@ -1,0 +1,99 @@
+"""Deterministic tests for bounded GitHub artifact metadata/ZIP readback retries.
+
+These tests replace the remote GET function; they never call GitHub, a model,
+or the provider dispatch path.
+"""
+import urllib.error
+
+import pytest
+
+from research.mg02 import mg022_partial_remote_check as check
+
+
+CTX = {"mode": "synthetic", "run_id": "123456", "revision": "a" * 40}
+ARGS = (CTX, 7, "claim", 123, "b" * 64, "test-token")
+
+
+def http_error(status):
+    return urllib.error.HTTPError(
+        "https://api.github.com/test", status, "synthetic", {}, None
+    )
+
+
+@pytest.mark.parametrize("status", [404, 429, 500, 502, 503, 504])
+def test_readback_retries_transient_get_then_succeeds(monkeypatch, status):
+    calls = []
+    sleeps = []
+
+    def fake_remote(*args):
+        calls.append(args)
+        if len(calls) == 1:
+            raise http_error(status)
+        return b"verified-bundle", {"artifact_id": 123}
+
+    monkeypatch.setattr(check.d, "remote", fake_remote)
+    monkeypatch.setattr(check.time, "sleep", sleeps.append)
+
+    result = check.readback(*ARGS)
+
+    assert result == (b"verified-bundle", {"artifact_id": 123})
+    assert calls == [ARGS, ARGS]
+    assert sleeps == [1]
+
+
+@pytest.mark.parametrize("status", [400, 401, 403, 410])
+def test_readback_does_not_retry_permanent_get_failure(monkeypatch, status):
+    calls = []
+    sleeps = []
+
+    def fake_remote(*args):
+        calls.append(args)
+        raise http_error(status)
+
+    monkeypatch.setattr(check.d, "remote", fake_remote)
+    monkeypatch.setattr(check.time, "sleep", sleeps.append)
+
+    with pytest.raises(urllib.error.HTTPError) as caught:
+        check.readback(*ARGS)
+
+    assert caught.value.code == status
+    assert len(calls) == 1
+    assert sleeps == []
+
+
+def test_readback_stops_after_bounded_retry_budget(monkeypatch):
+    calls = []
+    sleeps = []
+
+    def fake_remote(*args):
+        calls.append(args)
+        raise http_error(404)
+
+    monkeypatch.setattr(check.d, "remote", fake_remote)
+    monkeypatch.setattr(check.time, "sleep", sleeps.append)
+
+    with pytest.raises(urllib.error.HTTPError) as caught:
+        check.readback(*ARGS)
+
+    assert caught.value.code == 404
+    assert len(calls) == 6  # initial GET plus five retries
+    assert sleeps == [1, 2, 4, 8, 16]
+    assert calls == [ARGS] * 6
+
+
+def test_readback_does_not_retry_non_http_transport_errors(monkeypatch):
+    calls = []
+    sleeps = []
+
+    def fake_remote(*args):
+        calls.append(args)
+        raise TimeoutError("synthetic timeout")
+
+    monkeypatch.setattr(check.d, "remote", fake_remote)
+    monkeypatch.setattr(check.time, "sleep", sleeps.append)
+
+    with pytest.raises(TimeoutError, match="synthetic timeout"):
+        check.readback(*ARGS)
+
+    assert len(calls) == 1
+    assert sleeps == []
