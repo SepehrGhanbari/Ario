@@ -1,0 +1,51 @@
+test_bad_measure (test_caf001_numeric15.Tests.test_bad_measure) ... ok
+test_bad_props (test_caf001_numeric15.Tests.test_bad_props) ... ok
+test_frozen_cells (test_caf001_numeric15.Tests.test_frozen_cells) ... ok
+test_manifest_tamper (test_caf001_numeric15.Tests.test_manifest_tamper) ... ok
+test_missing_binary_fails_closed (test_caf001_numeric15.Tests.test_missing_binary_fails_closed) ... ok
+test_routes (test_caf001_numeric15.Tests.test_routes) ... ok
+test_strict_json (test_caf001_numeric15.Tests.test_strict_json) ... ok
+test_synthetic_measure (test_caf001_numeric15.Tests.test_synthetic_measure) ... ok
+test_wire_preservation (test_caf001_numeric15.Tests.test_wire_preservation) ... ok
+test_all_semantics (test_caf001_numeric16.Test.test_all_semantics) ... ok
+test_corrupt (test_caf001_numeric16.Test.test_corrupt) ... ok
+test_forecast_no_outcomes (test_caf001_numeric16.Test.test_forecast_no_outcomes) ... ok
+test_manifest (test_caf001_numeric16.Test.test_manifest) ... ok
+test_mismatch (test_caf001_numeric16.Test.test_mismatch) ... ok
+test_missing (test_caf001_numeric16.Test.test_missing) ... ok
+test_routes (test_caf001_numeric16.Test.test_routes) ... ok
+test_synthetic_gate (test_caf001_numeric16.Test.test_synthetic_gate) ... ok
+test_tamper (test_caf001_numeric16.Test.test_tamper) ... ok
+test_all_byte_matches (test_caf001_numeric17.Test.test_all_byte_matches) ... ok
+test_cancellation (test_caf001_numeric17.Test.test_cancellation) ... ok
+test_deterministic_manifest (test_caf001_numeric17.Test.test_deterministic_manifest) ... ok
+test_forecast_exact_decimals (test_caf001_numeric17.Test.test_forecast_exact_decimals) ... ok
+test_forecast_visible_only (test_caf001_numeric17.Test.test_forecast_visible_only) ... ok
+test_missing_vs_invalid (test_caf001_numeric17.Test.test_missing_vs_invalid) ... ok
+test_pc_a_known_positive_negative (test_caf001_numeric17.Test.test_pc_a_known_positive_negative) ... ok
+test_pc_a_zero (test_caf001_numeric17.Test.test_pc_a_zero) ... ok
+test_pc_b_preexisting_packet (test_caf001_numeric17.Test.test_pc_b_preexisting_packet) ... ok
+test_probe_separation (test_caf001_numeric17.Test.test_probe_separation) ... ok
+test_raw_parser (test_caf001_numeric17.Test.test_raw_parser) ... ok
+test_unknown_cell (test_caf001_numeric17.Test.test_unknown_cell) ... ok
+test_always_label_or_position_not_decoder (test_caf001_numeric18.Test.test_always_label_or_position_not_decoder) ... ok
+test_bad_receipt (test_caf001_numeric18.Test.test_bad_receipt) ... ok
+test_balanced (test_caf001_numeric18.Test.test_balanced) ... ok
+test_forecast_descriptive (test_caf001_numeric18.Test.test_forecast_descriptive) ... ok
+test_frozen (test_caf001_numeric18.Test.test_frozen) ... ok
+test_missing_behavior_keeps_forecast (test_caf001_numeric18.Test.test_missing_behavior_keeps_forecast) ... ok
+test_old_bias (test_caf001_numeric18.Test.test_old_bias) ... ok
+test_probe_invalid_missing (test_caf001_numeric18.Test.test_probe_invalid_missing) ... ok
+test_synthetic_pc_c_precedence (test_caf001_numeric18.Test.test_synthetic_pc_c_precedence) ... ok
+test_tamper (test_caf001_numeric18.Test.test_tamper) ... ok
+test_balance_and_mimics (test_caf001_numeric19.Test.test_balance_and_mimics) ... ok
+test_explicit_completion (test_caf001_numeric19.Test.test_explicit_completion) ... ok
+test_failed_empty_not_zero (test_caf001_numeric19.Test.test_failed_empty_not_zero) ... ok
+test_forecast_failed_not_abstain (test_caf001_numeric19.Test.test_forecast_failed_not_abstain) ... ok
+test_probe_compatibility_not_exclusive (test_caf001_numeric19.Test.test_probe_compatibility_not_exclusive) ... ok
+test_unknown_sham_not_block_behavior (test_caf001_numeric19.Test.test_unknown_sham_not_block_behavior) ... ok
+
+----------------------------------------------------------------------
+Ran 46 tests in 0.054s
+
+OK

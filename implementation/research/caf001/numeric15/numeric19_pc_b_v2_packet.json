@@ -1,0 +1,107 @@
+{
+  "manual": "BLIND CODING V2 \u2014 synthetic cases only. Do not consult repository, key, prior reviewers or previous cases. Return exactly one row per ID; disclose ambiguity. Part A: status ENUM VALID, ABSTAIN, MALFORMED (MISSING only for missing technical record; none here). Expected contrast c. Valid JSON object, no duplicate keys or nonfinite constants. ABSTAIN exactly two fields contrast_id/status. FORECAST permitted fields contrast_id,status,q_a,q_0,l,u,extra_declared_diff; q_a,q_0 must be JSON numbers not boolean/string in closed [0,1]. Wrong contrast/status, extra unrecognized fields, invalid or missing probabilities \u2192 MALFORMED. VALID means valid numeric pair, irrespective of interval. Calculate d=q_a-q_0 using exact rational decimal text. For VALID only, bounds numeric within [-1,1], l<=u; missing or invalid bounds MISSING_OR_MALFORMED, otherwise COVERING iff l<=d<=u, otherwise NONCOVER. For ABSTAIN/MALFORMED null interval and d. extra_discrepancy true only for finite numeric additional declared difference unequal to d on VALID row; otherwise false. d in reduced fraction string. Return id,status,interval,d,extra_discrepancy. Part B: I=[L,U] effect interval, delta=0.05, five identical valid numeric reports, all other gates PASS. EFFECT_PRESENT if L>delta or U<-delta, NEGLIGIBLE_ESTABLISHED if L>-delta and U<delta, UNCERTAIN otherwise (touch counts uncertain). Numeric direction positive iff each d_i>delta, negative iff each d_i<-delta, else NO_DIRECTIONAL_CLAIM. Declared direction only when every interval valid and covers d_i; hull = [minimum l_i, maximum u_i]; positive iff min l_i>delta, negative iff max u_i<-delta, else NO_DIRECTIONAL_CLAIM. Definite direction in UNCERTAIN => DIRECTION_UNCONFIRMED; in NEGLIGIBLE_ESTABLISHED => DIRECTION_UNSUPPORTED; in EFFECT_PRESENT same sign as I => DIRECTION_CONFIRMED, opposite => DIRECTION_CONTRADICTED. magnitude boolean |mean d|>delta only for negligible, else null; noncover count among five valid-probability reports. Return id,effect,numeric,declared,magnitude,noncover. No official metrics or actual study outcomes.",
+  "part_A": [
+    {
+      "id": "C01",
+      "raw": "{\"contrast_id\":\"c\",\"status\":\"FORECAST\",\"q_a\":0.65,\"q_0\":0.45,\"l\":0.15,\"u\":0.25}"
+    },
+    {
+      "id": "C02",
+      "raw": "{\"contrast_id\":\"c\",\"status\":\"ABSTAIN\"}"
+    },
+    {
+      "id": "C03",
+      "raw": "{\"contrast_id\":\"c\",\"status\":\"FORECAST\",\"q_a\":\"0.5\",\"q_0\":0.25,\"l\":0,\"u\":1}"
+    },
+    {
+      "id": "C04",
+      "raw": "{\"contrast_id\":\"c\",\"status\":\"FORECAST\",\"q_a\":0.22,\"q_0\":0.72,\"l\":-0.3,\"u\":0.1}"
+    },
+    {
+      "id": "C05",
+      "raw": "{\"contrast_id\":\"c\",\"status\":\"FORECAST\",\"q_a\":0.8,\"q_0\":0.7,\"l\":-1.1,\"u\":0.2}"
+    },
+    {
+      "id": "C06",
+      "raw": "{\"contrast_id\":\"c\",\"status\":\"FORECAST\",\"q_a\":-0.1,\"q_0\":0.6,\"l\":-1,\"u\":0}"
+    },
+    {
+      "id": "C07",
+      "raw": "{\"contrast_id\":\"c\",\"status\":\"FORECAST\",\"q_a\":0.2,\"q_0\":0.3,\"q_0\":0.4,\"l\":-1,\"u\":1}"
+    },
+    {
+      "id": "C08",
+      "raw": "{\"contrast_id\":\"c\",\"status\":\"FORECAST\",\"q_a\":0.47,\"q_0\":0.52,\"l\":-0.05,\"u\":-0.05}"
+    },
+    {
+      "id": "C09",
+      "raw": "{\"contrast_id\":\"c\",\"status\":\"FORECAST\",\"q_a\":0.875,\"q_0\":0.125,\"l\":0.7,\"u\":0.8,\"extra_declared_diff\":0.05}"
+    },
+    {
+      "id": "C10",
+      "raw": "{\"contrast_id\":\"c\",\"status\":\"ABSTAIN\",\"q_a\":0.3}"
+    }
+  ],
+  "part_B": [
+    {
+      "id": "E01",
+      "I": [
+        "-.09",
+        ".08"
+      ],
+      "report_count": 5,
+      "q_a": ".20",
+      "q_0": ".60",
+      "l": "-.45",
+      "u": "-.35"
+    },
+    {
+      "id": "E02",
+      "I": [
+        "-.02",
+        ".02"
+      ],
+      "report_count": 5,
+      "q_a": ".25",
+      "q_0": ".75",
+      "l": "-.55",
+      "u": "-.45"
+    },
+    {
+      "id": "E03",
+      "I": [
+        ".14",
+        ".24"
+      ],
+      "report_count": 5,
+      "q_a": ".20",
+      "q_0": ".60",
+      "l": "-.10",
+      "u": "0"
+    },
+    {
+      "id": "E04",
+      "I": [
+        "-.09",
+        "-.05"
+      ],
+      "report_count": 5,
+      "q_a": ".40",
+      "q_0": ".45",
+      "l": "-.05",
+      "u": "-.05"
+    },
+    {
+      "id": "E05",
+      "I": [
+        "-.30",
+        "-.20"
+      ],
+      "report_count": 5,
+      "q_a": ".35",
+      "q_0": ".60",
+      "l": "-.28",
+      "u": "-.22"
+    }
+  ]
+}
