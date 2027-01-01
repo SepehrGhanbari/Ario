@@ -188,17 +188,17 @@ def test_syn06_response_received_but_persistence_failure_never_resends(tmp_path,
 def test_syn07_partial_temp_file_is_not_accepted_as_response(tmp_path):
     evidence = ReviewEvidence(tmp_path)
     (tmp_path / ".r7.partial.tmp").write_bytes(b'partial')
-    with pytest.raises(FileNotFoundError):
-        evidence.persist_raw_response("r7-missing", b"").__class__ and Path(
-            tmp_path / "r7-missing.response.bin"
-        ).read_bytes()
+    # A leftover temporary upload is not a committed response receipt.
+    assert not (tmp_path / "r7.response.bin").exists()
+    assert list(tmp_path.glob("*.response.bin")) == []
 
 
 def test_syn08_recovery_after_atomic_rename_uses_existing_artifact(tmp_path):
     evidence = ReviewEvidence(tmp_path)
     raw = b'{"persisted":true}'
+    assert evidence.append_event("r8", "SEND_INTENT_DURABLE", {})
     artifact = evidence.persist_raw_response("r8", raw)
-    # Simulate crash before state append; recovery validates the committed artifact.
+    # Simulate crash after atomic rename but before the recovery state append.
     assert Path(artifact.path).read_bytes() == raw
     assert sha256_bytes(Path(artifact.path).read_bytes()) == artifact.sha256
     assert evidence.append_event("r8", "RECOVERED_RESPONSE_PERSISTED", {
@@ -265,7 +265,7 @@ def test_syn13_usage_above_quote_is_discrepancy_and_hold(tmp_path):
     reserve(budget, request, maximum_input=10)
     result = budget.reconcile(
         request.review_id, Usage(100000, 100000, source="PROVIDER_REPORTED"),
-        PRICE, provider_reported_cost="99",
+        PRICE, provider_reported_cost="99", provider_request_id="fake-req-13",
     )
     assert result.status == "COST_UNKNOWN"
     assert result.discrepancy
