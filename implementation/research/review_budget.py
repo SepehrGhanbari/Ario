@@ -167,6 +167,8 @@ class ReviewBudget:
             if (
                 usage.source != "PROVIDER_REPORTED"
                 or usage.input_tokens is None or usage.output_tokens is None
+                or (usage.cached_input_tokens not in (None, 0))
+                or (usage.other_billable_units not in (None, 0))
                 or price.snapshot_id != record["pricing_snapshot_id"]
                 or price.verified is not True
                 or not provider_request_id
@@ -183,8 +185,14 @@ class ReviewBudget:
                 / Decimal(1_000_000)
             )
             reported = Decimal(provider_reported_cost) if provider_reported_cost is not None else None
-            discrepancy = reported is not None and reported != calculated
+            reservation_ceiling = Decimal(record["reserved_cost"])
+            over_reservation = calculated > reservation_ceiling
+            discrepancy = (
+                (reported is not None and reported != calculated)
+                or over_reservation
+            )
             record["status"] = "COST_UNKNOWN" if discrepancy else "RECONCILED"
+            record["over_reservation"] = over_reservation
             record["calculated_cost"] = str(calculated)
             record["provider_reported_cost"] = provider_reported_cost
             record["provider_request_id"] = provider_request_id
