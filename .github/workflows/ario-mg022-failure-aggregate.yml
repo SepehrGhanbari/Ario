@@ -4,8 +4,8 @@ on:
     types: [synchronize, opened, reopened]
     paths:
       - '.github/workflows/ario-mg022-failure-aggregate.yml'
-      - 'implementation/research/mg02/mg022_durable.py'
-      - 'implementation/research/mg02/test_mg022_durable.py'
+      - 'implementation/research/mg02/mg022_partial_aggregate.py'
+      - 'implementation/research/mg02/test_mg022_partial_aggregate.py'
 permissions:
   contents: read
   actions: read
@@ -35,4 +35,4 @@ jobs:
           set -euo pipefail
           python -m pip install --disable-pip-version-check --no-input -r implementation/requirements-research.txt jsonschema==4.26.0
           python -m pip check
-          python -m pytest -q implementation/research/mg02/test_mg022_durable.py -k failed_block_partial_remote_aggregate_no_replay
+          python -m pytest -q implementation/research/mg02/test_mg022_partial_aggregate.py
