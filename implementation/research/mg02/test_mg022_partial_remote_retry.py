@@ -126,3 +126,67 @@ def test_transport_errors_fail_closed_without_retry_or_dispatch(monkeypatch, err
     assert len(calls) == 1
     assert sleeps == []
     assert provider_dispatches == []
+
+
+
+def test_readback_honors_retry_after_delta_seconds(monkeypatch):
+    calls = []
+    sleeps = []
+
+    def fake_remote(*args):
+        calls.append(args)
+        if len(calls) == 1:
+            raise urllib.error.HTTPError(
+                "https://api.github.com/test", 429, "rate limited",
+                {"Retry-After": "3"}, None
+            )
+        return b"verified-bundle", {"artifact_id": 123}
+
+    monkeypatch.setattr(check.d, "remote", fake_remote)
+    monkeypatch.setattr(check.time, "sleep", sleeps.append)
+
+    assert check.readback(*ARGS) == (b"verified-bundle", {"artifact_id": 123})
+    assert len(calls) == 2
+    assert sleeps == [3.0]
+
+
+def test_readback_caps_retry_after_and_preserves_bounded_attempts(monkeypatch):
+    calls = []
+    sleeps = []
+
+    def fake_remote(*args):
+        calls.append(args)
+        raise urllib.error.HTTPError(
+            "https://api.github.com/test", 429, "rate limited",
+            {"Retry-After": "3600"}, None
+        )
+
+    monkeypatch.setattr(check.d, "remote", fake_remote)
+    monkeypatch.setattr(check.time, "sleep", sleeps.append)
+
+    with pytest.raises(urllib.error.HTTPError):
+        check.readback(*ARGS)
+
+    assert len(calls) == 6
+    assert sleeps == [60.0] * 5
+
+
+def test_invalid_retry_after_uses_exponential_backoff(monkeypatch):
+    calls = []
+    sleeps = []
+
+    def fake_remote(*args):
+        calls.append(args)
+        if len(calls) == 1:
+            raise urllib.error.HTTPError(
+                "https://api.github.com/test", 429, "rate limited",
+                {"Retry-After": "not-a-date"}, None
+            )
+        return b"verified-bundle", {"artifact_id": 123}
+
+    monkeypatch.setattr(check.d, "remote", fake_remote)
+    monkeypatch.setattr(check.time, "sleep", sleeps.append)
+
+    assert check.readback(*ARGS) == (b"verified-bundle", {"artifact_id": 123})
+    assert len(calls) == 2
+    assert sleeps == [1]
