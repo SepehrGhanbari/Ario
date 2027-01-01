@@ -665,6 +665,10 @@ class NativeAdvisoryTransport:
     """One native Planner request via existing pinned llama.cpp Qwen transport.
 
     Constructed by trusted Python caller only, never by the model or issue text.
+    An instance is consumed on its first attempt, even before preflight. The
+    historical ALREADY_CALLED code means an attempt, not proof of dispatch.
+    A known pre-dispatch HOLD requires a new explicitly constructed instance;
+    a failed or unknown provider completion must not be automatically retried.
     Advisory validation and choice decoding remain in native request_plan().
     No new workflow, authority, memory, SCM or critique implementation.
     """
@@ -752,7 +756,12 @@ class NativeAdvisoryTransport:
                 for field, paths in (("implementation_path", {p[0] for p in PLANNER_ALLOWED_PAIRS}),
                                      ("test_path", {p[1] for p in PLANNER_ALLOWED_PAIRS})):
                     existing = props[field].get("enum", list(paths))
-                    props[field] = {"type": "string", "enum": sorted(paths.intersection(existing))}
+                    narrowed = sorted(paths.intersection(existing))
+                    if not narrowed:
+                        # Sending an impossible recommendation schema is not
+                        # a model choice or inference failure.
+                        raise QwenPlannerError("HOLD_NATIVE_ADVICE_SOURCE_SCOPE")
+                    props[field] = {"type": "string", "enum": narrowed}
         actual = [{"role": "system", "content": prompt}, *budget.planner_messages(payload)]
         response_format = budget.planner_response_format(schema)
         self.manifest.update({

@@ -384,3 +384,79 @@ def test_native_transport_invalid_serialized_input_refused_before_preflight(tmp_
     assert calls == []
     assert fresh.manifest["status"] == "NOT_SENT"
     assert not ledger.exists()
+
+
+def _captured_native_body(tmp_path, monkeypatch):
+    ledger = prepare_both(tmp_path)
+    calls = fake_qwen(monkeypatch, alternate())
+    bodies = []
+    transport = adapter.NativeAdvisoryTransport(URL)
+    options = transport.options()
+
+    def capture(body):
+        bodies.append(body)
+        return transport(body)
+
+    options["_model_transport"] = capture
+    ario_planner.request_plan(GOAL, tmp_path, deliberate=True, **options)
+    assert len(bodies) == 1 and len(calls) == 2 and not ledger.exists()
+    calls.clear()
+    return bodies[0], transport.manifest, calls, ledger
+
+
+@pytest.mark.parametrize("field", ["implementation_path", "test_path"])
+def test_disjoint_native_schema_scope_refuses_before_preflight(tmp_path, monkeypatch, field):
+    raw, baseline, calls, ledger = _captured_native_body(tmp_path, monkeypatch)
+    request = json.loads(raw)
+    props = [choice["properties"]["recommendation"]["properties"]
+             for choice in request["format"]["anyOf"]
+             if choice["properties"]["recommendation"].get("type") == "object"]
+    assert props
+    for p in props:
+        p[field]["enum"] = ["unsupported/path.py"]
+    fresh = adapter.NativeAdvisoryTransport(URL)
+    with pytest.raises(adapter.QwenPlannerError, match="HOLD_NATIVE_ADVICE_SOURCE_SCOPE"):
+        fresh(json.dumps(request, ensure_ascii=False).encode("utf-8"))
+    assert calls == [] and not ledger.exists()
+    assert fresh.manifest["status"] == "NOT_SENT"
+
+    # A nonempty intersection must not become a HOLD or broaden source scope.
+    for p in props:
+        p[field]["enum"].append(ALT[field])
+    allowed = adapter.NativeAdvisoryTransport(URL)
+    allowed(json.dumps(request, ensure_ascii=False).encode("utf-8"))
+    assert len(calls) == 2
+    assert allowed.manifest["model_request_messages_sha256"] == baseline["model_request_messages_sha256"]
+    assert allowed.manifest["response_format_sha256"] == baseline["response_format_sha256"]
+    assert not ledger.exists()
+
+
+@pytest.mark.parametrize("phase", ["preflight", "provider"])
+def test_native_transport_consumed_on_attempt_without_automatic_retry(tmp_path, monkeypatch, phase):
+    raw, _, calls, ledger = _captured_native_body(tmp_path, monkeypatch)
+    attempts = []
+
+    def hold(*args, **kwargs):
+        attempts.append("preflight")
+        raise budget.PlannerContextPreflightError("HOLD_TEST")
+
+    def fail(*args, **kwargs):
+        attempts.append("provider")
+        raise OSError("synthetic transport loss")
+
+    if phase == "preflight":
+        monkeypatch.setattr(budget, "preflight_prompt_tokens", hold)
+        monkeypatch.setattr(dialogue, "PINNED_MODEL_INFER", lambda *a, **k: pytest.fail("unexpected provider"))
+        code, status = "HOLD_NATIVE_ADVICE_PREFLIGHT", "PREFLIGHT_HOLD"
+    else:
+        monkeypatch.setattr(dialogue, "PINNED_MODEL_INFER", fail)
+        code, status = "HOLD_NATIVE_ADVICE_INFERENCE", "INFERENCE_FAILED"
+    transport = adapter.NativeAdvisoryTransport(URL)
+    with pytest.raises(adapter.QwenPlannerError, match=code):
+        transport(raw)
+    assert attempts == [phase]
+    assert transport.manifest["status"] == status
+    receipt = copy.deepcopy(transport.manifest)
+    with pytest.raises(adapter.QwenPlannerError, match="HOLD_NATIVE_ADVICE_ALREADY_CALLED"):
+        transport(raw)
+    assert attempts == [phase] and transport.manifest == receipt and not ledger.exists()
