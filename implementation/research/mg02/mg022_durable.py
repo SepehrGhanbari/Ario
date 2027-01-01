@@ -368,17 +368,7 @@ def collect(ctx,token):
             need(pub["identity"]==identity and pub["claim_receipt"]==receipt,"result claim binding")
             bundles[i]=packed
         except Exception as exc:errors[str(i)]=type(exc).__name__+": "+str(exc)
-    result=aggregate(ctx,bundles)
-    # Distinguish a durable claim with no result from slots never claimed.
-    # Both remain in the original 240-cell denominator; neither is replayable.
-    counts=result["host_counts"]
-    counts["MISSING"]=counts.get("MISSING",0)-len(missing)
-    if counts["MISSING"]<=0:counts.pop("MISSING",None)
-    for item in missing:
-        status=item["status"]
-        counts[status]=counts.get(status,0)+1
-        result["cells"][item["index"]]["host"]=status
-    result["missing"]=missing;result["invalid_remote"]=errors
+    result=aggregate(ctx,bundles);result["missing"]=missing;result["invalid_remote"]=errors
     return result
 
 def main():
