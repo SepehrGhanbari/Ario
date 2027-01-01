@@ -5,10 +5,12 @@ historical checkout. The only allowed archive-source delta is the prior
 duplicate-run containment condition; no fixture, scorer or native pin changes.
 """
 import argparse
+import email.utils
 import importlib.util
 import json
 import os
 import time
+from datetime import datetime, timezone
 import urllib.error
 from pathlib import Path
 
@@ -66,6 +68,25 @@ def blocked(fn, errors, expected):
         raise AssertionError("unexpected replay/advance success")
 
 
+def _retry_after_seconds(value):
+    """Parse Retry-After delta-seconds or HTTP-date; cap one wait at 60s."""
+    if not value:
+        return None
+    try:
+        seconds = float(value.strip())
+    except (AttributeError, TypeError, ValueError):
+        try:
+            when = email.utils.parsedate_to_datetime(value)
+            if when.tzinfo is None:
+                when = when.replace(tzinfo=timezone.utc)
+            seconds = (when - datetime.now(timezone.utc)).total_seconds()
+        except (TypeError, ValueError, OverflowError):
+            return None
+    if seconds < 0:
+        return 0
+    return min(seconds, 60)
+
+
 def readback(ctx, index, kind, aid, digest, token, listing=None):
     """Bounded retries of idempotent remote GET only, never of dispatch."""
     for delay in (1, 2, 4, 8, 16, None):
@@ -74,8 +95,10 @@ def readback(ctx, index, kind, aid, digest, token, listing=None):
         except urllib.error.HTTPError as exc:
             if delay is None or exc.code not in (404, 408, 429, 500, 502, 503, 504):
                 raise
-            print("REMOTE_GET_RETRY", index, kind, exc.code, delay, flush=True)
-            time.sleep(delay)
+            retry_after = _retry_after_seconds(exc.headers.get("Retry-After") if exc.headers else None)
+            wait = retry_after if retry_after is not None else delay
+            print("REMOTE_GET_RETRY", index, kind, exc.code, wait, flush=True)
+            time.sleep(wait)
 
 
 def read_remote(ctx, rows, index, kind):
