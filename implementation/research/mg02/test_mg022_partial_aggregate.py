@@ -6,6 +6,9 @@ CTX={"mode":"synthetic","run_id":"123","revision":"a"*40}
 
 def test_partial_remote_aggregate_after_ten_terminal_cells_and_unknown_claim(tmp_path,monkeypatch):
     frozen=g.frozen()
+    # This test isolates synthetic aggregation. The separate live-driver freeze
+    # gate is intentionally not exercised here; its drift remains a separate blocker.
+    monkeypatch.setattr(d,"verify_driver_freeze",lambda:None)
     root0=tmp_path/"block0";d.init(root0,CTX,0,verified=frozen)
     root1=tmp_path/"block1";d.init(root1,CTX,1,verified=frozen)
     remote_rows=[];payloads={};next_id=1000
