@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import time
 from dataclasses import dataclass
 from decimal import Decimal, ROUND_CEILING
@@ -53,7 +54,12 @@ class PriceSnapshot:
         if not self.snapshot_id or not self.credit_unit or not self.verified:
             raise BudgetHold("price snapshot or credit unit is unverified")
         try:
-            if Decimal(self.input_credits_per_million) < 0 or Decimal(self.output_credits_per_million) < 0:
+            input_price = Decimal(self.input_credits_per_million)
+            output_price = Decimal(self.output_credits_per_million)
+            if (
+                not input_price.is_finite() or not output_price.is_finite()
+                or input_price < 0 or output_price < 0
+            ):
                 raise ValueError
         except Exception as exc:
             raise BudgetHold("invalid price snapshot") from exc
@@ -87,7 +93,7 @@ class ReviewBudget:
         self.root = Path(root)
         self.root.mkdir(parents=True, exist_ok=True)
         self.ceiling = Decimal(ceiling)
-        if self.ceiling <= 0:
+        if not self.ceiling.is_finite() or self.ceiling <= 0:
             raise ValueError("budget ceiling must be positive")
         self.lock_path = self.root / ".budget-lock"
 
@@ -124,19 +130,37 @@ class ReviewBudget:
                 raise BudgetHold("corrupt reservation record; fail closed") from exc
         return records
 
+    @staticmethod
+    def _safe_review_id(review_id: str) -> str:
+        if not isinstance(review_id, str) or not re.fullmatch(r"[A-Za-z0-9._-]{1,128}", review_id):
+            raise BudgetHold("unsafe review ID")
+        if review_id in {".", ".."}:
+            raise BudgetHold("unsafe review ID")
+        return review_id
+
     def reserve(self, quote: CostQuote) -> dict[str, Any]:
-        if Decimal(quote.maximum_cost) < 0 or not quote.credit_unit:
+        safe_id = self._safe_review_id(quote.review_id)
+        try:
+            maximum_cost = Decimal(quote.maximum_cost)
+        except Exception as exc:
+            raise BudgetHold("invalid quote cost") from exc
+        if not maximum_cost.is_finite() or maximum_cost < 0 or not quote.credit_unit:
             raise BudgetHold("invalid quote")
         with _DirectoryLock(self.lock_path):
             records = self._records()
             if any(row.get("review_id") == quote.review_id for row in records):
                 raise DuplicateReservation(quote.review_id)
             held = sum(
-                (Decimal(row["reserved_cost"]) for row in records
-                 if row.get("status") != "RELEASED"),
+                (
+                    Decimal(row.get("calculated_cost", "0"))
+                    if row.get("status") == "RECONCILED"
+                    else Decimal(row["reserved_cost"])
+                    for row in records
+                    if row.get("status") != "RELEASED"
+                ),
                 Decimal("0"),
             )
-            if held + Decimal(quote.maximum_cost) > self.ceiling:
+            if held + maximum_cost > self.ceiling:
                 raise BudgetHold("hard credit ceiling would be exceeded")
             record = {
                 "review_id": quote.review_id,
@@ -145,7 +169,7 @@ class ReviewBudget:
                 "pricing_snapshot_id": quote.pricing_snapshot_id,
                 "status": "RESERVED",
             }
-            path = self.root / f"{quote.review_id}.json"
+            path = self.root / f"{safe_id}.json"
             fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
             with os.fdopen(fd, "wb") as stream:
                 stream.write(canonical_json_bytes(record))
@@ -159,7 +183,8 @@ class ReviewBudget:
         provider_request_id: str | None = None,
     ) -> Reconciliation:
         usage.validate()
-        path = self.root / f"{review_id}.json"
+        safe_id = self._safe_review_id(review_id)
+        path = self.root / f"{safe_id}.json"
         with _DirectoryLock(self.lock_path):
             if not path.exists():
                 raise BudgetHold("reservation not found")
@@ -184,7 +209,16 @@ class ReviewBudget:
                 + Decimal(usage.output_tokens) * Decimal(price.output_credits_per_million)
                 / Decimal(1_000_000)
             )
-            reported = Decimal(provider_reported_cost) if provider_reported_cost is not None else None
+            try:
+                reported = Decimal(provider_reported_cost) if provider_reported_cost is not None else None
+                if reported is not None and (not reported.is_finite() or reported < 0):
+                    raise ValueError("reported cost must be finite and non-negative")
+            except Exception:
+                record["status"] = "COST_UNKNOWN"
+                self._write_record(path, record)
+                return Reconciliation(
+                    review_id, "COST_UNKNOWN", provider_reported_cost, str(calculated), True
+                )
             reservation_ceiling = Decimal(record["reserved_cost"])
             over_reservation = calculated > reservation_ceiling
             discrepancy = (
