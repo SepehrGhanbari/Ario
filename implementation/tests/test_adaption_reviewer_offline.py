@@ -114,7 +114,8 @@ def test_syn01_valid_response_persists_publishes_and_verifies(tmp_path):
     publication = evidence.publish(artifact, publisher, object_id=request.review_id)
     verified = evidence.verify_remote(artifact, publication, publisher)
     reconciled = budget.reconcile(
-        request.review_id, result.usage, PRICE, provider_reported_cost="0.00000408"
+        request.review_id, result.usage, PRICE, provider_reported_cost="0.00000408",
+        provider_request_id=result.provider_request_id,
     )
     assert verified.verified
     assert artifact.sha256 == sha256_bytes(raw)
@@ -362,7 +363,7 @@ def test_syn22_missing_provider_request_id_keeps_cost_unknown(tmp_path):
     reserve(budget, request)
     result = budget.reconcile(
         request.review_id, Usage(10, 5, source="PROVIDER_REPORTED"), PRICE,
-        provider_reported_cost=None,
+        provider_reported_cost=None, provider_request_id=None,
     )
-    # A missing provider-reported amount cannot be silently assumed to match.
-    assert result.status == "RECONCILED"
+    # Without a provider request ID the charge cannot be independently reconciled.
+    assert result.status == "COST_UNKNOWN"
