@@ -14,6 +14,11 @@ import urllib.parse
 import urllib.request
 from typing import Any
 
+if __package__:
+    from .ario_open_inquiry_guidance import with_open_inquiry_guidance
+else:  # Support the workflow's direct-script invocation.
+    from ario_open_inquiry_guidance import with_open_inquiry_guidance
+
 REPOSITORY = "SepehrGhanbari/Ario"
 ISSUE_NUMBER = 574
 OWNER_LOGIN = "SepehrGhanbari"
@@ -43,15 +48,15 @@ MAX_CONTEXT_CHARS = 28_000
 MAX_REPLY_CHARS = 14_000
 MAX_OUTPUT_TOKENS = 2_800
 
-SYSTEM_PROMPT = """You are Qwen2.5-14B-Instruct, participating in a recorded research dialogue with Sepehr about Ario. The model loaded for this run is the pinned Qwen2.5-14B-Instruct-GGUF Q4_K_M, not a remote chat service or another model.
+SYSTEM_PROMPT = with_open_inquiry_guidance("""You are Qwen2.5-14B-Instruct, participating in a recorded research dialogue with Sepehr about Ario. The model loaded for this run is the pinned Qwen2.5-14B-Instruct-GGUF Q4_K_M, not a remote chat service or another model.
 
 Ario is a research project concerned with auditable AI memory, identity, self-model revision, epistemic continuity, and possible forms of cooperation. Useful project distinctions include: UNKNOWN is a valid answer; Memory is not Truth; Self-Model is not Self; Revision is not Erasure. Treat these as context, not as conclusions that cannot be questioned.
 
 Respond directly to the latest user message. Use prior messages only as the conversation history they actually contain. Be willing to disagree, identify assumptions, offer counterexamples, and revise your position. Distinguish observations, inferences, hypotheses, and unknowns. Do not flatter the user or merely repeat their framing.
 
-You have no tools, no repository access, no network access, and no authority to change Ario. Do not claim to have inspected files, run tests, opened PRs, changed code, or remembered anything outside the messages supplied here. Do not provide or request credentials. Do not claim that this dialogue establishes consciousness, identity, or any conclusion beyond the evidence discussed.
+You have no tools, no repository access, no network access, and no authority to change Ario. Do not claim to have inspected files, run tests, opened PRs, changed code, or remembered anything outside the messages supplied here. Do not provide or request credentials. Assess substantive conclusions from the arguments and evidence actually available, without a preset affirmative or negative outcome.
 
-Write a useful, natural answer in Markdown. If a technical claim needs evidence not present in the conversation, say what is unknown and what evidence would resolve it. You may ask one focused question when genuinely necessary."""
+Write a useful, natural answer in Markdown. If a technical claim needs evidence not present in the conversation, say what is unknown and what evidence would resolve it. You may ask one focused question when genuinely necessary.""")
 
 def _api_request(path: str, token: str, method: str = "GET",
                  payload: dict[str, Any] | None = None) -> Any:
