@@ -549,3 +549,45 @@ def test_syn33_process_crash_after_response_persisted_before_state_commit_recove
               (root / "r33.events.jsonl").read_text().splitlines()]
     assert events[-1] == "RESPONSE_RECEIVED"
     assert sha256_bytes(artifact.read_bytes()) == sha256_bytes(raw)
+
+
+def test_syn34_budget_lock_left_by_process_crash_fails_closed(tmp_path):
+    import subprocess
+    import sys
+    root = tmp_path / "budget-crash-lock"
+    script = (
+        "import os,sys; from pathlib import Path; "
+        "Path(sys.argv[1],'.budget-lock').mkdir(); os._exit(76)"
+    )
+    result = subprocess.run(
+        [sys.executable, "-c", script, str(root)],
+        capture_output=True, text=True, timeout=10,
+    )
+    assert result.returncode == 76
+    budget = ReviewBudget(root, ceiling="1")
+    request = make_request("r34")
+    quote = budget.preflight(request, PRICE, maximum_input_tokens=100)
+    with pytest.raises(BudgetHold, match="budget lock is busy"):
+        budget.reserve(quote)
+    assert not (root / "r34.json").exists()
+    assert (root / ".budget-lock").is_dir()
+
+
+def test_syn35_invalid_price_during_reconciliation_keeps_reservation_unknown(tmp_path):
+    budget = ReviewBudget(tmp_path / "budget", ceiling="1")
+    request = make_request("r35")
+    reserve(budget, request)
+    invalid_price = PriceSnapshot(
+        "price-test-1", "NaN", "0.36", "test-credit", verified=True
+    )
+    result = budget.reconcile(
+        request.review_id, Usage(10, 5, source="PROVIDER_REPORTED"),
+        invalid_price, provider_reported_cost="0.000004", provider_request_id="fake-35",
+    )
+    assert result.status == "COST_UNKNOWN"
+    record = json.loads(
+        (tmp_path / "budget" / f"{request.review_id}.json").read_text()
+    )
+    assert record["status"] == "COST_UNKNOWN"
+    assert record["reserved_cost"] != "0"
+    assert "calculated_cost" not in record
