@@ -37,7 +37,7 @@ def test_readback_retries_transient_get_then_succeeds(monkeypatch, status):
     result = check.readback(*ARGS)
 
     assert result == (b"verified-bundle", {"artifact_id": 123})
-    assert calls == [ARGS, ARGS]
+    assert calls == [ARGS + (None,), ARGS + (None,)]
     assert sleeps == [1]
 
 
@@ -78,7 +78,7 @@ def test_readback_stops_after_bounded_retry_budget(monkeypatch):
     assert caught.value.code == 404
     assert len(calls) == 6  # initial GET plus five retries
     assert sleeps == [1, 2, 4, 8, 16]
-    assert calls == [ARGS] * 6
+    assert calls == [ARGS + (None,)] * 6
 
 
 def test_readback_does_not_retry_non_http_transport_errors(monkeypatch):
