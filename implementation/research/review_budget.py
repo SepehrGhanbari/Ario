@@ -168,6 +168,7 @@ class ReviewBudget:
                 or usage.input_tokens is None or usage.output_tokens is None
                 or price.snapshot_id != record["pricing_snapshot_id"]
                 or price.verified is not True
+                or not provider_request_id
             ):
                 record["status"] = "COST_UNKNOWN"
                 self._write_record(path, record)
@@ -185,6 +186,7 @@ class ReviewBudget:
             record["status"] = "COST_UNKNOWN" if discrepancy else "RECONCILED"
             record["calculated_cost"] = str(calculated)
             record["provider_reported_cost"] = provider_reported_cost
+            record["provider_request_id"] = provider_request_id
             self._write_record(path, record)
             return Reconciliation(
                 review_id, record["status"], provider_reported_cost,
