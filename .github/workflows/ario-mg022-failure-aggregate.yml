@@ -1,0 +1,38 @@
+name: MG-02.2 failed-block aggregate regression (synthetic only)
+on:
+  pull_request:
+    types: [synchronize, opened, reopened]
+    paths:
+      - '.github/workflows/ario-mg022-failure-aggregate.yml'
+      - 'implementation/research/mg02/mg022_durable.py'
+      - 'implementation/research/mg02/test_mg022_durable.py'
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: mg022-failure-aggregate-pr632
+  cancel-in-progress: false
+jobs:
+  synthetic-failure:
+    if: github.repository == 'SepehrGhanbari/Ario' && github.event.pull_request.number == 632 && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'research/mg022-failure-aggregate-2027-01-01' && github.run_attempt == 1
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      PYTHONPATH: implementation
+      PYTHONDONTWRITEBYTECODE: '1'
+      LC_ALL: C
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12'
+      - name: Run partial aggregate and anti-replay regression
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m pip install --disable-pip-version-check --no-input -r implementation/requirements-research.txt jsonschema==4.26.0
+          python -m pip check
+          python -m pytest -q implementation/research/mg02/test_mg022_durable.py -k failed_block_partial_remote_aggregate_no_replay
