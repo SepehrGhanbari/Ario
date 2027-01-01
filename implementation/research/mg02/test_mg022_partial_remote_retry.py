@@ -4,6 +4,8 @@ These tests replace the remote GET function; they never call GitHub, a model,
 or the provider dispatch path.
 """
 import urllib.error
+import email.utils
+from datetime import datetime, timedelta, timezone
 
 import pytest
 
@@ -190,3 +192,13 @@ def test_invalid_retry_after_uses_exponential_backoff(monkeypatch):
     assert check.readback(*ARGS) == (b"verified-bundle", {"artifact_id": 123})
     assert len(calls) == 2
     assert sleeps == [1]
+
+
+
+def test_retry_after_accepts_http_date():
+    target = datetime.now(timezone.utc) + timedelta(seconds=30)
+    header = email.utils.format_datetime(target, usegmt=True)
+    seconds = check._retry_after_seconds(header)
+    assert seconds is not None
+    assert 0 <= seconds <= 30
+    assert seconds >= 25
