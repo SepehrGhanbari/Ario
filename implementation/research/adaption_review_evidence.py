@@ -90,7 +90,11 @@ class ReviewEvidence:
                 stream.write(raw)
                 stream.flush()
                 os.fsync(stream.fileno())
-            os.replace(temporary_name, target)
+            # Atomic no-overwrite commit: an existing response is immutable.
+            # A hard link in the same directory publishes the completed temp file
+            # atomically and fails if another response already owns this review ID.
+            os.link(temporary_name, target)
+            os.unlink(temporary_name)
             try:
                 directory_fd = os.open(self.root, os.O_RDONLY)
                 try:
