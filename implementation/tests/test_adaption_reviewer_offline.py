@@ -487,3 +487,14 @@ def test_syn30_four_module_offline_pipeline_composes_without_live_transport(tmp_
     assert verified.verified
     assert reconciled.status == "RECONCILED"
     assert len(transport.calls) == 1
+
+
+def test_syn31_tampered_prepared_request_is_rejected_before_transport(tmp_path):
+    from dataclasses import replace
+    transport = FakeTransport(ProviderExchange(200, b'{}'))
+    provider, evidence, request, prepared = make_provider(tmp_path, transport)
+    forged = replace(prepared, body=b'{"model":"other","messages":[],"max_tokens":999}')
+    with pytest.raises(ValueError):
+        provider.send_once(forged)
+    assert transport.calls == []
+    assert not (tmp_path / "events" / f"{request.review_id}.send-intent").exists()
