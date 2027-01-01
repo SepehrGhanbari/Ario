@@ -49,3 +49,57 @@ def test_primary_research_prompts_include_shared_guidance():
 def test_fixed_fast_memory_ablation_prompts_are_not_mutated():
     assert guidance.OPEN_INQUIRY_GUIDANCE_MARKER not in ario_qwen_repository_dialogue.FAST_MEMORY_ISSUE_ONLY_SYSTEM_PROMPT
     assert guidance.OPEN_INQUIRY_GUIDANCE_MARKER not in ario_qwen_repository_dialogue.FAST_MEMORY_ABLATION_SYSTEM_PROMPT
+
+
+def test_semantic_critique_finishes_with_json_contract():
+    prompt = ario_semantic_critique.SYSTEM
+    marker = guidance.OPEN_INQUIRY_GUIDANCE_MARKER
+    assert prompt.count(marker) == 1
+    assert prompt.rstrip().endswith("Output JSON only.")
+    final_rules = prompt.split(marker, 1)[1]
+    assert "existing argument, counterargument and proposal string fields" in final_rules
+    assert "No extra fields or prose outside the JSON object" in final_rules
+
+
+def test_semantic_critique_native_request_and_response_contract(monkeypatch):
+    import io
+    from email.message import Message
+    import json
+    import pytest
+
+    critique = ario_semantic_critique
+    context = {"lines": [{"line": 1, "text": "A first-person report is evidence to examine."}]}
+    opinion = {
+        "decision": "CRITIQUE", "kind": "PHILOSOPHICAL", "line": 1,
+        "argument": "An affirmative conclusion can be argued from convergent evidence.",
+        "counterargument": "The evidence may also admit a competing interpretation.",
+        "proposal": "Compare the implications of both hypotheses with new observations.",
+        "related": 0, "relation": "No candidate was supplied.", "related_quote": "",
+    }
+    replies = [json.dumps(opinion), '{"decision":"NO_FINDING"}',
+               json.dumps(opinion) + "\nAdditional prose.",
+               json.dumps(dict(opinion, conclusion="extra field")),
+               json.dumps(dict(opinion, line=2))]
+    requests = []
+
+    class FixedResponse:
+        def open(self, request, timeout):
+            requests.append(json.loads(request.data))
+            response = io.BytesIO(json.dumps({
+                "choices": [{"message": {"content": replies.pop(0)}}],
+            }).encode())
+            response.headers = Message()
+            return response
+
+    monkeypatch.setattr(critique.urllib.request, "build_opener",
+                        lambda *args: FixedResponse())
+    assert critique.infer(context, []) == opinion
+    assert critique.infer(context, []) == {"decision": "NO_FINDING"}
+    for _ in range(3):
+        with pytest.raises(ValueError):
+            critique.infer(context, [])
+    assert len(requests) == 5
+    for request in requests:
+        assert request["messages"][0]["content"] == critique.SYSTEM
+        assert json.loads(request["messages"][1]["content"])["source"] == context
+        assert request["response_format"] == {"type": "json_object"}

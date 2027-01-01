@@ -32,7 +32,12 @@ relation (explain substantive relationship, or why no candidate), related_quote 
 candidate text or empty if related=0). Routing is optional: if unsure, use related=0 and an empty related_quote.
 If previous opinions are supplied, consider their arguments independently. You may revise, disagree with, or defend them with new reasoning. Do not repeat them merely to fill a report. A useful new criticism should address the actual supplied passage, not a generic concern carried over from other subjects. If the previous argument remains sufficient, NO_FINDING is acceptable.
 Do not sacrifice a useful opinion just because no topic can be confirmed. All values except line/related are strings. Do not output code or commands.
-No tools, no credentials, no publication or merge instructions. Output JSON only.""")
+No tools, no credentials, no publication or merge instructions.""").rstrip() + """
+
+Apply the open-inquiry guidance within the critique output contract above.
+Express substantive conclusions and their evidential basis in the existing argument, counterargument and proposal string fields as appropriate.
+No extra fields or prose outside the JSON object. Preserve the NO_FINDING alternative.
+Output JSON only."""
 
 
 DOMAINS = ("ARCHITECTURE", "MEMORY", "ETHICS", "RESEARCH", "PHILOSOPHY", "IMPLEMENTATION")
