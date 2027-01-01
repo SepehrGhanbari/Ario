@@ -1,7 +1,7 @@
 # Adaption Reviewer Offline Boundary — Review Notes and Recovery Limits
 
 **Scope:** PR #638, offline-only research adapter and safeguards.  
-**Current review baseline before this document:** see the PR head and linked CI runs.  
+**Review candidate:** `8ec66477e9d97d3ae734baa7aabfddfa1d2056c5` (PR #638 head at this document revision).  
 **Status:** synthetic CI verified; not production-ready; not approved for live provider use.
 
 ## 1. Verified behavior
@@ -43,6 +43,7 @@ A process crash during initial reservation creation can leave a partial `<review
 
 - Cost reconciliation now validates the supplied `PriceSnapshot` before calculating a cost. An invalid or unverified price yields `COST_UNKNOWN` and preserves the reservation.
 - SYN-35 covers invalid pricing during reconciliation.
+- The current candidate's regression and restore-security workflows are being rerun after these changes; do not treat earlier green runs on prior commits as validation of SYN-34/SYN-35.
 - SYN-34 covers a process crash while the budget lock is held and confirms fail-closed behavior.
 
 ## 4. Remaining limitations
