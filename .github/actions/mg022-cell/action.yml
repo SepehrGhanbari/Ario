@@ -1,0 +1,98 @@
+name: MG-02.2 remotely checkpointed single cell
+description: Publish claim, verify, invoke once, publish and verify evidence.
+inputs:
+  root:
+    description: root for this bounded research cell
+    required: true
+  block:
+    description: block for this bounded research cell
+    required: true
+  offset:
+    description: offset for this bounded research cell
+    required: true
+  mode:
+    description: mode for this bounded research cell
+    required: true
+  publication-owner:
+    description: Run ID for synthetic, one-use approval nonce for live
+    required: true
+  token:
+    description: token for this bounded research cell
+    required: true
+runs:
+  using: composite
+  steps:
+    - id: prepare
+      shell: bash
+      env:
+        ROOT: ${{ inputs.root }}
+        BLOCK: ${{ inputs.block }}
+        OFFSET: ${{ inputs.offset }}
+      run: |
+        set -euo pipefail
+        index=$((BLOCK*10+OFFSET))
+        padded=$(printf '%03d' "$index")
+        folder="$RUNNER_TEMP/mg022-cell-$padded"
+        mkdir -p "$folder/claim" "$folder/result"
+        python -m research.mg02.mg022_durable claim --root "$ROOT" --index "$index" --bundle "$folder/claim/bundle.zip"
+        echo "index=$index" >> "$GITHUB_OUTPUT"
+        echo "padded=$padded" >> "$GITHUB_OUTPUT"
+        echo "folder=$folder" >> "$GITHUB_OUTPUT"
+    - id: claim
+      uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+      with:
+        name: mg022-${{ inputs.mode }}-${{ inputs.publication-owner }}-${{ steps.prepare.outputs.padded }}-claim
+        path: ${{ steps.prepare.outputs.folder }}/claim/bundle.zip
+        if-no-files-found: error
+        overwrite: false
+        retention-days: 90
+        compression-level: 0
+    - name: Verify actual remote claim then run native provider once
+      shell: bash
+      env:
+        GH_TOKEN: ${{ inputs.token }}
+        ROOT: ${{ inputs.root }}
+        INDEX: ${{ steps.prepare.outputs.index }}
+        ID: ${{ steps.claim.outputs.artifact-id }}
+        DIGEST: ${{ steps.claim.outputs.artifact-digest }}
+        FOLDER: ${{ steps.prepare.outputs.folder }}
+      run: |
+        set -euo pipefail
+        python -m research.mg02.mg022_durable send --root "$ROOT" --index "$INDEX" --artifact-id "$ID" --digest "$DIGEST" --bundle "$FOLDER/result/bundle.zip"
+    - id: result
+      uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+      with:
+        name: mg022-${{ inputs.mode }}-${{ inputs.publication-owner }}-${{ steps.prepare.outputs.padded }}-result
+        path: ${{ steps.prepare.outputs.folder }}/result/bundle.zip
+        if-no-files-found: error
+        overwrite: false
+        retention-days: 90
+        compression-level: 0
+    - name: Synthetic-only interruption and corrupted remote receipt control
+      if: inputs.mode == 'synthetic' && inputs.offset == '1'
+      shell: bash
+      env:
+        GH_TOKEN: ${{ inputs.token }}
+        ROOT: ${{ inputs.root }}
+        INDEX: ${{ steps.prepare.outputs.index }}
+        ID: ${{ steps.result.outputs.artifact-id }}
+      run: |
+        set -euo pipefail
+        # Result is already durably uploaded; simulate loss of the acknowledgement.
+        # Corrupt the receipt and prove neither ack nor next claim becomes valid.
+        if python -m research.mg02.mg022_durable ack --root "$ROOT" --index "$INDEX" --artifact-id "$ID" --digest "$(printf '%064d' 0)"; then exit 1; fi
+        test ! -e "$ROOT/acks/$INDEX.json"
+        if python -m research.mg02.mg022_durable claim --root "$ROOT" --index "$((INDEX+1))" --bundle "$RUNNER_TEMP/forbidden-$INDEX.zip"; then exit 1; fi
+        test ! -e "$RUNNER_TEMP/forbidden-$INDEX.zip"
+        echo 'REMOTE_CORRUPT_RECEIPT_REJECTED; ADVANCE_BEFORE_ACK_REJECTED; RECOVERY_READBACK_FOLLOWS'
+    - name: Verify remote result before next cell (readback, not re-execution)
+      shell: bash
+      env:
+        GH_TOKEN: ${{ inputs.token }}
+        ROOT: ${{ inputs.root }}
+        INDEX: ${{ steps.prepare.outputs.index }}
+        ID: ${{ steps.result.outputs.artifact-id }}
+        DIGEST: ${{ steps.result.outputs.artifact-digest }}
+      run: |
+        set -euo pipefail
+        python -m research.mg02.mg022_durable ack --root "$ROOT" --index "$INDEX" --artifact-id "$ID" --digest "$DIGEST"
