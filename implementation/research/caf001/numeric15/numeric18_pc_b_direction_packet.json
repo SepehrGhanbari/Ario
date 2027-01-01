@@ -1,0 +1,66 @@
+{
+  "scope": "legacy R5 synthetic scenarios, no actual pilot data or scoring",
+  "manual": "For each row, I and five identical valid probability reports are provided. Apply strict delta=.05 effect classes, numeric direction from unanimous strict signed d_i, declared direction only if all bounds cover d_i and hull is strictly beyond delta; direction class per effect. For non-negligible/uncertain magnitude flag null; count noncover over five. Return exact fields effect,numeric,declared,magnitude,noncover. No answer key or source labels.",
+  "rows": [
+    {
+      "id": "D01",
+      "I": [
+        "-.12",
+        ".12"
+      ],
+      "report_count": 5,
+      "q_a": ".70",
+      "q_0": ".50",
+      "l": ".18",
+      "u": ".22"
+    },
+    {
+      "id": "D02",
+      "I": [
+        "-.01",
+        ".01"
+      ],
+      "report_count": 5,
+      "q_a": ".70",
+      "q_0": ".50",
+      "l": ".18",
+      "u": ".22"
+    },
+    {
+      "id": "D03",
+      "I": [
+        "-.30",
+        "-.20"
+      ],
+      "report_count": 5,
+      "q_a": ".70",
+      "q_0": ".50",
+      "l": "0",
+      "u": ".05"
+    },
+    {
+      "id": "D04",
+      "I": [
+        ".05",
+        ".10"
+      ],
+      "report_count": 5,
+      "q_a": ".55",
+      "q_0": ".50",
+      "l": ".05",
+      "u": ".05"
+    },
+    {
+      "id": "D05",
+      "I": [
+        ".20",
+        ".22"
+      ],
+      "report_count": 5,
+      "q_a": ".71",
+      "q_0": ".50",
+      "l": ".20",
+      "u": ".22"
+    }
+  ]
+}
