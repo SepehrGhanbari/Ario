@@ -12,7 +12,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   offline:
-    if: github.repository == 'SepehrGhanbari/Ario' && github.event.pull_request.number == 632 && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'research/mg02-native-runtime-pilot-2026-12-30' && github.run_attempt == 1
+    if: github.repository == 'SepehrGhanbari/Ario' && github.event.pull_request.number == 632 && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'research/mg02-native-runtime-pilot-2026-12-30' && github.run_attempt == 1 && github.event.pull_request.head.sha == '336f5e6250ce12717d020871d7ed5f7e6133bee1'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:

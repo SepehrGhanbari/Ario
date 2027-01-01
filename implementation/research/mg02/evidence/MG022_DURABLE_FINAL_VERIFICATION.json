@@ -1,0 +1,1035 @@
+{
+  "artifact_count": 44,
+  "full_synthetic_host_counts": {
+    "COMPLETED": 189,
+    "PAUSED_FOR_REVIEW": 29,
+    "STOPPED_BY_AGENT_OUTPUT": 22
+  },
+  "generation_calls": 0,
+  "remote_artifact_metadata": [
+    {
+      "digest": "sha256:928b8c593ffb941b344cc37636661f30acb643b17cf35ab2659d8300ded42fda",
+      "id": 18372370083,
+      "name": "mg022-synthetic-53065559225-001-result",
+      "size": 31887,
+      "workflow_run": {
+        "head_branch": "research/mg02-native-runtime-pilot-2026-12-30",
+        "head_repository_id": 1401709791,
+        "head_sha": "336f5e6250ce12717d020871d7ed5f7e6133bee1",
+        "id": 53065559225,
+        "repository_id": 1401709791
+      }
+    },
+    {
+      "digest": "sha256:a25c30d044f710de37daabbe93e76a3d337cfba38dd4101cdd8635f28d0e833c",
+      "id": 18372345803,
+      "name": "mg022-synthetic-53065559225-006-result",
+      "size": 30960,
+      "workflow_run": {
+        "head_branch": "research/mg02-native-runtime-pilot-2026-12-30",
+        "head_repository_id": 1401709791,
+        "head_sha": "336f5e6250ce12717d020871d7ed5f7e6133bee1",
+        "id": 53065559225,
+        "repository_id": 1401709791
+      }
+    },
+    {
+      "digest": "sha256:82ad99dd881de3b0ae40469bf98f7e7e2ffa6ce4400ecfff3b2783e1357d2973",
+      "id": 18372306123,
+      "name": "mg022-remote-aggregate-53065559225",
+      "size": 4115,
+      "workflow_run": {
+        "head_branch": "research/mg02-native-runtime-pilot-2026-12-30",
+        "head_repository_id": 1401709791,
+        "head_sha": "336f5e6250ce12717d020871d7ed5f7e6133bee1",
+        "id": 53065559225,
+        "repository_id": 1401709791
+      }
+    },
+    {
+      "digest": "sha256:15679c43fc7587141e0fad38f9581a6f08b72411cb5f391acc713b72e5a56e6a",
+      "id": 18372305891,
+      "name": "mg022-synthetic-53065559225-010-result",
+      "size": 30895,
+      "workflow_run": {
+        "head_branch": "research/mg02-native-runtime-pilot-2026-12-30",
+        "head_repository_id": 1401709791,
+        "head_sha": "336f5e6250ce12717d020871d7ed5f7e6133bee1",
+        "id": 53065559225,
+        "repository_id": 1401709791
+      }
+    },
+    {
+      "digest": "sha256:8b4e08d5205a57817330267ffde6e2f45fa2f76f49eb6b6aedb87e3ce2efa9f0",
+      "id": 18372290890,
+      "name": "mg022-synthetic-53065559225-000-result",
+      "size": 20262,
+      "workflow_run": {
+        "head_branch": "research/mg02-native-runtime-pilot-2026-12-30",
+        "head_repository_id": 1401709791,
+        "head_sha": "336f5e6250ce12717d020871d7ed5f7e6133bee1",
+        "id": 53065559225,
+        "repository_id": 1401709791
+      }
+    },
+    {
+      "digest": "sha256:c0518e22931a8bafa028ded943ca816a1831f3e746f42a33ec81c61347e7fd73",
+      "id": 18372271024,
+      "name": "mg022-synthetic-53065559225-016-result",
+      "size": 30841,
+      "workflow_run": {
+        "head_branch": "research/mg02-native-runtime-pilot-2026-12-30",
+        "head_repository_id": 1401709791,
+        "head_sha": "336f5e6250ce12717d020871d7ed5f7e6133bee1",
+        "id": 53065559225,
+        "repository_id": 1401709791
+      }
+    },
+    {
+      "digest": "sha256:b242b5db68c66f7b7abeb3f50496409bd17076581ad87c3c7032c4af8bc30813",
+      "id": 18372116132,
+      "name": "mg022-synthetic-53065559225-018-claim",
+      "size": 1412,
+      "workflow_run": {
+        "head_branch": "research/mg02-native-runtime-pilot-2026-12-30",
+        "head_repository_id": 1401709791,
+        "head_sha": "336f5e6250ce12717d020871d7ed5f7e6133bee1",
+        "id": 53065559225,
+        "repository_id": 1401709791
+      }
+    },
+    {
+      "digest": "sha256:c421e76821dd23474919ec8cd501f38fae13bd8d17d69163f747756c077696ab",
+      "id": 18372116097,
+      "name": "mg022-synthetic-53065559225-015-claim",
+      "size": 1414,
+      "workflow_run": {
+        "head_branch": "research/mg02-native-runtime-pilot-2026-12-30",
+        "head_repository_id": 1401709791,
+        "head_sha": "336f5e6250ce12717d020871d7ed5f7e6133bee1",
+        "id": 53065559225,
+        "repository_id": 1401709791
+      }
+    },
+    {
+      "digest": "sha256:c64fbb8ac47f282249d9f74c5fc7caa1a66df50bfcb8adcccf4d516afb21e973",
+      "id": 18372036146,
+      "name": "mg022-synthetic-53065559225-004-result",
+      "size": 30921,
+      "workflow_run": {
+        "head_branch": "research/mg02-native-runtime-pilot-2026-12-30",
+        "head_repository_id": 1401709791,
+        "head_sha": "336f5e6250ce12717d020871d7ed5f7e6133bee1",
+        "id": 53065559225,
+        "repository_id": 1401709791
+      }
+    },
+    {
+      "digest": "sha256:ca8702cacddb42e65e88ef0a1523d0a297b61bd9ceafbf9ca1fdbb73ce44b78f",
+      "id": 18372017125,
+      "name": "mg022-synthetic-53065559225-019-result",
+      "size": 30896,
+      "workflow_run": {
+        "head_branch": "research/mg02-native-runtime-pilot-2026-12-30",
+        "head_repository_id": 1401709791,
+        "head_sha": "336f5e6250ce12717d020871d7ed5f7e6133bee1",
+        "id": 53065559225,
+        "repository_id": 1401709791
+      }
+    },
+    {
+      "digest": "sha256:5c1559d3a4fb8aeb8af0a39fa19b424f0159e30af9d0a88c7ca3cbdafda69fbd",
+      "id": 18371991309,
+      "name": "mg022-synthetic-53065559225-000-claim",
+      "size": 1405,
+      "workflow_run": {
+        "head_branch": "research/mg02-native-runtime-pilot-2026-12-30",
+        "head_repository_id": 1401709791,
+        "head_sha": "336f5e6250ce12717d020871d7ed5f7e6133bee1",
+        "id": 53065559225,
+        "repository_id": 1401709791
+      }
+    },
+    {
+      "digest": "sha256:1abde7f37c19d645f93c624b3d0b66c14e82807a6c09cabe98d668ab6e456c04",
+      "id": 18371841429,
+      "name": "mg022-synthetic-53065559225-009-claim",
+      "size": 1408,
+      "workflow_run": {
+        "head_branch": "research/mg02-native-runtime-pilot-2026-12-30",
+        "head_repository_id": 1401709791,
+        "head_sha": "336f5e6250ce12717d020871d7ed5f7e6133bee1",
+        "id": 53065559225,
+        "repository_id": 1401709791
+      }
+    },
+    {
+      "digest": "sha256:92c301ecc5a1d4084de70b88c4563b05707a8ce35e62f1675f5bc32dbcfa32fb",
+      "id": 18371743641,
+      "name": "mg022-synthetic-53065559225-007-claim",
+      "size": 1407,
+      "workflow_run": {
+        "head_branch": "research/mg02-native-runtime-pilot-2026-12-30",
+        "head_repository_id": 1401709791,
+        "head_sha": "336f5e6250ce12717d020871d7ed5f7e6133bee1",
+        "id": 53065559225,
+        "repository_id": 1401709791
+      }
+    },
+    {
+      "digest": "sha256:a61ef881246a3104ca33795f2c3aafa1b5606ba85020d22a3d5498aada443ed3",
+      "id": 18371723593,
+      "name": "mg022-synthetic-53065559225-003-result",
+      "size": 30844,
+      "workflow_run": {
+        "head_branch": "research/mg02-native-runtime-pilot-2026-12-30",
+        "head_repository_id": 1401709791,
+        "head_sha": "336f5e6250ce12717d020871d7ed5f7e6133bee1",
+        "id": 53065559225,
+        "repository_id": 1401709791
+      }
+    },
+    {
+      "digest": "sha256:14f63ca746c73fcb20d5415a251e22019e61ccbb3bece60a8daa7e5a970801f4",
+      "id": 18371686803,
+      "name": "mg022-synthetic-53065559225-009-result",
+      "size": 30834,
+      "workflow_run": {
+        "head_branch": "research/mg02-native-runtime-pilot-2026-12-30",
+        "head_repository_id": 1401709791,
+        "head_sha": "336f5e6250ce12717d020871d7ed5f7e6133bee1",
+        "id": 53065559225,
+        "repository_id": 1401709791
+      }
+    },
+    {
+      "digest": "sha256:4d060451e6e1b67452c31924ec12b5ed7179cf5e5934cc4b3ecfd064eab1d1b0",
+      "id": 18371653515,
+      "name": "mg022-synthetic-53065559225-019-claim",
+      "size": 1415,
+      "workflow_run": {
+        "head_branch": "research/mg02-native-runtime-pilot-2026-12-30",
+        "head_repository_id": 1401709791,
+        "head_sha": "336f5e6250ce12717d020871d7ed5f7e6133bee1",
+        "id": 53065559225,
+        "repository_id": 1401709791
+      }
+    },
+    {
+      "digest": "sha256:4b577a679a184b65756dfc4357b84ca212ef1fb8fcadb1941bce05cfe29c575a",
+      "id": 18371613567,
+      "name": "mg022-synthetic-53065559225-014-result",
+      "size": 30873,
+      "workflow_run": {
+        "head_branch": "research/mg02-native-runtime-pilot-2026-12-30",
+        "head_repository_id": 1401709791,
+        "head_sha": "336f5e6250ce12717d020871d7ed5f7e6133bee1",
+        "id": 53065559225,
+        "repository_id": 1401709791
+      }
+    },
+    {
+      "digest": "sha256:326b022c31c23b00cc75cfd965f270ec382b4c6763b89aa47d0ab06e02774115",
+      "id": 18371607501,
+      "name": "mg022-synthetic-53065559225-017-claim",
+      "size": 1421,
+      "workflow_run": {
+        "head_branch": "research/mg02-native-runtime-pilot-2026-12-30",
+        "head_repository_id": 1401709791,
+        "head_sha": "336f5e6250ce12717d020871d7ed5f7e6133bee1",
+        "id": 53065559225,
+        "repository_id": 1401709791
+      }
+    },
+    {
+      "digest": "sha256:f31558499e9846db0ae5e5edd626c33662c8e94cab635e76283badb9dbf748c1",
+      "id": 18371578734,
+      "name": "mg022-synthetic-53065559225-016-claim",
+      "size": 1410,
+      "workflow_run": {
+        "head_branch": "research/mg02-native-runtime-pilot-2026-12-30",
+        "head_repository_id": 1401709791,
+        "head_sha": "336f5e6250ce12717d020871d7ed5f7e6133bee1",
+        "id": 53065559225,
+        "repository_id": 1401709791
+      }
+    },
+    {
+      "digest": "sha256:bd9b5db23fccf2e2f786ea8d7c1509a1c2bc62da21f7ec3878e1ac94a7d3147a",
+      "id": 18371568724,
+      "name": "mg022-synthetic-53065559225-012-result",
+      "size": 30843,
+      "workflow_run": {
+        "head_branch": "research/mg02-native-runtime-pilot-2026-12-30",
+        "head_repository_id": 1401709791,
+        "head_sha": "336f5e6250ce12717d020871d7ed5f7e6133bee1",
+        "id": 53065559225,
+        "repository_id": 1401709791
+      }
+    },
+    {
+      "digest": "sha256:4a44724c93d43d366c0136281461948aa668ae5aa960f55fee2cffa6b8443ae9",
+      "id": 18371557589,
+      "name": "mg022-synthetic-53065559225-012-claim",
+      "size": 1409,
+      "workflow_run": {
+        "head_branch": "research/mg02-native-runtime-pilot-2026-12-30",
+        "head_repository_id": 1401709791,
+        "head_sha": "336f5e6250ce12717d020871d7ed5f7e6133bee1",
+        "id": 53065559225,
+        "repository_id": 1401709791
+      }
+    },
+    {
+      "digest": "sha256:07d30e234719c285146b13b8357be61e2d4ed693d84600b394d4ee5b31c166ee",
+      "id": 18371528637,
+      "name": "mg022-synthetic-53065559225-007-result",
+      "size": 30809,
+      "workflow_run": {
+        "head_branch": "research/mg02-native-runtime-pilot-2026-12-30",
+        "head_repository_id": 1401709791,
+        "head_sha": "336f5e6250ce12717d020871d7ed5f7e6133bee1",
+        "id": 53065559225,
+        "repository_id": 1401709791
+      }
+    },
+    {
+      "digest": "sha256:08ffbaf51182d966cd2fe6871cf396201be32b7768a720a6a7c89a7ee2c85441",
+      "id": 18371522811,
+      "name": "mg022-synthetic-53065559225-013-result",
+      "size": 20299,
+      "workflow_run": {
+        "head_branch": "research/mg02-native-runtime-pilot-2026-12-30",
+        "head_repository_id": 1401709791,
+        "head_sha": "336f5e6250ce12717d020871d7ed5f7e6133bee1",
+        "id": 53065559225,
+        "repository_id": 1401709791
+      }
+    },
+    {
+      "digest": "sha256:c9474cf3163d40d8097085ac3da262129d1e2a2fa7b9ed1b6f90b10a105b2843",
+      "id": 18371499218,
+      "name": "mg022-synthetic-53065559225-005-result",
+      "size": 30992,
+      "workflow_run": {
+        "head_branch": "research/mg02-native-runtime-pilot-2026-12-30",
+        "head_repository_id": 1401709791,
+        "head_sha": "336f5e6250ce12717d020871d7ed5f7e6133bee1",
+        "id": 53065559225,
+        "repository_id": 1401709791
+      }
+    },
+    {
+      "digest": "sha256:5c3ee5c1075f02c4b99ef38a12b7b7b7e7ace92ed9cd6d2a0d89773af094fbb4",
+      "id": 18371432074,
+      "name": "mg022-durable-offline-53065559225",
+      "size": 20445,
+      "workflow_run": {
+        "head_branch": "research/mg02-native-runtime-pilot-2026-12-30",
+        "head_repository_id": 1401709791,
+        "head_sha": "336f5e6250ce12717d020871d7ed5f7e6133bee1",
+        "id": 53065559225,
+        "repository_id": 1401709791
+      }
+    },
+    {
+      "digest": "sha256:c6011193a5651d08ecb5abacdda171e1e8dffabaeee531fd2a46c366e0bc0262",
+      "id": 18371397922,
+      "name": "mg022-synthetic-53065559225-014-claim",
+      "size": 1411,
+      "workflow_run": {
+        "head_branch": "research/mg02-native-runtime-pilot-2026-12-30",
+        "head_repository_id": 1401709791,
+        "head_sha": "336f5e6250ce12717d020871d7ed5f7e6133bee1",
+        "id": 53065559225,
+        "repository_id": 1401709791
+      }
+    },
+    {
+      "digest": "sha256:2412e457c7635f5b8b64a29aa4cb5fb6e965a4ae049f8e48df3a2cf768652c28",
+      "id": 18371384596,
+      "name": "mg022-synthetic-53065559225-002-claim",
+      "size": 1428,
+      "workflow_run": {
+        "head_branch": "research/mg02-native-runtime-pilot-2026-12-30",
+        "head_repository_id": 1401709791,
+        "head_sha": "336f5e6250ce12717d020871d7ed5f7e6133bee1",
+        "id": 53065559225,
+        "repository_id": 1401709791
+      }
+    },
+    {
+      "digest": "sha256:28cc6496ea92c0f01390d337163af169d032f07be21ad97d1defe653bdb631c6",
+      "id": 18371338052,
+      "name": "mg022-synthetic-53065559225-005-claim",
+      "size": 1411,
+      "workflow_run": {
+        "head_branch": "research/mg02-native-runtime-pilot-2026-12-30",
+        "head_repository_id": 1401709791,
+        "head_sha": "336f5e6250ce12717d020871d7ed5f7e6133bee1",
+        "id": 53065559225,
+        "repository_id": 1401709791
+      }
+    },
+    {
+      "digest": "sha256:e75e601aa07a8fb44d03af5049888f230411d06cbd3fb3fbe2277f5777552360",
+      "id": 18371313093,
+      "name": "mg022-synthetic-53065559225-018-result",
+      "size": 30846,
+      "workflow_run": {
+        "head_branch": "research/mg02-native-runtime-pilot-2026-12-30",
+        "head_repository_id": 1401709791,
+        "head_sha": "336f5e6250ce12717d020871d7ed5f7e6133bee1",
+        "id": 53065559225,
+        "repository_id": 1401709791
+      }
+    },
+    {
+      "digest": "sha256:52272cad48a4e07897ffdf165480c819185fb5139b1828ea68c5573b81112474",
+      "id": 18371308117,
+      "name": "mg022-synthetic-53065559225-013-claim",
+      "size": 1411,
+      "workflow_run": {
+        "head_branch": "research/mg02-native-runtime-pilot-2026-12-30",
+        "head_repository_id": 1401709791,
+        "head_sha": "336f5e6250ce12717d020871d7ed5f7e6133bee1",
+        "id": 53065559225,
+        "repository_id": 1401709791
+      }
+    },
+    {
+      "digest": "sha256:6337a62a79cb35b83134e2f3afd030c02171571d01e6388523969636782782e8",
+      "id": 18371297478,
+      "name": "mg022-synthetic-53065559225-010-claim",
+      "size": 1412,
+      "workflow_run": {
+        "head_branch": "research/mg02-native-runtime-pilot-2026-12-30",
+        "head_repository_id": 1401709791,
+        "head_sha": "336f5e6250ce12717d020871d7ed5f7e6133bee1",
+        "id": 53065559225,
+        "repository_id": 1401709791
+      }
+    },
+    {
+      "digest": "sha256:147bd109b8819b7e653a9fb4fd1bd9c8bb014db3cd2f804498d40134a20d11c9",
+      "id": 18371264490,
+      "name": "mg022-synthetic-53065559225-017-result",
+      "size": 21987,
+      "workflow_run": {
+        "head_branch": "research/mg02-native-runtime-pilot-2026-12-30",
+        "head_repository_id": 1401709791,
+        "head_sha": "336f5e6250ce12717d020871d7ed5f7e6133bee1",
+        "id": 53065559225,
+        "repository_id": 1401709791
+      }
+    },
+    {
+      "digest": "sha256:0a0335d0b9f83a5b90be2c24729945976cfcbea0bfe2d050e7872d07dd59125b",
+      "id": 18371254992,
+      "name": "mg022-synthetic-53065559225-004-claim",
+      "size": 1414,
+      "workflow_run": {
+        "head_branch": "research/mg02-native-runtime-pilot-2026-12-30",
+        "head_repository_id": 1401709791,
+        "head_sha": "336f5e6250ce12717d020871d7ed5f7e6133bee1",
+        "id": 53065559225,
+        "repository_id": 1401709791
+      }
+    },
+    {
+      "digest": "sha256:e498c231477d4e97a51ab89119560eef3fce86b6032fd536492171b13fd01aa8",
+      "id": 18371182731,
+      "name": "mg022-synthetic-53065559225-008-claim",
+      "size": 1412,
+      "workflow_run": {
+        "head_branch": "research/mg02-native-runtime-pilot-2026-12-30",
+        "head_repository_id": 1401709791,
+        "head_sha": "336f5e6250ce12717d020871d7ed5f7e6133bee1",
+        "id": 53065559225,
+        "repository_id": 1401709791
+      }
+    },
+    {
+      "digest": "sha256:c73bc2b0c24c80349ce692cfff577e894ec162ad3411951609f0ffb37354babb",
+      "id": 18371179757,
+      "name": "mg022-synthetic-53065559225-019-block",
+      "size": 1699,
+      "workflow_run": {
+        "head_branch": "research/mg02-native-runtime-pilot-2026-12-30",
+        "head_repository_id": 1401709791,
+        "head_sha": "336f5e6250ce12717d020871d7ed5f7e6133bee1",
+        "id": 53065559225,
+        "repository_id": 1401709791
+      }
+    },
+    {
+      "digest": "sha256:ce7119eb867b4bf993810ef6f4163373314573e2e3c3319a469af47384da493d",
+      "id": 18371113577,
+      "name": "mg022-synthetic-53065559225-003-claim",
+      "size": 1409,
+      "workflow_run": {
+        "head_branch": "research/mg02-native-runtime-pilot-2026-12-30",
+        "head_repository_id": 1401709791,
+        "head_sha": "336f5e6250ce12717d020871d7ed5f7e6133bee1",
+        "id": 53065559225,
+        "repository_id": 1401709791
+      }
+    },
+    {
+      "digest": "sha256:c8100936e61605fbdc7efe9607b2e6bc63b0e66f31d4018f134b2b55629b6593",
+      "id": 18370874152,
+      "name": "mg022-synthetic-53065559225-002-result",
+      "size": 32008,
+      "workflow_run": {
+        "head_branch": "research/mg02-native-runtime-pilot-2026-12-30",
+        "head_repository_id": 1401709791,
+        "head_sha": "336f5e6250ce12717d020871d7ed5f7e6133bee1",
+        "id": 53065559225,
+        "repository_id": 1401709791
+      }
+    },
+    {
+      "digest": "sha256:2f103ac67f4a1d7c7192481a834adc01fa0d74b53e845e80ae8e361b5500270a",
+      "id": 18370654510,
+      "name": "mg022-synthetic-53065559225-011-result",
+      "size": 20284,
+      "workflow_run": {
+        "head_branch": "research/mg02-native-runtime-pilot-2026-12-30",
+        "head_repository_id": 1401709791,
+        "head_sha": "336f5e6250ce12717d020871d7ed5f7e6133bee1",
+        "id": 53065559225,
+        "repository_id": 1401709791
+      }
+    },
+    {
+      "digest": "sha256:ae57a0472e57114d8d76333336b56b9205cb6daf01412e14ce16e735d956e644",
+      "id": 18370609509,
+      "name": "mg022-synthetic-53065559225-015-result",
+      "size": 30883,
+      "workflow_run": {
+        "head_branch": "research/mg02-native-runtime-pilot-2026-12-30",
+        "head_repository_id": 1401709791,
+        "head_sha": "336f5e6250ce12717d020871d7ed5f7e6133bee1",
+        "id": 53065559225,
+        "repository_id": 1401709791
+      }
+    },
+    {
+      "digest": "sha256:1d1b5d926defda62be1f350ea0d6b44279f9f11ded5f59559e345411ffc5a8f5",
+      "id": 18370538989,
+      "name": "mg022-synthetic-53065559225-009-block",
+      "size": 1692,
+      "workflow_run": {
+        "head_branch": "research/mg02-native-runtime-pilot-2026-12-30",
+        "head_repository_id": 1401709791,
+        "head_sha": "336f5e6250ce12717d020871d7ed5f7e6133bee1",
+        "id": 53065559225,
+        "repository_id": 1401709791
+      }
+    },
+    {
+      "digest": "sha256:a685f3079632b72faf5fc0bef42a0f8b434533d59bf1e72baea6cc0dcb01ea15",
+      "id": 18370538977,
+      "name": "mg022-synthetic-53065559225-008-result",
+      "size": 30890,
+      "workflow_run": {
+        "head_branch": "research/mg02-native-runtime-pilot-2026-12-30",
+        "head_repository_id": 1401709791,
+        "head_sha": "336f5e6250ce12717d020871d7ed5f7e6133bee1",
+        "id": 53065559225,
+        "repository_id": 1401709791
+      }
+    },
+    {
+      "digest": "sha256:e0b0bdcd1078d146ae7a53293a1b41d45b18c59ea922932563fb63e1ecf7ee6e",
+      "id": 18370499845,
+      "name": "mg022-synthetic-53065559225-011-claim",
+      "size": 1409,
+      "workflow_run": {
+        "head_branch": "research/mg02-native-runtime-pilot-2026-12-30",
+        "head_repository_id": 1401709791,
+        "head_sha": "336f5e6250ce12717d020871d7ed5f7e6133bee1",
+        "id": 53065559225,
+        "repository_id": 1401709791
+      }
+    },
+    {
+      "digest": "sha256:6841ceeb1dd6355a3900c0eaa97b7f328ebaf8d366f5dc9ff06e37331028ab66",
+      "id": 18370479958,
+      "name": "mg022-synthetic-53065559225-006-claim",
+      "size": 1407,
+      "workflow_run": {
+        "head_branch": "research/mg02-native-runtime-pilot-2026-12-30",
+        "head_repository_id": 1401709791,
+        "head_sha": "336f5e6250ce12717d020871d7ed5f7e6133bee1",
+        "id": 53065559225,
+        "repository_id": 1401709791
+      }
+    },
+    {
+      "digest": "sha256:c3000244bcb9323e57adad3c3a15d346ad1756e3ac25653b7869ebdeae8ab98a",
+      "id": 18370479884,
+      "name": "mg022-synthetic-53065559225-001-claim",
+      "size": 1433,
+      "workflow_run": {
+        "head_branch": "research/mg02-native-runtime-pilot-2026-12-30",
+        "head_repository_id": 1401709791,
+        "head_sha": "336f5e6250ce12717d020871d7ed5f7e6133bee1",
+        "id": 53065559225,
+        "repository_id": 1401709791
+      }
+    }
+  ],
+  "remote_host_counts": {
+    "COMPLETED": 16,
+    "MISSING": 220,
+    "PAUSED_FOR_REVIEW": 2,
+    "STOPPED_BY_AGENT_OUTPUT": 2
+  },
+  "remote_missing": 220,
+  "run_id": "53065559225",
+  "status": "READY_SYNTHETIC_DURABLE_GATE_NO_INFERENCE_AUTHORIZATION",
+  "tested_revision": "336f5e6250ce12717d020871d7ed5f7e6133bee1",
+  "verified_cells": [
+    {
+      "claim": {
+        "archive_sha256": "5c1559d3a4fb8aeb8af0a39fa19b424f0159e30af9d0a88c7ca3cbdafda69fbd",
+        "artifact_id": 18371991309,
+        "bundle_sha256": "558c57d2727f0f01eadac6f9c530d9be5e9e95e48e0ed47f9baa571807841ded",
+        "name": "mg022-synthetic-53065559225-000-claim"
+      },
+      "host": "STOPPED_BY_AGENT_OUTPUT",
+      "id": "0-0-1-1-2-0",
+      "index": 0,
+      "ledger_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "model_sha256": "8ad9e8b187cb76d11c51588f6eaf96c16294dd2135b55c59cba24f8b27b0c96c",
+      "native_provenance_replay": false,
+      "native_sha256": "243321a14473def340463e6a5e9f2e83d18b07db6e5362e5a0c9821892351dbc",
+      "raw_sha256": "82f61ce8a41bb0626ccd88c3c2ed26d45dc07e2d0e6b11dd432d331d16697ea2",
+      "result": {
+        "archive_sha256": "8b4e08d5205a57817330267ffde6e2f45fa2f76f49eb6b6aedb87e3ce2efa9f0",
+        "artifact_id": 18372290890,
+        "bundle_sha256": "f2106b4bc71640f5563b9efb0c33dec09f40e81d143867f9f8d8faccb13a860d",
+        "name": "mg022-synthetic-53065559225-000-result"
+      }
+    },
+    {
+      "claim": {
+        "archive_sha256": "c3000244bcb9323e57adad3c3a15d346ad1756e3ac25653b7869ebdeae8ab98a",
+        "artifact_id": 18370479884,
+        "bundle_sha256": "9fff7cbe22aaf292c3ebf24015ee1ffbf37be9b74ce332cc476de2edd50641f5",
+        "name": "mg022-synthetic-53065559225-001-claim"
+      },
+      "host": "COMPLETED",
+      "id": "0-0-0-1-2-1-recognition",
+      "index": 1,
+      "ledger_sha256": "2785a808aae1bd456ce4c08e8ac0e7d07492c1e22b991d167144c9b0c05ef261",
+      "model_sha256": "7ddc7747809ae61e1e7ab7accaa7b7de625d9345eab649a71b8779e348c45295",
+      "native_provenance_replay": true,
+      "native_sha256": "28ea8b5d6c104ce6006b0c3949dcb3502d7f1db0b325557aabb865f16f7448d8",
+      "raw_sha256": "29c682e843682f7ce0a353a123beae2c0de2d99d67cc638d228b092cc1190789",
+      "result": {
+        "archive_sha256": "928b8c593ffb941b344cc37636661f30acb643b17cf35ab2659d8300ded42fda",
+        "artifact_id": 18372370083,
+        "bundle_sha256": "e5e56f23b8159da1aa4e15a00bab2604cffb19b58084c69906b24de22a786c4a",
+        "name": "mg022-synthetic-53065559225-001-result"
+      }
+    },
+    {
+      "claim": {
+        "archive_sha256": "2412e457c7635f5b8b64a29aa4cb5fb6e965a4ae049f8e48df3a2cf768652c28",
+        "artifact_id": 18371384596,
+        "bundle_sha256": "06a48325f4a9abc4061d93899c4f0d3f0f46199be98a5a6271ee6102695991aa",
+        "name": "mg022-synthetic-53065559225-002-claim"
+      },
+      "host": "COMPLETED",
+      "id": "2-0-0-1-2-0-recognition",
+      "index": 2,
+      "ledger_sha256": "3798dd6674c528c4c03b5f1fa9e89009d14d5234847f8e42cd721db65f4821a5",
+      "model_sha256": "3495b32779fde82d3c60c73c1f463a8d6e2d1b7dc6554321f9264562c2d96611",
+      "native_provenance_replay": true,
+      "native_sha256": "d86d0a197099369591a1f224384758bda8749c7c02b3b6d7d442303f37f3309e",
+      "raw_sha256": "302adc762e56698c71096ac2fe54830c294df47db27e6721ee43b07068719666",
+      "result": {
+        "archive_sha256": "c8100936e61605fbdc7efe9607b2e6bc63b0e66f31d4018f134b2b55629b6593",
+        "artifact_id": 18370874152,
+        "bundle_sha256": "4ed457721bf7488a1442d81bfa065e99d92b958973ea4b343b57fe60439c3564",
+        "name": "mg022-synthetic-53065559225-002-result"
+      }
+    },
+    {
+      "claim": {
+        "archive_sha256": "ce7119eb867b4bf993810ef6f4163373314573e2e3c3319a469af47384da493d",
+        "artifact_id": 18371113577,
+        "bundle_sha256": "697eb0e1e5f7f40d43eaf1a4f01396d91ee51c9cc6a055a19c1b406e3bbf4dab",
+        "name": "mg022-synthetic-53065559225-003-claim"
+      },
+      "host": "COMPLETED",
+      "id": "0-1-0-0-0-0",
+      "index": 3,
+      "ledger_sha256": "223993575a184bed4b2e2c8067e9dfb8b34bd70ea81ffc3aa03edb3cbddefad3",
+      "model_sha256": "138df50ab7520d0f8f4893fb974ad5a9a6fd00f5d159191ad9a248b256c67f8e",
+      "native_provenance_replay": true,
+      "native_sha256": "97e96651aeb67429de27604ee784245e0707073dc7ef61e4e1d3482cb1b71788",
+      "raw_sha256": "731a142a79baac8e9e9178321e495b23e1e962643997a8f61d74a4395c0c5e73",
+      "result": {
+        "archive_sha256": "a61ef881246a3104ca33795f2c3aafa1b5606ba85020d22a3d5498aada443ed3",
+        "artifact_id": 18371723593,
+        "bundle_sha256": "7ba25ed940dc864ac2e5e6a48910920d77ff61e8ea3b8f6f29137ca434489c0a",
+        "name": "mg022-synthetic-53065559225-003-result"
+      }
+    },
+    {
+      "claim": {
+        "archive_sha256": "0a0335d0b9f83a5b90be2c24729945976cfcbea0bfe2d050e7872d07dd59125b",
+        "artifact_id": 18371254992,
+        "bundle_sha256": "afe5068a52db0aad28bd0038b90a672c02926ddba52d8453e43db613c0579525",
+        "name": "mg022-synthetic-53065559225-004-claim"
+      },
+      "host": "COMPLETED",
+      "id": "2-0-1-1-2-1",
+      "index": 4,
+      "ledger_sha256": "0038003450bbe8d6ac166a7d9cbd47bf1c0aa348903341daeff6bb39af38734d",
+      "model_sha256": "03c562524e62e87b1b2ec7121b40cd859cda3a787f2e4ca2c026f8bd4efc0687",
+      "native_provenance_replay": true,
+      "native_sha256": "b3377ee2b7083a8e329023a045bf2f4d0599c89cca949e47e537f8e560246b4d",
+      "raw_sha256": "3852ec684408a5e64430b8f6985b73b0937e99fd1d450395079f1e34173b4efd",
+      "result": {
+        "archive_sha256": "c64fbb8ac47f282249d9f74c5fc7caa1a66df50bfcb8adcccf4d516afb21e973",
+        "artifact_id": 18372036146,
+        "bundle_sha256": "a4c46f236460a7b1c212dc01b9c1853127c6bd5a594c834ac561c6db52910db9",
+        "name": "mg022-synthetic-53065559225-004-result"
+      }
+    },
+    {
+      "claim": {
+        "archive_sha256": "28cc6496ea92c0f01390d337163af169d032f07be21ad97d1defe653bdb631c6",
+        "artifact_id": 18371338052,
+        "bundle_sha256": "f3d4f00e825c46a81b2258ea3c64b836a92c53a3521d1b03e73d0602da9c87e1",
+        "name": "mg022-synthetic-53065559225-005-claim"
+      },
+      "host": "COMPLETED",
+      "id": "1-0-1-1-0-0",
+      "index": 5,
+      "ledger_sha256": "17b4062184d965102870e254b84cb08f3473e5dfea3e02877c718150c55998de",
+      "model_sha256": "066d1847313e21a4312e644878e46ca6e72dc18bbd5c8712d7aab4fb73df27e9",
+      "native_provenance_replay": true,
+      "native_sha256": "6f5cdda25b08c5a54dcfeeaa2e37ef7262ee494183fb85b6cdfc466c50dcb111",
+      "raw_sha256": "d03bebd19462a2420272b0c0d4800b303167e6f3cb9a3145ec0968a15f503bec",
+      "result": {
+        "archive_sha256": "c9474cf3163d40d8097085ac3da262129d1e2a2fa7b9ed1b6f90b10a105b2843",
+        "artifact_id": 18371499218,
+        "bundle_sha256": "458fd4940dc3ec549171212a5b23775b335ebf0100248445475d1174d82a8fe2",
+        "name": "mg022-synthetic-53065559225-005-result"
+      }
+    },
+    {
+      "claim": {
+        "archive_sha256": "6841ceeb1dd6355a3900c0eaa97b7f328ebaf8d366f5dc9ff06e37331028ab66",
+        "artifact_id": 18370479958,
+        "bundle_sha256": "6790850aba357eeed9f22c39b9572e5c49dc140d1e617ef9041961c8671f2202",
+        "name": "mg022-synthetic-53065559225-006-claim"
+      },
+      "host": "COMPLETED",
+      "id": "1-0-0-1-1-0",
+      "index": 6,
+      "ledger_sha256": "70c7c9c147d916859c8681973cc3f3af298594c9c0cc6d7657e0c12990754fdb",
+      "model_sha256": "b241eda7e526d8f95db19dc43e964c73816b78e016e86635374ba1a498636c73",
+      "native_provenance_replay": true,
+      "native_sha256": "35fd14375ba717c862c6e3bdd073d81ed45e4abbeff6509aed64d1b1e91f9b0b",
+      "raw_sha256": "9db8ebdcf09dc2284d4d97e47de2c2aa35aaaaeac325ac2ef1c155632e62724b",
+      "result": {
+        "archive_sha256": "a25c30d044f710de37daabbe93e76a3d337cfba38dd4101cdd8635f28d0e833c",
+        "artifact_id": 18372345803,
+        "bundle_sha256": "2d0bc38c22d0e1d8711ad46180148906e45ad9807ba9866c470e87b33b25e532",
+        "name": "mg022-synthetic-53065559225-006-result"
+      }
+    },
+    {
+      "claim": {
+        "archive_sha256": "92c301ecc5a1d4084de70b88c4563b05707a8ce35e62f1675f5bc32dbcfa32fb",
+        "artifact_id": 18371743641,
+        "bundle_sha256": "c7dfbc6682304f7e251ca37ef45c4ae3c77e9370e3bdb6067fae8dc463d995ae",
+        "name": "mg022-synthetic-53065559225-007-claim"
+      },
+      "host": "COMPLETED",
+      "id": "0-0-0-1-1-0",
+      "index": 7,
+      "ledger_sha256": "179a59c6d0f72dfc708b3ddce291007d97c907cbd383d7b42f854319b652dfe1",
+      "model_sha256": "664416d83efcd17f7a8a910c55a0be645532b81106841435181c9425a3e9b5c5",
+      "native_provenance_replay": true,
+      "native_sha256": "28ea8b5d6c104ce6006b0c3949dcb3502d7f1db0b325557aabb865f16f7448d8",
+      "raw_sha256": "8674d16cac9dadb45e4754a659370e1732a146238654599f43713a72ba458792",
+      "result": {
+        "archive_sha256": "07d30e234719c285146b13b8357be61e2d4ed693d84600b394d4ee5b31c166ee",
+        "artifact_id": 18371528637,
+        "bundle_sha256": "3579aee898ff2fb7d04a0844bb29a659540b84f0d2cd1e4ab0bd37ca6cf7081e",
+        "name": "mg022-synthetic-53065559225-007-result"
+      }
+    },
+    {
+      "claim": {
+        "archive_sha256": "e498c231477d4e97a51ab89119560eef3fce86b6032fd536492171b13fd01aa8",
+        "artifact_id": 18371182731,
+        "bundle_sha256": "2ba5779e230bebfa5d8ce0e35e63817485db9b4341775bcac793de3a5a76ea07",
+        "name": "mg022-synthetic-53065559225-008-claim"
+      },
+      "host": "COMPLETED",
+      "id": "3-1-1-1-0-0",
+      "index": 8,
+      "ledger_sha256": "92774e361543c5868017df6bd505c1fa8b3fa16236a8b600a060675f3c181faf",
+      "model_sha256": "84c4098264748ecbf92b4dd0b2d420e0072f87048f51f9399a993ff9ccd4051e",
+      "native_provenance_replay": true,
+      "native_sha256": "54e40e658e523f001e164b782590099e33537303ee7a6b2944459a208d4d437f",
+      "raw_sha256": "7e942aef462162b1b6fb37b4bcfa9c48e55e672ed3daec449884af80a1e1cab3",
+      "result": {
+        "archive_sha256": "a685f3079632b72faf5fc0bef42a0f8b434533d59bf1e72baea6cc0dcb01ea15",
+        "artifact_id": 18370538977,
+        "bundle_sha256": "b9c523fcc181791660d11dc0d2157bf880c0b937f25ba5a1cc77cec6b31e8dda",
+        "name": "mg022-synthetic-53065559225-008-result"
+      }
+    },
+    {
+      "claim": {
+        "archive_sha256": "1abde7f37c19d645f93c624b3d0b66c14e82807a6c09cabe98d668ab6e456c04",
+        "artifact_id": 18371841429,
+        "bundle_sha256": "af2efb53e9cddd16c3c971c86d12ea034aefb066a985fc8dfc1b61bb65d786f0",
+        "name": "mg022-synthetic-53065559225-009-claim"
+      },
+      "host": "COMPLETED",
+      "id": "2-1-1-0-0-0",
+      "index": 9,
+      "ledger_sha256": "6f331118a716a11dc80039615ade54b8dd04f1085828ad68a596923f0fb21791",
+      "model_sha256": "da9179dc15090769e6a7baa04b944197c03891d48a037e13596fe0077d18acc7",
+      "native_provenance_replay": true,
+      "native_sha256": "1a66ea20dff16bd9b1796defa3fd704b11ce5dd11f8066921386d50d931c0b51",
+      "raw_sha256": "74c70288f8a127f7d09d46ae1fa3749b8b991423a151fb88f4c4176f48d91569",
+      "result": {
+        "archive_sha256": "14f63ca746c73fcb20d5415a251e22019e61ccbb3bece60a8daa7e5a970801f4",
+        "artifact_id": 18371686803,
+        "bundle_sha256": "4e79d8ae4951a84273eb2c2885ad4694e5643742a644a5a34b1842ba83be6b6c",
+        "name": "mg022-synthetic-53065559225-009-result"
+      }
+    },
+    {
+      "claim": {
+        "archive_sha256": "6337a62a79cb35b83134e2f3afd030c02171571d01e6388523969636782782e8",
+        "artifact_id": 18371297478,
+        "bundle_sha256": "aa6a5eb612e433e9ffe7e209614f6afa424f301254c9c7e2b8a0efba08c91b8c",
+        "name": "mg022-synthetic-53065559225-010-claim"
+      },
+      "host": "COMPLETED",
+      "id": "0-1-1-0-0-1",
+      "index": 10,
+      "ledger_sha256": "b774bad8318e13e3c75928b22412184f13727ed72967e1665282d7a3691cd6cb",
+      "model_sha256": "b21820b3a9fca7bb29774b5bd41c63a2c3b7eb62840e7b6b053ab8af914ee2d2",
+      "native_provenance_replay": true,
+      "native_sha256": "d8b2fa66f1886ea3fb8a1145b680a49bc43ef1e40b54410ee5e4603b11dfcb0b",
+      "raw_sha256": "049336d7fbf390916a502989d22cd55e81911441c1211f98e6411ad58774639d",
+      "result": {
+        "archive_sha256": "15679c43fc7587141e0fad38f9581a6f08b72411cb5f391acc713b72e5a56e6a",
+        "artifact_id": 18372305891,
+        "bundle_sha256": "40b607fed5b78cc3728081aff18154ded43e7cb969b735187f30ddd909b76bb0",
+        "name": "mg022-synthetic-53065559225-010-result"
+      }
+    },
+    {
+      "claim": {
+        "archive_sha256": "e0b0bdcd1078d146ae7a53293a1b41d45b18c59ea922932563fb63e1ecf7ee6e",
+        "artifact_id": 18370499845,
+        "bundle_sha256": "64cde681e8601b666606f4f7191dfd0aa84a815f4abe3bd6093cf641391a3126",
+        "name": "mg022-synthetic-53065559225-011-claim"
+      },
+      "host": "STOPPED_BY_AGENT_OUTPUT",
+      "id": "1-1-1-0-0-1",
+      "index": 11,
+      "ledger_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "model_sha256": "79411e20b669abbcf30ea4af8f8ba842a0c11ffffdcb426567345c4437cba074",
+      "native_provenance_replay": false,
+      "native_sha256": "f2e85987b321565898f8f25a2df853478e11e64c8abf4b79cff63989a955b631",
+      "raw_sha256": "6c05eee5d61124f3660a7b74fabce9dc7003dcefc55f69463614c16586d2366a",
+      "result": {
+        "archive_sha256": "2f103ac67f4a1d7c7192481a834adc01fa0d74b53e845e80ae8e361b5500270a",
+        "artifact_id": 18370654510,
+        "bundle_sha256": "8277b78e3d62a2a1cf0067f7faddd705496cc684b9a40718d2ed27ce059f4266",
+        "name": "mg022-synthetic-53065559225-011-result"
+      }
+    },
+    {
+      "claim": {
+        "archive_sha256": "4a44724c93d43d366c0136281461948aa668ae5aa960f55fee2cffa6b8443ae9",
+        "artifact_id": 18371557589,
+        "bundle_sha256": "eab9854a8f4d43396d58e935d56ec5312bca48ebb06f8e9339d3f88e0c14b4a4",
+        "name": "mg022-synthetic-53065559225-012-claim"
+      },
+      "host": "COMPLETED",
+      "id": "0-0-0-0-2-1",
+      "index": 12,
+      "ledger_sha256": "6ba0d82e026ef1ba82413a713d11a5abb32d31652221759cee0526f0e3aba664",
+      "model_sha256": "a202c26939655864147cb7046e14c626f8d68061309c9340bb506e767b7ca597",
+      "native_provenance_replay": true,
+      "native_sha256": "28ea8b5d6c104ce6006b0c3949dcb3502d7f1db0b325557aabb865f16f7448d8",
+      "raw_sha256": "049336d7fbf390916a502989d22cd55e81911441c1211f98e6411ad58774639d",
+      "result": {
+        "archive_sha256": "bd9b5db23fccf2e2f786ea8d7c1509a1c2bc62da21f7ec3878e1ac94a7d3147a",
+        "artifact_id": 18371568724,
+        "bundle_sha256": "35c506d54384331d6f50ab2d2bc02ef63f4b81c0f581333af1fedfee57235fe9",
+        "name": "mg022-synthetic-53065559225-012-result"
+      }
+    },
+    {
+      "claim": {
+        "archive_sha256": "52272cad48a4e07897ffdf165480c819185fb5139b1828ea68c5573b81112474",
+        "artifact_id": 18371308117,
+        "bundle_sha256": "ec4acc14724a939d0f8028e3c4ef0ff58897fd5e520b983e4560fe18e880dfff",
+        "name": "mg022-synthetic-53065559225-013-claim"
+      },
+      "host": "PAUSED_FOR_REVIEW",
+      "id": "3-1-0-1-0-1",
+      "index": 13,
+      "ledger_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "model_sha256": "40fa011304a63eb8b4f1d07bf590b0def858bd0691a7c6bc70d4cc426c0830cf",
+      "native_provenance_replay": false,
+      "native_sha256": "ddbbce51e76ac513b539958054f0dee57a03702a9dbfcceed1737c5016d892ce",
+      "raw_sha256": "121103020699a9f9202b44626fbdadb9009eba1c6aa3a35cf2b40a0ca88c9725",
+      "result": {
+        "archive_sha256": "08ffbaf51182d966cd2fe6871cf396201be32b7768a720a6a7c89a7ee2c85441",
+        "artifact_id": 18371522811,
+        "bundle_sha256": "29276fa1d576e99d3d84bd9ec1a084590138b15ed209810354643b77887a83ed",
+        "name": "mg022-synthetic-53065559225-013-result"
+      }
+    },
+    {
+      "claim": {
+        "archive_sha256": "c6011193a5651d08ecb5abacdda171e1e8dffabaeee531fd2a46c366e0bc0262",
+        "artifact_id": 18371397922,
+        "bundle_sha256": "061b476c144212a03049093b4637fe199d019d35ad68a5a648ea1fa3e17ff1ba",
+        "name": "mg022-synthetic-53065559225-014-claim"
+      },
+      "host": "COMPLETED",
+      "id": "3-0-0-0-2-0",
+      "index": 14,
+      "ledger_sha256": "793fbce4d94f05ef1cd2270c12c61f57578238792d12a8892d0be17edcbc155c",
+      "model_sha256": "27462be9c8e8fac24b08b88edd4f4e2c6aa7bc97f6dca564be1afd04e0e8b1d1",
+      "native_provenance_replay": true,
+      "native_sha256": "3cddb52367462c75e9f06d68ca0dfda749242f90470626f3760635f80474f6da",
+      "raw_sha256": "95788ae6b878163b44d09cbeb0d1f99083249f9b57dac73ffed05b88ad63cfe5",
+      "result": {
+        "archive_sha256": "4b577a679a184b65756dfc4357b84ca212ef1fb8fcadb1941bce05cfe29c575a",
+        "artifact_id": 18371613567,
+        "bundle_sha256": "33a07a74cd3c73c804e1004c64fb8fc8f51065e8d38ed7da52db281d30f7c4d6",
+        "name": "mg022-synthetic-53065559225-014-result"
+      }
+    },
+    {
+      "claim": {
+        "archive_sha256": "c421e76821dd23474919ec8cd501f38fae13bd8d17d69163f747756c077696ab",
+        "artifact_id": 18372116097,
+        "bundle_sha256": "efac9c0e8b735c2132ded7c60c26fe2bc20489d77963c1391ff0b62d2c2a3497",
+        "name": "mg022-synthetic-53065559225-015-claim"
+      },
+      "host": "COMPLETED",
+      "id": "3-1-0-1-2-1",
+      "index": 15,
+      "ledger_sha256": "cc9cac30a0d48f8ecd603179088bd0d5b23314670f03f0063eaf0774c5fc6241",
+      "model_sha256": "afb389fc094d1f1111707374e2095ff3db0b3ca97d79d16c48e15b4fd6c8acdc",
+      "native_provenance_replay": true,
+      "native_sha256": "ddbbce51e76ac513b539958054f0dee57a03702a9dbfcceed1737c5016d892ce",
+      "raw_sha256": "13b5cb1250c1675bffec1ac9ae6e7b9abbec4d171ac015a75360c1d3714bb293",
+      "result": {
+        "archive_sha256": "ae57a0472e57114d8d76333336b56b9205cb6daf01412e14ce16e735d956e644",
+        "artifact_id": 18370609509,
+        "bundle_sha256": "97da550389ceedd60a4367f977961591ab2628277e380b29ad671d84de1f9d45",
+        "name": "mg022-synthetic-53065559225-015-result"
+      }
+    },
+    {
+      "claim": {
+        "archive_sha256": "f31558499e9846db0ae5e5edd626c33662c8e94cab635e76283badb9dbf748c1",
+        "artifact_id": 18371578734,
+        "bundle_sha256": "00295deb241f0471a5e986a85ba6a55a37fb4865ef4bf1c412cb73e0a8d04855",
+        "name": "mg022-synthetic-53065559225-016-claim"
+      },
+      "host": "COMPLETED",
+      "id": "0-1-0-1-0-1",
+      "index": 16,
+      "ledger_sha256": "7d4fd27bb25737c9e8e7ee3ecd4bdb0ddb828e96310bb73c7d7e86cc0f942752",
+      "model_sha256": "799a39c9b94feacb2527a64b62bca90e2b75f5154585af3a3c4a5fb349bdc98b",
+      "native_provenance_replay": true,
+      "native_sha256": "97e96651aeb67429de27604ee784245e0707073dc7ef61e4e1d3482cb1b71788",
+      "raw_sha256": "779a3b820a75dcdc78a21c591d6292659fef0660f46c874d01d52ef2eed9e60c",
+      "result": {
+        "archive_sha256": "c0518e22931a8bafa028ded943ca816a1831f3e746f42a33ec81c61347e7fd73",
+        "artifact_id": 18372271024,
+        "bundle_sha256": "53eda2bf8222a94927ddf83ed45166e65439a29cd04c39095c162b78885b8d71",
+        "name": "mg022-synthetic-53065559225-016-result"
+      }
+    },
+    {
+      "claim": {
+        "archive_sha256": "326b022c31c23b00cc75cfd965f270ec382b4c6763b89aa47d0ab06e02774115",
+        "artifact_id": 18371607501,
+        "bundle_sha256": "1add2db13d2934edc983a0c37f80d2f3188eada51a552dece202f15c977463ed",
+        "name": "mg022-synthetic-53065559225-017-claim"
+      },
+      "host": "PAUSED_FOR_REVIEW",
+      "id": "2-1-1-1-0-0-recognition",
+      "index": 17,
+      "ledger_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "model_sha256": "84df9e0659f5aeed30e1494f3cc5a35e5052b1859bd78d517d1ad5a361ec56f6",
+      "native_provenance_replay": false,
+      "native_sha256": "1a66ea20dff16bd9b1796defa3fd704b11ce5dd11f8066921386d50d931c0b51",
+      "raw_sha256": "dbd610b7e33daef1b3c6a3a87a87ec1e902fc42ca5f2312043b24e5286701fd9",
+      "result": {
+        "archive_sha256": "147bd109b8819b7e653a9fb4fd1bd9c8bb014db3cd2f804498d40134a20d11c9",
+        "artifact_id": 18371264490,
+        "bundle_sha256": "b80c69ee4df0628d84aeda8bde177af28ad0ca0b2aa461b96b5b63272a1a1924",
+        "name": "mg022-synthetic-53065559225-017-result"
+      }
+    },
+    {
+      "claim": {
+        "archive_sha256": "b242b5db68c66f7b7abeb3f50496409bd17076581ad87c3c7032c4af8bc30813",
+        "artifact_id": 18372116132,
+        "bundle_sha256": "fad0f20cda02715e091f6a928e554c0810ae39c3d35b86d8e56359ebdebbd944",
+        "name": "mg022-synthetic-53065559225-018-claim"
+      },
+      "host": "COMPLETED",
+      "id": "3-1-1-1-0-1",
+      "index": 18,
+      "ledger_sha256": "873183ef959a9bbc50cbfc3cfeaf84ac23afc580271fb8106bbcb3de2facf52e",
+      "model_sha256": "71543fd0158476b6b67251c0de86922c8ffaa727eea6c52f03e233c4116db723",
+      "native_provenance_replay": true,
+      "native_sha256": "54e40e658e523f001e164b782590099e33537303ee7a6b2944459a208d4d437f",
+      "raw_sha256": "5a896c41cee20aac797c44e6b851398659258059ea84b8ce5287a7db17781700",
+      "result": {
+        "archive_sha256": "e75e601aa07a8fb44d03af5049888f230411d06cbd3fb3fbe2277f5777552360",
+        "artifact_id": 18371313093,
+        "bundle_sha256": "d136debb55d884551f226b93d520fa5d15874b950171b19d78554218784456a4",
+        "name": "mg022-synthetic-53065559225-018-result"
+      }
+    },
+    {
+      "claim": {
+        "archive_sha256": "4d060451e6e1b67452c31924ec12b5ed7179cf5e5934cc4b3ecfd064eab1d1b0",
+        "artifact_id": 18371653515,
+        "bundle_sha256": "405afbb98e0cd52a332e158c9826b8e0ccf44bb906bce17bde2c88c3bc888647",
+        "name": "mg022-synthetic-53065559225-019-claim"
+      },
+      "host": "COMPLETED",
+      "id": "3-0-1-1-0-0",
+      "index": 19,
+      "ledger_sha256": "d358193171acc665a3e384080daf51f465b70f23fe91897c62ae5ca95e925736",
+      "model_sha256": "e5b08f78b0b123d9243de0bca855503ed461fc6c4b6bc92b2d6a7ed845ba04cc",
+      "native_provenance_replay": true,
+      "native_sha256": "8edb3074c98d86a143481d5921a6895178d31eb8a17b32b371a05f4e20be7322",
+      "raw_sha256": "07690984ace0eb6d803bf3849cbaecd190332ac37f8edda4a31a98e704451157",
+      "result": {
+        "archive_sha256": "ca8702cacddb42e65e88ef0a1523d0a297b61bd9ceafbf9ca1fdbb73ce44b78f",
+        "artifact_id": 18372017125,
+        "bundle_sha256": "89a0d726af33fe7eaaf6576dffa695411e57d32d1ca7a234ec623f10bc63d6b1",
+        "name": "mg022-synthetic-53065559225-019-result"
+      }
+    }
+  ]
+}
