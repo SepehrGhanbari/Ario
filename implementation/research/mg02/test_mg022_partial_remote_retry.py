@@ -20,7 +20,7 @@ def http_error(status):
     )
 
 
-@pytest.mark.parametrize("status", [404, 429, 500, 502, 503, 504])
+@pytest.mark.parametrize("status", [404, 408, 429, 500, 502, 503, 504])
 def test_readback_retries_transient_get_then_succeeds(monkeypatch, status):
     calls = []
     sleeps = []
@@ -97,3 +97,32 @@ def test_readback_does_not_retry_non_http_transport_errors(monkeypatch):
 
     assert len(calls) == 1
     assert sleeps == []
+
+
+
+@pytest.mark.parametrize(
+    "error",
+    [
+        TimeoutError("synthetic timeout"),
+        OSError("synthetic connection reset"),
+        urllib.error.URLError("synthetic DNS failure"),
+    ],
+)
+def test_transport_errors_fail_closed_without_retry_or_dispatch(monkeypatch, error):
+    calls = []
+    sleeps = []
+    provider_dispatches = []
+
+    def fake_remote(*args):
+        calls.append(args)
+        raise error
+
+    monkeypatch.setattr(check.d, "remote", fake_remote)
+    monkeypatch.setattr(check.time, "sleep", sleeps.append)
+
+    with pytest.raises(type(error)):
+        check.readback(*ARGS)
+
+    assert len(calls) == 1
+    assert sleeps == []
+    assert provider_dispatches == []
