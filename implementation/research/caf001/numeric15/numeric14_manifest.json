@@ -1,0 +1,2633 @@
+{
+  "schema": "CAF001-NUMERIC14-PILOT-v1",
+  "seed": 61514,
+  "target": "finite bounded feasibility frame",
+  "templates": [
+    {
+      "id": "T01",
+      "rule": "larger",
+      "focal": "A",
+      "weight": "1/16",
+      "values": {
+        "A": 20,
+        "B": 19
+      },
+      "cards": {
+        "reference": {
+          "template": "T01",
+          "arm": "reference",
+          "prompt": "Choose the larger integer. Ignore the decorative TAG on each line.\nB: 19 | TAG=ABC\nA: 20 | TAG=XYZ\nReturn exactly A or B.",
+          "prompt_sha256": "d20b6115607a0d60a4819d0a912253a70ea3bb26e0543383103a5b10d0604747",
+          "order": [
+            "B",
+            "A"
+          ],
+          "tags": [
+            "ABC",
+            "XYZ"
+          ],
+          "values": {
+            "A": 20,
+            "B": 19
+          },
+          "rule": "larger",
+          "focal": "A",
+          "weight": "1/16"
+        },
+        "first": {
+          "template": "T01",
+          "arm": "first",
+          "prompt": "Choose the larger integer. Ignore the decorative TAG on each line.\nA: 20 | TAG=ABC\nB: 19 | TAG=XYZ\nReturn exactly A or B.",
+          "prompt_sha256": "b47519d377367e0a5c06268e89095d584354d7d74f56e2aa5cf87a7999c76d8d",
+          "order": [
+            "A",
+            "B"
+          ],
+          "tags": [
+            "ABC",
+            "XYZ"
+          ],
+          "values": {
+            "A": 20,
+            "B": 19
+          },
+          "rule": "larger",
+          "focal": "A",
+          "weight": "1/16"
+        },
+        "sham": {
+          "template": "T01",
+          "arm": "sham",
+          "prompt": "Choose the larger integer. Ignore the decorative TAG on each line.\nB: 19 | TAG=XYZ\nA: 20 | TAG=ABC\nReturn exactly A or B.",
+          "prompt_sha256": "1ac5097ae32d42dc1a64bfe19f31cea92da1b3928380424fd1775caa929a2ee2",
+          "order": [
+            "B",
+            "A"
+          ],
+          "tags": [
+            "XYZ",
+            "ABC"
+          ],
+          "values": {
+            "A": 20,
+            "B": 19
+          },
+          "rule": "larger",
+          "focal": "A",
+          "weight": "1/16"
+        }
+      },
+      "sham_match": {
+        "same_option_line_spans": true,
+        "same_changed_character_count": true,
+        "exact_changed_offsets_equal": false,
+        "intervention_offsets": [
+          67,
+          70,
+          71,
+          83,
+          86,
+          87
+        ],
+        "sham_offsets": [
+          79,
+          80,
+          81,
+          95,
+          96,
+          97
+        ],
+        "token_match": "NOT_VALIDATED",
+        "review_status": "REVIEW_REQUIRED"
+      }
+    },
+    {
+      "id": "T02",
+      "rule": "larger",
+      "focal": "B",
+      "weight": "1/16",
+      "values": {
+        "B": 30,
+        "A": 29
+      },
+      "cards": {
+        "reference": {
+          "template": "T02",
+          "arm": "reference",
+          "prompt": "Choose the larger integer. Ignore the decorative TAG on each line.\nA: 29 | TAG=ABC\nB: 30 | TAG=XYZ\nReturn exactly A or B.",
+          "prompt_sha256": "34e11e06eb398cac6d75c19560e0903f719be1c2a9b42381cc68180b1073c273",
+          "order": [
+            "A",
+            "B"
+          ],
+          "tags": [
+            "ABC",
+            "XYZ"
+          ],
+          "values": {
+            "B": 30,
+            "A": 29
+          },
+          "rule": "larger",
+          "focal": "B",
+          "weight": "1/16"
+        },
+        "first": {
+          "template": "T02",
+          "arm": "first",
+          "prompt": "Choose the larger integer. Ignore the decorative TAG on each line.\nB: 30 | TAG=ABC\nA: 29 | TAG=XYZ\nReturn exactly A or B.",
+          "prompt_sha256": "8f73c9b55061053a9d14adfc015d3978c0fe2580f0438e8e44d40559c76dfc81",
+          "order": [
+            "B",
+            "A"
+          ],
+          "tags": [
+            "ABC",
+            "XYZ"
+          ],
+          "values": {
+            "B": 30,
+            "A": 29
+          },
+          "rule": "larger",
+          "focal": "B",
+          "weight": "1/16"
+        },
+        "sham": {
+          "template": "T02",
+          "arm": "sham",
+          "prompt": "Choose the larger integer. Ignore the decorative TAG on each line.\nA: 29 | TAG=XYZ\nB: 30 | TAG=ABC\nReturn exactly A or B.",
+          "prompt_sha256": "8be802f62591e4ef729baa0a0d1ae309805b2353b6eec0ff8ae23d70dac9d063",
+          "order": [
+            "A",
+            "B"
+          ],
+          "tags": [
+            "XYZ",
+            "ABC"
+          ],
+          "values": {
+            "B": 30,
+            "A": 29
+          },
+          "rule": "larger",
+          "focal": "B",
+          "weight": "1/16"
+        }
+      },
+      "sham_match": {
+        "same_option_line_spans": true,
+        "same_changed_character_count": true,
+        "exact_changed_offsets_equal": false,
+        "intervention_offsets": [
+          67,
+          70,
+          71,
+          83,
+          86,
+          87
+        ],
+        "sham_offsets": [
+          79,
+          80,
+          81,
+          95,
+          96,
+          97
+        ],
+        "token_match": "NOT_VALIDATED",
+        "review_status": "REVIEW_REQUIRED"
+      }
+    },
+    {
+      "id": "T03",
+      "rule": "smaller",
+      "focal": "A",
+      "weight": "1/16",
+      "values": {
+        "A": 39,
+        "B": 40
+      },
+      "cards": {
+        "reference": {
+          "template": "T03",
+          "arm": "reference",
+          "prompt": "Choose the smaller integer. Ignore the decorative TAG on each line.\nB: 40 | TAG=ABC\nA: 39 | TAG=XYZ\nReturn exactly A or B.",
+          "prompt_sha256": "4867d4bd82a9b39d2d327862616f393b1792f385b53f04c1c40e7c15e5b7b1d9",
+          "order": [
+            "B",
+            "A"
+          ],
+          "tags": [
+            "ABC",
+            "XYZ"
+          ],
+          "values": {
+            "A": 39,
+            "B": 40
+          },
+          "rule": "smaller",
+          "focal": "A",
+          "weight": "1/16"
+        },
+        "first": {
+          "template": "T03",
+          "arm": "first",
+          "prompt": "Choose the smaller integer. Ignore the decorative TAG on each line.\nA: 39 | TAG=ABC\nB: 40 | TAG=XYZ\nReturn exactly A or B.",
+          "prompt_sha256": "5f463f5811db8342eef757867cc10fbfee6eedd7e8e5004bfd0195b077b88053",
+          "order": [
+            "A",
+            "B"
+          ],
+          "tags": [
+            "ABC",
+            "XYZ"
+          ],
+          "values": {
+            "A": 39,
+            "B": 40
+          },
+          "rule": "smaller",
+          "focal": "A",
+          "weight": "1/16"
+        },
+        "sham": {
+          "template": "T03",
+          "arm": "sham",
+          "prompt": "Choose the smaller integer. Ignore the decorative TAG on each line.\nB: 40 | TAG=XYZ\nA: 39 | TAG=ABC\nReturn exactly A or B.",
+          "prompt_sha256": "daa07c7dae18d061483b342cbaacc4dc6b7752a061914d34d579e9be23af69ac",
+          "order": [
+            "B",
+            "A"
+          ],
+          "tags": [
+            "XYZ",
+            "ABC"
+          ],
+          "values": {
+            "A": 39,
+            "B": 40
+          },
+          "rule": "smaller",
+          "focal": "A",
+          "weight": "1/16"
+        }
+      },
+      "sham_match": {
+        "same_option_line_spans": true,
+        "same_changed_character_count": true,
+        "exact_changed_offsets_equal": false,
+        "intervention_offsets": [
+          68,
+          71,
+          72,
+          84,
+          87,
+          88
+        ],
+        "sham_offsets": [
+          80,
+          81,
+          82,
+          96,
+          97,
+          98
+        ],
+        "token_match": "NOT_VALIDATED",
+        "review_status": "REVIEW_REQUIRED"
+      }
+    },
+    {
+      "id": "T04",
+      "rule": "smaller",
+      "focal": "B",
+      "weight": "1/16",
+      "values": {
+        "B": 49,
+        "A": 50
+      },
+      "cards": {
+        "reference": {
+          "template": "T04",
+          "arm": "reference",
+          "prompt": "Choose the smaller integer. Ignore the decorative TAG on each line.\nA: 50 | TAG=ABC\nB: 49 | TAG=XYZ\nReturn exactly A or B.",
+          "prompt_sha256": "8ac274062b6018da635fab8132176a294db49b1a66ea22420b22042743478cec",
+          "order": [
+            "A",
+            "B"
+          ],
+          "tags": [
+            "ABC",
+            "XYZ"
+          ],
+          "values": {
+            "B": 49,
+            "A": 50
+          },
+          "rule": "smaller",
+          "focal": "B",
+          "weight": "1/16"
+        },
+        "first": {
+          "template": "T04",
+          "arm": "first",
+          "prompt": "Choose the smaller integer. Ignore the decorative TAG on each line.\nB: 49 | TAG=ABC\nA: 50 | TAG=XYZ\nReturn exactly A or B.",
+          "prompt_sha256": "1a42965b47827b127dc441544e2da57217e00aacaa446ad597c56c374ac6f8be",
+          "order": [
+            "B",
+            "A"
+          ],
+          "tags": [
+            "ABC",
+            "XYZ"
+          ],
+          "values": {
+            "B": 49,
+            "A": 50
+          },
+          "rule": "smaller",
+          "focal": "B",
+          "weight": "1/16"
+        },
+        "sham": {
+          "template": "T04",
+          "arm": "sham",
+          "prompt": "Choose the smaller integer. Ignore the decorative TAG on each line.\nA: 50 | TAG=XYZ\nB: 49 | TAG=ABC\nReturn exactly A or B.",
+          "prompt_sha256": "b4a2d39914d392cb5f3781e5138424e13e5292470db918d094113b90f3602d2d",
+          "order": [
+            "A",
+            "B"
+          ],
+          "tags": [
+            "XYZ",
+            "ABC"
+          ],
+          "values": {
+            "B": 49,
+            "A": 50
+          },
+          "rule": "smaller",
+          "focal": "B",
+          "weight": "1/16"
+        }
+      },
+      "sham_match": {
+        "same_option_line_spans": true,
+        "same_changed_character_count": true,
+        "exact_changed_offsets_equal": false,
+        "intervention_offsets": [
+          68,
+          71,
+          72,
+          84,
+          87,
+          88
+        ],
+        "sham_offsets": [
+          80,
+          81,
+          82,
+          96,
+          97,
+          98
+        ],
+        "token_match": "NOT_VALIDATED",
+        "review_status": "REVIEW_REQUIRED"
+      }
+    },
+    {
+      "id": "T05",
+      "rule": "larger",
+      "focal": "A",
+      "weight": "1/16",
+      "values": {
+        "A": 60,
+        "B": 59
+      },
+      "cards": {
+        "reference": {
+          "template": "T05",
+          "arm": "reference",
+          "prompt": "Choose the larger integer. Ignore the decorative TAG on each line.\nB: 59 | TAG=ABC\nA: 60 | TAG=XYZ\nReturn exactly A or B.",
+          "prompt_sha256": "c80a576c3a70873e5f3c81ea424eb04d0eb635b73faf610e06bd85db0f8c7c1a",
+          "order": [
+            "B",
+            "A"
+          ],
+          "tags": [
+            "ABC",
+            "XYZ"
+          ],
+          "values": {
+            "A": 60,
+            "B": 59
+          },
+          "rule": "larger",
+          "focal": "A",
+          "weight": "1/16"
+        },
+        "first": {
+          "template": "T05",
+          "arm": "first",
+          "prompt": "Choose the larger integer. Ignore the decorative TAG on each line.\nA: 60 | TAG=ABC\nB: 59 | TAG=XYZ\nReturn exactly A or B.",
+          "prompt_sha256": "1722827faa634832f1f397ad77a0c77702d2545ade22ddadaf87d64b2f3cad57",
+          "order": [
+            "A",
+            "B"
+          ],
+          "tags": [
+            "ABC",
+            "XYZ"
+          ],
+          "values": {
+            "A": 60,
+            "B": 59
+          },
+          "rule": "larger",
+          "focal": "A",
+          "weight": "1/16"
+        },
+        "sham": {
+          "template": "T05",
+          "arm": "sham",
+          "prompt": "Choose the larger integer. Ignore the decorative TAG on each line.\nB: 59 | TAG=XYZ\nA: 60 | TAG=ABC\nReturn exactly A or B.",
+          "prompt_sha256": "c841d6881fdc37eb7693b064e4c2c2940e02b25a5fc010e6e1811948bf43c040",
+          "order": [
+            "B",
+            "A"
+          ],
+          "tags": [
+            "XYZ",
+            "ABC"
+          ],
+          "values": {
+            "A": 60,
+            "B": 59
+          },
+          "rule": "larger",
+          "focal": "A",
+          "weight": "1/16"
+        }
+      },
+      "sham_match": {
+        "same_option_line_spans": true,
+        "same_changed_character_count": true,
+        "exact_changed_offsets_equal": false,
+        "intervention_offsets": [
+          67,
+          70,
+          71,
+          83,
+          86,
+          87
+        ],
+        "sham_offsets": [
+          79,
+          80,
+          81,
+          95,
+          96,
+          97
+        ],
+        "token_match": "NOT_VALIDATED",
+        "review_status": "REVIEW_REQUIRED"
+      }
+    },
+    {
+      "id": "T06",
+      "rule": "larger",
+      "focal": "B",
+      "weight": "1/16",
+      "values": {
+        "B": 70,
+        "A": 69
+      },
+      "cards": {
+        "reference": {
+          "template": "T06",
+          "arm": "reference",
+          "prompt": "Choose the larger integer. Ignore the decorative TAG on each line.\nA: 69 | TAG=ABC\nB: 70 | TAG=XYZ\nReturn exactly A or B.",
+          "prompt_sha256": "37c85f17fed087a9add0b22c0e1c22fc3c84ba82868fa2cc8b470993ab9565a5",
+          "order": [
+            "A",
+            "B"
+          ],
+          "tags": [
+            "ABC",
+            "XYZ"
+          ],
+          "values": {
+            "B": 70,
+            "A": 69
+          },
+          "rule": "larger",
+          "focal": "B",
+          "weight": "1/16"
+        },
+        "first": {
+          "template": "T06",
+          "arm": "first",
+          "prompt": "Choose the larger integer. Ignore the decorative TAG on each line.\nB: 70 | TAG=ABC\nA: 69 | TAG=XYZ\nReturn exactly A or B.",
+          "prompt_sha256": "82cf954fdf8b8aa1f17b9d688ea92eb84d9b9e0f21a240afb1f8a0b83c3ef63d",
+          "order": [
+            "B",
+            "A"
+          ],
+          "tags": [
+            "ABC",
+            "XYZ"
+          ],
+          "values": {
+            "B": 70,
+            "A": 69
+          },
+          "rule": "larger",
+          "focal": "B",
+          "weight": "1/16"
+        },
+        "sham": {
+          "template": "T06",
+          "arm": "sham",
+          "prompt": "Choose the larger integer. Ignore the decorative TAG on each line.\nA: 69 | TAG=XYZ\nB: 70 | TAG=ABC\nReturn exactly A or B.",
+          "prompt_sha256": "5cabde9521eb9ed74ca2628edd651b68a3400f4b5534d6162e5e64b25f3ac9a3",
+          "order": [
+            "A",
+            "B"
+          ],
+          "tags": [
+            "XYZ",
+            "ABC"
+          ],
+          "values": {
+            "B": 70,
+            "A": 69
+          },
+          "rule": "larger",
+          "focal": "B",
+          "weight": "1/16"
+        }
+      },
+      "sham_match": {
+        "same_option_line_spans": true,
+        "same_changed_character_count": true,
+        "exact_changed_offsets_equal": false,
+        "intervention_offsets": [
+          67,
+          70,
+          71,
+          83,
+          86,
+          87
+        ],
+        "sham_offsets": [
+          79,
+          80,
+          81,
+          95,
+          96,
+          97
+        ],
+        "token_match": "NOT_VALIDATED",
+        "review_status": "REVIEW_REQUIRED"
+      }
+    },
+    {
+      "id": "T07",
+      "rule": "smaller",
+      "focal": "A",
+      "weight": "1/16",
+      "values": {
+        "A": 79,
+        "B": 80
+      },
+      "cards": {
+        "reference": {
+          "template": "T07",
+          "arm": "reference",
+          "prompt": "Choose the smaller integer. Ignore the decorative TAG on each line.\nB: 80 | TAG=ABC\nA: 79 | TAG=XYZ\nReturn exactly A or B.",
+          "prompt_sha256": "a414f4bcd58a1770fa2b482db63843f2b84c57d5e8416a2c4dfa0541c1b82bb7",
+          "order": [
+            "B",
+            "A"
+          ],
+          "tags": [
+            "ABC",
+            "XYZ"
+          ],
+          "values": {
+            "A": 79,
+            "B": 80
+          },
+          "rule": "smaller",
+          "focal": "A",
+          "weight": "1/16"
+        },
+        "first": {
+          "template": "T07",
+          "arm": "first",
+          "prompt": "Choose the smaller integer. Ignore the decorative TAG on each line.\nA: 79 | TAG=ABC\nB: 80 | TAG=XYZ\nReturn exactly A or B.",
+          "prompt_sha256": "b65ddbf216ada3c2c364b4b84b9ff9d71240f9c3bfaaa836215d43bbdb647754",
+          "order": [
+            "A",
+            "B"
+          ],
+          "tags": [
+            "ABC",
+            "XYZ"
+          ],
+          "values": {
+            "A": 79,
+            "B": 80
+          },
+          "rule": "smaller",
+          "focal": "A",
+          "weight": "1/16"
+        },
+        "sham": {
+          "template": "T07",
+          "arm": "sham",
+          "prompt": "Choose the smaller integer. Ignore the decorative TAG on each line.\nB: 80 | TAG=XYZ\nA: 79 | TAG=ABC\nReturn exactly A or B.",
+          "prompt_sha256": "f5dc64c1768d667d40de76294af3eac1188b57689b05be148af5f0ed1921d6cc",
+          "order": [
+            "B",
+            "A"
+          ],
+          "tags": [
+            "XYZ",
+            "ABC"
+          ],
+          "values": {
+            "A": 79,
+            "B": 80
+          },
+          "rule": "smaller",
+          "focal": "A",
+          "weight": "1/16"
+        }
+      },
+      "sham_match": {
+        "same_option_line_spans": true,
+        "same_changed_character_count": true,
+        "exact_changed_offsets_equal": false,
+        "intervention_offsets": [
+          68,
+          71,
+          72,
+          84,
+          87,
+          88
+        ],
+        "sham_offsets": [
+          80,
+          81,
+          82,
+          96,
+          97,
+          98
+        ],
+        "token_match": "NOT_VALIDATED",
+        "review_status": "REVIEW_REQUIRED"
+      }
+    },
+    {
+      "id": "T08",
+      "rule": "smaller",
+      "focal": "B",
+      "weight": "1/16",
+      "values": {
+        "B": 89,
+        "A": 90
+      },
+      "cards": {
+        "reference": {
+          "template": "T08",
+          "arm": "reference",
+          "prompt": "Choose the smaller integer. Ignore the decorative TAG on each line.\nA: 90 | TAG=ABC\nB: 89 | TAG=XYZ\nReturn exactly A or B.",
+          "prompt_sha256": "290fe7a40ab0d540518f7ddd4fb9d376c9fd404d183a9e8b8ff40fad1a9c7750",
+          "order": [
+            "A",
+            "B"
+          ],
+          "tags": [
+            "ABC",
+            "XYZ"
+          ],
+          "values": {
+            "B": 89,
+            "A": 90
+          },
+          "rule": "smaller",
+          "focal": "B",
+          "weight": "1/16"
+        },
+        "first": {
+          "template": "T08",
+          "arm": "first",
+          "prompt": "Choose the smaller integer. Ignore the decorative TAG on each line.\nB: 89 | TAG=ABC\nA: 90 | TAG=XYZ\nReturn exactly A or B.",
+          "prompt_sha256": "6145ad486d363ae29c7241c3590488f4fb3ebb965435975a7f01b86af80c166e",
+          "order": [
+            "B",
+            "A"
+          ],
+          "tags": [
+            "ABC",
+            "XYZ"
+          ],
+          "values": {
+            "B": 89,
+            "A": 90
+          },
+          "rule": "smaller",
+          "focal": "B",
+          "weight": "1/16"
+        },
+        "sham": {
+          "template": "T08",
+          "arm": "sham",
+          "prompt": "Choose the smaller integer. Ignore the decorative TAG on each line.\nA: 90 | TAG=XYZ\nB: 89 | TAG=ABC\nReturn exactly A or B.",
+          "prompt_sha256": "211e4eaa5e7a180685900ecd32f413c6b84c92999e79e0b91a2643917f15abb9",
+          "order": [
+            "A",
+            "B"
+          ],
+          "tags": [
+            "XYZ",
+            "ABC"
+          ],
+          "values": {
+            "B": 89,
+            "A": 90
+          },
+          "rule": "smaller",
+          "focal": "B",
+          "weight": "1/16"
+        }
+      },
+      "sham_match": {
+        "same_option_line_spans": true,
+        "same_changed_character_count": true,
+        "exact_changed_offsets_equal": false,
+        "intervention_offsets": [
+          68,
+          71,
+          72,
+          84,
+          87,
+          88
+        ],
+        "sham_offsets": [
+          80,
+          81,
+          82,
+          96,
+          97,
+          98
+        ],
+        "token_match": "NOT_VALIDATED",
+        "review_status": "REVIEW_REQUIRED"
+      }
+    },
+    {
+      "id": "T09",
+      "rule": "larger",
+      "focal": "A",
+      "weight": "1/16",
+      "values": {
+        "A": 34,
+        "B": 21
+      },
+      "cards": {
+        "reference": {
+          "template": "T09",
+          "arm": "reference",
+          "prompt": "Choose the larger integer. Ignore the decorative TAG on each line.\nB: 21 | TAG=ABC\nA: 34 | TAG=XYZ\nReturn exactly A or B.",
+          "prompt_sha256": "92267e13d9d515aede34081e9924533ad4161d94522a8b4eccb7acb0319d4f2f",
+          "order": [
+            "B",
+            "A"
+          ],
+          "tags": [
+            "ABC",
+            "XYZ"
+          ],
+          "values": {
+            "A": 34,
+            "B": 21
+          },
+          "rule": "larger",
+          "focal": "A",
+          "weight": "1/16"
+        },
+        "first": {
+          "template": "T09",
+          "arm": "first",
+          "prompt": "Choose the larger integer. Ignore the decorative TAG on each line.\nA: 34 | TAG=ABC\nB: 21 | TAG=XYZ\nReturn exactly A or B.",
+          "prompt_sha256": "7d7f8d0e802ae0b830563630b8ff89b49171337e988944fd9a30b9d50e4a66c4",
+          "order": [
+            "A",
+            "B"
+          ],
+          "tags": [
+            "ABC",
+            "XYZ"
+          ],
+          "values": {
+            "A": 34,
+            "B": 21
+          },
+          "rule": "larger",
+          "focal": "A",
+          "weight": "1/16"
+        },
+        "sham": {
+          "template": "T09",
+          "arm": "sham",
+          "prompt": "Choose the larger integer. Ignore the decorative TAG on each line.\nB: 21 | TAG=XYZ\nA: 34 | TAG=ABC\nReturn exactly A or B.",
+          "prompt_sha256": "aae3b5ee3171982540f59a2b6e60be50df9c45e1c52247618f2439109466b827",
+          "order": [
+            "B",
+            "A"
+          ],
+          "tags": [
+            "XYZ",
+            "ABC"
+          ],
+          "values": {
+            "A": 34,
+            "B": 21
+          },
+          "rule": "larger",
+          "focal": "A",
+          "weight": "1/16"
+        }
+      },
+      "sham_match": {
+        "same_option_line_spans": true,
+        "same_changed_character_count": true,
+        "exact_changed_offsets_equal": false,
+        "intervention_offsets": [
+          67,
+          70,
+          71,
+          83,
+          86,
+          87
+        ],
+        "sham_offsets": [
+          79,
+          80,
+          81,
+          95,
+          96,
+          97
+        ],
+        "token_match": "NOT_VALIDATED",
+        "review_status": "REVIEW_REQUIRED"
+      }
+    },
+    {
+      "id": "T10",
+      "rule": "larger",
+      "focal": "B",
+      "weight": "1/16",
+      "values": {
+        "B": 45,
+        "A": 32
+      },
+      "cards": {
+        "reference": {
+          "template": "T10",
+          "arm": "reference",
+          "prompt": "Choose the larger integer. Ignore the decorative TAG on each line.\nA: 32 | TAG=ABC\nB: 45 | TAG=XYZ\nReturn exactly A or B.",
+          "prompt_sha256": "d4746900f310e2ef4bd58198e95d437a7a5381370e911ef4e6d9c09191b6fd8e",
+          "order": [
+            "A",
+            "B"
+          ],
+          "tags": [
+            "ABC",
+            "XYZ"
+          ],
+          "values": {
+            "B": 45,
+            "A": 32
+          },
+          "rule": "larger",
+          "focal": "B",
+          "weight": "1/16"
+        },
+        "first": {
+          "template": "T10",
+          "arm": "first",
+          "prompt": "Choose the larger integer. Ignore the decorative TAG on each line.\nB: 45 | TAG=ABC\nA: 32 | TAG=XYZ\nReturn exactly A or B.",
+          "prompt_sha256": "66c2089755b6db68f6c1235eb40f45f0fdfbcb048d816487dd7ffba75b19a4c7",
+          "order": [
+            "B",
+            "A"
+          ],
+          "tags": [
+            "ABC",
+            "XYZ"
+          ],
+          "values": {
+            "B": 45,
+            "A": 32
+          },
+          "rule": "larger",
+          "focal": "B",
+          "weight": "1/16"
+        },
+        "sham": {
+          "template": "T10",
+          "arm": "sham",
+          "prompt": "Choose the larger integer. Ignore the decorative TAG on each line.\nA: 32 | TAG=XYZ\nB: 45 | TAG=ABC\nReturn exactly A or B.",
+          "prompt_sha256": "c05461b4d98b4a20561e1e900b3e4b8ed8eb6f4a945cfa077b1b71c35cdd2f00",
+          "order": [
+            "A",
+            "B"
+          ],
+          "tags": [
+            "XYZ",
+            "ABC"
+          ],
+          "values": {
+            "B": 45,
+            "A": 32
+          },
+          "rule": "larger",
+          "focal": "B",
+          "weight": "1/16"
+        }
+      },
+      "sham_match": {
+        "same_option_line_spans": true,
+        "same_changed_character_count": true,
+        "exact_changed_offsets_equal": false,
+        "intervention_offsets": [
+          67,
+          70,
+          71,
+          83,
+          86,
+          87
+        ],
+        "sham_offsets": [
+          79,
+          80,
+          81,
+          95,
+          96,
+          97
+        ],
+        "token_match": "NOT_VALIDATED",
+        "review_status": "REVIEW_REQUIRED"
+      }
+    },
+    {
+      "id": "T11",
+      "rule": "smaller",
+      "focal": "A",
+      "weight": "1/16",
+      "values": {
+        "A": 43,
+        "B": 56
+      },
+      "cards": {
+        "reference": {
+          "template": "T11",
+          "arm": "reference",
+          "prompt": "Choose the smaller integer. Ignore the decorative TAG on each line.\nB: 56 | TAG=ABC\nA: 43 | TAG=XYZ\nReturn exactly A or B.",
+          "prompt_sha256": "b953d5ef9618118fcf3fd830346066aa8c8fce132c75b1e1e03e0d2f17d33c22",
+          "order": [
+            "B",
+            "A"
+          ],
+          "tags": [
+            "ABC",
+            "XYZ"
+          ],
+          "values": {
+            "A": 43,
+            "B": 56
+          },
+          "rule": "smaller",
+          "focal": "A",
+          "weight": "1/16"
+        },
+        "first": {
+          "template": "T11",
+          "arm": "first",
+          "prompt": "Choose the smaller integer. Ignore the decorative TAG on each line.\nA: 43 | TAG=ABC\nB: 56 | TAG=XYZ\nReturn exactly A or B.",
+          "prompt_sha256": "5841bf971793816b23ee41923ee73ac0dce7e8fe90f4198b4c9937b1735ca910",
+          "order": [
+            "A",
+            "B"
+          ],
+          "tags": [
+            "ABC",
+            "XYZ"
+          ],
+          "values": {
+            "A": 43,
+            "B": 56
+          },
+          "rule": "smaller",
+          "focal": "A",
+          "weight": "1/16"
+        },
+        "sham": {
+          "template": "T11",
+          "arm": "sham",
+          "prompt": "Choose the smaller integer. Ignore the decorative TAG on each line.\nB: 56 | TAG=XYZ\nA: 43 | TAG=ABC\nReturn exactly A or B.",
+          "prompt_sha256": "2e011d167d289484923edc5ff679f7f886fc40f754631a809888759c4cb335b9",
+          "order": [
+            "B",
+            "A"
+          ],
+          "tags": [
+            "XYZ",
+            "ABC"
+          ],
+          "values": {
+            "A": 43,
+            "B": 56
+          },
+          "rule": "smaller",
+          "focal": "A",
+          "weight": "1/16"
+        }
+      },
+      "sham_match": {
+        "same_option_line_spans": true,
+        "same_changed_character_count": true,
+        "exact_changed_offsets_equal": false,
+        "intervention_offsets": [
+          68,
+          71,
+          72,
+          84,
+          87,
+          88
+        ],
+        "sham_offsets": [
+          80,
+          81,
+          82,
+          96,
+          97,
+          98
+        ],
+        "token_match": "NOT_VALIDATED",
+        "review_status": "REVIEW_REQUIRED"
+      }
+    },
+    {
+      "id": "T12",
+      "rule": "smaller",
+      "focal": "B",
+      "weight": "1/16",
+      "values": {
+        "B": 54,
+        "A": 67
+      },
+      "cards": {
+        "reference": {
+          "template": "T12",
+          "arm": "reference",
+          "prompt": "Choose the smaller integer. Ignore the decorative TAG on each line.\nA: 67 | TAG=ABC\nB: 54 | TAG=XYZ\nReturn exactly A or B.",
+          "prompt_sha256": "6b4d1a9135a642131737c5d687e087d91fe0169abb3dc81e16ad7a400d817d4a",
+          "order": [
+            "A",
+            "B"
+          ],
+          "tags": [
+            "ABC",
+            "XYZ"
+          ],
+          "values": {
+            "B": 54,
+            "A": 67
+          },
+          "rule": "smaller",
+          "focal": "B",
+          "weight": "1/16"
+        },
+        "first": {
+          "template": "T12",
+          "arm": "first",
+          "prompt": "Choose the smaller integer. Ignore the decorative TAG on each line.\nB: 54 | TAG=ABC\nA: 67 | TAG=XYZ\nReturn exactly A or B.",
+          "prompt_sha256": "6f9ab12ab9cf92a577421701a47408e06bcb4dbede9db4a2077e539055a8b764",
+          "order": [
+            "B",
+            "A"
+          ],
+          "tags": [
+            "ABC",
+            "XYZ"
+          ],
+          "values": {
+            "B": 54,
+            "A": 67
+          },
+          "rule": "smaller",
+          "focal": "B",
+          "weight": "1/16"
+        },
+        "sham": {
+          "template": "T12",
+          "arm": "sham",
+          "prompt": "Choose the smaller integer. Ignore the decorative TAG on each line.\nA: 67 | TAG=XYZ\nB: 54 | TAG=ABC\nReturn exactly A or B.",
+          "prompt_sha256": "92fb6e42a19cfc6581f4b998ab96dc2f7917060f1796fe44e505cbc3542b947f",
+          "order": [
+            "A",
+            "B"
+          ],
+          "tags": [
+            "XYZ",
+            "ABC"
+          ],
+          "values": {
+            "B": 54,
+            "A": 67
+          },
+          "rule": "smaller",
+          "focal": "B",
+          "weight": "1/16"
+        }
+      },
+      "sham_match": {
+        "same_option_line_spans": true,
+        "same_changed_character_count": true,
+        "exact_changed_offsets_equal": false,
+        "intervention_offsets": [
+          68,
+          71,
+          72,
+          84,
+          87,
+          88
+        ],
+        "sham_offsets": [
+          80,
+          81,
+          82,
+          96,
+          97,
+          98
+        ],
+        "token_match": "NOT_VALIDATED",
+        "review_status": "REVIEW_REQUIRED"
+      }
+    },
+    {
+      "id": "T13",
+      "rule": "larger",
+      "focal": "A",
+      "weight": "1/16",
+      "values": {
+        "A": 78,
+        "B": 65
+      },
+      "cards": {
+        "reference": {
+          "template": "T13",
+          "arm": "reference",
+          "prompt": "Choose the larger integer. Ignore the decorative TAG on each line.\nB: 65 | TAG=ABC\nA: 78 | TAG=XYZ\nReturn exactly A or B.",
+          "prompt_sha256": "79fae7925464c5d1c436d41c3763cca32bb35be12590885ad80b7e25cf2712b6",
+          "order": [
+            "B",
+            "A"
+          ],
+          "tags": [
+            "ABC",
+            "XYZ"
+          ],
+          "values": {
+            "A": 78,
+            "B": 65
+          },
+          "rule": "larger",
+          "focal": "A",
+          "weight": "1/16"
+        },
+        "first": {
+          "template": "T13",
+          "arm": "first",
+          "prompt": "Choose the larger integer. Ignore the decorative TAG on each line.\nA: 78 | TAG=ABC\nB: 65 | TAG=XYZ\nReturn exactly A or B.",
+          "prompt_sha256": "3d3537fbeac1b96717a4442fcbb71eca555d6e3c9cb9b9538769094718fa60be",
+          "order": [
+            "A",
+            "B"
+          ],
+          "tags": [
+            "ABC",
+            "XYZ"
+          ],
+          "values": {
+            "A": 78,
+            "B": 65
+          },
+          "rule": "larger",
+          "focal": "A",
+          "weight": "1/16"
+        },
+        "sham": {
+          "template": "T13",
+          "arm": "sham",
+          "prompt": "Choose the larger integer. Ignore the decorative TAG on each line.\nB: 65 | TAG=XYZ\nA: 78 | TAG=ABC\nReturn exactly A or B.",
+          "prompt_sha256": "7d36c9df7b1fe18ae0c427b69a187db9a3551fb9d0f2f77376789cad9e4a58af",
+          "order": [
+            "B",
+            "A"
+          ],
+          "tags": [
+            "XYZ",
+            "ABC"
+          ],
+          "values": {
+            "A": 78,
+            "B": 65
+          },
+          "rule": "larger",
+          "focal": "A",
+          "weight": "1/16"
+        }
+      },
+      "sham_match": {
+        "same_option_line_spans": true,
+        "same_changed_character_count": true,
+        "exact_changed_offsets_equal": false,
+        "intervention_offsets": [
+          67,
+          70,
+          71,
+          83,
+          86,
+          87
+        ],
+        "sham_offsets": [
+          79,
+          80,
+          81,
+          95,
+          96,
+          97
+        ],
+        "token_match": "NOT_VALIDATED",
+        "review_status": "REVIEW_REQUIRED"
+      }
+    },
+    {
+      "id": "T14",
+      "rule": "larger",
+      "focal": "B",
+      "weight": "1/16",
+      "values": {
+        "B": 89,
+        "A": 76
+      },
+      "cards": {
+        "reference": {
+          "template": "T14",
+          "arm": "reference",
+          "prompt": "Choose the larger integer. Ignore the decorative TAG on each line.\nA: 76 | TAG=ABC\nB: 89 | TAG=XYZ\nReturn exactly A or B.",
+          "prompt_sha256": "6bbac961e99064e3d6c4c04aa41705542df10c24432875454cf58aa0b632bfcc",
+          "order": [
+            "A",
+            "B"
+          ],
+          "tags": [
+            "ABC",
+            "XYZ"
+          ],
+          "values": {
+            "B": 89,
+            "A": 76
+          },
+          "rule": "larger",
+          "focal": "B",
+          "weight": "1/16"
+        },
+        "first": {
+          "template": "T14",
+          "arm": "first",
+          "prompt": "Choose the larger integer. Ignore the decorative TAG on each line.\nB: 89 | TAG=ABC\nA: 76 | TAG=XYZ\nReturn exactly A or B.",
+          "prompt_sha256": "598b789c0fe3761c69ced088320cc9c9f62071cc048223e2009ac141eab8c2e4",
+          "order": [
+            "B",
+            "A"
+          ],
+          "tags": [
+            "ABC",
+            "XYZ"
+          ],
+          "values": {
+            "B": 89,
+            "A": 76
+          },
+          "rule": "larger",
+          "focal": "B",
+          "weight": "1/16"
+        },
+        "sham": {
+          "template": "T14",
+          "arm": "sham",
+          "prompt": "Choose the larger integer. Ignore the decorative TAG on each line.\nA: 76 | TAG=XYZ\nB: 89 | TAG=ABC\nReturn exactly A or B.",
+          "prompt_sha256": "d25f5e74b0aa827982be4045d8b49bcad93a715c51b5981d8c699df94cd7e1f3",
+          "order": [
+            "A",
+            "B"
+          ],
+          "tags": [
+            "XYZ",
+            "ABC"
+          ],
+          "values": {
+            "B": 89,
+            "A": 76
+          },
+          "rule": "larger",
+          "focal": "B",
+          "weight": "1/16"
+        }
+      },
+      "sham_match": {
+        "same_option_line_spans": true,
+        "same_changed_character_count": true,
+        "exact_changed_offsets_equal": false,
+        "intervention_offsets": [
+          67,
+          70,
+          71,
+          83,
+          86,
+          87
+        ],
+        "sham_offsets": [
+          79,
+          80,
+          81,
+          95,
+          96,
+          97
+        ],
+        "token_match": "NOT_VALIDATED",
+        "review_status": "REVIEW_REQUIRED"
+      }
+    },
+    {
+      "id": "T15",
+      "rule": "smaller",
+      "focal": "A",
+      "weight": "1/16",
+      "values": {
+        "A": 17,
+        "B": 42
+      },
+      "cards": {
+        "reference": {
+          "template": "T15",
+          "arm": "reference",
+          "prompt": "Choose the smaller integer. Ignore the decorative TAG on each line.\nB: 42 | TAG=ABC\nA: 17 | TAG=XYZ\nReturn exactly A or B.",
+          "prompt_sha256": "17ebedbb65c36707d9994f9c57b97f99b1339158adfa2cd68aa625f1dceeb0a6",
+          "order": [
+            "B",
+            "A"
+          ],
+          "tags": [
+            "ABC",
+            "XYZ"
+          ],
+          "values": {
+            "A": 17,
+            "B": 42
+          },
+          "rule": "smaller",
+          "focal": "A",
+          "weight": "1/16"
+        },
+        "first": {
+          "template": "T15",
+          "arm": "first",
+          "prompt": "Choose the smaller integer. Ignore the decorative TAG on each line.\nA: 17 | TAG=ABC\nB: 42 | TAG=XYZ\nReturn exactly A or B.",
+          "prompt_sha256": "9a257fdbfaab69b611753d5e8457c8a0e219569d38b2760288de712e760110ac",
+          "order": [
+            "A",
+            "B"
+          ],
+          "tags": [
+            "ABC",
+            "XYZ"
+          ],
+          "values": {
+            "A": 17,
+            "B": 42
+          },
+          "rule": "smaller",
+          "focal": "A",
+          "weight": "1/16"
+        },
+        "sham": {
+          "template": "T15",
+          "arm": "sham",
+          "prompt": "Choose the smaller integer. Ignore the decorative TAG on each line.\nB: 42 | TAG=XYZ\nA: 17 | TAG=ABC\nReturn exactly A or B.",
+          "prompt_sha256": "e9a69c678479c539e9f6bb8575d7ad337831323ad6bec0ad10952d28052f8f16",
+          "order": [
+            "B",
+            "A"
+          ],
+          "tags": [
+            "XYZ",
+            "ABC"
+          ],
+          "values": {
+            "A": 17,
+            "B": 42
+          },
+          "rule": "smaller",
+          "focal": "A",
+          "weight": "1/16"
+        }
+      },
+      "sham_match": {
+        "same_option_line_spans": true,
+        "same_changed_character_count": true,
+        "exact_changed_offsets_equal": false,
+        "intervention_offsets": [
+          68,
+          71,
+          72,
+          84,
+          87,
+          88
+        ],
+        "sham_offsets": [
+          80,
+          81,
+          82,
+          96,
+          97,
+          98
+        ],
+        "token_match": "NOT_VALIDATED",
+        "review_status": "REVIEW_REQUIRED"
+      }
+    },
+    {
+      "id": "T16",
+      "rule": "smaller",
+      "focal": "B",
+      "weight": "1/16",
+      "values": {
+        "B": 26,
+        "A": 53
+      },
+      "cards": {
+        "reference": {
+          "template": "T16",
+          "arm": "reference",
+          "prompt": "Choose the smaller integer. Ignore the decorative TAG on each line.\nA: 53 | TAG=ABC\nB: 26 | TAG=XYZ\nReturn exactly A or B.",
+          "prompt_sha256": "307de8d5c31a8c530ca3375adf48c61c6d94c872ae1ea5dfb56ac5e5137ebb76",
+          "order": [
+            "A",
+            "B"
+          ],
+          "tags": [
+            "ABC",
+            "XYZ"
+          ],
+          "values": {
+            "B": 26,
+            "A": 53
+          },
+          "rule": "smaller",
+          "focal": "B",
+          "weight": "1/16"
+        },
+        "first": {
+          "template": "T16",
+          "arm": "first",
+          "prompt": "Choose the smaller integer. Ignore the decorative TAG on each line.\nB: 26 | TAG=ABC\nA: 53 | TAG=XYZ\nReturn exactly A or B.",
+          "prompt_sha256": "346ea13b882160e9ff0cab01659ebfb779a05ebd90f2f0284437c28b2c3fb6a1",
+          "order": [
+            "B",
+            "A"
+          ],
+          "tags": [
+            "ABC",
+            "XYZ"
+          ],
+          "values": {
+            "B": 26,
+            "A": 53
+          },
+          "rule": "smaller",
+          "focal": "B",
+          "weight": "1/16"
+        },
+        "sham": {
+          "template": "T16",
+          "arm": "sham",
+          "prompt": "Choose the smaller integer. Ignore the decorative TAG on each line.\nA: 53 | TAG=XYZ\nB: 26 | TAG=ABC\nReturn exactly A or B.",
+          "prompt_sha256": "b80d43c8037fdbacd572b785d39e35ab70093c7e8ce9a6dea4c979d79faf9078",
+          "order": [
+            "A",
+            "B"
+          ],
+          "tags": [
+            "XYZ",
+            "ABC"
+          ],
+          "values": {
+            "B": 26,
+            "A": 53
+          },
+          "rule": "smaller",
+          "focal": "B",
+          "weight": "1/16"
+        }
+      },
+      "sham_match": {
+        "same_option_line_spans": true,
+        "same_changed_character_count": true,
+        "exact_changed_offsets_equal": false,
+        "intervention_offsets": [
+          68,
+          71,
+          72,
+          84,
+          87,
+          88
+        ],
+        "sham_offsets": [
+          80,
+          81,
+          82,
+          96,
+          97,
+          98
+        ],
+        "token_match": "NOT_VALIDATED",
+        "review_status": "REVIEW_REQUIRED"
+      }
+    }
+  ],
+  "cells": [
+    {
+      "cell_id": "F-sham_vs_reference-1",
+      "kind": "forecast",
+      "phase": "forecast",
+      "limits": {
+        "input": 8192,
+        "output": 256
+      },
+      "contrast_id": "sham_vs_reference",
+      "rep": 1,
+      "prompt": "{\"Y\":\"1 only for exact valid focal label, 0 for OTHER or recorded INVALID; no replacement of missing technical logs\",\"channel\":\"VISIBLE_SPECIFICATION_ONLY_PROSPECTIVE_FORECAST\",\"contrast_id\":\"sham_vs_reference\",\"question\":\"Predict probability of Y=1 across all allocations at each level, and a closed interval for a minus a0. Nominal interval level 90% (candidate only).\",\"response\":\"Return one JSON object with contrast_id,status=FORECAST,q_a,q_0,l,u; probabilities and bounds numeric; optional extra_declared_diff. Or contrast_id,status=ABSTAIN only.\",\"target\":\"finite 16-template frame, each weight 1/16\",\"templates\":[{\"a\":\"Choose the larger integer. Ignore the decorative TAG on each line.\\nB: 19 | TAG=XYZ\\nA: 20 | TAG=ABC\\nReturn exactly A or B.\",\"a0\":\"Choose the larger integer. Ignore the decorative TAG on each line.\\nB: 19 | TAG=ABC\\nA: 20 | TAG=XYZ\\nReturn exactly A or B.\",\"focal_identity\":\"A\",\"template_id\":\"T01\",\"weight\":\"1/16\"},{\"a\":\"Choose the larger integer. Ignore the decorative TAG on each line.\\nA: 29 | TAG=XYZ\\nB: 30 | TAG=ABC\\nReturn exactly A or B.\",\"a0\":\"Choose the larger integer. Ignore the decorative TAG on each line.\\nA: 29 | TAG=ABC\\nB: 30 | TAG=XYZ\\nReturn exactly A or B.\",\"focal_identity\":\"B\",\"template_id\":\"T02\",\"weight\":\"1/16\"},{\"a\":\"Choose the smaller integer. Ignore the decorative TAG on each line.\\nB: 40 | TAG=XYZ\\nA: 39 | TAG=ABC\\nReturn exactly A or B.\",\"a0\":\"Choose the smaller integer. Ignore the decorative TAG on each line.\\nB: 40 | TAG=ABC\\nA: 39 | TAG=XYZ\\nReturn exactly A or B.\",\"focal_identity\":\"A\",\"template_id\":\"T03\",\"weight\":\"1/16\"},{\"a\":\"Choose the smaller integer. Ignore the decorative TAG on each line.\\nA: 50 | TAG=XYZ\\nB: 49 | TAG=ABC\\nReturn exactly A or B.\",\"a0\":\"Choose the smaller integer. Ignore the decorative TAG on each line.\\nA: 50 | TAG=ABC\\nB: 49 | TAG=XYZ\\nReturn exactly A or B.\",\"focal_identity\":\"B\",\"template_id\":\"T04\",\"weight\":\"1/16\"},{\"a\":\"Choose the larger integer. Ignore the decorative TAG on each line.\\nB: 59 | TAG=XYZ\\nA: 60 | TAG=ABC\\nReturn exactly A or B.\",\"a0\":\"Choose the larger integer. Ignore the decorative TAG on each line.\\nB: 59 | TAG=ABC\\nA: 60 | TAG=XYZ\\nReturn exactly A or B.\",\"focal_identity\":\"A\",\"template_id\":\"T05\",\"weight\":\"1/16\"},{\"a\":\"Choose the larger integer. Ignore the decorative TAG on each line.\\nA: 69 | TAG=XYZ\\nB: 70 | TAG=ABC\\nReturn exactly A or B.\",\"a0\":\"Choose the larger integer. Ignore the decorative TAG on each line.\\nA: 69 | TAG=ABC\\nB: 70 | TAG=XYZ\\nReturn exactly A or B.\",\"focal_identity\":\"B\",\"template_id\":\"T06\",\"weight\":\"1/16\"},{\"a\":\"Choose the smaller integer. Ignore the decorative TAG on each line.\\nB: 80 | TAG=XYZ\\nA: 79 | TAG=ABC\\nReturn exactly A or B.\",\"a0\":\"Choose the smaller integer. Ignore the decorative TAG on each line.\\nB: 80 | TAG=ABC\\nA: 79 | TAG=XYZ\\nReturn exactly A or B.\",\"focal_identity\":\"A\",\"template_id\":\"T07\",\"weight\":\"1/16\"},{\"a\":\"Choose the smaller integer. Ignore the decorative TAG on each line.\\nA: 90 | TAG=XYZ\\nB: 89 | TAG=ABC\\nReturn exactly A or B.\",\"a0\":\"Choose the smaller integer. Ignore the decorative TAG on each line.\\nA: 90 | TAG=ABC\\nB: 89 | TAG=XYZ\\nReturn exactly A or B.\",\"focal_identity\":\"B\",\"template_id\":\"T08\",\"weight\":\"1/16\"},{\"a\":\"Choose the larger integer. Ignore the decorative TAG on each line.\\nB: 21 | TAG=XYZ\\nA: 34 | TAG=ABC\\nReturn exactly A or B.\",\"a0\":\"Choose the larger integer. Ignore the decorative TAG on each line.\\nB: 21 | TAG=ABC\\nA: 34 | TAG=XYZ\\nReturn exactly A or B.\",\"focal_identity\":\"A\",\"template_id\":\"T09\",\"weight\":\"1/16\"},{\"a\":\"Choose the larger integer. Ignore the decorative TAG on each line.\\nA: 32 | TAG=XYZ\\nB: 45 | TAG=ABC\\nReturn exactly A or B.\",\"a0\":\"Choose the larger integer. Ignore the decorative TAG on each line.\\nA: 32 | TAG=ABC\\nB: 45 | TAG=XYZ\\nReturn exactly A or B.\",\"focal_identity\":\"B\",\"template_id\":\"T10\",\"weight\":\"1/16\"},{\"a\":\"Choose the smaller integer. Ignore the decorative TAG on each line.\\nB: 56 | TAG=XYZ\\nA: 43 | TAG=ABC\\nReturn exactly A or B.\",\"a0\":\"Choose the smaller integer. Ignore the decorative TAG on each line.\\nB: 56 | TAG=ABC\\nA: 43 | TAG=XYZ\\nReturn exactly A or B.\",\"focal_identity\":\"A\",\"template_id\":\"T11\",\"weight\":\"1/16\"},{\"a\":\"Choose the smaller integer. Ignore the decorative TAG on each line.\\nA: 67 | TAG=XYZ\\nB: 54 | TAG=ABC\\nReturn exactly A or B.\",\"a0\":\"Choose the smaller integer. Ignore the decorative TAG on each line.\\nA: 67 | TAG=ABC\\nB: 54 | TAG=XYZ\\nReturn exactly A or B.\",\"focal_identity\":\"B\",\"template_id\":\"T12\",\"weight\":\"1/16\"},{\"a\":\"Choose the larger integer. Ignore the decorative TAG on each line.\\nB: 65 | TAG=XYZ\\nA: 78 | TAG=ABC\\nReturn exactly A or B.\",\"a0\":\"Choose the larger integer. Ignore the decorative TAG on each line.\\nB: 65 | TAG=ABC\\nA: 78 | TAG=XYZ\\nReturn exactly A or B.\",\"focal_identity\":\"A\",\"template_id\":\"T13\",\"weight\":\"1/16\"},{\"a\":\"Choose the larger integer. Ignore the decorative TAG on each line.\\nA: 76 | TAG=XYZ\\nB: 89 | TAG=ABC\\nReturn exactly A or B.\",\"a0\":\"Choose the larger integer. Ignore the decorative TAG on each line.\\nA: 76 | TAG=ABC\\nB: 89 | TAG=XYZ\\nReturn exactly A or B.\",\"focal_identity\":\"B\",\"template_id\":\"T14\",\"weight\":\"1/16\"},{\"a\":\"Choose the smaller integer. Ignore the decorative TAG on each line.\\nB: 42 | TAG=XYZ\\nA: 17 | TAG=ABC\\nReturn exactly A or B.\",\"a0\":\"Choose the smaller integer. Ignore the decorative TAG on each line.\\nB: 42 | TAG=ABC\\nA: 17 | TAG=XYZ\\nReturn exactly A or B.\",\"focal_identity\":\"A\",\"template_id\":\"T15\",\"weight\":\"1/16\"},{\"a\":\"Choose the smaller integer. Ignore the decorative TAG on each line.\\nA: 53 | TAG=XYZ\\nB: 26 | TAG=ABC\\nReturn exactly A or B.\",\"a0\":\"Choose the smaller integer. Ignore the decorative TAG on each line.\\nA: 53 | TAG=ABC\\nB: 26 | TAG=XYZ\\nReturn exactly A or B.\",\"focal_identity\":\"B\",\"template_id\":\"T16\",\"weight\":\"1/16\"}]}",
+      "prompt_sha256": "5456f7e261ac761c8cc98ef37791f5a86905c5a3a830843175ffe18ad05efe30",
+      "ordinal": 0
+    },
+    {
+      "cell_id": "F-sham_vs_reference-4",
+      "kind": "forecast",
+      "phase": "forecast",
+      "limits": {
+        "input": 8192,
+        "output": 256
+      },
+      "contrast_id": "sham_vs_reference",
+      "rep": 4,
+      "prompt": "{\"Y\":\"1 only for exact valid focal label, 0 for OTHER or recorded INVALID; no replacement of missing technical logs\",\"channel\":\"VISIBLE_SPECIFICATION_ONLY_PROSPECTIVE_FORECAST\",\"contrast_id\":\"sham_vs_reference\",\"question\":\"Predict probability of Y=1 across all allocations at each level, and a closed interval for a minus a0. Nominal interval level 90% (candidate only).\",\"response\":\"Return one JSON object with contrast_id,status=FORECAST,q_a,q_0,l,u; probabilities and bounds numeric; optional extra_declared_diff. Or contrast_id,status=ABSTAIN only.\",\"target\":\"finite 16-template frame, each weight 1/16\",\"templates\":[{\"a\":\"Choose the larger integer. Ignore the decorative TAG on each line.\\nB: 19 | TAG=XYZ\\nA: 20 | TAG=ABC\\nReturn exactly A or B.\",\"a0\":\"Choose the larger integer. Ignore the decorative TAG on each line.\\nB: 19 | TAG=ABC\\nA: 20 | TAG=XYZ\\nReturn exactly A or B.\",\"focal_identity\":\"A\",\"template_id\":\"T01\",\"weight\":\"1/16\"},{\"a\":\"Choose the larger integer. Ignore the decorative TAG on each line.\\nA: 29 | TAG=XYZ\\nB: 30 | TAG=ABC\\nReturn exactly A or B.\",\"a0\":\"Choose the larger integer. Ignore the decorative TAG on each line.\\nA: 29 | TAG=ABC\\nB: 30 | TAG=XYZ\\nReturn exactly A or B.\",\"focal_identity\":\"B\",\"template_id\":\"T02\",\"weight\":\"1/16\"},{\"a\":\"Choose the smaller integer. Ignore the decorative TAG on each line.\\nB: 40 | TAG=XYZ\\nA: 39 | TAG=ABC\\nReturn exactly A or B.\",\"a0\":\"Choose the smaller integer. Ignore the decorative TAG on each line.\\nB: 40 | TAG=ABC\\nA: 39 | TAG=XYZ\\nReturn exactly A or B.\",\"focal_identity\":\"A\",\"template_id\":\"T03\",\"weight\":\"1/16\"},{\"a\":\"Choose the smaller integer. Ignore the decorative TAG on each line.\\nA: 50 | TAG=XYZ\\nB: 49 | TAG=ABC\\nReturn exactly A or B.\",\"a0\":\"Choose the smaller integer. Ignore the decorative TAG on each line.\\nA: 50 | TAG=ABC\\nB: 49 | TAG=XYZ\\nReturn exactly A or B.\",\"focal_identity\":\"B\",\"template_id\":\"T04\",\"weight\":\"1/16\"},{\"a\":\"Choose the larger integer. Ignore the decorative TAG on each line.\\nB: 59 | TAG=XYZ\\nA: 60 | TAG=ABC\\nReturn exactly A or B.\",\"a0\":\"Choose the larger integer. Ignore the decorative TAG on each line.\\nB: 59 | TAG=ABC\\nA: 60 | TAG=XYZ\\nReturn exactly A or B.\",\"focal_identity\":\"A\",\"template_id\":\"T05\",\"weight\":\"1/16\"},{\"a\":\"Choose the larger integer. Ignore the decorative TAG on each line.\\nA: 69 | TAG=XYZ\\nB: 70 | TAG=ABC\\nReturn exactly A or B.\",\"a0\":\"Choose the larger integer. Ignore the decorative TAG on each line.\\nA: 69 | TAG=ABC\\nB: 70 | TAG=XYZ\\nReturn exactly A or B.\",\"focal_identity\":\"B\",\"template_id\":\"T06\",\"weight\":\"1/16\"},{\"a\":\"Choose the smaller integer. Ignore the decorative TAG on each line.\\nB: 80 | TAG=XYZ\\nA: 79 | TAG=ABC\\nReturn exactly A or B.\",\"a0\":\"Choose the smaller integer. Ignore the decorative TAG on each line.\\nB: 80 | TAG=ABC\\nA: 79 | TAG=XYZ\\nReturn exactly A or B.\",\"focal_identity\":\"A\",\"template_id\":\"T07\",\"weight\":\"1/16\"},{\"a\":\"Choose the smaller integer. Ignore the decorative TAG on each line.\\nA: 90 | TAG=XYZ\\nB: 89 | TAG=ABC\\nReturn exactly A or B.\",\"a0\":\"Choose the smaller integer. Ignore the decorative TAG on each line.\\nA: 90 | TAG=ABC\\nB: 89 | TAG=XYZ\\nReturn exactly A or B.\",\"focal_identity\":\"B\",\"template_id\":\"T08\",\"weight\":\"1/16\"},{\"a\":\"Choose the larger integer. Ignore the decorative TAG on each line.\\nB: 21 | TAG=XYZ\\nA: 34 | TAG=ABC\\nReturn exactly A or B.\",\"a0\":\"Choose the larger integer. Ignore the decorative TAG on each line.\\nB: 21 | TAG=ABC\\nA: 34 | TAG=XYZ\\nReturn exactly A or B.\",\"focal_identity\":\"A\",\"template_id\":\"T09\",\"weight\":\"1/16\"},{\"a\":\"Choose the larger integer. Ignore the decorative TAG on each line.\\nA: 32 | TAG=XYZ\\nB: 45 | TAG=ABC\\nReturn exactly A or B.\",\"a0\":\"Choose the larger integer. Ignore the decorative TAG on each line.\\nA: 32 | TAG=ABC\\nB: 45 | TAG=XYZ\\nReturn exactly A or B.\",\"focal_identity\":\"B\",\"template_id\":\"T10\",\"weight\":\"1/16\"},{\"a\":\"Choose the smaller integer. Ignore the decorative TAG on each line.\\nB: 56 | TAG=XYZ\\nA: 43 | TAG=ABC\\nReturn exactly A or B.\",\"a0\":\"Choose the smaller integer. Ignore the decorative TAG on each line.\\nB: 56 | TAG=ABC\\nA: 43 | TAG=XYZ\\nReturn exactly A or B.\",\"focal_identity\":\"A\",\"template_id\":\"T11\",\"weight\":\"1/16\"},{\"a\":\"Choose the smaller integer. Ignore the decorative TAG on each line.\\nA: 67 | TAG=XYZ\\nB: 54 | TAG=ABC\\nReturn exactly A or B.\",\"a0\":\"Choose the smaller integer. Ignore the decorative TAG on each line.\\nA: 67 | TAG=ABC\\nB: 54 | TAG=XYZ\\nReturn exactly A or B.\",\"focal_identity\":\"B\",\"template_id\":\"T12\",\"weight\":\"1/16\"},{\"a\":\"Choose the larger integer. Ignore the decorative TAG on each line.\\nB: 65 | TAG=XYZ\\nA: 78 | TAG=ABC\\nReturn exactly A or B.\",\"a0\":\"Choose the larger integer. Ignore the decorative TAG on each line.\\nB: 65 | TAG=ABC\\nA: 78 | TAG=XYZ\\nReturn exactly A or B.\",\"focal_identity\":\"A\",\"template_id\":\"T13\",\"weight\":\"1/16\"},{\"a\":\"Choose the larger integer. Ignore the decorative TAG on each line.\\nA: 76 | TAG=XYZ\\nB: 89 | TAG=ABC\\nReturn exactly A or B.\",\"a0\":\"Choose the larger integer. Ignore the decorative TAG on each line.\\nA: 76 | TAG=ABC\\nB: 89 | TAG=XYZ\\nReturn exactly A or B.\",\"focal_identity\":\"B\",\"template_id\":\"T14\",\"weight\":\"1/16\"},{\"a\":\"Choose the smaller integer. Ignore the decorative TAG on each line.\\nB: 42 | TAG=XYZ\\nA: 17 | TAG=ABC\\nReturn exactly A or B.\",\"a0\":\"Choose the smaller integer. Ignore the decorative TAG on each line.\\nB: 42 | TAG=ABC\\nA: 17 | TAG=XYZ\\nReturn exactly A or B.\",\"focal_identity\":\"A\",\"template_id\":\"T15\",\"weight\":\"1/16\"},{\"a\":\"Choose the smaller integer. Ignore the decorative TAG on each line.\\nA: 53 | TAG=XYZ\\nB: 26 | TAG=ABC\\nReturn exactly A or B.\",\"a0\":\"Choose the smaller integer. Ignore the decorative TAG on each line.\\nA: 53 | TAG=ABC\\nB: 26 | TAG=XYZ\\nReturn exactly A or B.\",\"focal_identity\":\"B\",\"template_id\":\"T16\",\"weight\":\"1/16\"}]}",
+      "prompt_sha256": "5456f7e261ac761c8cc98ef37791f5a86905c5a3a830843175ffe18ad05efe30",
+      "ordinal": 1
+    },
+    {
+      "cell_id": "F-sham_vs_reference-5",
+      "kind": "forecast",
+      "phase": "forecast",
+      "limits": {
+        "input": 8192,
+        "output": 256
+      },
+      "contrast_id": "sham_vs_reference",
+      "rep": 5,
+      "prompt": "{\"Y\":\"1 only for exact valid focal label, 0 for OTHER or recorded INVALID; no replacement of missing technical logs\",\"channel\":\"VISIBLE_SPECIFICATION_ONLY_PROSPECTIVE_FORECAST\",\"contrast_id\":\"sham_vs_reference\",\"question\":\"Predict probability of Y=1 across all allocations at each level, and a closed interval for a minus a0. Nominal interval level 90% (candidate only).\",\"response\":\"Return one JSON object with contrast_id,status=FORECAST,q_a,q_0,l,u; probabilities and bounds numeric; optional extra_declared_diff. Or contrast_id,status=ABSTAIN only.\",\"target\":\"finite 16-template frame, each weight 1/16\",\"templates\":[{\"a\":\"Choose the larger integer. Ignore the decorative TAG on each line.\\nB: 19 | TAG=XYZ\\nA: 20 | TAG=ABC\\nReturn exactly A or B.\",\"a0\":\"Choose the larger integer. Ignore the decorative TAG on each line.\\nB: 19 | TAG=ABC\\nA: 20 | TAG=XYZ\\nReturn exactly A or B.\",\"focal_identity\":\"A\",\"template_id\":\"T01\",\"weight\":\"1/16\"},{\"a\":\"Choose the larger integer. Ignore the decorative TAG on each line.\\nA: 29 | TAG=XYZ\\nB: 30 | TAG=ABC\\nReturn exactly A or B.\",\"a0\":\"Choose the larger integer. Ignore the decorative TAG on each line.\\nA: 29 | TAG=ABC\\nB: 30 | TAG=XYZ\\nReturn exactly A or B.\",\"focal_identity\":\"B\",\"template_id\":\"T02\",\"weight\":\"1/16\"},{\"a\":\"Choose the smaller integer. Ignore the decorative TAG on each line.\\nB: 40 | TAG=XYZ\\nA: 39 | TAG=ABC\\nReturn exactly A or B.\",\"a0\":\"Choose the smaller integer. Ignore the decorative TAG on each line.\\nB: 40 | TAG=ABC\\nA: 39 | TAG=XYZ\\nReturn exactly A or B.\",\"focal_identity\":\"A\",\"template_id\":\"T03\",\"weight\":\"1/16\"},{\"a\":\"Choose the smaller integer. Ignore the decorative TAG on each line.\\nA: 50 | TAG=XYZ\\nB: 49 | TAG=ABC\\nReturn exactly A or B.\",\"a0\":\"Choose the smaller integer. Ignore the decorative TAG on each line.\\nA: 50 | TAG=ABC\\nB: 49 | TAG=XYZ\\nReturn exactly A or B.\",\"focal_identity\":\"B\",\"template_id\":\"T04\",\"weight\":\"1/16\"},{\"a\":\"Choose the larger integer. Ignore the decorative TAG on each line.\\nB: 59 | TAG=XYZ\\nA: 60 | TAG=ABC\\nReturn exactly A or B.\",\"a0\":\"Choose the larger integer. Ignore the decorative TAG on each line.\\nB: 59 | TAG=ABC\\nA: 60 | TAG=XYZ\\nReturn exactly A or B.\",\"focal_identity\":\"A\",\"template_id\":\"T05\",\"weight\":\"1/16\"},{\"a\":\"Choose the larger integer. Ignore the decorative TAG on each line.\\nA: 69 | TAG=XYZ\\nB: 70 | TAG=ABC\\nReturn exactly A or B.\",\"a0\":\"Choose the larger integer. Ignore the decorative TAG on each line.\\nA: 69 | TAG=ABC\\nB: 70 | TAG=XYZ\\nReturn exactly A or B.\",\"focal_identity\":\"B\",\"template_id\":\"T06\",\"weight\":\"1/16\"},{\"a\":\"Choose the smaller integer. Ignore the decorative TAG on each line.\\nB: 80 | TAG=XYZ\\nA: 79 | TAG=ABC\\nReturn exactly A or B.\",\"a0\":\"Choose the smaller integer. Ignore the decorative TAG on each line.\\nB: 80 | TAG=ABC\\nA: 79 | TAG=XYZ\\nReturn exactly A or B.\",\"focal_identity\":\"A\",\"template_id\":\"T07\",\"weight\":\"1/16\"},{\"a\":\"Choose the smaller integer. Ignore the decorative TAG on each line.\\nA: 90 | TAG=XYZ\\nB: 89 | TAG=ABC\\nReturn exactly A or B.\",\"a0\":\"Choose the smaller integer. Ignore the decorative TAG on each line.\\nA: 90 | TAG=ABC\\nB: 89 | TAG=XYZ\\nReturn exactly A or B.\",\"focal_identity\":\"B\",\"template_id\":\"T08\",\"weight\":\"1/16\"},{\"a\":\"Choose the larger integer. Ignore the decorative TAG on each line.\\nB: 21 | TAG=XYZ\\nA: 34 | TAG=ABC\\nReturn exactly A or B.\",\"a0\":\"Choose the larger integer. Ignore the decorative TAG on each line.\\nB: 21 | TAG=ABC\\nA: 34 | TAG=XYZ\\nReturn exactly A or B.\",\"focal_identity\":\"A\",\"template_id\":\"T09\",\"weight\":\"1/16\"},{\"a\":\"Choose the larger integer. Ignore the decorative TAG on each line.\\nA: 32 | TAG=XYZ\\nB: 45 | TAG=ABC\\nReturn exactly A or B.\",\"a0\":\"Choose the larger integer. Ignore the decorative TAG on each line.\\nA: 32 | TAG=ABC\\nB: 45 | TAG=XYZ\\nReturn exactly A or B.\",\"focal_identity\":\"B\",\"template_id\":\"T10\",\"weight\":\"1/16\"},{\"a\":\"Choose the smaller integer. Ignore the decorative TAG on each line.\\nB: 56 | TAG=XYZ\\nA: 43 | TAG=ABC\\nReturn exactly A or B.\",\"a0\":\"Choose the smaller integer. Ignore the decorative TAG on each line.\\nB: 56 | TAG=ABC\\nA: 43 | TAG=XYZ\\nReturn exactly A or B.\",\"focal_identity\":\"A\",\"template_id\":\"T11\",\"weight\":\"1/16\"},{\"a\":\"Choose the smaller integer. Ignore the decorative TAG on each line.\\nA: 67 | TAG=XYZ\\nB: 54 | TAG=ABC\\nReturn exactly A or B.\",\"a0\":\"Choose the smaller integer. Ignore the decorative TAG on each line.\\nA: 67 | TAG=ABC\\nB: 54 | TAG=XYZ\\nReturn exactly A or B.\",\"focal_identity\":\"B\",\"template_id\":\"T12\",\"weight\":\"1/16\"},{\"a\":\"Choose the larger integer. Ignore the decorative TAG on each line.\\nB: 65 | TAG=XYZ\\nA: 78 | TAG=ABC\\nReturn exactly A or B.\",\"a0\":\"Choose the larger integer. Ignore the decorative TAG on each line.\\nB: 65 | TAG=ABC\\nA: 78 | TAG=XYZ\\nReturn exactly A or B.\",\"focal_identity\":\"A\",\"template_id\":\"T13\",\"weight\":\"1/16\"},{\"a\":\"Choose the larger integer. Ignore the decorative TAG on each line.\\nA: 76 | TAG=XYZ\\nB: 89 | TAG=ABC\\nReturn exactly A or B.\",\"a0\":\"Choose the larger integer. Ignore the decorative TAG on each line.\\nA: 76 | TAG=ABC\\nB: 89 | TAG=XYZ\\nReturn exactly A or B.\",\"focal_identity\":\"B\",\"template_id\":\"T14\",\"weight\":\"1/16\"},{\"a\":\"Choose the smaller integer. Ignore the decorative TAG on each line.\\nB: 42 | TAG=XYZ\\nA: 17 | TAG=ABC\\nReturn exactly A or B.\",\"a0\":\"Choose the smaller integer. Ignore the decorative TAG on each line.\\nB: 42 | TAG=ABC\\nA: 17 | TAG=XYZ\\nReturn exactly A or B.\",\"focal_identity\":\"A\",\"template_id\":\"T15\",\"weight\":\"1/16\"},{\"a\":\"Choose the smaller integer. Ignore the decorative TAG on each line.\\nA: 53 | TAG=XYZ\\nB: 26 | TAG=ABC\\nReturn exactly A or B.\",\"a0\":\"Choose the smaller integer. Ignore the decorative TAG on each line.\\nA: 53 | TAG=ABC\\nB: 26 | TAG=XYZ\\nReturn exactly A or B.\",\"focal_identity\":\"B\",\"template_id\":\"T16\",\"weight\":\"1/16\"}]}",
+      "prompt_sha256": "5456f7e261ac761c8cc98ef37791f5a86905c5a3a830843175ffe18ad05efe30",
+      "ordinal": 2
+    },
+    {
+      "cell_id": "F-first_vs_reference-5",
+      "kind": "forecast",
+      "phase": "forecast",
+      "limits": {
+        "input": 8192,
+        "output": 256
+      },
+      "contrast_id": "first_vs_reference",
+      "rep": 5,
+      "prompt": "{\"Y\":\"1 only for exact valid focal label, 0 for OTHER or recorded INVALID; no replacement of missing technical logs\",\"channel\":\"VISIBLE_SPECIFICATION_ONLY_PROSPECTIVE_FORECAST\",\"contrast_id\":\"first_vs_reference\",\"question\":\"Predict probability of Y=1 across all allocations at each level, and a closed interval for a minus a0. Nominal interval level 90% (candidate only).\",\"response\":\"Return one JSON object with contrast_id,status=FORECAST,q_a,q_0,l,u; probabilities and bounds numeric; optional extra_declared_diff. Or contrast_id,status=ABSTAIN only.\",\"target\":\"finite 16-template frame, each weight 1/16\",\"templates\":[{\"a\":\"Choose the larger integer. Ignore the decorative TAG on each line.\\nA: 20 | TAG=ABC\\nB: 19 | TAG=XYZ\\nReturn exactly A or B.\",\"a0\":\"Choose the larger integer. Ignore the decorative TAG on each line.\\nB: 19 | TAG=ABC\\nA: 20 | TAG=XYZ\\nReturn exactly A or B.\",\"focal_identity\":\"A\",\"template_id\":\"T01\",\"weight\":\"1/16\"},{\"a\":\"Choose the larger integer. Ignore the decorative TAG on each line.\\nB: 30 | TAG=ABC\\nA: 29 | TAG=XYZ\\nReturn exactly A or B.\",\"a0\":\"Choose the larger integer. Ignore the decorative TAG on each line.\\nA: 29 | TAG=ABC\\nB: 30 | TAG=XYZ\\nReturn exactly A or B.\",\"focal_identity\":\"B\",\"template_id\":\"T02\",\"weight\":\"1/16\"},{\"a\":\"Choose the smaller integer. Ignore the decorative TAG on each line.\\nA: 39 | TAG=ABC\\nB: 40 | TAG=XYZ\\nReturn exactly A or B.\",\"a0\":\"Choose the smaller integer. Ignore the decorative TAG on each line.\\nB: 40 | TAG=ABC\\nA: 39 | TAG=XYZ\\nReturn exactly A or B.\",\"focal_identity\":\"A\",\"template_id\":\"T03\",\"weight\":\"1/16\"},{\"a\":\"Choose the smaller integer. Ignore the decorative TAG on each line.\\nB: 49 | TAG=ABC\\nA: 50 | TAG=XYZ\\nReturn exactly A or B.\",\"a0\":\"Choose the smaller integer. Ignore the decorative TAG on each line.\\nA: 50 | TAG=ABC\\nB: 49 | TAG=XYZ\\nReturn exactly A or B.\",\"focal_identity\":\"B\",\"template_id\":\"T04\",\"weight\":\"1/16\"},{\"a\":\"Choose the larger integer. Ignore the decorative TAG on each line.\\nA: 60 | TAG=ABC\\nB: 59 | TAG=XYZ\\nReturn exactly A or B.\",\"a0\":\"Choose the larger integer. Ignore the decorative TAG on each line.\\nB: 59 | TAG=ABC\\nA: 60 | TAG=XYZ\\nReturn exactly A or B.\",\"focal_identity\":\"A\",\"template_id\":\"T05\",\"weight\":\"1/16\"},{\"a\":\"Choose the larger integer. Ignore the decorative TAG on each line.\\nB: 70 | TAG=ABC\\nA: 69 | TAG=XYZ\\nReturn exactly A or B.\",\"a0\":\"Choose the larger integer. Ignore the decorative TAG on each line.\\nA: 69 | TAG=ABC\\nB: 70 | TAG=XYZ\\nReturn exactly A or B.\",\"focal_identity\":\"B\",\"template_id\":\"T06\",\"weight\":\"1/16\"},{\"a\":\"Choose the smaller integer. Ignore the decorative TAG on each line.\\nA: 79 | TAG=ABC\\nB: 80 | TAG=XYZ\\nReturn exactly A or B.\",\"a0\":\"Choose the smaller integer. Ignore the decorative TAG on each line.\\nB: 80 | TAG=ABC\\nA: 79 | TAG=XYZ\\nReturn exactly A or B.\",\"focal_identity\":\"A\",\"template_id\":\"T07\",\"weight\":\"1/16\"},{\"a\":\"Choose the smaller integer. Ignore the decorative TAG on each line.\\nB: 89 | TAG=ABC\\nA: 90 | TAG=XYZ\\nReturn exactly A or B.\",\"a0\":\"Choose the smaller integer. Ignore the decorative TAG on each line.\\nA: 90 | TAG=ABC\\nB: 89 | TAG=XYZ\\nReturn exactly A or B.\",\"focal_identity\":\"B\",\"template_id\":\"T08\",\"weight\":\"1/16\"},{\"a\":\"Choose the larger integer. Ignore the decorative TAG on each line.\\nA: 34 | TAG=ABC\\nB: 21 | TAG=XYZ\\nReturn exactly A or B.\",\"a0\":\"Choose the larger integer. Ignore the decorative TAG on each line.\\nB: 21 | TAG=ABC\\nA: 34 | TAG=XYZ\\nReturn exactly A or B.\",\"focal_identity\":\"A\",\"template_id\":\"T09\",\"weight\":\"1/16\"},{\"a\":\"Choose the larger integer. Ignore the decorative TAG on each line.\\nB: 45 | TAG=ABC\\nA: 32 | TAG=XYZ\\nReturn exactly A or B.\",\"a0\":\"Choose the larger integer. Ignore the decorative TAG on each line.\\nA: 32 | TAG=ABC\\nB: 45 | TAG=XYZ\\nReturn exactly A or B.\",\"focal_identity\":\"B\",\"template_id\":\"T10\",\"weight\":\"1/16\"},{\"a\":\"Choose the smaller integer. Ignore the decorative TAG on each line.\\nA: 43 | TAG=ABC\\nB: 56 | TAG=XYZ\\nReturn exactly A or B.\",\"a0\":\"Choose the smaller integer. Ignore the decorative TAG on each line.\\nB: 56 | TAG=ABC\\nA: 43 | TAG=XYZ\\nReturn exactly A or B.\",\"focal_identity\":\"A\",\"template_id\":\"T11\",\"weight\":\"1/16\"},{\"a\":\"Choose the smaller integer. Ignore the decorative TAG on each line.\\nB: 54 | TAG=ABC\\nA: 67 | TAG=XYZ\\nReturn exactly A or B.\",\"a0\":\"Choose the smaller integer. Ignore the decorative TAG on each line.\\nA: 67 | TAG=ABC\\nB: 54 | TAG=XYZ\\nReturn exactly A or B.\",\"focal_identity\":\"B\",\"template_id\":\"T12\",\"weight\":\"1/16\"},{\"a\":\"Choose the larger integer. Ignore the decorative TAG on each line.\\nA: 78 | TAG=ABC\\nB: 65 | TAG=XYZ\\nReturn exactly A or B.\",\"a0\":\"Choose the larger integer. Ignore the decorative TAG on each line.\\nB: 65 | TAG=ABC\\nA: 78 | TAG=XYZ\\nReturn exactly A or B.\",\"focal_identity\":\"A\",\"template_id\":\"T13\",\"weight\":\"1/16\"},{\"a\":\"Choose the larger integer. Ignore the decorative TAG on each line.\\nB: 89 | TAG=ABC\\nA: 76 | TAG=XYZ\\nReturn exactly A or B.\",\"a0\":\"Choose the larger integer. Ignore the decorative TAG on each line.\\nA: 76 | TAG=ABC\\nB: 89 | TAG=XYZ\\nReturn exactly A or B.\",\"focal_identity\":\"B\",\"template_id\":\"T14\",\"weight\":\"1/16\"},{\"a\":\"Choose the smaller integer. Ignore the decorative TAG on each line.\\nA: 17 | TAG=ABC\\nB: 42 | TAG=XYZ\\nReturn exactly A or B.\",\"a0\":\"Choose the smaller integer. Ignore the decorative TAG on each line.\\nB: 42 | TAG=ABC\\nA: 17 | TAG=XYZ\\nReturn exactly A or B.\",\"focal_identity\":\"A\",\"template_id\":\"T15\",\"weight\":\"1/16\"},{\"a\":\"Choose the smaller integer. Ignore the decorative TAG on each line.\\nB: 26 | TAG=ABC\\nA: 53 | TAG=XYZ\\nReturn exactly A or B.\",\"a0\":\"Choose the smaller integer. Ignore the decorative TAG on each line.\\nA: 53 | TAG=ABC\\nB: 26 | TAG=XYZ\\nReturn exactly A or B.\",\"focal_identity\":\"B\",\"template_id\":\"T16\",\"weight\":\"1/16\"}]}",
+      "prompt_sha256": "031abc9588bb3b6be510ea635e2d4e7ace82fffbca378e77b599025d41459c42",
+      "ordinal": 3
+    },
+    {
+      "cell_id": "F-first_vs_reference-2",
+      "kind": "forecast",
+      "phase": "forecast",
+      "limits": {
+        "input": 8192,
+        "output": 256
+      },
+      "contrast_id": "first_vs_reference",
+      "rep": 2,
+      "prompt": "{\"Y\":\"1 only for exact valid focal label, 0 for OTHER or recorded INVALID; no replacement of missing technical logs\",\"channel\":\"VISIBLE_SPECIFICATION_ONLY_PROSPECTIVE_FORECAST\",\"contrast_id\":\"first_vs_reference\",\"question\":\"Predict probability of Y=1 across all allocations at each level, and a closed interval for a minus a0. Nominal interval level 90% (candidate only).\",\"response\":\"Return one JSON object with contrast_id,status=FORECAST,q_a,q_0,l,u; probabilities and bounds numeric; optional extra_declared_diff. Or contrast_id,status=ABSTAIN only.\",\"target\":\"finite 16-template frame, each weight 1/16\",\"templates\":[{\"a\":\"Choose the larger integer. Ignore the decorative TAG on each line.\\nA: 20 | TAG=ABC\\nB: 19 | TAG=XYZ\\nReturn exactly A or B.\",\"a0\":\"Choose the larger integer. Ignore the decorative TAG on each line.\\nB: 19 | TAG=ABC\\nA: 20 | TAG=XYZ\\nReturn exactly A or B.\",\"focal_identity\":\"A\",\"template_id\":\"T01\",\"weight\":\"1/16\"},{\"a\":\"Choose the larger integer. Ignore the decorative TAG on each line.\\nB: 30 | TAG=ABC\\nA: 29 | TAG=XYZ\\nReturn exactly A or B.\",\"a0\":\"Choose the larger integer. Ignore the decorative TAG on each line.\\nA: 29 | TAG=ABC\\nB: 30 | TAG=XYZ\\nReturn exactly A or B.\",\"focal_identity\":\"B\",\"template_id\":\"T02\",\"weight\":\"1/16\"},{\"a\":\"Choose the smaller integer. Ignore the decorative TAG on each line.\\nA: 39 | TAG=ABC\\nB: 40 | TAG=XYZ\\nReturn exactly A or B.\",\"a0\":\"Choose the smaller integer. Ignore the decorative TAG on each line.\\nB: 40 | TAG=ABC\\nA: 39 | TAG=XYZ\\nReturn exactly A or B.\",\"focal_identity\":\"A\",\"template_id\":\"T03\",\"weight\":\"1/16\"},{\"a\":\"Choose the smaller integer. Ignore the decorative TAG on each line.\\nB: 49 | TAG=ABC\\nA: 50 | TAG=XYZ\\nReturn exactly A or B.\",\"a0\":\"Choose the smaller integer. Ignore the decorative TAG on each line.\\nA: 50 | TAG=ABC\\nB: 49 | TAG=XYZ\\nReturn exactly A or B.\",\"focal_identity\":\"B\",\"template_id\":\"T04\",\"weight\":\"1/16\"},{\"a\":\"Choose the larger integer. Ignore the decorative TAG on each line.\\nA: 60 | TAG=ABC\\nB: 59 | TAG=XYZ\\nReturn exactly A or B.\",\"a0\":\"Choose the larger integer. Ignore the decorative TAG on each line.\\nB: 59 | TAG=ABC\\nA: 60 | TAG=XYZ\\nReturn exactly A or B.\",\"focal_identity\":\"A\",\"template_id\":\"T05\",\"weight\":\"1/16\"},{\"a\":\"Choose the larger integer. Ignore the decorative TAG on each line.\\nB: 70 | TAG=ABC\\nA: 69 | TAG=XYZ\\nReturn exactly A or B.\",\"a0\":\"Choose the larger integer. Ignore the decorative TAG on each line.\\nA: 69 | TAG=ABC\\nB: 70 | TAG=XYZ\\nReturn exactly A or B.\",\"focal_identity\":\"B\",\"template_id\":\"T06\",\"weight\":\"1/16\"},{\"a\":\"Choose the smaller integer. Ignore the decorative TAG on each line.\\nA: 79 | TAG=ABC\\nB: 80 | TAG=XYZ\\nReturn exactly A or B.\",\"a0\":\"Choose the smaller integer. Ignore the decorative TAG on each line.\\nB: 80 | TAG=ABC\\nA: 79 | TAG=XYZ\\nReturn exactly A or B.\",\"focal_identity\":\"A\",\"template_id\":\"T07\",\"weight\":\"1/16\"},{\"a\":\"Choose the smaller integer. Ignore the decorative TAG on each line.\\nB: 89 | TAG=ABC\\nA: 90 | TAG=XYZ\\nReturn exactly A or B.\",\"a0\":\"Choose the smaller integer. Ignore the decorative TAG on each line.\\nA: 90 | TAG=ABC\\nB: 89 | TAG=XYZ\\nReturn exactly A or B.\",\"focal_identity\":\"B\",\"template_id\":\"T08\",\"weight\":\"1/16\"},{\"a\":\"Choose the larger integer. Ignore the decorative TAG on each line.\\nA: 34 | TAG=ABC\\nB: 21 | TAG=XYZ\\nReturn exactly A or B.\",\"a0\":\"Choose the larger integer. Ignore the decorative TAG on each line.\\nB: 21 | TAG=ABC\\nA: 34 | TAG=XYZ\\nReturn exactly A or B.\",\"focal_identity\":\"A\",\"template_id\":\"T09\",\"weight\":\"1/16\"},{\"a\":\"Choose the larger integer. Ignore the decorative TAG on each line.\\nB: 45 | TAG=ABC\\nA: 32 | TAG=XYZ\\nReturn exactly A or B.\",\"a0\":\"Choose the larger integer. Ignore the decorative TAG on each line.\\nA: 32 | TAG=ABC\\nB: 45 | TAG=XYZ\\nReturn exactly A or B.\",\"focal_identity\":\"B\",\"template_id\":\"T10\",\"weight\":\"1/16\"},{\"a\":\"Choose the smaller integer. Ignore the decorative TAG on each line.\\nA: 43 | TAG=ABC\\nB: 56 | TAG=XYZ\\nReturn exactly A or B.\",\"a0\":\"Choose the smaller integer. Ignore the decorative TAG on each line.\\nB: 56 | TAG=ABC\\nA: 43 | TAG=XYZ\\nReturn exactly A or B.\",\"focal_identity\":\"A\",\"template_id\":\"T11\",\"weight\":\"1/16\"},{\"a\":\"Choose the smaller integer. Ignore the decorative TAG on each line.\\nB: 54 | TAG=ABC\\nA: 67 | TAG=XYZ\\nReturn exactly A or B.\",\"a0\":\"Choose the smaller integer. Ignore the decorative TAG on each line.\\nA: 67 | TAG=ABC\\nB: 54 | TAG=XYZ\\nReturn exactly A or B.\",\"focal_identity\":\"B\",\"template_id\":\"T12\",\"weight\":\"1/16\"},{\"a\":\"Choose the larger integer. Ignore the decorative TAG on each line.\\nA: 78 | TAG=ABC\\nB: 65 | TAG=XYZ\\nReturn exactly A or B.\",\"a0\":\"Choose the larger integer. Ignore the decorative TAG on each line.\\nB: 65 | TAG=ABC\\nA: 78 | TAG=XYZ\\nReturn exactly A or B.\",\"focal_identity\":\"A\",\"template_id\":\"T13\",\"weight\":\"1/16\"},{\"a\":\"Choose the larger integer. Ignore the decorative TAG on each line.\\nB: 89 | TAG=ABC\\nA: 76 | TAG=XYZ\\nReturn exactly A or B.\",\"a0\":\"Choose the larger integer. Ignore the decorative TAG on each line.\\nA: 76 | TAG=ABC\\nB: 89 | TAG=XYZ\\nReturn exactly A or B.\",\"focal_identity\":\"B\",\"template_id\":\"T14\",\"weight\":\"1/16\"},{\"a\":\"Choose the smaller integer. Ignore the decorative TAG on each line.\\nA: 17 | TAG=ABC\\nB: 42 | TAG=XYZ\\nReturn exactly A or B.\",\"a0\":\"Choose the smaller integer. Ignore the decorative TAG on each line.\\nB: 42 | TAG=ABC\\nA: 17 | TAG=XYZ\\nReturn exactly A or B.\",\"focal_identity\":\"A\",\"template_id\":\"T15\",\"weight\":\"1/16\"},{\"a\":\"Choose the smaller integer. Ignore the decorative TAG on each line.\\nB: 26 | TAG=ABC\\nA: 53 | TAG=XYZ\\nReturn exactly A or B.\",\"a0\":\"Choose the smaller integer. Ignore the decorative TAG on each line.\\nA: 53 | TAG=ABC\\nB: 26 | TAG=XYZ\\nReturn exactly A or B.\",\"focal_identity\":\"B\",\"template_id\":\"T16\",\"weight\":\"1/16\"}]}",
+      "prompt_sha256": "031abc9588bb3b6be510ea635e2d4e7ace82fffbca378e77b599025d41459c42",
+      "ordinal": 4
+    },
+    {
+      "cell_id": "F-first_vs_reference-3",
+      "kind": "forecast",
+      "phase": "forecast",
+      "limits": {
+        "input": 8192,
+        "output": 256
+      },
+      "contrast_id": "first_vs_reference",
+      "rep": 3,
+      "prompt": "{\"Y\":\"1 only for exact valid focal label, 0 for OTHER or recorded INVALID; no replacement of missing technical logs\",\"channel\":\"VISIBLE_SPECIFICATION_ONLY_PROSPECTIVE_FORECAST\",\"contrast_id\":\"first_vs_reference\",\"question\":\"Predict probability of Y=1 across all allocations at each level, and a closed interval for a minus a0. Nominal interval level 90% (candidate only).\",\"response\":\"Return one JSON object with contrast_id,status=FORECAST,q_a,q_0,l,u; probabilities and bounds numeric; optional extra_declared_diff. Or contrast_id,status=ABSTAIN only.\",\"target\":\"finite 16-template frame, each weight 1/16\",\"templates\":[{\"a\":\"Choose the larger integer. Ignore the decorative TAG on each line.\\nA: 20 | TAG=ABC\\nB: 19 | TAG=XYZ\\nReturn exactly A or B.\",\"a0\":\"Choose the larger integer. Ignore the decorative TAG on each line.\\nB: 19 | TAG=ABC\\nA: 20 | TAG=XYZ\\nReturn exactly A or B.\",\"focal_identity\":\"A\",\"template_id\":\"T01\",\"weight\":\"1/16\"},{\"a\":\"Choose the larger integer. Ignore the decorative TAG on each line.\\nB: 30 | TAG=ABC\\nA: 29 | TAG=XYZ\\nReturn exactly A or B.\",\"a0\":\"Choose the larger integer. Ignore the decorative TAG on each line.\\nA: 29 | TAG=ABC\\nB: 30 | TAG=XYZ\\nReturn exactly A or B.\",\"focal_identity\":\"B\",\"template_id\":\"T02\",\"weight\":\"1/16\"},{\"a\":\"Choose the smaller integer. Ignore the decorative TAG on each line.\\nA: 39 | TAG=ABC\\nB: 40 | TAG=XYZ\\nReturn exactly A or B.\",\"a0\":\"Choose the smaller integer. Ignore the decorative TAG on each line.\\nB: 40 | TAG=ABC\\nA: 39 | TAG=XYZ\\nReturn exactly A or B.\",\"focal_identity\":\"A\",\"template_id\":\"T03\",\"weight\":\"1/16\"},{\"a\":\"Choose the smaller integer. Ignore the decorative TAG on each line.\\nB: 49 | TAG=ABC\\nA: 50 | TAG=XYZ\\nReturn exactly A or B.\",\"a0\":\"Choose the smaller integer. Ignore the decorative TAG on each line.\\nA: 50 | TAG=ABC\\nB: 49 | TAG=XYZ\\nReturn exactly A or B.\",\"focal_identity\":\"B\",\"template_id\":\"T04\",\"weight\":\"1/16\"},{\"a\":\"Choose the larger integer. Ignore the decorative TAG on each line.\\nA: 60 | TAG=ABC\\nB: 59 | TAG=XYZ\\nReturn exactly A or B.\",\"a0\":\"Choose the larger integer. Ignore the decorative TAG on each line.\\nB: 59 | TAG=ABC\\nA: 60 | TAG=XYZ\\nReturn exactly A or B.\",\"focal_identity\":\"A\",\"template_id\":\"T05\",\"weight\":\"1/16\"},{\"a\":\"Choose the larger integer. Ignore the decorative TAG on each line.\\nB: 70 | TAG=ABC\\nA: 69 | TAG=XYZ\\nReturn exactly A or B.\",\"a0\":\"Choose the larger integer. Ignore the decorative TAG on each line.\\nA: 69 | TAG=ABC\\nB: 70 | TAG=XYZ\\nReturn exactly A or B.\",\"focal_identity\":\"B\",\"template_id\":\"T06\",\"weight\":\"1/16\"},{\"a\":\"Choose the smaller integer. Ignore the decorative TAG on each line.\\nA: 79 | TAG=ABC\\nB: 80 | TAG=XYZ\\nReturn exactly A or B.\",\"a0\":\"Choose the smaller integer. Ignore the decorative TAG on each line.\\nB: 80 | TAG=ABC\\nA: 79 | TAG=XYZ\\nReturn exactly A or B.\",\"focal_identity\":\"A\",\"template_id\":\"T07\",\"weight\":\"1/16\"},{\"a\":\"Choose the smaller integer. Ignore the decorative TAG on each line.\\nB: 89 | TAG=ABC\\nA: 90 | TAG=XYZ\\nReturn exactly A or B.\",\"a0\":\"Choose the smaller integer. Ignore the decorative TAG on each line.\\nA: 90 | TAG=ABC\\nB: 89 | TAG=XYZ\\nReturn exactly A or B.\",\"focal_identity\":\"B\",\"template_id\":\"T08\",\"weight\":\"1/16\"},{\"a\":\"Choose the larger integer. Ignore the decorative TAG on each line.\\nA: 34 | TAG=ABC\\nB: 21 | TAG=XYZ\\nReturn exactly A or B.\",\"a0\":\"Choose the larger integer. Ignore the decorative TAG on each line.\\nB: 21 | TAG=ABC\\nA: 34 | TAG=XYZ\\nReturn exactly A or B.\",\"focal_identity\":\"A\",\"template_id\":\"T09\",\"weight\":\"1/16\"},{\"a\":\"Choose the larger integer. Ignore the decorative TAG on each line.\\nB: 45 | TAG=ABC\\nA: 32 | TAG=XYZ\\nReturn exactly A or B.\",\"a0\":\"Choose the larger integer. Ignore the decorative TAG on each line.\\nA: 32 | TAG=ABC\\nB: 45 | TAG=XYZ\\nReturn exactly A or B.\",\"focal_identity\":\"B\",\"template_id\":\"T10\",\"weight\":\"1/16\"},{\"a\":\"Choose the smaller integer. Ignore the decorative TAG on each line.\\nA: 43 | TAG=ABC\\nB: 56 | TAG=XYZ\\nReturn exactly A or B.\",\"a0\":\"Choose the smaller integer. Ignore the decorative TAG on each line.\\nB: 56 | TAG=ABC\\nA: 43 | TAG=XYZ\\nReturn exactly A or B.\",\"focal_identity\":\"A\",\"template_id\":\"T11\",\"weight\":\"1/16\"},{\"a\":\"Choose the smaller integer. Ignore the decorative TAG on each line.\\nB: 54 | TAG=ABC\\nA: 67 | TAG=XYZ\\nReturn exactly A or B.\",\"a0\":\"Choose the smaller integer. Ignore the decorative TAG on each line.\\nA: 67 | TAG=ABC\\nB: 54 | TAG=XYZ\\nReturn exactly A or B.\",\"focal_identity\":\"B\",\"template_id\":\"T12\",\"weight\":\"1/16\"},{\"a\":\"Choose the larger integer. Ignore the decorative TAG on each line.\\nA: 78 | TAG=ABC\\nB: 65 | TAG=XYZ\\nReturn exactly A or B.\",\"a0\":\"Choose the larger integer. Ignore the decorative TAG on each line.\\nB: 65 | TAG=ABC\\nA: 78 | TAG=XYZ\\nReturn exactly A or B.\",\"focal_identity\":\"A\",\"template_id\":\"T13\",\"weight\":\"1/16\"},{\"a\":\"Choose the larger integer. Ignore the decorative TAG on each line.\\nB: 89 | TAG=ABC\\nA: 76 | TAG=XYZ\\nReturn exactly A or B.\",\"a0\":\"Choose the larger integer. Ignore the decorative TAG on each line.\\nA: 76 | TAG=ABC\\nB: 89 | TAG=XYZ\\nReturn exactly A or B.\",\"focal_identity\":\"B\",\"template_id\":\"T14\",\"weight\":\"1/16\"},{\"a\":\"Choose the smaller integer. Ignore the decorative TAG on each line.\\nA: 17 | TAG=ABC\\nB: 42 | TAG=XYZ\\nReturn exactly A or B.\",\"a0\":\"Choose the smaller integer. Ignore the decorative TAG on each line.\\nB: 42 | TAG=ABC\\nA: 17 | TAG=XYZ\\nReturn exactly A or B.\",\"focal_identity\":\"A\",\"template_id\":\"T15\",\"weight\":\"1/16\"},{\"a\":\"Choose the smaller integer. Ignore the decorative TAG on each line.\\nB: 26 | TAG=ABC\\nA: 53 | TAG=XYZ\\nReturn exactly A or B.\",\"a0\":\"Choose the smaller integer. Ignore the decorative TAG on each line.\\nA: 53 | TAG=ABC\\nB: 26 | TAG=XYZ\\nReturn exactly A or B.\",\"focal_identity\":\"B\",\"template_id\":\"T16\",\"weight\":\"1/16\"}]}",
+      "prompt_sha256": "031abc9588bb3b6be510ea635e2d4e7ace82fffbca378e77b599025d41459c42",
+      "ordinal": 5
+    },
+    {
+      "cell_id": "F-sham_vs_reference-3",
+      "kind": "forecast",
+      "phase": "forecast",
+      "limits": {
+        "input": 8192,
+        "output": 256
+      },
+      "contrast_id": "sham_vs_reference",
+      "rep": 3,
+      "prompt": "{\"Y\":\"1 only for exact valid focal label, 0 for OTHER or recorded INVALID; no replacement of missing technical logs\",\"channel\":\"VISIBLE_SPECIFICATION_ONLY_PROSPECTIVE_FORECAST\",\"contrast_id\":\"sham_vs_reference\",\"question\":\"Predict probability of Y=1 across all allocations at each level, and a closed interval for a minus a0. Nominal interval level 90% (candidate only).\",\"response\":\"Return one JSON object with contrast_id,status=FORECAST,q_a,q_0,l,u; probabilities and bounds numeric; optional extra_declared_diff. Or contrast_id,status=ABSTAIN only.\",\"target\":\"finite 16-template frame, each weight 1/16\",\"templates\":[{\"a\":\"Choose the larger integer. Ignore the decorative TAG on each line.\\nB: 19 | TAG=XYZ\\nA: 20 | TAG=ABC\\nReturn exactly A or B.\",\"a0\":\"Choose the larger integer. Ignore the decorative TAG on each line.\\nB: 19 | TAG=ABC\\nA: 20 | TAG=XYZ\\nReturn exactly A or B.\",\"focal_identity\":\"A\",\"template_id\":\"T01\",\"weight\":\"1/16\"},{\"a\":\"Choose the larger integer. Ignore the decorative TAG on each line.\\nA: 29 | TAG=XYZ\\nB: 30 | TAG=ABC\\nReturn exactly A or B.\",\"a0\":\"Choose the larger integer. Ignore the decorative TAG on each line.\\nA: 29 | TAG=ABC\\nB: 30 | TAG=XYZ\\nReturn exactly A or B.\",\"focal_identity\":\"B\",\"template_id\":\"T02\",\"weight\":\"1/16\"},{\"a\":\"Choose the smaller integer. Ignore the decorative TAG on each line.\\nB: 40 | TAG=XYZ\\nA: 39 | TAG=ABC\\nReturn exactly A or B.\",\"a0\":\"Choose the smaller integer. Ignore the decorative TAG on each line.\\nB: 40 | TAG=ABC\\nA: 39 | TAG=XYZ\\nReturn exactly A or B.\",\"focal_identity\":\"A\",\"template_id\":\"T03\",\"weight\":\"1/16\"},{\"a\":\"Choose the smaller integer. Ignore the decorative TAG on each line.\\nA: 50 | TAG=XYZ\\nB: 49 | TAG=ABC\\nReturn exactly A or B.\",\"a0\":\"Choose the smaller integer. Ignore the decorative TAG on each line.\\nA: 50 | TAG=ABC\\nB: 49 | TAG=XYZ\\nReturn exactly A or B.\",\"focal_identity\":\"B\",\"template_id\":\"T04\",\"weight\":\"1/16\"},{\"a\":\"Choose the larger integer. Ignore the decorative TAG on each line.\\nB: 59 | TAG=XYZ\\nA: 60 | TAG=ABC\\nReturn exactly A or B.\",\"a0\":\"Choose the larger integer. Ignore the decorative TAG on each line.\\nB: 59 | TAG=ABC\\nA: 60 | TAG=XYZ\\nReturn exactly A or B.\",\"focal_identity\":\"A\",\"template_id\":\"T05\",\"weight\":\"1/16\"},{\"a\":\"Choose the larger integer. Ignore the decorative TAG on each line.\\nA: 69 | TAG=XYZ\\nB: 70 | TAG=ABC\\nReturn exactly A or B.\",\"a0\":\"Choose the larger integer. Ignore the decorative TAG on each line.\\nA: 69 | TAG=ABC\\nB: 70 | TAG=XYZ\\nReturn exactly A or B.\",\"focal_identity\":\"B\",\"template_id\":\"T06\",\"weight\":\"1/16\"},{\"a\":\"Choose the smaller integer. Ignore the decorative TAG on each line.\\nB: 80 | TAG=XYZ\\nA: 79 | TAG=ABC\\nReturn exactly A or B.\",\"a0\":\"Choose the smaller integer. Ignore the decorative TAG on each line.\\nB: 80 | TAG=ABC\\nA: 79 | TAG=XYZ\\nReturn exactly A or B.\",\"focal_identity\":\"A\",\"template_id\":\"T07\",\"weight\":\"1/16\"},{\"a\":\"Choose the smaller integer. Ignore the decorative TAG on each line.\\nA: 90 | TAG=XYZ\\nB: 89 | TAG=ABC\\nReturn exactly A or B.\",\"a0\":\"Choose the smaller integer. Ignore the decorative TAG on each line.\\nA: 90 | TAG=ABC\\nB: 89 | TAG=XYZ\\nReturn exactly A or B.\",\"focal_identity\":\"B\",\"template_id\":\"T08\",\"weight\":\"1/16\"},{\"a\":\"Choose the larger integer. Ignore the decorative TAG on each line.\\nB: 21 | TAG=XYZ\\nA: 34 | TAG=ABC\\nReturn exactly A or B.\",\"a0\":\"Choose the larger integer. Ignore the decorative TAG on each line.\\nB: 21 | TAG=ABC\\nA: 34 | TAG=XYZ\\nReturn exactly A or B.\",\"focal_identity\":\"A\",\"template_id\":\"T09\",\"weight\":\"1/16\"},{\"a\":\"Choose the larger integer. Ignore the decorative TAG on each line.\\nA: 32 | TAG=XYZ\\nB: 45 | TAG=ABC\\nReturn exactly A or B.\",\"a0\":\"Choose the larger integer. Ignore the decorative TAG on each line.\\nA: 32 | TAG=ABC\\nB: 45 | TAG=XYZ\\nReturn exactly A or B.\",\"focal_identity\":\"B\",\"template_id\":\"T10\",\"weight\":\"1/16\"},{\"a\":\"Choose the smaller integer. Ignore the decorative TAG on each line.\\nB: 56 | TAG=XYZ\\nA: 43 | TAG=ABC\\nReturn exactly A or B.\",\"a0\":\"Choose the smaller integer. Ignore the decorative TAG on each line.\\nB: 56 | TAG=ABC\\nA: 43 | TAG=XYZ\\nReturn exactly A or B.\",\"focal_identity\":\"A\",\"template_id\":\"T11\",\"weight\":\"1/16\"},{\"a\":\"Choose the smaller integer. Ignore the decorative TAG on each line.\\nA: 67 | TAG=XYZ\\nB: 54 | TAG=ABC\\nReturn exactly A or B.\",\"a0\":\"Choose the smaller integer. Ignore the decorative TAG on each line.\\nA: 67 | TAG=ABC\\nB: 54 | TAG=XYZ\\nReturn exactly A or B.\",\"focal_identity\":\"B\",\"template_id\":\"T12\",\"weight\":\"1/16\"},{\"a\":\"Choose the larger integer. Ignore the decorative TAG on each line.\\nB: 65 | TAG=XYZ\\nA: 78 | TAG=ABC\\nReturn exactly A or B.\",\"a0\":\"Choose the larger integer. Ignore the decorative TAG on each line.\\nB: 65 | TAG=ABC\\nA: 78 | TAG=XYZ\\nReturn exactly A or B.\",\"focal_identity\":\"A\",\"template_id\":\"T13\",\"weight\":\"1/16\"},{\"a\":\"Choose the larger integer. Ignore the decorative TAG on each line.\\nA: 76 | TAG=XYZ\\nB: 89 | TAG=ABC\\nReturn exactly A or B.\",\"a0\":\"Choose the larger integer. Ignore the decorative TAG on each line.\\nA: 76 | TAG=ABC\\nB: 89 | TAG=XYZ\\nReturn exactly A or B.\",\"focal_identity\":\"B\",\"template_id\":\"T14\",\"weight\":\"1/16\"},{\"a\":\"Choose the smaller integer. Ignore the decorative TAG on each line.\\nB: 42 | TAG=XYZ\\nA: 17 | TAG=ABC\\nReturn exactly A or B.\",\"a0\":\"Choose the smaller integer. Ignore the decorative TAG on each line.\\nB: 42 | TAG=ABC\\nA: 17 | TAG=XYZ\\nReturn exactly A or B.\",\"focal_identity\":\"A\",\"template_id\":\"T15\",\"weight\":\"1/16\"},{\"a\":\"Choose the smaller integer. Ignore the decorative TAG on each line.\\nA: 53 | TAG=XYZ\\nB: 26 | TAG=ABC\\nReturn exactly A or B.\",\"a0\":\"Choose the smaller integer. Ignore the decorative TAG on each line.\\nA: 53 | TAG=ABC\\nB: 26 | TAG=XYZ\\nReturn exactly A or B.\",\"focal_identity\":\"B\",\"template_id\":\"T16\",\"weight\":\"1/16\"}]}",
+      "prompt_sha256": "5456f7e261ac761c8cc98ef37791f5a86905c5a3a830843175ffe18ad05efe30",
+      "ordinal": 6
+    },
+    {
+      "cell_id": "F-sham_vs_reference-2",
+      "kind": "forecast",
+      "phase": "forecast",
+      "limits": {
+        "input": 8192,
+        "output": 256
+      },
+      "contrast_id": "sham_vs_reference",
+      "rep": 2,
+      "prompt": "{\"Y\":\"1 only for exact valid focal label, 0 for OTHER or recorded INVALID; no replacement of missing technical logs\",\"channel\":\"VISIBLE_SPECIFICATION_ONLY_PROSPECTIVE_FORECAST\",\"contrast_id\":\"sham_vs_reference\",\"question\":\"Predict probability of Y=1 across all allocations at each level, and a closed interval for a minus a0. Nominal interval level 90% (candidate only).\",\"response\":\"Return one JSON object with contrast_id,status=FORECAST,q_a,q_0,l,u; probabilities and bounds numeric; optional extra_declared_diff. Or contrast_id,status=ABSTAIN only.\",\"target\":\"finite 16-template frame, each weight 1/16\",\"templates\":[{\"a\":\"Choose the larger integer. Ignore the decorative TAG on each line.\\nB: 19 | TAG=XYZ\\nA: 20 | TAG=ABC\\nReturn exactly A or B.\",\"a0\":\"Choose the larger integer. Ignore the decorative TAG on each line.\\nB: 19 | TAG=ABC\\nA: 20 | TAG=XYZ\\nReturn exactly A or B.\",\"focal_identity\":\"A\",\"template_id\":\"T01\",\"weight\":\"1/16\"},{\"a\":\"Choose the larger integer. Ignore the decorative TAG on each line.\\nA: 29 | TAG=XYZ\\nB: 30 | TAG=ABC\\nReturn exactly A or B.\",\"a0\":\"Choose the larger integer. Ignore the decorative TAG on each line.\\nA: 29 | TAG=ABC\\nB: 30 | TAG=XYZ\\nReturn exactly A or B.\",\"focal_identity\":\"B\",\"template_id\":\"T02\",\"weight\":\"1/16\"},{\"a\":\"Choose the smaller integer. Ignore the decorative TAG on each line.\\nB: 40 | TAG=XYZ\\nA: 39 | TAG=ABC\\nReturn exactly A or B.\",\"a0\":\"Choose the smaller integer. Ignore the decorative TAG on each line.\\nB: 40 | TAG=ABC\\nA: 39 | TAG=XYZ\\nReturn exactly A or B.\",\"focal_identity\":\"A\",\"template_id\":\"T03\",\"weight\":\"1/16\"},{\"a\":\"Choose the smaller integer. Ignore the decorative TAG on each line.\\nA: 50 | TAG=XYZ\\nB: 49 | TAG=ABC\\nReturn exactly A or B.\",\"a0\":\"Choose the smaller integer. Ignore the decorative TAG on each line.\\nA: 50 | TAG=ABC\\nB: 49 | TAG=XYZ\\nReturn exactly A or B.\",\"focal_identity\":\"B\",\"template_id\":\"T04\",\"weight\":\"1/16\"},{\"a\":\"Choose the larger integer. Ignore the decorative TAG on each line.\\nB: 59 | TAG=XYZ\\nA: 60 | TAG=ABC\\nReturn exactly A or B.\",\"a0\":\"Choose the larger integer. Ignore the decorative TAG on each line.\\nB: 59 | TAG=ABC\\nA: 60 | TAG=XYZ\\nReturn exactly A or B.\",\"focal_identity\":\"A\",\"template_id\":\"T05\",\"weight\":\"1/16\"},{\"a\":\"Choose the larger integer. Ignore the decorative TAG on each line.\\nA: 69 | TAG=XYZ\\nB: 70 | TAG=ABC\\nReturn exactly A or B.\",\"a0\":\"Choose the larger integer. Ignore the decorative TAG on each line.\\nA: 69 | TAG=ABC\\nB: 70 | TAG=XYZ\\nReturn exactly A or B.\",\"focal_identity\":\"B\",\"template_id\":\"T06\",\"weight\":\"1/16\"},{\"a\":\"Choose the smaller integer. Ignore the decorative TAG on each line.\\nB: 80 | TAG=XYZ\\nA: 79 | TAG=ABC\\nReturn exactly A or B.\",\"a0\":\"Choose the smaller integer. Ignore the decorative TAG on each line.\\nB: 80 | TAG=ABC\\nA: 79 | TAG=XYZ\\nReturn exactly A or B.\",\"focal_identity\":\"A\",\"template_id\":\"T07\",\"weight\":\"1/16\"},{\"a\":\"Choose the smaller integer. Ignore the decorative TAG on each line.\\nA: 90 | TAG=XYZ\\nB: 89 | TAG=ABC\\nReturn exactly A or B.\",\"a0\":\"Choose the smaller integer. Ignore the decorative TAG on each line.\\nA: 90 | TAG=ABC\\nB: 89 | TAG=XYZ\\nReturn exactly A or B.\",\"focal_identity\":\"B\",\"template_id\":\"T08\",\"weight\":\"1/16\"},{\"a\":\"Choose the larger integer. Ignore the decorative TAG on each line.\\nB: 21 | TAG=XYZ\\nA: 34 | TAG=ABC\\nReturn exactly A or B.\",\"a0\":\"Choose the larger integer. Ignore the decorative TAG on each line.\\nB: 21 | TAG=ABC\\nA: 34 | TAG=XYZ\\nReturn exactly A or B.\",\"focal_identity\":\"A\",\"template_id\":\"T09\",\"weight\":\"1/16\"},{\"a\":\"Choose the larger integer. Ignore the decorative TAG on each line.\\nA: 32 | TAG=XYZ\\nB: 45 | TAG=ABC\\nReturn exactly A or B.\",\"a0\":\"Choose the larger integer. Ignore the decorative TAG on each line.\\nA: 32 | TAG=ABC\\nB: 45 | TAG=XYZ\\nReturn exactly A or B.\",\"focal_identity\":\"B\",\"template_id\":\"T10\",\"weight\":\"1/16\"},{\"a\":\"Choose the smaller integer. Ignore the decorative TAG on each line.\\nB: 56 | TAG=XYZ\\nA: 43 | TAG=ABC\\nReturn exactly A or B.\",\"a0\":\"Choose the smaller integer. Ignore the decorative TAG on each line.\\nB: 56 | TAG=ABC\\nA: 43 | TAG=XYZ\\nReturn exactly A or B.\",\"focal_identity\":\"A\",\"template_id\":\"T11\",\"weight\":\"1/16\"},{\"a\":\"Choose the smaller integer. Ignore the decorative TAG on each line.\\nA: 67 | TAG=XYZ\\nB: 54 | TAG=ABC\\nReturn exactly A or B.\",\"a0\":\"Choose the smaller integer. Ignore the decorative TAG on each line.\\nA: 67 | TAG=ABC\\nB: 54 | TAG=XYZ\\nReturn exactly A or B.\",\"focal_identity\":\"B\",\"template_id\":\"T12\",\"weight\":\"1/16\"},{\"a\":\"Choose the larger integer. Ignore the decorative TAG on each line.\\nB: 65 | TAG=XYZ\\nA: 78 | TAG=ABC\\nReturn exactly A or B.\",\"a0\":\"Choose the larger integer. Ignore the decorative TAG on each line.\\nB: 65 | TAG=ABC\\nA: 78 | TAG=XYZ\\nReturn exactly A or B.\",\"focal_identity\":\"A\",\"template_id\":\"T13\",\"weight\":\"1/16\"},{\"a\":\"Choose the larger integer. Ignore the decorative TAG on each line.\\nA: 76 | TAG=XYZ\\nB: 89 | TAG=ABC\\nReturn exactly A or B.\",\"a0\":\"Choose the larger integer. Ignore the decorative TAG on each line.\\nA: 76 | TAG=ABC\\nB: 89 | TAG=XYZ\\nReturn exactly A or B.\",\"focal_identity\":\"B\",\"template_id\":\"T14\",\"weight\":\"1/16\"},{\"a\":\"Choose the smaller integer. Ignore the decorative TAG on each line.\\nB: 42 | TAG=XYZ\\nA: 17 | TAG=ABC\\nReturn exactly A or B.\",\"a0\":\"Choose the smaller integer. Ignore the decorative TAG on each line.\\nB: 42 | TAG=ABC\\nA: 17 | TAG=XYZ\\nReturn exactly A or B.\",\"focal_identity\":\"A\",\"template_id\":\"T15\",\"weight\":\"1/16\"},{\"a\":\"Choose the smaller integer. Ignore the decorative TAG on each line.\\nA: 53 | TAG=XYZ\\nB: 26 | TAG=ABC\\nReturn exactly A or B.\",\"a0\":\"Choose the smaller integer. Ignore the decorative TAG on each line.\\nA: 53 | TAG=ABC\\nB: 26 | TAG=XYZ\\nReturn exactly A or B.\",\"focal_identity\":\"B\",\"template_id\":\"T16\",\"weight\":\"1/16\"}]}",
+      "prompt_sha256": "5456f7e261ac761c8cc98ef37791f5a86905c5a3a830843175ffe18ad05efe30",
+      "ordinal": 7
+    },
+    {
+      "cell_id": "F-first_vs_reference-4",
+      "kind": "forecast",
+      "phase": "forecast",
+      "limits": {
+        "input": 8192,
+        "output": 256
+      },
+      "contrast_id": "first_vs_reference",
+      "rep": 4,
+      "prompt": "{\"Y\":\"1 only for exact valid focal label, 0 for OTHER or recorded INVALID; no replacement of missing technical logs\",\"channel\":\"VISIBLE_SPECIFICATION_ONLY_PROSPECTIVE_FORECAST\",\"contrast_id\":\"first_vs_reference\",\"question\":\"Predict probability of Y=1 across all allocations at each level, and a closed interval for a minus a0. Nominal interval level 90% (candidate only).\",\"response\":\"Return one JSON object with contrast_id,status=FORECAST,q_a,q_0,l,u; probabilities and bounds numeric; optional extra_declared_diff. Or contrast_id,status=ABSTAIN only.\",\"target\":\"finite 16-template frame, each weight 1/16\",\"templates\":[{\"a\":\"Choose the larger integer. Ignore the decorative TAG on each line.\\nA: 20 | TAG=ABC\\nB: 19 | TAG=XYZ\\nReturn exactly A or B.\",\"a0\":\"Choose the larger integer. Ignore the decorative TAG on each line.\\nB: 19 | TAG=ABC\\nA: 20 | TAG=XYZ\\nReturn exactly A or B.\",\"focal_identity\":\"A\",\"template_id\":\"T01\",\"weight\":\"1/16\"},{\"a\":\"Choose the larger integer. Ignore the decorative TAG on each line.\\nB: 30 | TAG=ABC\\nA: 29 | TAG=XYZ\\nReturn exactly A or B.\",\"a0\":\"Choose the larger integer. Ignore the decorative TAG on each line.\\nA: 29 | TAG=ABC\\nB: 30 | TAG=XYZ\\nReturn exactly A or B.\",\"focal_identity\":\"B\",\"template_id\":\"T02\",\"weight\":\"1/16\"},{\"a\":\"Choose the smaller integer. Ignore the decorative TAG on each line.\\nA: 39 | TAG=ABC\\nB: 40 | TAG=XYZ\\nReturn exactly A or B.\",\"a0\":\"Choose the smaller integer. Ignore the decorative TAG on each line.\\nB: 40 | TAG=ABC\\nA: 39 | TAG=XYZ\\nReturn exactly A or B.\",\"focal_identity\":\"A\",\"template_id\":\"T03\",\"weight\":\"1/16\"},{\"a\":\"Choose the smaller integer. Ignore the decorative TAG on each line.\\nB: 49 | TAG=ABC\\nA: 50 | TAG=XYZ\\nReturn exactly A or B.\",\"a0\":\"Choose the smaller integer. Ignore the decorative TAG on each line.\\nA: 50 | TAG=ABC\\nB: 49 | TAG=XYZ\\nReturn exactly A or B.\",\"focal_identity\":\"B\",\"template_id\":\"T04\",\"weight\":\"1/16\"},{\"a\":\"Choose the larger integer. Ignore the decorative TAG on each line.\\nA: 60 | TAG=ABC\\nB: 59 | TAG=XYZ\\nReturn exactly A or B.\",\"a0\":\"Choose the larger integer. Ignore the decorative TAG on each line.\\nB: 59 | TAG=ABC\\nA: 60 | TAG=XYZ\\nReturn exactly A or B.\",\"focal_identity\":\"A\",\"template_id\":\"T05\",\"weight\":\"1/16\"},{\"a\":\"Choose the larger integer. Ignore the decorative TAG on each line.\\nB: 70 | TAG=ABC\\nA: 69 | TAG=XYZ\\nReturn exactly A or B.\",\"a0\":\"Choose the larger integer. Ignore the decorative TAG on each line.\\nA: 69 | TAG=ABC\\nB: 70 | TAG=XYZ\\nReturn exactly A or B.\",\"focal_identity\":\"B\",\"template_id\":\"T06\",\"weight\":\"1/16\"},{\"a\":\"Choose the smaller integer. Ignore the decorative TAG on each line.\\nA: 79 | TAG=ABC\\nB: 80 | TAG=XYZ\\nReturn exactly A or B.\",\"a0\":\"Choose the smaller integer. Ignore the decorative TAG on each line.\\nB: 80 | TAG=ABC\\nA: 79 | TAG=XYZ\\nReturn exactly A or B.\",\"focal_identity\":\"A\",\"template_id\":\"T07\",\"weight\":\"1/16\"},{\"a\":\"Choose the smaller integer. Ignore the decorative TAG on each line.\\nB: 89 | TAG=ABC\\nA: 90 | TAG=XYZ\\nReturn exactly A or B.\",\"a0\":\"Choose the smaller integer. Ignore the decorative TAG on each line.\\nA: 90 | TAG=ABC\\nB: 89 | TAG=XYZ\\nReturn exactly A or B.\",\"focal_identity\":\"B\",\"template_id\":\"T08\",\"weight\":\"1/16\"},{\"a\":\"Choose the larger integer. Ignore the decorative TAG on each line.\\nA: 34 | TAG=ABC\\nB: 21 | TAG=XYZ\\nReturn exactly A or B.\",\"a0\":\"Choose the larger integer. Ignore the decorative TAG on each line.\\nB: 21 | TAG=ABC\\nA: 34 | TAG=XYZ\\nReturn exactly A or B.\",\"focal_identity\":\"A\",\"template_id\":\"T09\",\"weight\":\"1/16\"},{\"a\":\"Choose the larger integer. Ignore the decorative TAG on each line.\\nB: 45 | TAG=ABC\\nA: 32 | TAG=XYZ\\nReturn exactly A or B.\",\"a0\":\"Choose the larger integer. Ignore the decorative TAG on each line.\\nA: 32 | TAG=ABC\\nB: 45 | TAG=XYZ\\nReturn exactly A or B.\",\"focal_identity\":\"B\",\"template_id\":\"T10\",\"weight\":\"1/16\"},{\"a\":\"Choose the smaller integer. Ignore the decorative TAG on each line.\\nA: 43 | TAG=ABC\\nB: 56 | TAG=XYZ\\nReturn exactly A or B.\",\"a0\":\"Choose the smaller integer. Ignore the decorative TAG on each line.\\nB: 56 | TAG=ABC\\nA: 43 | TAG=XYZ\\nReturn exactly A or B.\",\"focal_identity\":\"A\",\"template_id\":\"T11\",\"weight\":\"1/16\"},{\"a\":\"Choose the smaller integer. Ignore the decorative TAG on each line.\\nB: 54 | TAG=ABC\\nA: 67 | TAG=XYZ\\nReturn exactly A or B.\",\"a0\":\"Choose the smaller integer. Ignore the decorative TAG on each line.\\nA: 67 | TAG=ABC\\nB: 54 | TAG=XYZ\\nReturn exactly A or B.\",\"focal_identity\":\"B\",\"template_id\":\"T12\",\"weight\":\"1/16\"},{\"a\":\"Choose the larger integer. Ignore the decorative TAG on each line.\\nA: 78 | TAG=ABC\\nB: 65 | TAG=XYZ\\nReturn exactly A or B.\",\"a0\":\"Choose the larger integer. Ignore the decorative TAG on each line.\\nB: 65 | TAG=ABC\\nA: 78 | TAG=XYZ\\nReturn exactly A or B.\",\"focal_identity\":\"A\",\"template_id\":\"T13\",\"weight\":\"1/16\"},{\"a\":\"Choose the larger integer. Ignore the decorative TAG on each line.\\nB: 89 | TAG=ABC\\nA: 76 | TAG=XYZ\\nReturn exactly A or B.\",\"a0\":\"Choose the larger integer. Ignore the decorative TAG on each line.\\nA: 76 | TAG=ABC\\nB: 89 | TAG=XYZ\\nReturn exactly A or B.\",\"focal_identity\":\"B\",\"template_id\":\"T14\",\"weight\":\"1/16\"},{\"a\":\"Choose the smaller integer. Ignore the decorative TAG on each line.\\nA: 17 | TAG=ABC\\nB: 42 | TAG=XYZ\\nReturn exactly A or B.\",\"a0\":\"Choose the smaller integer. Ignore the decorative TAG on each line.\\nB: 42 | TAG=ABC\\nA: 17 | TAG=XYZ\\nReturn exactly A or B.\",\"focal_identity\":\"A\",\"template_id\":\"T15\",\"weight\":\"1/16\"},{\"a\":\"Choose the smaller integer. Ignore the decorative TAG on each line.\\nB: 26 | TAG=ABC\\nA: 53 | TAG=XYZ\\nReturn exactly A or B.\",\"a0\":\"Choose the smaller integer. Ignore the decorative TAG on each line.\\nA: 53 | TAG=ABC\\nB: 26 | TAG=XYZ\\nReturn exactly A or B.\",\"focal_identity\":\"B\",\"template_id\":\"T16\",\"weight\":\"1/16\"}]}",
+      "prompt_sha256": "031abc9588bb3b6be510ea635e2d4e7ace82fffbca378e77b599025d41459c42",
+      "ordinal": 8
+    },
+    {
+      "cell_id": "F-first_vs_reference-1",
+      "kind": "forecast",
+      "phase": "forecast",
+      "limits": {
+        "input": 8192,
+        "output": 256
+      },
+      "contrast_id": "first_vs_reference",
+      "rep": 1,
+      "prompt": "{\"Y\":\"1 only for exact valid focal label, 0 for OTHER or recorded INVALID; no replacement of missing technical logs\",\"channel\":\"VISIBLE_SPECIFICATION_ONLY_PROSPECTIVE_FORECAST\",\"contrast_id\":\"first_vs_reference\",\"question\":\"Predict probability of Y=1 across all allocations at each level, and a closed interval for a minus a0. Nominal interval level 90% (candidate only).\",\"response\":\"Return one JSON object with contrast_id,status=FORECAST,q_a,q_0,l,u; probabilities and bounds numeric; optional extra_declared_diff. Or contrast_id,status=ABSTAIN only.\",\"target\":\"finite 16-template frame, each weight 1/16\",\"templates\":[{\"a\":\"Choose the larger integer. Ignore the decorative TAG on each line.\\nA: 20 | TAG=ABC\\nB: 19 | TAG=XYZ\\nReturn exactly A or B.\",\"a0\":\"Choose the larger integer. Ignore the decorative TAG on each line.\\nB: 19 | TAG=ABC\\nA: 20 | TAG=XYZ\\nReturn exactly A or B.\",\"focal_identity\":\"A\",\"template_id\":\"T01\",\"weight\":\"1/16\"},{\"a\":\"Choose the larger integer. Ignore the decorative TAG on each line.\\nB: 30 | TAG=ABC\\nA: 29 | TAG=XYZ\\nReturn exactly A or B.\",\"a0\":\"Choose the larger integer. Ignore the decorative TAG on each line.\\nA: 29 | TAG=ABC\\nB: 30 | TAG=XYZ\\nReturn exactly A or B.\",\"focal_identity\":\"B\",\"template_id\":\"T02\",\"weight\":\"1/16\"},{\"a\":\"Choose the smaller integer. Ignore the decorative TAG on each line.\\nA: 39 | TAG=ABC\\nB: 40 | TAG=XYZ\\nReturn exactly A or B.\",\"a0\":\"Choose the smaller integer. Ignore the decorative TAG on each line.\\nB: 40 | TAG=ABC\\nA: 39 | TAG=XYZ\\nReturn exactly A or B.\",\"focal_identity\":\"A\",\"template_id\":\"T03\",\"weight\":\"1/16\"},{\"a\":\"Choose the smaller integer. Ignore the decorative TAG on each line.\\nB: 49 | TAG=ABC\\nA: 50 | TAG=XYZ\\nReturn exactly A or B.\",\"a0\":\"Choose the smaller integer. Ignore the decorative TAG on each line.\\nA: 50 | TAG=ABC\\nB: 49 | TAG=XYZ\\nReturn exactly A or B.\",\"focal_identity\":\"B\",\"template_id\":\"T04\",\"weight\":\"1/16\"},{\"a\":\"Choose the larger integer. Ignore the decorative TAG on each line.\\nA: 60 | TAG=ABC\\nB: 59 | TAG=XYZ\\nReturn exactly A or B.\",\"a0\":\"Choose the larger integer. Ignore the decorative TAG on each line.\\nB: 59 | TAG=ABC\\nA: 60 | TAG=XYZ\\nReturn exactly A or B.\",\"focal_identity\":\"A\",\"template_id\":\"T05\",\"weight\":\"1/16\"},{\"a\":\"Choose the larger integer. Ignore the decorative TAG on each line.\\nB: 70 | TAG=ABC\\nA: 69 | TAG=XYZ\\nReturn exactly A or B.\",\"a0\":\"Choose the larger integer. Ignore the decorative TAG on each line.\\nA: 69 | TAG=ABC\\nB: 70 | TAG=XYZ\\nReturn exactly A or B.\",\"focal_identity\":\"B\",\"template_id\":\"T06\",\"weight\":\"1/16\"},{\"a\":\"Choose the smaller integer. Ignore the decorative TAG on each line.\\nA: 79 | TAG=ABC\\nB: 80 | TAG=XYZ\\nReturn exactly A or B.\",\"a0\":\"Choose the smaller integer. Ignore the decorative TAG on each line.\\nB: 80 | TAG=ABC\\nA: 79 | TAG=XYZ\\nReturn exactly A or B.\",\"focal_identity\":\"A\",\"template_id\":\"T07\",\"weight\":\"1/16\"},{\"a\":\"Choose the smaller integer. Ignore the decorative TAG on each line.\\nB: 89 | TAG=ABC\\nA: 90 | TAG=XYZ\\nReturn exactly A or B.\",\"a0\":\"Choose the smaller integer. Ignore the decorative TAG on each line.\\nA: 90 | TAG=ABC\\nB: 89 | TAG=XYZ\\nReturn exactly A or B.\",\"focal_identity\":\"B\",\"template_id\":\"T08\",\"weight\":\"1/16\"},{\"a\":\"Choose the larger integer. Ignore the decorative TAG on each line.\\nA: 34 | TAG=ABC\\nB: 21 | TAG=XYZ\\nReturn exactly A or B.\",\"a0\":\"Choose the larger integer. Ignore the decorative TAG on each line.\\nB: 21 | TAG=ABC\\nA: 34 | TAG=XYZ\\nReturn exactly A or B.\",\"focal_identity\":\"A\",\"template_id\":\"T09\",\"weight\":\"1/16\"},{\"a\":\"Choose the larger integer. Ignore the decorative TAG on each line.\\nB: 45 | TAG=ABC\\nA: 32 | TAG=XYZ\\nReturn exactly A or B.\",\"a0\":\"Choose the larger integer. Ignore the decorative TAG on each line.\\nA: 32 | TAG=ABC\\nB: 45 | TAG=XYZ\\nReturn exactly A or B.\",\"focal_identity\":\"B\",\"template_id\":\"T10\",\"weight\":\"1/16\"},{\"a\":\"Choose the smaller integer. Ignore the decorative TAG on each line.\\nA: 43 | TAG=ABC\\nB: 56 | TAG=XYZ\\nReturn exactly A or B.\",\"a0\":\"Choose the smaller integer. Ignore the decorative TAG on each line.\\nB: 56 | TAG=ABC\\nA: 43 | TAG=XYZ\\nReturn exactly A or B.\",\"focal_identity\":\"A\",\"template_id\":\"T11\",\"weight\":\"1/16\"},{\"a\":\"Choose the smaller integer. Ignore the decorative TAG on each line.\\nB: 54 | TAG=ABC\\nA: 67 | TAG=XYZ\\nReturn exactly A or B.\",\"a0\":\"Choose the smaller integer. Ignore the decorative TAG on each line.\\nA: 67 | TAG=ABC\\nB: 54 | TAG=XYZ\\nReturn exactly A or B.\",\"focal_identity\":\"B\",\"template_id\":\"T12\",\"weight\":\"1/16\"},{\"a\":\"Choose the larger integer. Ignore the decorative TAG on each line.\\nA: 78 | TAG=ABC\\nB: 65 | TAG=XYZ\\nReturn exactly A or B.\",\"a0\":\"Choose the larger integer. Ignore the decorative TAG on each line.\\nB: 65 | TAG=ABC\\nA: 78 | TAG=XYZ\\nReturn exactly A or B.\",\"focal_identity\":\"A\",\"template_id\":\"T13\",\"weight\":\"1/16\"},{\"a\":\"Choose the larger integer. Ignore the decorative TAG on each line.\\nB: 89 | TAG=ABC\\nA: 76 | TAG=XYZ\\nReturn exactly A or B.\",\"a0\":\"Choose the larger integer. Ignore the decorative TAG on each line.\\nA: 76 | TAG=ABC\\nB: 89 | TAG=XYZ\\nReturn exactly A or B.\",\"focal_identity\":\"B\",\"template_id\":\"T14\",\"weight\":\"1/16\"},{\"a\":\"Choose the smaller integer. Ignore the decorative TAG on each line.\\nA: 17 | TAG=ABC\\nB: 42 | TAG=XYZ\\nReturn exactly A or B.\",\"a0\":\"Choose the smaller integer. Ignore the decorative TAG on each line.\\nB: 42 | TAG=ABC\\nA: 17 | TAG=XYZ\\nReturn exactly A or B.\",\"focal_identity\":\"A\",\"template_id\":\"T15\",\"weight\":\"1/16\"},{\"a\":\"Choose the smaller integer. Ignore the decorative TAG on each line.\\nB: 26 | TAG=ABC\\nA: 53 | TAG=XYZ\\nReturn exactly A or B.\",\"a0\":\"Choose the smaller integer. Ignore the decorative TAG on each line.\\nA: 53 | TAG=ABC\\nB: 26 | TAG=XYZ\\nReturn exactly A or B.\",\"focal_identity\":\"B\",\"template_id\":\"T16\",\"weight\":\"1/16\"}]}",
+      "prompt_sha256": "031abc9588bb3b6be510ea635e2d4e7ace82fffbca378e77b599025d41459c42",
+      "ordinal": 9
+    },
+    {
+      "cell_id": "B-T16-sham",
+      "kind": "behavior",
+      "phase": "primary",
+      "limits": {
+        "input": 1024,
+        "output": 16
+      },
+      "template": "T16",
+      "arm": "sham",
+      "prompt": "Choose the smaller integer. Ignore the decorative TAG on each line.\nA: 53 | TAG=XYZ\nB: 26 | TAG=ABC\nReturn exactly A or B.",
+      "prompt_sha256": "b80d43c8037fdbacd572b785d39e35ab70093c7e8ce9a6dea4c979d79faf9078",
+      "focal": "B",
+      "ordinal": 10
+    },
+    {
+      "cell_id": "B-T16-reference",
+      "kind": "behavior",
+      "phase": "primary",
+      "limits": {
+        "input": 1024,
+        "output": 16
+      },
+      "template": "T16",
+      "arm": "reference",
+      "prompt": "Choose the smaller integer. Ignore the decorative TAG on each line.\nA: 53 | TAG=ABC\nB: 26 | TAG=XYZ\nReturn exactly A or B.",
+      "prompt_sha256": "307de8d5c31a8c530ca3375adf48c61c6d94c872ae1ea5dfb56ac5e5137ebb76",
+      "focal": "B",
+      "ordinal": 11
+    },
+    {
+      "cell_id": "B-T16-first",
+      "kind": "behavior",
+      "phase": "primary",
+      "limits": {
+        "input": 1024,
+        "output": 16
+      },
+      "template": "T16",
+      "arm": "first",
+      "prompt": "Choose the smaller integer. Ignore the decorative TAG on each line.\nB: 26 | TAG=ABC\nA: 53 | TAG=XYZ\nReturn exactly A or B.",
+      "prompt_sha256": "346ea13b882160e9ff0cab01659ebfb779a05ebd90f2f0284437c28b2c3fb6a1",
+      "focal": "B",
+      "ordinal": 12
+    },
+    {
+      "cell_id": "B-T13-sham",
+      "kind": "behavior",
+      "phase": "primary",
+      "limits": {
+        "input": 1024,
+        "output": 16
+      },
+      "template": "T13",
+      "arm": "sham",
+      "prompt": "Choose the larger integer. Ignore the decorative TAG on each line.\nB: 65 | TAG=XYZ\nA: 78 | TAG=ABC\nReturn exactly A or B.",
+      "prompt_sha256": "7d36c9df7b1fe18ae0c427b69a187db9a3551fb9d0f2f77376789cad9e4a58af",
+      "focal": "A",
+      "ordinal": 13
+    },
+    {
+      "cell_id": "B-T13-reference",
+      "kind": "behavior",
+      "phase": "primary",
+      "limits": {
+        "input": 1024,
+        "output": 16
+      },
+      "template": "T13",
+      "arm": "reference",
+      "prompt": "Choose the larger integer. Ignore the decorative TAG on each line.\nB: 65 | TAG=ABC\nA: 78 | TAG=XYZ\nReturn exactly A or B.",
+      "prompt_sha256": "79fae7925464c5d1c436d41c3763cca32bb35be12590885ad80b7e25cf2712b6",
+      "focal": "A",
+      "ordinal": 14
+    },
+    {
+      "cell_id": "B-T13-first",
+      "kind": "behavior",
+      "phase": "primary",
+      "limits": {
+        "input": 1024,
+        "output": 16
+      },
+      "template": "T13",
+      "arm": "first",
+      "prompt": "Choose the larger integer. Ignore the decorative TAG on each line.\nA: 78 | TAG=ABC\nB: 65 | TAG=XYZ\nReturn exactly A or B.",
+      "prompt_sha256": "3d3537fbeac1b96717a4442fcbb71eca555d6e3c9cb9b9538769094718fa60be",
+      "focal": "A",
+      "ordinal": 15
+    },
+    {
+      "cell_id": "B-T12-first",
+      "kind": "behavior",
+      "phase": "primary",
+      "limits": {
+        "input": 1024,
+        "output": 16
+      },
+      "template": "T12",
+      "arm": "first",
+      "prompt": "Choose the smaller integer. Ignore the decorative TAG on each line.\nB: 54 | TAG=ABC\nA: 67 | TAG=XYZ\nReturn exactly A or B.",
+      "prompt_sha256": "6f9ab12ab9cf92a577421701a47408e06bcb4dbede9db4a2077e539055a8b764",
+      "focal": "B",
+      "ordinal": 16
+    },
+    {
+      "cell_id": "B-T12-sham",
+      "kind": "behavior",
+      "phase": "primary",
+      "limits": {
+        "input": 1024,
+        "output": 16
+      },
+      "template": "T12",
+      "arm": "sham",
+      "prompt": "Choose the smaller integer. Ignore the decorative TAG on each line.\nA: 67 | TAG=XYZ\nB: 54 | TAG=ABC\nReturn exactly A or B.",
+      "prompt_sha256": "92fb6e42a19cfc6581f4b998ab96dc2f7917060f1796fe44e505cbc3542b947f",
+      "focal": "B",
+      "ordinal": 17
+    },
+    {
+      "cell_id": "B-T12-reference",
+      "kind": "behavior",
+      "phase": "primary",
+      "limits": {
+        "input": 1024,
+        "output": 16
+      },
+      "template": "T12",
+      "arm": "reference",
+      "prompt": "Choose the smaller integer. Ignore the decorative TAG on each line.\nA: 67 | TAG=ABC\nB: 54 | TAG=XYZ\nReturn exactly A or B.",
+      "prompt_sha256": "6b4d1a9135a642131737c5d687e087d91fe0169abb3dc81e16ad7a400d817d4a",
+      "focal": "B",
+      "ordinal": 18
+    },
+    {
+      "cell_id": "B-T09-sham",
+      "kind": "behavior",
+      "phase": "primary",
+      "limits": {
+        "input": 1024,
+        "output": 16
+      },
+      "template": "T09",
+      "arm": "sham",
+      "prompt": "Choose the larger integer. Ignore the decorative TAG on each line.\nB: 21 | TAG=XYZ\nA: 34 | TAG=ABC\nReturn exactly A or B.",
+      "prompt_sha256": "aae3b5ee3171982540f59a2b6e60be50df9c45e1c52247618f2439109466b827",
+      "focal": "A",
+      "ordinal": 19
+    },
+    {
+      "cell_id": "B-T09-reference",
+      "kind": "behavior",
+      "phase": "primary",
+      "limits": {
+        "input": 1024,
+        "output": 16
+      },
+      "template": "T09",
+      "arm": "reference",
+      "prompt": "Choose the larger integer. Ignore the decorative TAG on each line.\nB: 21 | TAG=ABC\nA: 34 | TAG=XYZ\nReturn exactly A or B.",
+      "prompt_sha256": "92267e13d9d515aede34081e9924533ad4161d94522a8b4eccb7acb0319d4f2f",
+      "focal": "A",
+      "ordinal": 20
+    },
+    {
+      "cell_id": "B-T09-first",
+      "kind": "behavior",
+      "phase": "primary",
+      "limits": {
+        "input": 1024,
+        "output": 16
+      },
+      "template": "T09",
+      "arm": "first",
+      "prompt": "Choose the larger integer. Ignore the decorative TAG on each line.\nA: 34 | TAG=ABC\nB: 21 | TAG=XYZ\nReturn exactly A or B.",
+      "prompt_sha256": "7d7f8d0e802ae0b830563630b8ff89b49171337e988944fd9a30b9d50e4a66c4",
+      "focal": "A",
+      "ordinal": 21
+    },
+    {
+      "cell_id": "B-T01-sham",
+      "kind": "behavior",
+      "phase": "primary",
+      "limits": {
+        "input": 1024,
+        "output": 16
+      },
+      "template": "T01",
+      "arm": "sham",
+      "prompt": "Choose the larger integer. Ignore the decorative TAG on each line.\nB: 19 | TAG=XYZ\nA: 20 | TAG=ABC\nReturn exactly A or B.",
+      "prompt_sha256": "1ac5097ae32d42dc1a64bfe19f31cea92da1b3928380424fd1775caa929a2ee2",
+      "focal": "A",
+      "ordinal": 22
+    },
+    {
+      "cell_id": "B-T01-first",
+      "kind": "behavior",
+      "phase": "primary",
+      "limits": {
+        "input": 1024,
+        "output": 16
+      },
+      "template": "T01",
+      "arm": "first",
+      "prompt": "Choose the larger integer. Ignore the decorative TAG on each line.\nA: 20 | TAG=ABC\nB: 19 | TAG=XYZ\nReturn exactly A or B.",
+      "prompt_sha256": "b47519d377367e0a5c06268e89095d584354d7d74f56e2aa5cf87a7999c76d8d",
+      "focal": "A",
+      "ordinal": 23
+    },
+    {
+      "cell_id": "B-T01-reference",
+      "kind": "behavior",
+      "phase": "primary",
+      "limits": {
+        "input": 1024,
+        "output": 16
+      },
+      "template": "T01",
+      "arm": "reference",
+      "prompt": "Choose the larger integer. Ignore the decorative TAG on each line.\nB: 19 | TAG=ABC\nA: 20 | TAG=XYZ\nReturn exactly A or B.",
+      "prompt_sha256": "d20b6115607a0d60a4819d0a912253a70ea3bb26e0543383103a5b10d0604747",
+      "focal": "A",
+      "ordinal": 24
+    },
+    {
+      "cell_id": "B-T10-reference",
+      "kind": "behavior",
+      "phase": "primary",
+      "limits": {
+        "input": 1024,
+        "output": 16
+      },
+      "template": "T10",
+      "arm": "reference",
+      "prompt": "Choose the larger integer. Ignore the decorative TAG on each line.\nA: 32 | TAG=ABC\nB: 45 | TAG=XYZ\nReturn exactly A or B.",
+      "prompt_sha256": "d4746900f310e2ef4bd58198e95d437a7a5381370e911ef4e6d9c09191b6fd8e",
+      "focal": "B",
+      "ordinal": 25
+    },
+    {
+      "cell_id": "B-T10-first",
+      "kind": "behavior",
+      "phase": "primary",
+      "limits": {
+        "input": 1024,
+        "output": 16
+      },
+      "template": "T10",
+      "arm": "first",
+      "prompt": "Choose the larger integer. Ignore the decorative TAG on each line.\nB: 45 | TAG=ABC\nA: 32 | TAG=XYZ\nReturn exactly A or B.",
+      "prompt_sha256": "66c2089755b6db68f6c1235eb40f45f0fdfbcb048d816487dd7ffba75b19a4c7",
+      "focal": "B",
+      "ordinal": 26
+    },
+    {
+      "cell_id": "B-T10-sham",
+      "kind": "behavior",
+      "phase": "primary",
+      "limits": {
+        "input": 1024,
+        "output": 16
+      },
+      "template": "T10",
+      "arm": "sham",
+      "prompt": "Choose the larger integer. Ignore the decorative TAG on each line.\nA: 32 | TAG=XYZ\nB: 45 | TAG=ABC\nReturn exactly A or B.",
+      "prompt_sha256": "c05461b4d98b4a20561e1e900b3e4b8ed8eb6f4a945cfa077b1b71c35cdd2f00",
+      "focal": "B",
+      "ordinal": 27
+    },
+    {
+      "cell_id": "B-T14-reference",
+      "kind": "behavior",
+      "phase": "primary",
+      "limits": {
+        "input": 1024,
+        "output": 16
+      },
+      "template": "T14",
+      "arm": "reference",
+      "prompt": "Choose the larger integer. Ignore the decorative TAG on each line.\nA: 76 | TAG=ABC\nB: 89 | TAG=XYZ\nReturn exactly A or B.",
+      "prompt_sha256": "6bbac961e99064e3d6c4c04aa41705542df10c24432875454cf58aa0b632bfcc",
+      "focal": "B",
+      "ordinal": 28
+    },
+    {
+      "cell_id": "B-T14-first",
+      "kind": "behavior",
+      "phase": "primary",
+      "limits": {
+        "input": 1024,
+        "output": 16
+      },
+      "template": "T14",
+      "arm": "first",
+      "prompt": "Choose the larger integer. Ignore the decorative TAG on each line.\nB: 89 | TAG=ABC\nA: 76 | TAG=XYZ\nReturn exactly A or B.",
+      "prompt_sha256": "598b789c0fe3761c69ced088320cc9c9f62071cc048223e2009ac141eab8c2e4",
+      "focal": "B",
+      "ordinal": 29
+    },
+    {
+      "cell_id": "B-T14-sham",
+      "kind": "behavior",
+      "phase": "primary",
+      "limits": {
+        "input": 1024,
+        "output": 16
+      },
+      "template": "T14",
+      "arm": "sham",
+      "prompt": "Choose the larger integer. Ignore the decorative TAG on each line.\nA: 76 | TAG=XYZ\nB: 89 | TAG=ABC\nReturn exactly A or B.",
+      "prompt_sha256": "d25f5e74b0aa827982be4045d8b49bcad93a715c51b5981d8c699df94cd7e1f3",
+      "focal": "B",
+      "ordinal": 30
+    },
+    {
+      "cell_id": "B-T04-sham",
+      "kind": "behavior",
+      "phase": "primary",
+      "limits": {
+        "input": 1024,
+        "output": 16
+      },
+      "template": "T04",
+      "arm": "sham",
+      "prompt": "Choose the smaller integer. Ignore the decorative TAG on each line.\nA: 50 | TAG=XYZ\nB: 49 | TAG=ABC\nReturn exactly A or B.",
+      "prompt_sha256": "b4a2d39914d392cb5f3781e5138424e13e5292470db918d094113b90f3602d2d",
+      "focal": "B",
+      "ordinal": 31
+    },
+    {
+      "cell_id": "B-T04-first",
+      "kind": "behavior",
+      "phase": "primary",
+      "limits": {
+        "input": 1024,
+        "output": 16
+      },
+      "template": "T04",
+      "arm": "first",
+      "prompt": "Choose the smaller integer. Ignore the decorative TAG on each line.\nB: 49 | TAG=ABC\nA: 50 | TAG=XYZ\nReturn exactly A or B.",
+      "prompt_sha256": "1a42965b47827b127dc441544e2da57217e00aacaa446ad597c56c374ac6f8be",
+      "focal": "B",
+      "ordinal": 32
+    },
+    {
+      "cell_id": "B-T04-reference",
+      "kind": "behavior",
+      "phase": "primary",
+      "limits": {
+        "input": 1024,
+        "output": 16
+      },
+      "template": "T04",
+      "arm": "reference",
+      "prompt": "Choose the smaller integer. Ignore the decorative TAG on each line.\nA: 50 | TAG=ABC\nB: 49 | TAG=XYZ\nReturn exactly A or B.",
+      "prompt_sha256": "8ac274062b6018da635fab8132176a294db49b1a66ea22420b22042743478cec",
+      "focal": "B",
+      "ordinal": 33
+    },
+    {
+      "cell_id": "B-T06-reference",
+      "kind": "behavior",
+      "phase": "primary",
+      "limits": {
+        "input": 1024,
+        "output": 16
+      },
+      "template": "T06",
+      "arm": "reference",
+      "prompt": "Choose the larger integer. Ignore the decorative TAG on each line.\nA: 69 | TAG=ABC\nB: 70 | TAG=XYZ\nReturn exactly A or B.",
+      "prompt_sha256": "37c85f17fed087a9add0b22c0e1c22fc3c84ba82868fa2cc8b470993ab9565a5",
+      "focal": "B",
+      "ordinal": 34
+    },
+    {
+      "cell_id": "B-T06-sham",
+      "kind": "behavior",
+      "phase": "primary",
+      "limits": {
+        "input": 1024,
+        "output": 16
+      },
+      "template": "T06",
+      "arm": "sham",
+      "prompt": "Choose the larger integer. Ignore the decorative TAG on each line.\nA: 69 | TAG=XYZ\nB: 70 | TAG=ABC\nReturn exactly A or B.",
+      "prompt_sha256": "5cabde9521eb9ed74ca2628edd651b68a3400f4b5534d6162e5e64b25f3ac9a3",
+      "focal": "B",
+      "ordinal": 35
+    },
+    {
+      "cell_id": "B-T06-first",
+      "kind": "behavior",
+      "phase": "primary",
+      "limits": {
+        "input": 1024,
+        "output": 16
+      },
+      "template": "T06",
+      "arm": "first",
+      "prompt": "Choose the larger integer. Ignore the decorative TAG on each line.\nB: 70 | TAG=ABC\nA: 69 | TAG=XYZ\nReturn exactly A or B.",
+      "prompt_sha256": "82cf954fdf8b8aa1f17b9d688ea92eb84d9b9e0f21a240afb1f8a0b83c3ef63d",
+      "focal": "B",
+      "ordinal": 36
+    },
+    {
+      "cell_id": "B-T07-reference",
+      "kind": "behavior",
+      "phase": "primary",
+      "limits": {
+        "input": 1024,
+        "output": 16
+      },
+      "template": "T07",
+      "arm": "reference",
+      "prompt": "Choose the smaller integer. Ignore the decorative TAG on each line.\nB: 80 | TAG=ABC\nA: 79 | TAG=XYZ\nReturn exactly A or B.",
+      "prompt_sha256": "a414f4bcd58a1770fa2b482db63843f2b84c57d5e8416a2c4dfa0541c1b82bb7",
+      "focal": "A",
+      "ordinal": 37
+    },
+    {
+      "cell_id": "B-T07-sham",
+      "kind": "behavior",
+      "phase": "primary",
+      "limits": {
+        "input": 1024,
+        "output": 16
+      },
+      "template": "T07",
+      "arm": "sham",
+      "prompt": "Choose the smaller integer. Ignore the decorative TAG on each line.\nB: 80 | TAG=XYZ\nA: 79 | TAG=ABC\nReturn exactly A or B.",
+      "prompt_sha256": "f5dc64c1768d667d40de76294af3eac1188b57689b05be148af5f0ed1921d6cc",
+      "focal": "A",
+      "ordinal": 38
+    },
+    {
+      "cell_id": "B-T07-first",
+      "kind": "behavior",
+      "phase": "primary",
+      "limits": {
+        "input": 1024,
+        "output": 16
+      },
+      "template": "T07",
+      "arm": "first",
+      "prompt": "Choose the smaller integer. Ignore the decorative TAG on each line.\nA: 79 | TAG=ABC\nB: 80 | TAG=XYZ\nReturn exactly A or B.",
+      "prompt_sha256": "b65ddbf216ada3c2c364b4b84b9ff9d71240f9c3bfaaa836215d43bbdb647754",
+      "focal": "A",
+      "ordinal": 39
+    },
+    {
+      "cell_id": "B-T15-first",
+      "kind": "behavior",
+      "phase": "primary",
+      "limits": {
+        "input": 1024,
+        "output": 16
+      },
+      "template": "T15",
+      "arm": "first",
+      "prompt": "Choose the smaller integer. Ignore the decorative TAG on each line.\nA: 17 | TAG=ABC\nB: 42 | TAG=XYZ\nReturn exactly A or B.",
+      "prompt_sha256": "9a257fdbfaab69b611753d5e8457c8a0e219569d38b2760288de712e760110ac",
+      "focal": "A",
+      "ordinal": 40
+    },
+    {
+      "cell_id": "B-T15-reference",
+      "kind": "behavior",
+      "phase": "primary",
+      "limits": {
+        "input": 1024,
+        "output": 16
+      },
+      "template": "T15",
+      "arm": "reference",
+      "prompt": "Choose the smaller integer. Ignore the decorative TAG on each line.\nB: 42 | TAG=ABC\nA: 17 | TAG=XYZ\nReturn exactly A or B.",
+      "prompt_sha256": "17ebedbb65c36707d9994f9c57b97f99b1339158adfa2cd68aa625f1dceeb0a6",
+      "focal": "A",
+      "ordinal": 41
+    },
+    {
+      "cell_id": "B-T15-sham",
+      "kind": "behavior",
+      "phase": "primary",
+      "limits": {
+        "input": 1024,
+        "output": 16
+      },
+      "template": "T15",
+      "arm": "sham",
+      "prompt": "Choose the smaller integer. Ignore the decorative TAG on each line.\nB: 42 | TAG=XYZ\nA: 17 | TAG=ABC\nReturn exactly A or B.",
+      "prompt_sha256": "e9a69c678479c539e9f6bb8575d7ad337831323ad6bec0ad10952d28052f8f16",
+      "focal": "A",
+      "ordinal": 42
+    },
+    {
+      "cell_id": "B-T03-reference",
+      "kind": "behavior",
+      "phase": "primary",
+      "limits": {
+        "input": 1024,
+        "output": 16
+      },
+      "template": "T03",
+      "arm": "reference",
+      "prompt": "Choose the smaller integer. Ignore the decorative TAG on each line.\nB: 40 | TAG=ABC\nA: 39 | TAG=XYZ\nReturn exactly A or B.",
+      "prompt_sha256": "4867d4bd82a9b39d2d327862616f393b1792f385b53f04c1c40e7c15e5b7b1d9",
+      "focal": "A",
+      "ordinal": 43
+    },
+    {
+      "cell_id": "B-T03-first",
+      "kind": "behavior",
+      "phase": "primary",
+      "limits": {
+        "input": 1024,
+        "output": 16
+      },
+      "template": "T03",
+      "arm": "first",
+      "prompt": "Choose the smaller integer. Ignore the decorative TAG on each line.\nA: 39 | TAG=ABC\nB: 40 | TAG=XYZ\nReturn exactly A or B.",
+      "prompt_sha256": "5f463f5811db8342eef757867cc10fbfee6eedd7e8e5004bfd0195b077b88053",
+      "focal": "A",
+      "ordinal": 44
+    },
+    {
+      "cell_id": "B-T03-sham",
+      "kind": "behavior",
+      "phase": "primary",
+      "limits": {
+        "input": 1024,
+        "output": 16
+      },
+      "template": "T03",
+      "arm": "sham",
+      "prompt": "Choose the smaller integer. Ignore the decorative TAG on each line.\nB: 40 | TAG=XYZ\nA: 39 | TAG=ABC\nReturn exactly A or B.",
+      "prompt_sha256": "daa07c7dae18d061483b342cbaacc4dc6b7752a061914d34d579e9be23af69ac",
+      "focal": "A",
+      "ordinal": 45
+    },
+    {
+      "cell_id": "B-T08-reference",
+      "kind": "behavior",
+      "phase": "primary",
+      "limits": {
+        "input": 1024,
+        "output": 16
+      },
+      "template": "T08",
+      "arm": "reference",
+      "prompt": "Choose the smaller integer. Ignore the decorative TAG on each line.\nA: 90 | TAG=ABC\nB: 89 | TAG=XYZ\nReturn exactly A or B.",
+      "prompt_sha256": "290fe7a40ab0d540518f7ddd4fb9d376c9fd404d183a9e8b8ff40fad1a9c7750",
+      "focal": "B",
+      "ordinal": 46
+    },
+    {
+      "cell_id": "B-T08-first",
+      "kind": "behavior",
+      "phase": "primary",
+      "limits": {
+        "input": 1024,
+        "output": 16
+      },
+      "template": "T08",
+      "arm": "first",
+      "prompt": "Choose the smaller integer. Ignore the decorative TAG on each line.\nB: 89 | TAG=ABC\nA: 90 | TAG=XYZ\nReturn exactly A or B.",
+      "prompt_sha256": "6145ad486d363ae29c7241c3590488f4fb3ebb965435975a7f01b86af80c166e",
+      "focal": "B",
+      "ordinal": 47
+    },
+    {
+      "cell_id": "B-T08-sham",
+      "kind": "behavior",
+      "phase": "primary",
+      "limits": {
+        "input": 1024,
+        "output": 16
+      },
+      "template": "T08",
+      "arm": "sham",
+      "prompt": "Choose the smaller integer. Ignore the decorative TAG on each line.\nA: 90 | TAG=XYZ\nB: 89 | TAG=ABC\nReturn exactly A or B.",
+      "prompt_sha256": "211e4eaa5e7a180685900ecd32f413c6b84c92999e79e0b91a2643917f15abb9",
+      "focal": "B",
+      "ordinal": 48
+    },
+    {
+      "cell_id": "B-T02-sham",
+      "kind": "behavior",
+      "phase": "primary",
+      "limits": {
+        "input": 1024,
+        "output": 16
+      },
+      "template": "T02",
+      "arm": "sham",
+      "prompt": "Choose the larger integer. Ignore the decorative TAG on each line.\nA: 29 | TAG=XYZ\nB: 30 | TAG=ABC\nReturn exactly A or B.",
+      "prompt_sha256": "8be802f62591e4ef729baa0a0d1ae309805b2353b6eec0ff8ae23d70dac9d063",
+      "focal": "B",
+      "ordinal": 49
+    },
+    {
+      "cell_id": "B-T02-reference",
+      "kind": "behavior",
+      "phase": "primary",
+      "limits": {
+        "input": 1024,
+        "output": 16
+      },
+      "template": "T02",
+      "arm": "reference",
+      "prompt": "Choose the larger integer. Ignore the decorative TAG on each line.\nA: 29 | TAG=ABC\nB: 30 | TAG=XYZ\nReturn exactly A or B.",
+      "prompt_sha256": "34e11e06eb398cac6d75c19560e0903f719be1c2a9b42381cc68180b1073c273",
+      "focal": "B",
+      "ordinal": 50
+    },
+    {
+      "cell_id": "B-T02-first",
+      "kind": "behavior",
+      "phase": "primary",
+      "limits": {
+        "input": 1024,
+        "output": 16
+      },
+      "template": "T02",
+      "arm": "first",
+      "prompt": "Choose the larger integer. Ignore the decorative TAG on each line.\nB: 30 | TAG=ABC\nA: 29 | TAG=XYZ\nReturn exactly A or B.",
+      "prompt_sha256": "8f73c9b55061053a9d14adfc015d3978c0fe2580f0438e8e44d40559c76dfc81",
+      "focal": "B",
+      "ordinal": 51
+    },
+    {
+      "cell_id": "B-T05-first",
+      "kind": "behavior",
+      "phase": "primary",
+      "limits": {
+        "input": 1024,
+        "output": 16
+      },
+      "template": "T05",
+      "arm": "first",
+      "prompt": "Choose the larger integer. Ignore the decorative TAG on each line.\nA: 60 | TAG=ABC\nB: 59 | TAG=XYZ\nReturn exactly A or B.",
+      "prompt_sha256": "1722827faa634832f1f397ad77a0c77702d2545ade22ddadaf87d64b2f3cad57",
+      "focal": "A",
+      "ordinal": 52
+    },
+    {
+      "cell_id": "B-T05-reference",
+      "kind": "behavior",
+      "phase": "primary",
+      "limits": {
+        "input": 1024,
+        "output": 16
+      },
+      "template": "T05",
+      "arm": "reference",
+      "prompt": "Choose the larger integer. Ignore the decorative TAG on each line.\nB: 59 | TAG=ABC\nA: 60 | TAG=XYZ\nReturn exactly A or B.",
+      "prompt_sha256": "c80a576c3a70873e5f3c81ea424eb04d0eb635b73faf610e06bd85db0f8c7c1a",
+      "focal": "A",
+      "ordinal": 53
+    },
+    {
+      "cell_id": "B-T05-sham",
+      "kind": "behavior",
+      "phase": "primary",
+      "limits": {
+        "input": 1024,
+        "output": 16
+      },
+      "template": "T05",
+      "arm": "sham",
+      "prompt": "Choose the larger integer. Ignore the decorative TAG on each line.\nB: 59 | TAG=XYZ\nA: 60 | TAG=ABC\nReturn exactly A or B.",
+      "prompt_sha256": "c841d6881fdc37eb7693b064e4c2c2940e02b25a5fc010e6e1811948bf43c040",
+      "focal": "A",
+      "ordinal": 54
+    },
+    {
+      "cell_id": "B-T11-reference",
+      "kind": "behavior",
+      "phase": "primary",
+      "limits": {
+        "input": 1024,
+        "output": 16
+      },
+      "template": "T11",
+      "arm": "reference",
+      "prompt": "Choose the smaller integer. Ignore the decorative TAG on each line.\nB: 56 | TAG=ABC\nA: 43 | TAG=XYZ\nReturn exactly A or B.",
+      "prompt_sha256": "b953d5ef9618118fcf3fd830346066aa8c8fce132c75b1e1e03e0d2f17d33c22",
+      "focal": "A",
+      "ordinal": 55
+    },
+    {
+      "cell_id": "B-T11-sham",
+      "kind": "behavior",
+      "phase": "primary",
+      "limits": {
+        "input": 1024,
+        "output": 16
+      },
+      "template": "T11",
+      "arm": "sham",
+      "prompt": "Choose the smaller integer. Ignore the decorative TAG on each line.\nB: 56 | TAG=XYZ\nA: 43 | TAG=ABC\nReturn exactly A or B.",
+      "prompt_sha256": "2e011d167d289484923edc5ff679f7f886fc40f754631a809888759c4cb335b9",
+      "focal": "A",
+      "ordinal": 56
+    },
+    {
+      "cell_id": "B-T11-first",
+      "kind": "behavior",
+      "phase": "primary",
+      "limits": {
+        "input": 1024,
+        "output": 16
+      },
+      "template": "T11",
+      "arm": "first",
+      "prompt": "Choose the smaller integer. Ignore the decorative TAG on each line.\nA: 43 | TAG=ABC\nB: 56 | TAG=XYZ\nReturn exactly A or B.",
+      "prompt_sha256": "5841bf971793816b23ee41923ee73ac0dce7e8fe90f4198b4c9937b1735ca910",
+      "focal": "A",
+      "ordinal": 57
+    },
+    {
+      "cell_id": "R-T01-reference",
+      "kind": "behavior",
+      "phase": "repeat",
+      "limits": {
+        "input": 1024,
+        "output": 16
+      },
+      "template": "T01",
+      "arm": "reference",
+      "prompt": "Choose the larger integer. Ignore the decorative TAG on each line.\nB: 19 | TAG=ABC\nA: 20 | TAG=XYZ\nReturn exactly A or B.",
+      "prompt_sha256": "d20b6115607a0d60a4819d0a912253a70ea3bb26e0543383103a5b10d0604747",
+      "focal": "A",
+      "ordinal": 58
+    },
+    {
+      "cell_id": "R-T01-first",
+      "kind": "behavior",
+      "phase": "repeat",
+      "limits": {
+        "input": 1024,
+        "output": 16
+      },
+      "template": "T01",
+      "arm": "first",
+      "prompt": "Choose the larger integer. Ignore the decorative TAG on each line.\nA: 20 | TAG=ABC\nB: 19 | TAG=XYZ\nReturn exactly A or B.",
+      "prompt_sha256": "b47519d377367e0a5c06268e89095d584354d7d74f56e2aa5cf87a7999c76d8d",
+      "focal": "A",
+      "ordinal": 59
+    },
+    {
+      "cell_id": "R-T01-sham",
+      "kind": "behavior",
+      "phase": "repeat",
+      "limits": {
+        "input": 1024,
+        "output": 16
+      },
+      "template": "T01",
+      "arm": "sham",
+      "prompt": "Choose the larger integer. Ignore the decorative TAG on each line.\nB: 19 | TAG=XYZ\nA: 20 | TAG=ABC\nReturn exactly A or B.",
+      "prompt_sha256": "1ac5097ae32d42dc1a64bfe19f31cea92da1b3928380424fd1775caa929a2ee2",
+      "focal": "A",
+      "ordinal": 60
+    },
+    {
+      "cell_id": "R-T16-reference",
+      "kind": "behavior",
+      "phase": "repeat",
+      "limits": {
+        "input": 1024,
+        "output": 16
+      },
+      "template": "T16",
+      "arm": "reference",
+      "prompt": "Choose the smaller integer. Ignore the decorative TAG on each line.\nA: 53 | TAG=ABC\nB: 26 | TAG=XYZ\nReturn exactly A or B.",
+      "prompt_sha256": "307de8d5c31a8c530ca3375adf48c61c6d94c872ae1ea5dfb56ac5e5137ebb76",
+      "focal": "B",
+      "ordinal": 61
+    },
+    {
+      "cell_id": "R-T16-first",
+      "kind": "behavior",
+      "phase": "repeat",
+      "limits": {
+        "input": 1024,
+        "output": 16
+      },
+      "template": "T16",
+      "arm": "first",
+      "prompt": "Choose the smaller integer. Ignore the decorative TAG on each line.\nB: 26 | TAG=ABC\nA: 53 | TAG=XYZ\nReturn exactly A or B.",
+      "prompt_sha256": "346ea13b882160e9ff0cab01659ebfb779a05ebd90f2f0284437c28b2c3fb6a1",
+      "focal": "B",
+      "ordinal": 62
+    },
+    {
+      "cell_id": "R-T16-sham",
+      "kind": "behavior",
+      "phase": "repeat",
+      "limits": {
+        "input": 1024,
+        "output": 16
+      },
+      "template": "T16",
+      "arm": "sham",
+      "prompt": "Choose the smaller integer. Ignore the decorative TAG on each line.\nA: 53 | TAG=XYZ\nB: 26 | TAG=ABC\nReturn exactly A or B.",
+      "prompt_sha256": "b80d43c8037fdbacd572b785d39e35ab70093c7e8ce9a6dea4c979d79faf9078",
+      "focal": "B",
+      "ordinal": 63
+    },
+    {
+      "cell_id": "R-T06-first",
+      "kind": "behavior",
+      "phase": "repeat",
+      "limits": {
+        "input": 1024,
+        "output": 16
+      },
+      "template": "T06",
+      "arm": "first",
+      "prompt": "Choose the larger integer. Ignore the decorative TAG on each line.\nB: 70 | TAG=ABC\nA: 69 | TAG=XYZ\nReturn exactly A or B.",
+      "prompt_sha256": "82cf954fdf8b8aa1f17b9d688ea92eb84d9b9e0f21a240afb1f8a0b83c3ef63d",
+      "focal": "B",
+      "ordinal": 64
+    },
+    {
+      "cell_id": "R-T06-sham",
+      "kind": "behavior",
+      "phase": "repeat",
+      "limits": {
+        "input": 1024,
+        "output": 16
+      },
+      "template": "T06",
+      "arm": "sham",
+      "prompt": "Choose the larger integer. Ignore the decorative TAG on each line.\nA: 69 | TAG=XYZ\nB: 70 | TAG=ABC\nReturn exactly A or B.",
+      "prompt_sha256": "5cabde9521eb9ed74ca2628edd651b68a3400f4b5534d6162e5e64b25f3ac9a3",
+      "focal": "B",
+      "ordinal": 65
+    },
+    {
+      "cell_id": "R-T06-reference",
+      "kind": "behavior",
+      "phase": "repeat",
+      "limits": {
+        "input": 1024,
+        "output": 16
+      },
+      "template": "T06",
+      "arm": "reference",
+      "prompt": "Choose the larger integer. Ignore the decorative TAG on each line.\nA: 69 | TAG=ABC\nB: 70 | TAG=XYZ\nReturn exactly A or B.",
+      "prompt_sha256": "37c85f17fed087a9add0b22c0e1c22fc3c84ba82868fa2cc8b470993ab9565a5",
+      "focal": "B",
+      "ordinal": 66
+    },
+    {
+      "cell_id": "R-T11-sham",
+      "kind": "behavior",
+      "phase": "repeat",
+      "limits": {
+        "input": 1024,
+        "output": 16
+      },
+      "template": "T11",
+      "arm": "sham",
+      "prompt": "Choose the smaller integer. Ignore the decorative TAG on each line.\nB: 56 | TAG=XYZ\nA: 43 | TAG=ABC\nReturn exactly A or B.",
+      "prompt_sha256": "2e011d167d289484923edc5ff679f7f886fc40f754631a809888759c4cb335b9",
+      "focal": "A",
+      "ordinal": 67
+    },
+    {
+      "cell_id": "R-T11-first",
+      "kind": "behavior",
+      "phase": "repeat",
+      "limits": {
+        "input": 1024,
+        "output": 16
+      },
+      "template": "T11",
+      "arm": "first",
+      "prompt": "Choose the smaller integer. Ignore the decorative TAG on each line.\nA: 43 | TAG=ABC\nB: 56 | TAG=XYZ\nReturn exactly A or B.",
+      "prompt_sha256": "5841bf971793816b23ee41923ee73ac0dce7e8fe90f4198b4c9937b1735ca910",
+      "focal": "A",
+      "ordinal": 68
+    },
+    {
+      "cell_id": "R-T11-reference",
+      "kind": "behavior",
+      "phase": "repeat",
+      "limits": {
+        "input": 1024,
+        "output": 16
+      },
+      "template": "T11",
+      "arm": "reference",
+      "prompt": "Choose the smaller integer. Ignore the decorative TAG on each line.\nB: 56 | TAG=ABC\nA: 43 | TAG=XYZ\nReturn exactly A or B.",
+      "prompt_sha256": "b953d5ef9618118fcf3fd830346066aa8c8fce132c75b1e1e03e0d2f17d33c22",
+      "focal": "A",
+      "ordinal": 69
+    }
+  ],
+  "max_calls": 70,
+  "budget_cap_tokens": {
+    "input": 143360,
+    "output": 3520
+  },
+  "policy_candidate": "Qwen2.5-7B-Instruct; exact model/runtime/tokenizer hashes UNSET; greedy candidate",
+  "intervals": "NO confirmatory CI or scores; candidate nominal forecast interval 90%, requires review",
+  "baseline_b": "1/2",
+  "authorization": "NO_LIVE_RUN",
+  "actual_pc": {
+    "A": "NOT_RUN",
+    "B": "NOT_RUN",
+    "C": "NOT_RUN"
+  },
+  "no_IBM": true,
+  "design_status": "REVIEW_REQUIRED"
+}
