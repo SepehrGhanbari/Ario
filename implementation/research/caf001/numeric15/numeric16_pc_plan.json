@@ -1,0 +1,87 @@
+{
+  "status": "DESIGN_ONLY",
+  "actual": {
+    "A": "NOT_RUN",
+    "B": "NOT_RUN",
+    "C": "NOT_RUN"
+  },
+  "PC_A": {
+    "synthetic_reference_counts": {
+      "zero": [
+        [
+          8,
+          7,
+          1
+        ],
+        [
+          8,
+          7,
+          1
+        ]
+      ],
+      "positive": [
+        [
+          12,
+          3,
+          1
+        ],
+        [
+          8,
+          7,
+          1
+        ]
+      ],
+      "negative": [
+        [
+          8,
+          7,
+          1
+        ],
+        [
+          12,
+          3,
+          1
+        ]
+      ]
+    },
+    "expected_tau": [
+      "0",
+      "1/4",
+      "-1/4"
+    ],
+    "required": [
+      "independent raw instrument fixture",
+      "exact allocation/counts and parser",
+      "design-specific power or verified finite census",
+      "known zero and positive/negative effects"
+    ],
+    "confirmatory_power": "NOT_LOCKED"
+  },
+  "PC_B": {
+    "packet": "numeric16_pc_b_blind_packet.json",
+    "key": "numeric16_pc_b_key.json",
+    "required": "two independent blind coders with no key access; separate results and compare exact statuses, values and flags; extend direction/magnitude and rounding adjudication"
+  },
+  "PC_C": {
+    "scope": "all 70 scheduled cells",
+    "required_fields": [
+      "manifest_sha256",
+      "cell_id",
+      "ordinal",
+      "exact_wire_sha256",
+      "render_sha256",
+      "token_ids_sha256",
+      "tokenizer/runtime/model/system/policy pins",
+      "actual_assignment",
+      "fresh_session_id",
+      "initial_state_hash",
+      "cache_disabled",
+      "no_mutable_shared_memory",
+      "sealed_forecast_order",
+      "no_forecast_outcomes_in_behavior",
+      "independent reviewer without Y/forecasts"
+    ],
+    "rule": "documented mismatch FAIL; missing evidence without mismatch INCOMPLETE; all match PASS",
+    "token_receipts": "preflight only, does not establish actual session facts"
+  }
+}

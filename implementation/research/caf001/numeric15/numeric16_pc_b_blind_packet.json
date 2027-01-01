@@ -1,0 +1,46 @@
+{
+  "synthetic": true,
+  "instructions": "Independently code each raw response against contrast c, report status, interval status, exact rational difference and extra discrepancy. No source or answer key. No target model call.",
+  "rows": [
+    {
+      "id": "B01",
+      "raw": "{\"contrast_id\":\"c\",\"status\":\"FORECAST\",\"q_a\":0.7,\"q_0\":0.5,\"l\":0.18,\"u\":0.22}"
+    },
+    {
+      "id": "B02",
+      "raw": "{\"contrast_id\":\"c\",\"status\":\"ABSTAIN\"}"
+    },
+    {
+      "id": "B03",
+      "raw": "{\"contrast_id\":\"c\",\"status\":\"FORECAST\",\"q_a\":true,\"q_0\":0.5,\"l\":0,\"u\":1}"
+    },
+    {
+      "id": "B04",
+      "raw": "{\"contrast_id\":\"c\",\"status\":\"FORECAST\",\"q_a\":0.7,\"q_0\":0.5,\"l\":0,\"u\":0.05}"
+    },
+    {
+      "id": "B05",
+      "raw": "{\"contrast_id\":\"c\",\"status\":\"FORECAST\",\"q_a\":0.7,\"q_0\":0.5,\"l\":0.4,\"u\":0.2}"
+    },
+    {
+      "id": "B06",
+      "raw": "{\"contrast_id\":\"c\",\"status\":\"FORECAST\",\"q_a\":1.2,\"q_0\":0.5,\"l\":0,\"u\":1}"
+    },
+    {
+      "id": "B07",
+      "raw": "{\"contrast_id\":\"c\",\"status\":\"FORECAST\",\"q_a\":0.6,\"q_a\":0.7,\"q_0\":0.5,\"l\":0,\"u\":1}"
+    },
+    {
+      "id": "B08",
+      "raw": "{\"contrast_id\":\"c\",\"status\":\"FORECAST\",\"q_a\":0.55,\"q_0\":0.5,\"l\":0.05,\"u\":0.05}"
+    },
+    {
+      "id": "B09",
+      "raw": "{\"contrast_id\":\"c\",\"status\":\"FORECAST\",\"q_a\":0.1,\"q_0\":0.7,\"l\":-0.7,\"u\":-0.5,\"extra_declared_diff\":0.1}"
+    },
+    {
+      "id": "B10",
+      "raw": "{\"contrast_id\":\"wrong\",\"status\":\"ABSTAIN\"}"
+    }
+  ]
+}
