@@ -8,6 +8,8 @@ import argparse
 import importlib.util
 import json
 import os
+import time
+import urllib.error
 from pathlib import Path
 
 from research.mg02 import mg022_durable as d
@@ -64,11 +66,23 @@ def blocked(fn, errors, expected):
         raise AssertionError("unexpected replay/advance success")
 
 
+def readback(ctx, index, kind, aid, digest, token, listing=None):
+    """Bounded retries of idempotent remote GET only, never of dispatch."""
+    for delay in (1, 2, 4, 8, 16, None):
+        try:
+            return d.remote(ctx, index, kind, aid, digest, token, listing)
+        except urllib.error.HTTPError as exc:
+            if delay is None or exc.code not in (404, 429, 500, 502, 503, 504):
+                raise
+            print("REMOTE_GET_RETRY", index, kind, exc.code, delay, flush=True)
+            time.sleep(delay)
+
+
 def read_remote(ctx, rows, index, kind):
     matches = [x for x in rows if x["name"] == d.name(ctx, index, kind)]
     assert len(matches) == 1, (index, kind, len(matches))
     a = matches[0]
-    return d.remote(ctx, index, kind, a["id"], a["digest"], os.environ["GH_TOKEN"], a)
+    return readback(ctx, index, kind, a["id"], a["digest"], os.environ["GH_TOKEN"], a)
 
 
 def trap(_):
@@ -87,7 +101,7 @@ def check_block(root):
 
 def check_unknown(root, aid, digest):
     ctx = context()
-    raw, receipt = d.remote(ctx, 10, "claim", aid, digest, os.environ["GH_TOKEN"])
+    raw, receipt = readback(ctx, 10, "claim", aid, digest, os.environ["GH_TOKEN"])
     assert raw == (root / "claims/10.zip").read_bytes()
     _, cell, *_ = d.cell_data(root, 10)
     d.validate_claim(raw, d.metadata(ctx, 10, cell))
@@ -97,84 +111,122 @@ def check_unknown(root, aid, digest):
     print("CLAIM_10_REMOTE_VERIFIED; DUPLICATE_AND_NEXT_CLAIM_REJECTED", flush=True)
 
 
-def aggregate(candidate, root, out):
-    ctx = context()
-    token = os.environ["GH_TOKEN"]
-    rows = d.list_run(ctx, token)
-    # Establish the actual failure was the deliberate injected step.
-    jobs = d.api(f"/actions/runs/{ctx['run_id']}/jobs?per_page=100", token)["jobs"]
-    failed = [j for j in jobs if j["name"] == "synthetic_failure"]
-    assert len(failed) == 1 and failed[0]["conclusion"] == "failure", failed
-    steps = {s["name"]: s["conclusion"] for s in failed[0]["steps"]}
-    assert steps["Verify unknown claim and reject advance"] == "success", steps
-    assert steps["Inject deliberate failure after verified claim"] == "failure", steps
-    expected = {d.name(ctx, i, k) for i in range(10) for k in ("claim", "result")}
-    expected |= {d.name(ctx, 9, "block"), d.name(ctx, 10, "claim")}
-    prefix = f"mg022-synthetic-{ctx['run_id']}-"
-    actual = [x["name"] for x in rows if x["name"].startswith(prefix)]
-    assert len(actual) == len(expected) and set(actual) == expected, actual
-    # Recover all ten terminal cells on a completely fresh runner using only
-    # the published claim and result archives. Never call the provider.
-    d.init(root / "recovered", ctx, 0)
-    recovered = root / "recovered"
-    receipts = []
-    for i in range(10):
-        claim, cr = read_remote(ctx, rows, i, "claim")
-        result, rr = read_remote(ctx, rows, i, "result")
-        d.recover(recovered, i, claim, cr, result, rr)
-        assert (recovered / "acks" / f"{i}.json").is_file()
-        assert not (recovered / "stage" / str(i)).exists()
-        blocked(lambda: d.claim(recovered, i), ValueError, "duplicate/unknown completion")
-        receipts.append({"index": i, "claim": cr, "result": rr})
-    assert not list((recovered / "stage").iterdir())
-    seal, sr = read_remote(ctx, rows, 9, "block")
-    d.init(root / "unknown", ctx, 1)
-    d.predecessor(root / "unknown", seal, sr)
-    claim, cr = read_remote(ctx, rows, 10, "claim")
-    _, cell, *_ = d.cell_data(root / "unknown", 10)
-    d.validate_claim(claim, d.metadata(ctx, 10, cell))
-    # A new local nonce does not match the previously published claim. Even
-    # with a matching artifact identity, replay is rejected before transport.
-    assert d.claim(root / "unknown", 10) != claim
-    blocked(lambda: d.send(root / "unknown", 10, claim, cr, transport=trap),
-            ValueError, "remote claim mismatch")
-    assert not (root / "unknown/sent/10.json").exists()
-    assert not list((root / "unknown/stage").iterdir())
-    # Import only the additive candidate wrapper, not a modified historical driver.
+def load_aggregate(candidate):
     path = candidate / "implementation/research/mg02/mg022_partial_aggregate.py"
     spec = importlib.util.spec_from_file_location("partial_candidate", path)
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
-    result = module.collect(ctx, token)
-    assert result["mode"] == "synthetic" and result["generation_calls"] == 0
-    assert result["scheduled"] == 240 and result["received"] == 10
-    assert not result["invalid_remote"]
-    assert [x["index"] for x in result["cells"]] == list(range(240))
-    assert sum(result["host_counts"].values()) == 240
-    assert result["host_counts"]["UNKNOWN_COMPLETION"] == 1
-    assert result["host_counts"]["UNSTARTED_OR_UNKNOWN"] == 229
-    assert result["cells"][10]["host"] == "UNKNOWN_COMPLETION"
-    assert all(x["host"] == "UNSTARTED_OR_UNKNOWN" for x in result["cells"][11:])
-    assert all(x["host"] not in ("MISSING", "MISSING_HOST", "UNBOUND_OR_INVALID", "UNKNOWN_COMPLETION", "UNSTARTED_OR_UNKNOWN") for x in result["cells"][:10])
-    assert result["cells"][0]["host"] == "STOPPED_BY_AGENT_OUTPUT"
-    assert sum(result["scores"]["primary"].values()) == 192
-    assert result["scores"]["recognition"]["scheduled"] == 48
-    report = {"status": "PASS_SYNTHETIC_RECOVERY", "context": ctx,
+    return module
+
+
+def recover_prefix(ctx, rows, root, result):
+    """Reconstruct durable receipts, not provider calls, from a verified prefix."""
+    d.init(root, ctx, 0)
+    receipts = []
+    for i in range(10):
+        if result["cells"][i]["host"] in ("UNKNOWN_COMPLETION", "UNSTARTED_OR_UNKNOWN", "INVALID_REMOTE_EVIDENCE", "MISSING", "MISSING_HOST", "UNBOUND_OR_INVALID"):
+            break
+        claim, cr = read_remote(ctx, rows, i, "claim")
+        packed, rr = read_remote(ctx, rows, i, "result")
+        _, cell, *_ = d.cell_data(root, i)
+        pub = d.s.strict(d.open_bundle(packed, d.metadata(ctx, i, cell))["publication.json"].decode())
+        if not pub["terminal"]:
+            break
+        d.recover(root, i, claim, cr, packed, rr)
+        assert (root / "acks" / f"{i}.json").is_file()
+        assert not (root / "stage" / str(i)).exists()
+        blocked(lambda: d.claim(root, i), ValueError, "duplicate/unknown completion")
+        receipts.append({"index": i, "claim": cr, "result": rr})
+    assert not list((root / "stage").iterdir())
+    return receipts
+
+
+def aggregate(candidate, root, out):
+    ctx = context()
+    token = os.environ["GH_TOKEN"]
+    module = load_aggregate(candidate)
+    rows = d.list_run(ctx, token)
+    result = module.collect(ctx, token, read_remote=readback, rows=rows)
+    # Preserve the earlier genuine infrastructure failure as a separate run.
+    prior = {"mode": "synthetic", "run_id": "53194749325",
+             "revision": "dd944a40b24355d9340d36864de6e044225f3120"}
+    prior_report = {"context": prior}
+    try:
+        old_rows = d.list_run(prior, token)
+        old = module.collect(prior, token, read_remote=readback, rows=old_rows)
+        prior_receipts = recover_prefix(prior, old_rows, root / "prior-recovered", old)
+        prior_report.update(result=old, verified_receipts=prior_receipts, fresh_recovered=len(prior_receipts))
+        assert old["received"] == len(prior_receipts) == 8
+        assert old["host_counts"].get("UNKNOWN_COMPLETION") == 1
+        assert old["host_counts"].get("UNSTARTED_OR_UNKNOWN") == 231
+        assert not old["invalid_remote"]
+        prior_report["status"] = "PASS_ACTUAL_404_RECOVERY"
+    except Exception as exc:
+        prior_report.update(status="NOT_VERIFIED", error=type(exc).__name__ + ": " + str(exc))
+    report = {"status": "NOT_VERIFIED", "context": ctx,
               "historical_driver": HISTORICAL, "candidate_workflow_sha256": CANDIDATE_COHORT_SHA,
-              "cells": result, "verified_receipts": receipts, "verified_seal": sr,
-              "verified_unknown_claim": cr, "fresh_recovered": 10, "fresh_provider_calls": 0,
-              "intentional_failure_steps": steps, "artifact_count": len(actual)}
+              "cells": result, "earlier_404_run": prior_report, "fresh_provider_calls": 0}
+    try:
+        receipts = recover_prefix(ctx, rows, root / "recovered", result)
+        report.update(verified_receipts=receipts, fresh_recovered=len(receipts))
+        # Check actual failure and skipped successor rather than assuming any
+        # failed job is the intended injected control.
+        jobs = d.api(f"/actions/runs/{ctx['run_id']}/jobs?per_page=100", token)["jobs"]
+        by_name = {j["name"]: j for j in jobs}
+        failed = by_name["synthetic_failure"]
+        steps = {s["name"]: s["conclusion"] for s in failed["steps"]}
+        report["intentional_failure_steps"] = steps
+        assert by_name["synthetic_block_0"]["conclusion"] == "success"
+        assert failed["conclusion"] == "failure"
+        assert by_name["synthetic_successor"]["conclusion"] == "skipped"
+        assert steps["Verify unknown claim and reject advance"] == "success"
+        assert steps["Inject deliberate failure after verified claim"] == "failure"
+        expected = {d.name(ctx, i, k) for i in range(10) for k in ("claim", "result")}
+        expected |= {d.name(ctx, 9, "block"), d.name(ctx, 10, "claim")}
+        prefix = f"mg022-synthetic-{ctx['run_id']}-"
+        actual = [x["name"] for x in rows if x["name"].startswith(prefix)]
+        assert len(actual) == len(expected) and set(actual) == expected, actual
+        seal, sr = read_remote(ctx, rows, 9, "block")
+        d.init(root / "unknown", ctx, 1)
+        d.predecessor(root / "unknown", seal, sr)
+        claim, cr = read_remote(ctx, rows, 10, "claim")
+        _, cell, *_ = d.cell_data(root / "unknown", 10)
+        d.validate_claim(claim, d.metadata(ctx, 10, cell))
+        assert d.claim(root / "unknown", 10) != claim
+        blocked(lambda: d.send(root / "unknown", 10, claim, cr, transport=trap),
+                ValueError, "remote claim mismatch")
+        assert not (root / "unknown/sent/10.json").exists()
+        assert not list((root / "unknown/stage").iterdir())
+        assert result["mode"] == "synthetic" and result["generation_calls"] == 0
+        assert result["scheduled"] == 240 and result["received"] == len(receipts) == 10
+        assert not result["invalid_remote"]
+        assert [x["index"] for x in result["cells"]] == list(range(240))
+        assert sum(result["host_counts"].values()) == 240
+        assert result["host_counts"]["UNKNOWN_COMPLETION"] == 1
+        assert result["host_counts"]["UNSTARTED_OR_UNKNOWN"] == 229
+        assert result["cells"][10]["host"] == "UNKNOWN_COMPLETION"
+        assert all(x["host"] == "UNSTARTED_OR_UNKNOWN" for x in result["cells"][11:])
+        assert result["cells"][0]["host"] == "STOPPED_BY_AGENT_OUTPUT"
+        assert sum(result["scores"]["primary"].values()) == 192
+        assert result["scores"]["recognition"]["scheduled"] == 48
+        assert prior_report["status"] == "PASS_ACTUAL_404_RECOVERY"
+        report.update(status="PASS_SYNTHETIC_RECOVERY", verified_seal=sr,
+                      verified_unknown_claim=cr, artifact_count=len(actual))
+    except Exception as exc:
+        report["gate_error"] = type(exc).__name__ + ": " + str(exc)
     out.mkdir()
     d.a.persist(out / "bundle.zip", d.bundle({"report.json": d.rawjson(report)}, ctx))
-    print("PARTIAL_REMOTE_RECOVERY_PASS", result["host_counts"], "zero generation", flush=True)
+    print("PARTIAL_REMOTE_RECOVERY", report["status"], result["host_counts"],
+          "earlier", prior_report["status"], "zero generation", flush=True)
 
 
 def main():
     p = argparse.ArgumentParser()
-    p.add_argument("command", choices=["freeze", "block", "unknown", "aggregate", "verify-report"])
+    p.add_argument("command", choices=["freeze", "block", "unknown", "aggregate", "verify-report", "send", "ack", "verify-seal", "predecessor", "gate"])
     p.add_argument("--candidate", type=Path, required=True)
     p.add_argument("--root", type=Path)
     p.add_argument("--out", type=Path)
+    p.add_argument("--index", type=int)
     p.add_argument("--id")
     p.add_argument("--digest")
     args = p.parse_args()
@@ -187,12 +239,32 @@ def main():
         check_unknown(args.root, args.id, args.digest)
     elif args.command == "aggregate":
         aggregate(args.candidate, args.root, args.out)
+    elif args.command in ("send", "ack"):
+        assert d.read(args.root / "context.json")["mode"] == "synthetic"
+        raw, receipt = readback(ctx, args.index, "claim" if args.command == "send" else "result",
+                                args.id, args.digest, os.environ["GH_TOKEN"])
+        if args.command == "send":
+            # The only dispatch, strictly after a verified GET. No retries here.
+            d.a.persist(args.out, d.send(args.root, args.index, raw, receipt))
+        else:
+            d.ack(args.root, args.index, raw, receipt)
+    elif args.command in ("verify-seal", "predecessor"):
+        block = d.read(args.root / "context.json")["block"]
+        end = block * 10 + 9 if args.command == "verify-seal" else block * 10 - 1
+        raw, receipt = readback(ctx, end, "block", args.id, args.digest, os.environ["GH_TOKEN"])
+        if args.command == "verify-seal":
+            assert raw == args.out.read_bytes() == d.seal(args.root)
+        else:
+            d.predecessor(args.root, raw, receipt)
+    elif args.command == "gate":
+        report = json.loads(d.open_bundle((args.out / "bundle.zip").read_bytes(), ctx)["report.json"])
+        assert report["status"] == "PASS_SYNTHETIC_RECOVERY", report.get("gate_error")
     else:
-        raw, receipt = d.remote(ctx, 239, "partial-report", args.id, args.digest, os.environ["GH_TOKEN"])
+        raw, receipt = readback(ctx, 239, "partial-report", args.id, args.digest, os.environ["GH_TOKEN"])
         assert raw == (args.out / "bundle.zip").read_bytes()
         report = json.loads(d.open_bundle(raw, ctx)["report.json"])
-        assert report["status"] == "PASS_SYNTHETIC_RECOVERY"
-        print("REMOTE_PARTIAL_REPORT_VERIFIED", receipt, flush=True)
+        assert report["status"] in {"PASS_SYNTHETIC_RECOVERY", "NOT_VERIFIED"}
+        print("REMOTE_PARTIAL_REPORT_VERIFIED", report["status"], receipt, flush=True)
 
 
 if __name__ == "__main__":

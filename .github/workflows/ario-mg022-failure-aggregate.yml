@@ -7,6 +7,7 @@ on:
       - 'implementation/research/mg02/mg022_partial_aggregate.py'
       - 'implementation/research/mg02/test_mg022_partial_aggregate.py'
       - 'implementation/research/mg02/mg022_partial_remote_check.py'
+      - '.github/actions/mg022-cell-recovery/action.yml'
 permissions:
   contents: read
   actions: read
@@ -69,7 +70,7 @@ jobs:
           echo "publication-owner=$GITHUB_RUN_ID" >> "$GITHUB_OUTPUT"
           echo "end=$(printf '%03d' "$((BLOCK*10+9))")" >> "$GITHUB_OUTPUT"
       - name: Cell offset 0 — remote claim and result
-        uses: ./.github/actions/mg022-cell
+        uses: ./.github/actions/mg022-cell-recovery
         with:
           root: ${{ steps.setup.outputs.root }}
           block: '0'
@@ -78,7 +79,7 @@ jobs:
           publication-owner: ${{ steps.setup.outputs.publication-owner }}
           token: ${{ github.token }}
       - name: Cell offset 1 — remote claim and result
-        uses: ./.github/actions/mg022-cell
+        uses: ./.github/actions/mg022-cell-recovery
         with:
           root: ${{ steps.setup.outputs.root }}
           block: '0'
@@ -87,7 +88,7 @@ jobs:
           publication-owner: ${{ steps.setup.outputs.publication-owner }}
           token: ${{ github.token }}
       - name: Cell offset 2 — remote claim and result
-        uses: ./.github/actions/mg022-cell
+        uses: ./.github/actions/mg022-cell-recovery
         with:
           root: ${{ steps.setup.outputs.root }}
           block: '0'
@@ -96,7 +97,7 @@ jobs:
           publication-owner: ${{ steps.setup.outputs.publication-owner }}
           token: ${{ github.token }}
       - name: Cell offset 3 — remote claim and result
-        uses: ./.github/actions/mg022-cell
+        uses: ./.github/actions/mg022-cell-recovery
         with:
           root: ${{ steps.setup.outputs.root }}
           block: '0'
@@ -105,7 +106,7 @@ jobs:
           publication-owner: ${{ steps.setup.outputs.publication-owner }}
           token: ${{ github.token }}
       - name: Cell offset 4 — remote claim and result
-        uses: ./.github/actions/mg022-cell
+        uses: ./.github/actions/mg022-cell-recovery
         with:
           root: ${{ steps.setup.outputs.root }}
           block: '0'
@@ -114,7 +115,7 @@ jobs:
           publication-owner: ${{ steps.setup.outputs.publication-owner }}
           token: ${{ github.token }}
       - name: Cell offset 5 — remote claim and result
-        uses: ./.github/actions/mg022-cell
+        uses: ./.github/actions/mg022-cell-recovery
         with:
           root: ${{ steps.setup.outputs.root }}
           block: '0'
@@ -123,7 +124,7 @@ jobs:
           publication-owner: ${{ steps.setup.outputs.publication-owner }}
           token: ${{ github.token }}
       - name: Cell offset 6 — remote claim and result
-        uses: ./.github/actions/mg022-cell
+        uses: ./.github/actions/mg022-cell-recovery
         with:
           root: ${{ steps.setup.outputs.root }}
           block: '0'
@@ -132,7 +133,7 @@ jobs:
           publication-owner: ${{ steps.setup.outputs.publication-owner }}
           token: ${{ github.token }}
       - name: Cell offset 7 — remote claim and result
-        uses: ./.github/actions/mg022-cell
+        uses: ./.github/actions/mg022-cell-recovery
         with:
           root: ${{ steps.setup.outputs.root }}
           block: '0'
@@ -141,7 +142,7 @@ jobs:
           publication-owner: ${{ steps.setup.outputs.publication-owner }}
           token: ${{ github.token }}
       - name: Cell offset 8 — remote claim and result
-        uses: ./.github/actions/mg022-cell
+        uses: ./.github/actions/mg022-cell-recovery
         with:
           root: ${{ steps.setup.outputs.root }}
           block: '0'
@@ -150,7 +151,7 @@ jobs:
           publication-owner: ${{ steps.setup.outputs.publication-owner }}
           token: ${{ github.token }}
       - name: Cell offset 9 — remote claim and result
-        uses: ./.github/actions/mg022-cell
+        uses: ./.github/actions/mg022-cell-recovery
         with:
           root: ${{ steps.setup.outputs.root }}
           block: '0'
@@ -179,7 +180,7 @@ jobs:
           ROOT: ${{ steps.setup.outputs.root }}
           ID: ${{ steps.seal.outputs.artifact-id }}
           DIGEST: ${{ steps.seal.outputs.artifact-digest }}
-        run: python -m research.mg02.mg022_durable verify-seal --root "$ROOT" --artifact-id "$ID" --digest "$DIGEST" --bundle "$RUNNER_TEMP/mg022-block-seal/bundle.zip"
+        run: python implementation/research/mg02/mg022_partial_remote_check.py verify-seal --candidate "$GITHUB_WORKSPACE" --root "$ROOT" --id "$ID" --digest "$DIGEST" --out "$RUNNER_TEMP/mg022-block-seal/bundle.zip"
       - name: Reject repeated claim and dispatch of each completed cell
         run: python implementation/research/mg02/mg022_partial_remote_check.py block --candidate "$GITHUB_WORKSPACE" --root "${{ steps.setup.outputs.root }}"
       - name: Unmount isolated workspace
@@ -236,7 +237,7 @@ jobs:
           ROOT: ${{ steps.setup.outputs.root }}
           ID: ${{ needs.synthetic_block_0.outputs.seal-id }}
           DIGEST: ${{ needs.synthetic_block_0.outputs.seal-digest }}
-        run: python -m research.mg02.mg022_durable predecessor --root "$ROOT" --artifact-id "$ID" --digest "$DIGEST"
+        run: python implementation/research/mg02/mg022_partial_remote_check.py predecessor --candidate "$GITHUB_WORKSPACE" --root "$ROOT" --id "$ID" --digest "$DIGEST"
       - name: Stage claim only for cell 10
         env:
           ROOT: ${{ steps.setup.outputs.root }}
@@ -276,7 +277,7 @@ jobs:
           exit 1
   partial_aggregate:
     needs: [synthetic_block_0, synthetic_failure, synthetic_successor]
-    if: always() && github.repository == 'SepehrGhanbari/Ario' && github.event.pull_request.number == 635 && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'research/mg022-failure-aggregate-2027-01-01' && github.run_attempt == 1 && needs.synthetic_block_0.result == 'success' && needs.synthetic_failure.result == 'failure' && needs.synthetic_successor.result == 'skipped'
+    if: always() && github.repository == 'SepehrGhanbari/Ario' && github.event.pull_request.number == 635 && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'research/mg022-failure-aggregate-2027-01-01' && github.run_attempt == 1
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
@@ -325,6 +326,8 @@ jobs:
           ID: ${{ steps.report.outputs.artifact-id }}
           DIGEST: ${{ steps.report.outputs.artifact-digest }}
         run: python implementation/research/mg02/mg022_partial_remote_check.py verify-report --candidate "$GITHUB_WORKSPACE" --out "$RUNNER_TEMP/partial-report" --id "$ID" --digest "$DIGEST"
+      - name: Require exact preregistered synthetic failure outcome
+        run: python implementation/research/mg02/mg022_partial_remote_check.py gate --candidate "$GITHUB_WORKSPACE" --out "$RUNNER_TEMP/partial-report"
       - name: Unmount isolated workspace
         if: always()
         shell: bash
