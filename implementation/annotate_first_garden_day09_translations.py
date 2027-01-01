@@ -46,6 +46,25 @@ def main() -> int:
     if set(by_agent) != expected:
         raise RuntimeError("DAY09_AGENT_SET_MISMATCH")
 
+    source_hashes = {branch_id: by_agent[branch_id]["event_hash"] for branch_id in sorted(by_agent)}
+    if summary.get("ledger_event_count") != len(events):
+        raise RuntimeError("DAY09_LEDGER_COUNT_MISMATCH")
+    if summary.get("decision_event_hashes") != source_hashes:
+        raise RuntimeError("DAY09_SUMMARY_SOURCE_MISMATCH")
+    by_hash = {event["event_hash"]: event for event in events}
+    for branch_id, source in by_agent.items():
+        event = by_hash.get(source["event_hash"], {})
+        if (
+            event.get("event_type") != "AGENT_DECISION"
+            or event.get("actor_id") != branch_id
+            or event.get("world_id") != base.WORLD_ID
+            or event.get("step") != 9
+            or event.get("seq") != source.get("seq")
+            or event.get("payload", {}).get("message") != source.get("message")
+            or event.get("payload", {}).get("consent_authority_applies") is not False
+        ):
+            raise RuntimeError(f"DAY09_DECISION_SOURCE_MISMATCH:{branch_id}")
+
     translation_map = {
         "branch-0001": {
             "display_name": "Ario",
@@ -126,6 +145,62 @@ def main() -> int:
             "در پاسخ Ava تکرار قابل‌توجهی از متن Ario دیده می‌شود."
         ),
     }
+    # Complete historical annotations are immutable. A partially published or
+    # conflicting annotation is deliberately not recovered by guessing.
+    def receipt_payload(translation_sha: str) -> dict[str, Any]:
+        return {
+            "language": "fa",
+            "translation_file": "translations-fa.json",
+            "translation_file_sha256": translation_sha,
+            "source_decision_event_hashes": source_hashes,
+            "translation_is_agent_utterance": False,
+            "source_messages_rewritten": False,
+            "translation_status": "ASSISTANT_TRANSLATION_OF_RECORDED_SOURCE",
+        }
+
+    prior = [
+        event for event in events
+        if event.get("event_type") == "PERSIAN_TRANSLATION_ANNOTATION_ADDED"
+        and event.get("step") == 9
+    ]
+    summary_markers = {
+        "translation_status", "translation_file_sha256",
+        "translation_annotation_event_hash", "captured_translation_utc",
+    }
+    if TRANSLATION_PATH.is_symlink():
+        raise RuntimeError("DAY09_ANNOTATION_SYMLINK")
+    if prior or TRANSLATION_PATH.exists() or summary_markers.intersection(summary):
+        if len(prior) != 1 or not TRANSLATION_PATH.is_file():
+            raise RuntimeError("DAY09_ANNOTATION_INCOMPLETE_OR_DUPLICATE")
+        previous = prior[0]
+        old_bytes = TRANSLATION_PATH.read_bytes()
+        old_sha = digest(old_bytes)
+        old = json.loads(old_bytes)
+        old_created = old.get("created_utc") if isinstance(old, dict) else None
+        if (
+            not isinstance(old_created, str) or not old_created
+            or old != {**annotation, "created_utc": old_created}
+            or previous.get("world_id") != base.WORLD_ID
+            or previous.get("actor_id") is not None
+            or previous.get("payload") != receipt_payload(old_sha)
+            or previous["event_hash"] != events[-1]["event_hash"]
+            or summary.get("translation_status") != "TRANSLATIONS_RECORDED"
+            or summary.get("translation_file_sha256") != old_sha
+            or summary.get("translation_annotation_event_hash") != previous["event_hash"]
+            or not isinstance(summary.get("captured_translation_utc"), str)
+        ):
+            raise RuntimeError("DAY09_ANNOTATION_CONFLICT")
+        print(json.dumps({
+            "status": "DAY09_PERSIAN_TRANSLATIONS_ALREADY_RECORDED",
+            "translation_file_sha256": old_sha,
+            "annotation_event_seq": previous["seq"],
+            "ledger_event_count": len(events),
+            "ledger_valid": True,
+            "ledger_sha256": events[-1]["event_hash"],
+            "source_messages_unchanged": True,
+        }, ensure_ascii=False, indent=2))
+        return 0
+
     translation_bytes = (json.dumps(
         annotation, ensure_ascii=False, indent=2, sort_keys=True
     ) + "\n").encode("utf-8")
@@ -138,23 +213,15 @@ def main() -> int:
         "world_id": base.WORLD_ID,
         "event_type": "PERSIAN_TRANSLATION_ANNOTATION_ADDED",
         "actor_id": None,
-        "payload": {
-            "language": "fa",
-            "translation_file": "translations-fa.json",
-            "translation_file_sha256": translation_sha,
-            "source_decision_event_hashes": {
-                branch_id: by_agent[branch_id]["event_hash"]
-                for branch_id in sorted(by_agent)
-            },
-            "translation_is_agent_utterance": False,
-            "source_messages_rewritten": False,
-            "translation_status": "ASSISTANT_TRANSLATION_OF_RECORDED_SOURCE",
-        },
+        "payload": receipt_payload(translation_sha),
         "previous_hash": events[-1]["event_hash"],
     }
     annotation_event = {**body, "event_hash": digest(canonical(body))}
 
-    TRANSLATION_PATH.write_bytes(translation_bytes)
+    # Exclusive creation also rejects a concurrent second writer. If anything
+    # fails after this point, a later invocation stops rather than overwrites.
+    with TRANSLATION_PATH.open("xb") as stream:
+        stream.write(translation_bytes)
     with EVENT_PATH.open("a", encoding="utf-8", newline="\n") as stream:
         stream.write(json.dumps(annotation_event, ensure_ascii=False, sort_keys=True) + "\n")
 
