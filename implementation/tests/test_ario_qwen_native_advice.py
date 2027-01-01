@@ -334,3 +334,53 @@ def test_withheld_inventory_commitments_are_host_only(tmp_path, monkeypatch):
         )
         assert record["model_request_messages_sha256"] == baseline["model_request_messages_sha256"]
     assert not ledger.exists()
+
+
+@pytest.mark.parametrize("kind", [
+    "outer_duplicate", "inner_duplicate", "nested_duplicate", "nan", "infinity",
+    "overflow_float", "deep_containers", "oversize_integer",
+])
+def test_native_transport_invalid_serialized_input_refused_before_preflight(tmp_path, monkeypatch, kind):
+    ledger = prepare_both(tmp_path)
+    calls = fake_qwen(monkeypatch, alternate())
+    bodies = []
+    transport = adapter.NativeAdvisoryTransport(URL)
+    options = transport.options()
+
+    def capture(body):
+        bodies.append(body)
+        return transport(body)
+
+    options["_model_transport"] = capture
+    ario_planner.request_plan(GOAL, tmp_path, deliberate=True, **options)
+    assert len(bodies) == 1 and len(calls) == 2
+    raw = bodies[0].decode("utf-8")
+    request = json.loads(raw)
+    user = request["messages"][1]["content"]
+    if kind == "outer_duplicate":
+        assert raw.startswith("{")
+        invalid = ('{"model":"wrong-first-value",' + raw[1:]).encode("utf-8")
+    else:
+        assert user.startswith("{")
+        if kind == "inner_duplicate":
+            assert "goal" in json.loads(user)
+            user = '{"goal":"wrong-first-value",' + user[1:]
+        else:
+            probe = {
+                "nested_duplicate": '{"a":1,"a":2}',
+                "nan": "NaN",
+                "infinity": "Infinity",
+                "overflow_float": "1e999",
+                "deep_containers": "[" * 65 + "0" + "]" * 65,
+                "oversize_integer": "1" * 4097,
+            }[kind]
+            user = user[:-1] + ',"synthetic_parser_probe":' + probe + "}"
+        request["messages"][1]["content"] = user
+        invalid = json.dumps(request, ensure_ascii=False).encode("utf-8")
+    calls.clear()
+    fresh = adapter.NativeAdvisoryTransport(URL)
+    with pytest.raises(adapter.QwenPlannerError, match="HOLD_NATIVE_ADVICE_REQUEST_INVALID"):
+        fresh(invalid)
+    assert calls == []
+    assert fresh.manifest["status"] == "NOT_SENT"
+    assert not ledger.exists()

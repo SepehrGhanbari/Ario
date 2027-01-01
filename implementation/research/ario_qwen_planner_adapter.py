@@ -636,6 +636,31 @@ def render_plan_report(plan: dict[str, Any], *, execute_requested: bool = False)
     return "\n".join(lines)
 
 
+def _decode_native_request_object(text: str) -> dict[str, Any]:
+    """Reuse Ario's structural JSON bounds before any model-facing projection."""
+    import math
+
+    def reject_constant(_literal):
+        raise ValueError("nonfinite JSON constant")
+
+    def finite_float(literal):
+        value = float(literal)
+        if not math.isfinite(value):
+            raise ValueError("nonfinite JSON number")
+        return value
+
+    try:
+        value = loads_bounded(
+            text, object_pairs_hook=_strict_object,
+            parse_constant=reject_constant, parse_float=finite_float,
+        )
+    except (ValueError, TypeError):
+        raise QwenPlannerError("HOLD_NATIVE_ADVICE_REQUEST_INVALID") from None
+    if type(value) is not dict:
+        raise QwenPlannerError("HOLD_NATIVE_ADVICE_REQUEST_INVALID")
+    return value
+
+
 class NativeAdvisoryTransport:
     """One native Planner request via existing pinned llama.cpp Qwen transport.
 
@@ -670,13 +695,20 @@ class NativeAdvisoryTransport:
         if self.used:
             raise QwenPlannerError("HOLD_NATIVE_ADVICE_ALREADY_CALLED")
         self.used = True
-        request = json.loads(body.decode("utf-8"))
-        messages = request["messages"]
-        if (request["model"] != "ario-qwen-14b" or len(messages) != 2
-                or [r["role"] for r in messages] != ["system", "user"]
-                or request["stream"] is not False):
+        if type(body) is not bytes:
             raise QwenPlannerError("HOLD_NATIVE_ADVICE_REQUEST_INVALID")
-        payload = json.loads(messages[1]["content"])
+        try:
+            request = _decode_native_request_object(body.decode("utf-8"))
+        except UnicodeError:
+            raise QwenPlannerError("HOLD_NATIVE_ADVICE_REQUEST_INVALID") from None
+        messages = request.get("messages")
+        if (request.get("model") != "ario-qwen-14b"
+                or type(messages) is not list or len(messages) != 2
+                or any(type(r) is not dict or type(r.get("content")) is not str for r in messages)
+                or [r.get("role") for r in messages] != ["system", "user"]
+                or request.get("stream") is not False):
+            raise QwenPlannerError("HOLD_NATIVE_ADVICE_REQUEST_INVALID")
+        payload = _decode_native_request_object(messages[1]["content"])
         observation = payload.get("workspace_observation")
         canonical = lambda v: json.dumps(v, ensure_ascii=False, sort_keys=True,
                                          separators=(",", ":")).encode("utf-8")
