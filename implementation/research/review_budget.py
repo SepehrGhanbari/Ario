@@ -156,6 +156,7 @@ class ReviewBudget:
     def reconcile(
         self, review_id: str, usage: Usage, price: PriceSnapshot, *,
         provider_reported_cost: str | None = None,
+        provider_request_id: str | None = None,
     ) -> Reconciliation:
         usage.validate()
         path = self.root / f"{review_id}.json"
