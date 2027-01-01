@@ -275,3 +275,199 @@ Falsifiers include: no reproducible benefit over local review; high false-positi
 The user selected the temporary independent-reviewer role because promotional credits are finite and likely non-renewable. This is a project constraint, not a claim about Adaption's future commercial policy.
 
 **Next permissible work:** source-level read-only audit of existing model adapters and evidence ledger components, followed by a separately scoped offline implementation proposal only if compatible with #559's design-only boundary is explicitly revised through project coordination. Until then, do not add code or make provider generation calls.
+
+
+---
+
+## 15. Offline contract addendum — four bounded components
+
+**Status:** `CONTRACT_DESIGN_ONLY / SYNTHETIC_TEST_SPEC_ONLY / NOT_IMPLEMENTED / NOT_EXECUTED`  
+**Applies to:** the optional Adaption research-review path only.  
+**Authority:** no provider request, Planner action, workflow execution, memory write, trust change, or production behavior is authorized.
+
+This addendum refines the existing roadmap. It does not relax the design-only boundary in Issue #559. The existing Qwen context-budget, manifest, transport, Planner-validation, and execution-ledger code remains prior art; none of those modules is to be copied wholesale or given new authority.
+
+### 15.1 Shared data types
+
+All four components exchange immutable, versioned records. Use canonical UTF-8 JSON with sorted keys and compact separators for hashes. Hashes identify bytes; they do not prove truth or completeness.
+
+**ReviewRequest v0.1**
+- `review_id`: locally generated UUID, unique for the lifetime of the ledger.
+- `work_item_id`: stable research issue/experiment identifier.
+- `provider`, `model_id`: explicit provider and exact requested hosted model ID.
+- `packet_path`, `packet_sha256`, `packet_bytes`, `packet_version`: sanitized outbound packet identity.
+- `request_body_sha256`, `request_bytes`: exact serialized request body identity and byte length; authorization headers and API key are never included.
+- `schema_version`, `adapter_version`, `pricing_snapshot_id`.
+- `max_output_tokens`, `timeout_seconds`, `created_at_utc`.
+- `idempotency_key`: exactly the local `review_id`; this prevents local duplicate scheduling only. It MUST NOT be described as provider-side idempotency unless the provider documents and confirms that behavior.
+
+**Usage v0.1**
+- `input_tokens`, `output_tokens`, `cached_input_tokens`, `other_billable_units`: non-negative integers or null.
+- `source`: `PROVIDER_REPORTED`, `LOCAL_ESTIMATE`, or `UNKNOWN`.
+- `raw_usage_sha256`: digest of the provider usage object when present.
+- Missing, contradictory, or unrecognized usage is UNKNOWN, never silently zero.
+
+**ReviewReceipt v0.1**
+- Immutable identity: `review_id`, `work_item_id`, `provider`, `model_id`, `packet_sha256`, `request_body_sha256`, `schema_version`, `adapter_version`.
+- Attempt facts: `send_intent_at`, `response_received_at`, `provider_request_id`, `http_status`, `finish_reason`.
+- Response facts: `raw_response_path`, `raw_response_bytes`, `raw_response_sha256`, or an explicit response-unavailable reason.
+- Usage and price facts: complete `Usage`, `pricing_snapshot_id`, `estimated_max_cost`, `provider_reported_cost`, `reconciled_cost`, `credit_unit`, and `cost_status`.
+- State transitions are appended as events; prior events are never overwritten. The current state is a projection of the event sequence.
+- No secret, authorization header, API key, or private packet text is permitted in a receipt or public CI log.
+
+### 15.2 Component A — `reviewer_provider.py`
+
+**Responsibility:** provider-neutral transport boundary; no budget decisions, evidence publishing, parsing into project truth, or authority to call Ario Planner/Agent.
+
+Proposed interface:
+
+```python
+class ReviewerProvider(Protocol):
+    def prepare(self, request: ReviewRequest) -> PreparedProviderRequest: ...
+    def send_once(self, prepared: PreparedProviderRequest) -> ProviderExchange: ...
+    def classify_transport(self, exchange: ProviderExchange) -> TransportOutcome: ...
+```
+
+Contract:
+- `prepare` is pure with respect to the network. It validates model ID, packet hash, schema, request size, output ceiling, and canonical request bytes.
+- `send_once` performs at most one network transmission for a given `review_id`. It never retries internally, including on 429, 5xx, timeout, connection reset, or malformed response.
+- The transport must persist a durable `SEND_INTENT` event before opening the socket. If the process crashes after this event, recovery treats the request as potentially sent.
+- A timeout/connection loss after send intent is `SENT_COMPLETION_UNKNOWN`, unless transport evidence proves the request was never transmitted.
+- Preserve bounded raw response bytes before decoding or schema validation. A received but malformed response is still a received and potentially billable response.
+- Expose provider request IDs and provider usage exactly as returned, with bounded/sanitized error diagnostics.
+- The provider adapter must not decide to retry or repair a response. Retry-after is evidence for a human decision, not an automatic retry instruction in v0.1.
+
+### 15.3 Component B — `adaption_provider.py`
+
+**Responsibility:** the Adaption-specific implementation of `ReviewerProvider`; no generic policy or evidence-ledger ownership.
+
+Contract:
+- Pin the exact requested model ID and the provider API operation/version when exposed. If deployment revision is not exposed, record `MODEL_REVISION_UNKNOWN`.
+- Build the Adaption request only from the already-reviewed sanitized packet. Do not read private archives, chat history, credentials, or arbitrary workspace files.
+- Keep the API key in the process environment or approved secret store. Never serialize it into request receipts, exceptions, debug logs, artifacts, or test fixtures.
+- Translate provider response metadata into the shared `ProviderExchange` without dropping raw fields needed for audit.
+- Preserve HTTP status, provider request ID, Retry-After, usage, finish reason, and raw response bytes where returned.
+- A 429, 5xx, timeout, connection reset, or parse failure is returned to the orchestrator as a classified outcome; this adapter MUST NOT loop, sleep-and-retry, or make a second call.
+- Synthetic tests inject a fake transport. Tests must not instantiate a live SDK client or resolve a real API key.
+
+### 15.4 Component C — `review_budget.py`
+
+**Responsibility:** atomic local reservation and reconciliation of a hard credit ceiling. It does not make provider calls.
+
+Proposed interface:
+
+```python
+class ReviewBudget(Protocol):
+    def preflight(self, request: ReviewRequest, price: PriceSnapshot) -> CostQuote: ...
+    def reserve(self, review_id: str, quote: CostQuote) -> BudgetReservation: ...
+    def reconcile(self, review_id: str, usage: Usage, price: PriceSnapshot) -> Reconciliation: ...
+    def hold_unknown(self, review_id: str, reason: str) -> None: ...
+```
+
+Contract:
+- A quote is computed from the exact serialized request, a declared input-token estimation method, the maximum output-token ceiling, the pinned price snapshot, and the credit denomination. Do not reuse the local llama.cpp tokenizer count as if it were an Adaption billing count.
+- If input-token cost cannot be bounded, the price snapshot is stale/missing, cached-input treatment is ambiguous, or credit denomination/balance is unknown, return `BUDGET_HOLD`; do not reserve-and-send.
+- Reserve the full conservative maximum before the network send. Reservation must be atomic and keyed uniquely by `review_id`.
+- A second reservation for the same `review_id` is rejected as a duplicate; it must never result in another send.
+- A confirmed provider usage report is reconciled against the exact price snapshot. Preserve estimate, reported usage, calculated amount, and discrepancy.
+- Missing or contradictory usage/cost is `COST_UNKNOWN`. Do not treat it as zero, do not release the reserved amount, and block subsequent calls until reconciled or explicitly abandoned by the owner.
+- If provider-side charges may have occurred without a response, keep the maximum reservation held. A client timeout is not evidence of zero cost.
+- No automatic top-up, purchase, or budget expansion. The existing proposed 100-credit experiment ceiling remains a proposal, not permission to spend.
+
+### 15.5 Component D — `review_evidence.py`
+
+**Responsibility:** append-only local evidence capture plus optional remote publication/readback verification. It does not make provider calls or interpret the review verdict.
+
+Proposed interface:
+
+```python
+class ReviewEvidence(Protocol):
+    def append_event(self, review_id: str, event: ReceiptEvent) -> ReviewReceipt: ...
+    def persist_raw_response(self, review_id: str, raw: bytes) -> ArtifactReceipt: ...
+    def publish(self, receipt: ReviewReceipt) -> PublicationReceipt: ...
+    def verify_remote(self, receipt: ReviewReceipt) -> VerificationResult: ...
+```
+
+Contract:
+- Write a durable local event before send; write raw response bytes to a temporary file, flush/fsync, atomically rename, and fsync the containing directory before parsing or advancing state.
+- Store response bytes separately from the normalized parsed response. A parser/schema failure must not discard the original bytes.
+- Append-only means no in-place mutation of prior events. Corrections are new events linked to the prior event digest.
+- If raw response persistence fails after bytes were received, record `RESPONSE_RECEIVED_UNPERSISTED` if the process can still write a diagnostic; stop immediately, preserve the in-memory bytes only as long as possible, retain the budget reservation, and never resend. If the process dies before persistence, recovery classifies the request as completion unknown.
+- Publication is a separate step. A failed upload is `PUBLISH_FAILED`; local evidence remains authoritative for local recovery but is not claimed to be remotely durable.
+- Remote verification downloads/reads back the exact object and recomputes SHA-256 and byte length. An upload acknowledgment alone is not verification.
+- Do not publish API keys, auth headers, private packet contents, or unredacted provider error bodies.
+
+### 15.6 Orchestration and state machine
+
+The four components are coordinated by a thin caller; no fifth general-purpose framework is proposed.
+
+Allowed transitions:
+
+```
+PREPARED_NOT_SENT
+  -> BUDGET_RESERVED
+  -> SEND_INTENT_DURABLE
+  -> SENT_COMPLETION_UNKNOWN | RESPONSE_RECEIVED
+  -> RESPONSE_PERSISTED
+  -> RESPONSE_VALID | RESPONSE_INVALID
+  -> COST_RECONCILED | COST_UNKNOWN
+  -> EVIDENCE_PUBLISHED
+  -> EVIDENCE_VERIFIED
+```
+
+Additional terminal/hold states:
+- `CANCELLED_BEFORE_SEND`: only before durable send intent.
+- `BUDGET_HOLD`, `PRIVACY_HOLD`, `PROVIDER_DISABLED`: no send occurred.
+- `SENT_COMPLETION_UNKNOWN`: send may have occurred; no automatic retry.
+- `RESPONSE_RECEIVED_UNPERSISTED`: bytes arrived but durable local write failed; no retry.
+- `COST_UNKNOWN`: possible charge cannot yet be reconciled; block later requests.
+- `PUBLISH_FAILED`: do not claim remote durability; do not repeat inference.
+- `EVIDENCE_VERIFIED`: only after remote readback and matching digest/length.
+
+The system provides **at-most-one local send attempt per review ID**, not exactly-once provider execution. Exactly-once behavior cannot be claimed without provider-supported idempotency and a documented reconciliation API. A crash after `SEND_INTENT_DURABLE` is conservatively unknown even if it may have occurred just before the socket write; this sacrifices availability to prevent duplicate charges.
+
+### 15.7 Required synthetic fault-injection tests
+
+All tests use fake provider transport, fake clock, temporary filesystem, deterministic UUIDs, fixed price snapshots, and synthetic packet/response bytes. Network sockets are prohibited. Assert zero live SDK construction, zero DNS/network activity, and zero model generations.
+
+| ID | Injected condition | Required state/result | Critical assertion |
+|---|---|---|---|
+| SYN-01 | Normal valid response and complete usage | `EVIDENCE_VERIFIED` after publication/readback | Exact raw bytes, request hash, response hash and cost reconciled |
+| SYN-02 | Timeout before any send intent/socket call | `PREPARED_NOT_SENT` or `CANCELLED_BEFORE_SEND` | No send, reservation released only if proven unsent |
+| SYN-03 | Timeout after durable send intent | `SENT_COMPLETION_UNKNOWN` | Exactly one send attempt; no resend after restart |
+| SYN-04 | Connection reset after request body transmission | `SENT_COMPLETION_UNKNOWN` | Reservation remains held; retry is rejected |
+| SYN-05 | Provider completed/charged but client receives no response | `COST_UNKNOWN` plus completion unknown | No assumption of zero cost; later calls blocked |
+| SYN-06 | Response bytes received, raw file write fails | `RESPONSE_RECEIVED_UNPERSISTED` | No parse, no resend, reservation retained |
+| SYN-07 | Crash after raw response temp write but before atomic rename | Recovery uses only valid committed artifact or marks unknown | Partial temp file is never accepted as a receipt |
+| SYN-08 | Crash after atomic rename but before state event append | Recovery verifies artifact hash and appends a recovery event | No second provider send |
+| SYN-09 | Invalid JSON/schema response | `RESPONSE_INVALID` | Original raw bytes retained; no repair call |
+| SYN-10 | Duplicate invocation with same review ID | Duplicate rejected | Provider send count remains one |
+| SYN-11 | Two concurrent reservations near budget ceiling | One atomic reservation succeeds or both safely fail | Aggregate reservations never exceed cap |
+| SYN-12 | Missing/contradictory usage | `COST_UNKNOWN` | Not coerced to zero; reservation remains held |
+| SYN-13 | Provider usage exceeds estimate | Reconciliation discrepancy and budget hold | Stop subsequent calls; record actual calculated cost |
+| SYN-14 | Stale/missing price snapshot or unknown credit unit | `BUDGET_HOLD` | No send intent and no socket call |
+| SYN-15 | HTTP 429 with Retry-After | Provider-limited hold | Exactly one attempt; no sleep/retry |
+| SYN-16 | HTTP 5xx | Provider failure/unknown according to send evidence | No retry; preserve bounded diagnostics |
+| SYN-17 | Response digest altered after local persistence | Verification failure | No `EVIDENCE_VERIFIED` transition |
+| SYN-18 | Remote upload succeeds but readback differs | `PUBLISH_FAILED` or verification hold | Upload acknowledgment is insufficient |
+| SYN-19 | Secret sentinel in packet or provider error | `PRIVACY_HOLD` or sanitized diagnostic | Sentinel absent from request logs and receipts |
+| SYN-20 | Attempt to mutate Planner, memory, workflow or action authorization | Rejected | All authority fields remain unchanged |
+| SYN-21 | Restart after every state transition | Deterministic recovery | No state regression and no duplicate send |
+| SYN-22 | Cost charged but provider request ID unavailable | `COST_UNKNOWN` | Budget remains held pending owner reconciliation |
+
+### 15.8 Acceptance gates for the offline implementation phase
+
+A future implementation proposal may be considered only after the design-only boundary in Issue #559 is explicitly revised. The synthetic suite must then demonstrate:
+
+1. All 22 scenarios pass deterministically using only fakes and temporary storage.
+2. Zero live network calls, DNS lookups, SDK generation calls, or provider generations.
+3. No duplicate send after any crash/restart point.
+4. Unknown completion and unknown cost always fail closed.
+5. Raw response bytes are durable before parsing and preserved on invalid schema.
+6. Budget reservation is atomic under concurrent requests and never exceeds the configured cap.
+7. Secret sentinel scan passes across logs, receipts, and artifacts.
+8. No Planner, Agent, Workflow, memory, trust, signer, or production state is modified.
+9. Existing Qwen context-budget and manifest tests remain unchanged and passing when later run in an authorized test environment.
+10. The final report distinguishes test coverage from real provider behavior; synthetic success does not establish Adaption billing, idempotency, retention, or delivery semantics.
+
+**Current result:** contracts and fault-injection cases specified only. No source code or tests have been added or run. No provider request has been made. The next decision is whether Issue #559's design-only boundary should be explicitly revised to permit a separate offline-only implementation PR; live inference remains a separate authorization gate.
