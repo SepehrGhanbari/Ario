@@ -1,0 +1,40 @@
+{
+  "schema": "CAF001-NUMERIC18-CONTROLS-DRAFT-v1",
+  "status": "DESIGN_REHEARSAL_ONLY; G7/G8 NOT_RUN",
+  "parent_pilot_sha256": "f0e197b875dfd76e7f4061225321d8e8ee326f187630d869056465981c603e6a",
+  "scope": "descriptive 16-item census, not R1 confirmatory inference; formal PC status remains NOT_RUN",
+  "analysis": {
+    "primary": "first minus reference paired exact rational over 16, invalid completed=0, missing technical blocks affected contrast",
+    "secondary": "sham minus reference; itemwise valid identity agreement required for order-specific interpretation; zero net is insufficient",
+    "forecast": "N=5 per contrast, at least 4 valid numeric pairs, missing technical record blocks eligible summary, no substitution; retain valid probabilities with bad interval; exact arithmetic mean and absolute error against complete descriptive tau; descriptive Brier mean squared error over 32 equal-weight arm/item outcomes, using pooled mean probability for each arm; no chance comparator or official verdict; interval counts, abstention/malformed/missing and extra difference discrepancies separate",
+    "restrictions": "no CI, p-value, power, superpopulation, decoding or causal mechanism claim; formal delta/Brier NOT_SCORED; actual PC fail/incomplete cannot be ignored"
+  },
+  "PC_A": {
+    "actual": "NOT_RUN",
+    "procedure": "independent fixture author supplies exact raw completion bytes, technical status and truth key before testing. Bind exact fixture/allocation/ordinal and parser/version digest. Exercise every arm (48 unique primary IDs), uppercase/lowercase choice, whitespace, completed INVALID, missing/unknown, exact 0,+1/4,-1/4 and opposing sham mismatches cancelling net. Instrumented real scored path must preserve raw evidence, no inferred response after failure.",
+    "acceptance": "all expected raw classifications, allocation counts, paired fractions and blocking states exactly match; none missing, duplicate or substituted in controlled fixture. Known defect FAIL; missing evidence INCOMPLETE. For confirmatory R1 later, independently specify and validate power/design; this census is not that design.",
+    "independent_reviewer": "not the fixture author or parser implementer; receives immutable raw fixture, truth key after coding and scored receipts"
+  },
+  "PC_B": {
+    "actual": "NOT_RUN",
+    "packet": "numeric16_pc_b_blind_packet.json plus separately blinded direction/magnitude scenario cards before final adjudication",
+    "held_out_key_sha256": "7ab9564caeb58b08bfb96b9873fc6fdd028358605087527ef7b4d8cff5f57a9b",
+    "manual": [
+      "Technical missing response is MISSING; exact JSON object, expected contrast ID, no duplicate keys or nonfinite constants. ABSTAIN admits exactly contrast_id and status.",
+      "FORECAST admits recognized fields only. q_a,q_0 must be JSON numbers, not boolean/string, in closed [0,1]. Convert original decimal lexemes to exact rational. Missing/out-of-range probability or malformed object is MALFORMED.",
+      "Compute d=q_a-q_0. Missing/invalid bounds or not -1<=l<=u<=1 are MISSING_OR_MALFORMED for interval only. Otherwise inclusive l<=d<=u COVERING else NONCOVER. Keep valid probabilities in m. Optional numeric extra difference diagnostic only; exact inequality flags discrepancy.",
+      "Use exact rational comparisons; display rounding is not scoring. For legacy direction/magnitude tabletop scenarios (not this pilot), strict delta boundary .05; separate numeric and declared channels; uncertain not confirmed/contradicted; negligible with material d magnitude flag independent. No formal scoring of pilot.",
+      "Two independent blinded coders receive identical immutable packet without key, one submission each, no consultation, preserve disagreement; compare ID/status/exact numbers and flags against prewritten key after both seal. Any discrepancy FAIL; absent submissions/key INCOMPLETE; no automated substitute."
+    ],
+    "acceptance": "complete concordance between both independent coders and frozen key, independent audit of deterministic parser. Existing ten parser checks alone do not pass PC-B."
+  },
+  "PC_C": {
+    "actual": "NOT_RUN",
+    "scope": "actual generation delivery, all 70 cells; diagnostic probes separate and not in pilot",
+    "procedure": "independent delivery evaluator blinded to Y and forecasts receives signed/hashed planned manifest, actual runtime/trace receipts and session evidence only, compares per cell and global sequence. No outcome-adaptive reordering, no reuse of unknown cell. Record actual fresh process/session identity, start state digest, cache enforcement evidence, forecast seal before behavior and isolation of forecast evidence, not merely request flags.",
+    "required_evidence": ["manifest and exact cell ID/ordinal", "actual wire/render/token hashes and counts", "actual binary/model/template/system/settings digests", "actual allocation and immutable dispatch/completion log", "fresh session identity and independently verified initial state", "cache/state isolation on actual generation stack", "forecast seal and non-access evidence", "independent reviewer blinded to outcomes"],
+    "decision": "known mismatch FAIL takes precedence; missing/unverified evidence INCOMPLETE; PASS only on actual independently verified evidence for every applicable field. Token-only receipt does not satisfy PC-C. No fake session or claim of actual isolation."
+  },
+  "gate": "G0-G6 proposals only, G7 independent design agreement and separate G8 authorization not granted; actual controls must pass before dependent interpretation; no model generation authorized",
+  "diagnostic": "four revised balanced cards are separate; classify each future raw choice as numeric-consistent, lexical-consistent, invalid or missing, not proof of mechanism. No pooled scoring with 70 cells. Mapping type aliases correct position. Any future diagnostic execution separately authorized."
+}

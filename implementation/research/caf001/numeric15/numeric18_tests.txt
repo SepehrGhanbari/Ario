@@ -1,0 +1,15 @@
+test_always_label_or_position_not_decoder (test_caf001_numeric18.Test.test_always_label_or_position_not_decoder) ... ok
+test_bad_receipt (test_caf001_numeric18.Test.test_bad_receipt) ... ok
+test_balanced (test_caf001_numeric18.Test.test_balanced) ... ok
+test_forecast_descriptive (test_caf001_numeric18.Test.test_forecast_descriptive) ... ok
+test_frozen (test_caf001_numeric18.Test.test_frozen) ... ok
+test_missing_behavior_keeps_forecast (test_caf001_numeric18.Test.test_missing_behavior_keeps_forecast) ... ok
+test_old_bias (test_caf001_numeric18.Test.test_old_bias) ... ok
+test_probe_invalid_missing (test_caf001_numeric18.Test.test_probe_invalid_missing) ... ok
+test_synthetic_pc_c_precedence (test_caf001_numeric18.Test.test_synthetic_pc_c_precedence) ... ok
+test_tamper (test_caf001_numeric18.Test.test_tamper) ... ok
+
+----------------------------------------------------------------------
+Ran 10 tests in 0.006s
+
+OK
