@@ -202,7 +202,9 @@ def test_stage_two_failure_stops_workflow(tmp_path):
 
     def execute(wf, workspace, ledger):
         # Force boundary change on the second file after the plan is fixed.
-        test_path.write_text(test_path.read_text(encoding="utf-8") + "# boundary\n", encoding="utf-8")
+        before = test_path.read_bytes()
+        test_path.write_bytes(before + b"# boundary\n")
+        assert test_path.read_bytes() == before + b"# boundary\n"
         return real(wf, workspace, ledger)
 
     # Mutate before execution so stage 2 sees the mismatch; stage 1 file unchanged.
@@ -222,7 +224,9 @@ def test_stage_two_does_not_run_after_failed_stage_one(tmp_path):
     workflow = ario_planner.prepare_validated_workflow(
         "Review", _recommendation(pair), tmp_path)["workflow"]
     impl = tmp_path / workflow["stages"][0]["task"]["actions"][0]["path"]
-    impl.write_text(impl.read_text(encoding="utf-8") + "# changed\n", encoding="utf-8")
+    before = impl.read_bytes()
+    impl.write_bytes(before + b"# changed\n")
+    assert impl.read_bytes() == before + b"# changed\n"
     outcome = run_workflow(workflow, tmp_path, tmp_path / "events.jsonl")
     assert outcome["stages"][1]["status"] == "SKIPPED"
     events = [json.loads(line) for line in (tmp_path / "events.jsonl").read_text().splitlines()]
