@@ -45,6 +45,23 @@ def test_chunk_fixture_is_one_lf_line_at_the_read_budget(tmp_path):
     assert b"\r" not in raw
     assert len(raw) == MAX_READ_BYTES
 
+def test_fixture_writer_preserves_exact_read_byte_boundary(tmp_path):
+    exact_path = "exact/at-limit.py"
+    exact_line = _chunk_line()
+    assert len(exact_line.encode("utf-8")) == MAX_READ_BYTES
+    _write(tmp_path / exact_path, exact_line)
+    assert len((tmp_path / exact_path).read_bytes()) == MAX_READ_BYTES
+    assert len(ario_planner._read_action_chunks(tmp_path, exact_path, "step-exact")) == 1
+
+    oversized_path = "oversized/over-limit.py"
+    oversized_line = ("x" * MAX_READ_BYTES) + "\n"
+    assert len(oversized_line.encode("utf-8")) == MAX_READ_BYTES + 1
+    _write(tmp_path / oversized_path, oversized_line)
+    assert len((tmp_path / oversized_path).read_bytes()) == MAX_READ_BYTES + 1
+    with pytest.raises(AgentRequestError, match="cannot chunk a line longer"):
+        ario_planner._read_action_chunks(tmp_path, oversized_path, "step-oversized")
+
+
 def _pair_workspace(tmp_path: Path, impl_chunks: int, test_chunks: int, pair=None):
     pair = pair or ario_planner.SOURCE_REVIEW_PAIRS[0]
     impl, test = pair
@@ -185,7 +202,9 @@ def test_stage_two_failure_stops_workflow(tmp_path):
 
     def execute(wf, workspace, ledger):
         # Force boundary change on the second file after the plan is fixed.
-        test_path.write_text(test_path.read_text(encoding="utf-8") + "# boundary\n", encoding="utf-8")
+        before = test_path.read_bytes()
+        test_path.write_bytes(before + b"# boundary\n")
+        assert test_path.read_bytes() == before + b"# boundary\n"
         return real(wf, workspace, ledger)
 
     # Mutate before execution so stage 2 sees the mismatch; stage 1 file unchanged.
@@ -205,7 +224,9 @@ def test_stage_two_does_not_run_after_failed_stage_one(tmp_path):
     workflow = ario_planner.prepare_validated_workflow(
         "Review", _recommendation(pair), tmp_path)["workflow"]
     impl = tmp_path / workflow["stages"][0]["task"]["actions"][0]["path"]
-    impl.write_text(impl.read_text(encoding="utf-8") + "# changed\n", encoding="utf-8")
+    before = impl.read_bytes()
+    impl.write_bytes(before + b"# changed\n")
+    assert impl.read_bytes() == before + b"# changed\n"
     outcome = run_workflow(workflow, tmp_path, tmp_path / "events.jsonl")
     assert outcome["stages"][1]["status"] == "SKIPPED"
     events = [json.loads(line) for line in (tmp_path / "events.jsonl").read_text().splitlines()]
